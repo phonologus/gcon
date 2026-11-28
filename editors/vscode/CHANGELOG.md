@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+With Gcon v0.6.1, whose X11, Cocoa and Wayland display servers now take
+a closed dialog off the screen (no change to the extension itself).
+
 ## 0.6.0
 
 With Gcon v0.6.0: a native Wayland display server, Linux built and

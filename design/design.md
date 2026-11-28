@@ -2039,6 +2039,9 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   see the difference: a minor version by the rule as well as the size),
   the language server's memory, and the IPL in `gcon doc` with its
   sources.
+  v0.6.1 (2026-11-28), a patch (Sean): every display server hides a
+  window on STATE hidden (X11, Cocoa and Wayland left a dialog showing
+  after its close, reported on GhostBSD), and FreeBSD's signed rlim_t.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
