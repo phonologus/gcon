@@ -57,5 +57,49 @@ fail=0
 sh "$here/tests/graphics.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
+
+# A window closed while a Clone still binds it is hidden, not
+# destroyed (gcon-vm's close, as iconx's): the server must withdraw it
+# (the IPL's dialogs, whose vidgets clone their window). xwininfo,
+# where it is found, says whether it still shows.
+W=$(command -v xwininfo || true)
+[ -z "$W" ] && [ -x /opt/X11/bin/xwininfo ] && W=/opt/X11/bin/xwininfo
+if [ -n "$W" ]; then
+	cat >"$tmp/hide.icn" <<'EOF'
+link graphics
+procedure main()
+   WOpen("size=200,100", "label=gconmain") | stop("no window")
+   d := WOpen("size=100,100", "label=gcondlg")
+   c := Clone(d, "fg=red")
+   write("open"); flush(&output); delay(1500)
+   WClose(d)
+   write("closed"); flush(&output); delay(1500)
+end
+EOF
+	GCONROOT=${GCONROOT:-$src}
+	export GCONROOT
+	${CC:-cc} -std=c11 -O2 -DGCON_VERSION='"test"' -I"$src/vm/src" -o "$tmp/gcon" \
+		"$src"/src/*.c "$src/vm/src/gen_tables.c" || exit 2
+	GCONVM=${GCONVM:-$here/bin/gcon-vm} "$tmp/gcon" run "$tmp/hide.icn" >"$tmp/hide.out" 2>&1 &
+	p=$!
+	st=
+	for step in open closed; do
+		i=0
+		while ! grep -qx $step "$tmp/hide.out" && [ $i -lt 50 ]; do
+			sleep 0.1
+			i=$((i + 1))
+		done
+		sleep 0.3
+		st="$st $step:$("$W" -name gcondlg 2>/dev/null | sed -n 's/.*Map State: //p')"
+	done
+	wait $p
+	if [ "$st" = " open:IsViewable closed:IsUnMapped" ]; then
+		echo "x11: hide: ok"
+	else
+		echo "x11: hide: FAIL:$st"
+		cat "$tmp/hide.out"
+		fail=1
+	fi
+fi
 [ $fail = 0 ] && echo "x11: pass" || echo "x11: FAIL"
 exit $fail

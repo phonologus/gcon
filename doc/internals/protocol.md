@@ -97,7 +97,10 @@ and those with replies answer as for a window that cannot.
 (x, y may be `NOPOS`) and, unless w is 0, resizes it. The canvas is
 resized separately (`RESIZE`).
 
-`STATE` (24): `u32 id, i32 state` (as `CANVAS`).
+`STATE` (24): `u32 id, i32 state` (as `CANVAS`). Hidden withdraws the
+window, keeping it for a later state (gcon-vm sends it for `canvas=hidden`,
+and for the `close` of a window that another binding, a `Clone`, keeps);
+every server must take it down.
 
 `MAP` (25) **reply**: `u32 id, i32 x, i32 y, i32 state, u8 resizable,
 str title`. Gives a hidden canvas a window (the canvas keeps its scale).

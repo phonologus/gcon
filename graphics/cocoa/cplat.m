@@ -518,6 +518,9 @@ void pl_state(void *win, int state)
    GWin *w = (__bridge GWin *)win;
    onmain(^{
       switch (state) {
+      case PL_HIDDEN:			/* gcon-vm's close of a shared window */
+         [w->win orderOut:nil];
+         break;
       case PL_ICONIC:
          show(w);
          [w->win miniaturize:nil];

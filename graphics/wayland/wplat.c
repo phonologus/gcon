@@ -118,15 +118,20 @@ typedef struct Win {
    Buf buf[NBUF];
    int ov, o[4];		/* the overlay: device rectangle */
    unsigned int ovrgb;
+   char *title;
+   int hidden;			/* withdrawn: no surface, no role */
    struct Win *next;
 } Win;
 
 static Win *wins;
+static Win *pwin;			/* the window the pointer is in */
+static Win *kwin;			/* the window with the keyboard */
+static uint32_t rep_key;		/* a key repeating (an evdev code + 8), or 0 */
 
 static Win *find(struct wl_surface *s)
 {
    for (Win *w = wins; w; w = w->next)
-      if (w->surf == s)
+      if (s && w->surf == s)
          return w;
    return NULL;
 }
@@ -469,33 +474,17 @@ static int outscale(void)
 
 static void inject(Win *w, const char *script);
 
-void *pl_open(const char *title, int x, int y, int w, int h, int state,
-   int resizable, int *scale)
+/* give w a surface and its toplevel role, and wait for the first
+ * configure before anything is shown */
+static void mapwin(Win *n)
 {
-   static int injected;
-   Win *n;
-
-   (void)x; (void)y;			/* Wayland places windows */
-   *scale = 1;
-   if (!w_open())
-      return NULL;
-   if (!(n = calloc(1, sizeof *n)))
-      return NULL;
-   for (int i = 0; i < NBUF; i++)
-      n->buf[i].stale[0] = -1;
-   n->scale = *scale = outscale();
-   n->lw = w;
-   n->lh = h;
-   n->resizable = resizable;
-   n->state = PL_NORMAL;
+   n->configured = 0;
    n->surf = wl_compositor_create_surface(comp);
-   n->next = wins;
-   wins = n;
 #ifdef WITH_LIBDECOR
    if (decor) {
       n->frame = libdecor_decorate(decor, n->surf, &fr_iface, n);
       libdecor_frame_set_app_id(n->frame, "gcon");
-      libdecor_frame_set_title(n->frame, title);
+      libdecor_frame_set_title(n->frame, n->title);
       bounds(n);
       libdecor_frame_map(n->frame);
    } else
@@ -506,7 +495,7 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
       n->top = xdg_surface_get_toplevel(n->xs);
       xdg_toplevel_add_listener(n->top, &top_listener, n);
       xdg_toplevel_set_app_id(n->top, "gcon");
-      xdg_toplevel_set_title(n->top, title);
+      xdg_toplevel_set_title(n->top, n->title);
       if (decoman) {
          n->deco = zxdg_decoration_manager_v1_get_toplevel_decoration(decoman, n->top);
          zxdg_toplevel_decoration_v1_set_mode(n->deco, ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
@@ -514,7 +503,6 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
       bounds(n);
       wl_surface_commit(n->surf);
    }
-   /* the first configure, before anything is shown */
    for (int i = 0; i < 100 && !n->configured; i++) {
       wl_display_flush(dpy);
 #ifdef WITH_LIBDECOR
@@ -533,6 +521,68 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
          wl_display_cancel_read(dpy);
       wl_display_dispatch_pending(dpy);
    }
+}
+
+/* take w's role and surface away (unmapping it) and its buffers */
+static void unmapwin(Win *w)
+{
+#ifdef WITH_LIBDECOR
+   if (w->frame)
+      libdecor_frame_unref(w->frame);
+   w->frame = NULL;
+#endif
+   if (w->deco)
+      zxdg_toplevel_decoration_v1_destroy(w->deco);
+   if (w->top)
+      xdg_toplevel_destroy(w->top);
+   if (w->xs)
+      xdg_surface_destroy(w->xs);
+   if (w->surf)
+      wl_surface_destroy(w->surf);
+   w->deco = NULL;
+   w->top = NULL;
+   w->xs = NULL;
+   w->surf = NULL;
+   w->configured = w->pending = 0;
+   if (pwin == w)
+      pwin = NULL;
+   if (kwin == w) {
+      kwin = NULL;
+      rep_key = 0;
+   }
+   for (int i = 0; i < NBUF; i++) {
+      buf_free(&w->buf[i]);
+      w->buf[i].stale[0] = -1;
+   }
+   wl_display_flush(dpy);
+}
+
+void *pl_open(const char *title, int x, int y, int w, int h, int state,
+   int resizable, int *scale)
+{
+   static int injected;
+   Win *n;
+
+   (void)x; (void)y;			/* Wayland places windows */
+   *scale = 1;
+   if (!w_open())
+      return NULL;
+   if (!(n = calloc(1, sizeof *n)))
+      return NULL;
+   if (!(n->title = strdup(title ? title : ""))) {
+      free(n);
+      return NULL;
+   }
+   for (int i = 0; i < NBUF; i++)
+      n->buf[i].stale[0] = -1;
+   n->scale = *scale = outscale();
+   n->lw = w;
+   n->lh = h;
+   n->resizable = resizable;
+   n->state = PL_NORMAL;
+   n->next = wins;
+   wins = n;
+   mapwin(n);
    if (state == PL_MAXIMAL || state == PL_ICONIC)
       pl_state(n, state);
    if (!injected) {
@@ -563,20 +613,8 @@ void pl_close(void *win)
    qtail = NULL;
    for (Ev *e = qhead; e; e = e->next)
       qtail = e;
-#ifdef WITH_LIBDECOR
-   if (w->frame)
-      libdecor_frame_unref(w->frame);
-#endif
-   if (w->deco)
-      zxdg_toplevel_decoration_v1_destroy(w->deco);
-   if (w->top)
-      xdg_toplevel_destroy(w->top);
-   if (w->xs)
-      xdg_surface_destroy(w->xs);
-   wl_surface_destroy(w->surf);
-   for (int i = 0; i < NBUF; i++)
-      buf_free(&w->buf[i]);
-   wl_display_flush(dpy);
+   unmapwin(w);
+   free(w->title);
    free(w);
 }
 
@@ -613,6 +651,13 @@ void pl_present(void *win, void *canvas, int lw, int lh, int full)
 void pl_title(void *win, const char *s)
 {
    Win *w = win;
+   char *t = strdup(s ? s : "");
+   if (t) {
+      free(w->title);
+      w->title = t;			/* for mapwin, after a hide */
+   }
+   if (w->hidden)
+      return;
 #ifdef WITH_LIBDECOR
    if (w->frame) {
       libdecor_frame_set_title(w->frame, s);
@@ -651,6 +696,19 @@ int pl_position(void *win, int *x, int *y)
 void pl_state(void *win, int state)
 {
    Win *w = win;
+   /* hidden is withdrawn: no role, no surface; shown again, both anew */
+   if (state == PL_HIDDEN) {
+      if (!w->hidden) {
+         unmapwin(w);
+         w->hidden = 1;
+      }
+      return;
+   }
+   if (w->hidden) {
+      w->hidden = 0;
+      w->state = PL_NORMAL;
+      mapwin(w);
+   }
 #ifdef WITH_LIBDECOR
    if (w->frame) {
       if (state == PL_ICONIC)
@@ -733,7 +791,6 @@ int pl_global_mouse(int *x, int *y)
 static struct wl_cursor_theme *theme;
 static struct wl_surface *cursurf;
 static int curscale;
-static Win *pwin;			/* the window the pointer is in */
 static uint32_t pserial;		/* its enter's serial */
 static int px_, py_;			/* where, in it */
 static int buttons;			/* held: 1, 2, 4 */
@@ -873,9 +930,7 @@ static const struct wl_pointer_listener p_listener = {
 static struct xkb_context *xkb;
 static struct xkb_keymap *keymap;
 static struct xkb_state *kstate;
-static Win *kwin;			/* the window with the keyboard */
 static int rep_rate = 25, rep_delay = 600;
-static uint32_t rep_key;		/* a key repeating (an evdev code + 8), or 0 */
 static struct timespec rep_next;
 
 /* a default keymap (the environment's XKB_DEFAULT_*, else "us"), where

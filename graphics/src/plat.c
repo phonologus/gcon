@@ -23,6 +23,7 @@
  * flight, and a canvas is never touched by two threads at once: while
  * the main thread presents a canvas, the Icon thread waits for it.
  */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -436,7 +437,8 @@ int pl_main(int (*f)(int, char **), int argc, char **argv)
 
    if (getrlimit(RLIMIT_STACK, &rl) == 0) {
       if (rl.rlim_cur == RLIM_INFINITY) stack = 64 << 20;
-      else if (rl.rlim_cur > stack) stack = rl.rlim_cur;
+      else if ((uintmax_t)rl.rlim_cur > stack)	/* rlim_t: signed on FreeBSD */
+         stack = (size_t)rl.rlim_cur;
    }
    s.f = f; s.argc = argc; s.argv = argv;
    atexit(at_exit);			/* runs before the libraries' handlers */

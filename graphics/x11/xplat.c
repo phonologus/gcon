@@ -166,6 +166,19 @@ static void sizehints(Win *w, int resizable, int x, int y)
    XFree(h);
 }
 
+/* WM_HINTS: input, and the state the window maps in (ICCCM 4.1.4) */
+static void wmhints(Win *w, int iconic)
+{
+   XWMHints *wh = XAllocWMHints();
+   if (wh) {
+      wh->flags = InputHint | StateHint;
+      wh->input = True;
+      wh->initial_state = iconic ? IconicState : NormalState;
+      XSetWMHints(xdpy, w->w, wh);
+      XFree(wh);
+   }
+}
+
 void *pl_open(const char *title, int x, int y, int w, int h, int state,
    int resizable, int *scale)
 {
@@ -189,16 +202,7 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
       InputOutput, xvisual, CWBackPixmap | CWEventMask | CWBitGravity, &a);
    XSetWMProtocols(xdpy, n->w, &wm_delete, 1);
    sizehints(n, resizable, x, y);
-   {
-      XWMHints *wh = XAllocWMHints();
-      if (wh) {
-         wh->flags = InputHint | StateHint;
-         wh->input = True;
-         wh->initial_state = state == PL_ICONIC ? IconicState : NormalState;
-         XSetWMHints(xdpy, n->w, wh);
-         XFree(wh);
-      }
-   }
+   wmhints(n, state == PL_ICONIC);
    {
       XClassHint ch = { "gcon", "Gcon" };
       XSetClassHint(xdpy, n->w, &ch);
@@ -341,15 +345,35 @@ void pl_state(void *win, int state)
 {
    Win *w = win;
    switch (state) {
+   case PL_HIDDEN:
+      /* withdrawn (ICCCM 4.1.4): a window that other bindings keep
+       * (gcon-vm's close) or canvas=hidden */
+      if (w->mapped) {
+         XWithdrawWindow(xdpy, w->w, xscreen);
+         w->mapped = 0;
+      }
+      break;
    case PL_ICONIC:
-      XIconifyWindow(xdpy, w->w, xscreen);
+      if (!w->mapped) {		/* from withdrawn: map it iconic */
+         wmhints(w, 1);
+         XMapWindow(xdpy, w->w);
+         w->mapped = 1;
+      } else
+         XIconifyWindow(xdpy, w->w, xscreen);
       break;
    case PL_MAXIMAL:
+      if (!w->mapped) {
+         wmhints(w, 0);
+         XMapRaised(xdpy, w->w);
+         w->mapped = 1;
+      }
       maximize(w, 1);
       break;
    case PL_NORMAL:
       if (w->state == PL_MAXIMAL)
          maximize(w, 0);
+      if (!w->mapped)
+         wmhints(w, 0);
       XMapRaised(xdpy, w->w);
       w->mapped = 1;
       break;
