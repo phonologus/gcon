@@ -2042,6 +2042,24 @@ Next, after v0.1.0 (Sean, 2026-11-26):
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
+- Experiments, for when one is chosen (Sean, 2026-11-28):
+  - WebAssembly: gcon-vm itself (plain C, libc only) built for wasm,
+    with a JavaScript display server drawing the protocol on a canvas,
+    for reach, not speed: `gcon doc`'s examples run in the browser with
+    no server, and an Icon playground. Not Icon compiled to wasm
+    (generators need stack switching). A native compiler or JIT is a
+    dead end (Sean).
+  - Go's channels: `experiments/chan`, tasks and channels in plain Icon
+    on co-expressions; its README lists what is missing (`select` with
+    send cases and `default`, timers).
+  - Dog-fooding: parts of the toolchain written in Gcon. First an HTTP
+    server for the docs, as `gcon doc` serves them (`src/httpd.c`);
+    Icon 9.5 has no sockets (they are Unicon's), so this needs a way to
+    listen and accept, as C functions loaded by `loadfunc` (as the IPL's
+    cfuncs) or built-ins. Then, more ambitiously, the language server:
+    LSP over standard input and output needs nothing new, but it needs
+    Gcon's front end (lexer, parser, name resolution) in Gcon, checked
+    against `gcon lsp`'s golden files.
 
 ## Documentation
 
