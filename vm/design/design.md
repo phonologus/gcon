@@ -1039,3 +1039,57 @@ two concatenations (at either end it still concatenates, so that
 its type's name into the heap (`typename_`'s `cstr`) and measured it
 with `strlen`, at each call. It now returns the name as loaded. 0.464
 to 0.418 s. Test: `tests/programs/substasgn.icn`, from iconx.
+
+## Where performance stands (Sean, 2026-11-29)
+
+The aim was never benchmarks for their own sake, but a place where the
+cheap wins are taken and what is left would mean changing the
+architecture, another project. This is that place. Against Jcon on
+OpenJDK 25 (`doc/performance.md`, "Gcon and Jcon"): over `bench.sh`'s
+fourteen loops, Gcon's geometric mean is 0.33 of iconx's time and
+Jcon's 0.43, Gcon faster on eight; over Jcon's seven programs
+(`tests/bmark.sh`), 0.45 and 0.65, Gcon faster on six (`ipxref`
+within 4%).
+
+Where Jcon still wins a micro-benchmark it is HotSpot, not Jcon's
+design: over the loop, `p()` costs Jcon 0.2 ns (the empty call
+removed), `*s` 0.3 and `x + 407` 0.7 (work on values that never change
+folded away), against Gcon's 4.4, 1.8 and 1.9. A Gcon instruction
+costs about 1.5 ns to dispatch; an interpreter does not beat a JIT on
+a loop of one cheap operation, and should not try to.
+
+What further gains would take, each a project of its own:
+
+- **Fewer, bigger instructions**: superinstructions (compare and jump;
+  scan, call, swap), results produced where they are used rather than
+  moved, a counting loop as one instruction (a new opcode, so a format
+  change).
+- **Type inference**, as Arizona's iconc did, to compile arithmetic and
+  calls without dispatching on the kind of each value.
+- **A generational, bump-pointer allocator and collector**, where the
+  JVM is strong; allocation and collection are now the largest part of
+  the allocating programs (`deal`, `rsg`).
+- **A JIT**: ruled out (design.md, "gcon on wasm" and the plan).
+
+None of these is low-hanging fruit. Further tuning should start from a
+real program's profile, not a benchmark.
+
+### Shared strings: why no copy-on-write is needed
+
+A string is a pointer and a length (`String`, `const char *`), shared
+freely: substrings, `tab()` results, constants, record type names (now
+returned by `type()` as loaded). Nothing writes a string's bytes once
+it exists: every operation that changes a string makes another, as in
+iconx, so sharing needs no copy-on-write. The C compiler holds the
+runtime to it, `const` being cast away only where `loadfunc`'s
+interface copies a string into the C function's own (`alcstr`).
+
+Bytes are written in place only where no string is: a new block before
+it is given out (`gcraw`, `SB`), and `concat`'s free head and tail of
+its last block, which only `concat` writes, which it moves past what
+it writes, and which every collection forgets. A string is extended in
+place only when it ends exactly at the free tail (begins at the free
+head), so another string over the same bytes (`a || "x"`, then
+`a || "y"`) finds the tail moved and is copied; the tests
+(`concat.icn`, `prepend.icn`, `substasgn.icn`) check those cases
+against iconx, under the sanitizers with collections forced.

@@ -54,23 +54,23 @@ ns per iteration, best of three):
 
 | benchmark | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| empty loop | 6.7 | 2.0 | 2.6 |
-| `*s` | 9.2 | 3.6 | 2.9 |
-| `x + 407` | 14.2 | 3.9 | 3.2 |
-| `L[3]` | 14.0 | 3.9 | 12.2 |
-| `p()` | 15.1 | 6.5 | 2.7 |
-| `q(1, 2)` | 30.0 | 10.0 | 8.4 |
-| `s ? upto(c)` | 39.5 | 11.8 | 9.2 |
-| `s ? find(s2)` | 38.5 | 11.8 | 12.3 |
-| `move(1)` | 35.8 | 8.7 | 8.9 |
-| `left("a", 10)` | 25.3 | 11.2 | 10.4 |
-| `map(...)` | 25.8 | 16.1 | 83.0 |
-| table insert and delete | 36.4 | 14.8 | 15.4 |
-| `pop(push(L, 0))` | 26.5 | 10.6 | 23.3 |
-| `pop(push(E, 0))`, E empty | 26.5 | 10.6 | 20.4 |
+| empty loop | 6.8 | 1.4 | 2.6 |
+| `*s` | 9.2 | 3.2 | 2.9 |
+| `x + 407` | 14.2 | 3.3 | 3.3 |
+| `L[3]` | 14.1 | 3.5 | 12.3 |
+| `p()` | 15.1 | 5.8 | 2.8 |
+| `q(1, 2)` | 30.0 | 9.4 | 8.3 |
+| `s ? upto(c)` | 39.2 | 11.6 | 9.2 |
+| `s ? find(s2)` | 38.9 | 11.2 | 12.3 |
+| `move(1)` | 35.7 | 8.1 | 8.9 |
+| `left("a", 10)` | 25.3 | 11.1 | 10.3 |
+| `map(...)` | 26.4 | 16.8 | 85.2 |
+| table insert and delete | 35.9 | 14.5 | 15.3 |
+| `pop(push(L, 0))` | 26.5 | 10.2 | 23.4 |
+| `pop(push(E, 0))`, E empty | 26.7 | 10.2 | 20.5 |
 
 Once the JIT has compiled a loop, Jcon and Gcon are close: the
-geometric means are 0.36 (Gcon) and 0.43 (Jcon) of iconx's time. Jcon
+geometric means are 0.33 (Gcon) and 0.43 (Jcon) of iconx's time. Jcon
 is fastest where the JIT can inline or remove work (`p()` is a call to
 an empty procedure), and slowest at `map`, which Jcon does in plain
 Java, and at lists.
@@ -92,15 +92,15 @@ distributed. Wall-clock seconds, best of three, including starting:
 
 | program | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| concord | 0.810 | 0.369 | 0.390 |
-| deal | 0.503 | 0.453 | 0.338 |
-| ipxref | 1.794 | 0.370 | 0.358 |
-| queens | 0.628 | 0.292 | 0.317 |
-| rsg | 0.717 | 0.471 | 0.456 |
-| tgrlink | 0.103 | 0.059 | 0.151 |
-| geddump | 0.081 | 0.035 | 0.140 |
+| concord | 0.810 | 0.358 | 0.381 |
+| deal | 0.503 | 0.325 | 0.329 |
+| ipxref | 1.792 | 0.368 | 0.355 |
+| queens | 0.628 | 0.281 | 0.317 |
+| rsg | 0.716 | 0.420 | 0.457 |
+| tgrlink | 0.103 | 0.058 | 0.151 |
+| geddump | 0.081 | 0.035 | 0.142 |
 
-The geometric means are 0.49 (Gcon) and 0.66 (Jcon) of iconx's time;
+The geometric means are 0.45 (Gcon) and 0.65 (Jcon) of iconx's time;
 Jcon's 42 ms of starting is most of its time on the last two. Wall-clock
 time flatters Jcon a little: the JVM compiles and collects garbage on
 other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor time
