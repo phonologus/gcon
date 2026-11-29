@@ -399,6 +399,8 @@ static void converted(Buf *b, const char *op, Value x) {
 
 static void operator(Buf *b, Frame *f, Builtin *bt, Operand *ops, int n) {
 	const char *name = bt->name;
+	if (bt->key && (!strcmp(bt->key, "[].") || !strcmp(bt->key, "[:].")))
+		n = name[1] == ']' ? 2 : 3; /* not the callee a value subscript may carry (ops.c) */
 	if (!strcmp(name, "[]") && n == 2) {
 		bufputc(b, '{');
 		vari(b, f, ops[0]);

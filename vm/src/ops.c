@@ -83,6 +83,56 @@ FN(o_index) {
 	return true;
 }
 
+FN(o_section);
+
+/* derefsargs reports whether a call of f is sure to dereference its
+ * arguments: a procedure, a record constructor, or a builtin that takes
+ * no variable (OpCall: reffirst's first argument, and string
+ * invocation's noderef). */
+static bool derefsargs(Value f) {
+	switch (VKIND(f)) {
+	case KProc: case KRecordType:
+		return true;
+	case KBuiltin: {
+		Builtin *g = f.w.p;
+		return !g->reffirst && !g->noderef;
+	}
+	}
+	return false;
+}
+
+/* valuesub reports whether [] and [:] compiled as "[]." and "[:]." are
+ * to produce a value, not a variable, with a[0] dereferenced. The
+ * compiler makes them where a subscript's one use, straight after it,
+ * dereferences it (compile.c, valuesubs): then a substring of a string
+ * variable, or a table's element, is not made only to be read. Where
+ * that use is a call, the callee comes as an extra argument (a[k]): a
+ * value only if it dereferences its arguments, else a variable, as []
+ * and [:] make (name(s[i]), or a global as callee reassigned so). */
+static bool valuesub(Value *a, int n, int k) {
+	if (n > k && !derefsargs(a[k]))
+		return false;
+	a[0] = deref(a[0]);
+	return true;
+}
+
+FN(o_indexv) {
+	if (!valuesub(a, n, 2))
+		return o_index(b, a, 2, out);
+	if (VKIND(a[0]) == KTable) { /* the element's value: no variable */
+		Table *t = a[0].w.p;
+		if (!omap_get(&t->m, a[1], out))
+			*out = t->dflt;
+		return true;
+	}
+	return o_index(b, a, 2, out);
+}
+
+FN(o_sectionv) {
+	valuesub(a, n, 3);
+	return o_section(b, a, 3, out);
+}
+
 FN(o_section) {
 	(void)b;
 	(void)n;
@@ -472,6 +522,8 @@ FN(k_main) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.main); return t
 static Builtin ops[] = {
 	{.name = "[]", .key = "[]", .fn = o_index, .reffirst = true, .intop = OpIndex},
 	{.name = "[:]", .key = "[:]", .fn = o_section, .reffirst = true},
+	{.name = "[]", .key = "[].", .fn = o_indexv, .reffirst = true, .intop = OpIndex},
+	{.name = "[:]", .key = "[:].", .fn = o_sectionv, .reffirst = true},
 	{.name = "...", .key = "to", .gen = o_to}, /* iconx names it "..." */
 	{.name = "!", .key = "u!", .gen = o_bang, .reffirst = true},
 	{.name = "?", .key = "u?", .fn = o_random, .reffirst = true},

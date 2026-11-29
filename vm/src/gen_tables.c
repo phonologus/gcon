@@ -68,7 +68,9 @@ const char *const gen_ops[] = {
 	">>=",
 	"[...]",
 	"[:]",
+	"[:].",
 	"[]",
+	"[].",
 	"^",
 	"limit",
 	"n:=",
@@ -93,7 +95,7 @@ const char *const gen_ops[] = {
 	"~==",
 	"~===",
 };
-const int gen_nops = 87;
+const int gen_nops = 89;
 
 const char *const gen_functions[] = {
 	"abs",

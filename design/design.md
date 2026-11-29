@@ -1236,6 +1236,35 @@ recursive case runs seven instructions, not nine: `fib(32)` 0.138 s to
 this too: the programs, recorded runs and conformance tests, and the
 oracle; the compiler under the sanitizers over 457 files.
 
+**Subscripts that are only read** (`valuesubs`). `s[i]` of a string
+variable is a substring variable, `T[k]` a table element variable,
+each allocated, though most are only read: `ord(s[i])`, `x := s[i]`,
+`s[i] == "a"`. iconx makes them too (its `tvsubs`, `tvtbl`), but reading
+binary data is mostly that: a quarter of the time of decoding
+big-endian integers with `ord` and `ishift`. `optimise` makes `"[]."`
+and `"[:]."` of the `[]` and `[:]` whose result, a temporary, has one
+use, which dereferences it, reached from the subscript's success by
+`goto`s and pure operations alone (arithmetic, comparisons,
+concatenation, size, fields, subscripts: no assignment, call or
+generator) and from nowhere else. gcon-vm then makes a value, not a
+variable: a slice of the string, or the table's value or default. The
+timing is Icon's: an operand is dereferenced when its operation is
+done, so `s[1] || (s := "abc")` uses the new `s`, and a resumed
+generator between a subscript and its use runs the use again later
+(`every write(s[1] || !"ab") do s := "q"` writes `ha` and `qb`); both
+keep their variables. A use that is a call cannot be decided by the
+compiler (`name(s[i])` takes the variable; a global such as `write` can
+be assigned `name`): the subscript gets the callee as an extra
+argument, its value at the subscript being the one the call uses, and
+makes a value only for a procedure, a record constructor or a builtin
+that dereferences its arguments (`ops.c`, `valuesub`). The new keys
+are builtins, resolved at load, so the format's version is unchanged
+(an older gcon-vm refuses them as built by a newer Gcon). Tracebacks
+show them as `[]` and `[:]`, without the callee. Reading big-endian
+integers bitwise: 0.41 s to 0.33, by arithmetic 0.37 to 0.30; the IPL's
+`base64` and `bincvt` 0.77 to 0.74. `vm/tests/programs/valuesub.icn`
+(recorded from iconx) checks the cases that must keep their variables.
+
 Tail calls are not eliminated: iconx keeps every frame, which
 `&level`, tracebacks and `&trace` show, and a generator called in
 `return p(x)` must not suspend to the caller's caller.

@@ -485,7 +485,8 @@ static bool istemp(Operand o, int32_t t) { return o.kind == TempOp && o.index ==
  * destination a setlabel, move or movevar writes. */
 static bool usestemp(const Instr *in, int32_t t) {
 	bool handle = in->op == OpCall || in->op == OpResume || in->h != 0;
-	if (istemp(in->x, t) || (handle && in->h == t))
+	bool wantx = in->op == OpMove || in->op == OpScanEnter || in->op == OpAssign; /* t as x, not args */
+	if (istemp(in->dst, t) || (handle && in->h == t) || istemp(in->x, t) != wantx)
 		return true;
 	for (int32_t i = 0; i < in->nargs; i++)
 		if (istemp(in->args[i], t))
@@ -497,6 +498,193 @@ static bool usestemp(const Instr *in, int32_t t) {
 	return istemp(in->dst, t);
 }
 
+/* ---- Subscripts whose results are values ---- */
+
+static bool isop(const Builtin *b, const char *key) { return b && b->kind == BuiltinOp && !strcmp(b->name, key); }
+
+/* The operators gcon-vm gives their first argument as a variable
+ * (reffirst, vm/src/ops.c), and those it gives all of them so
+ * (noderef). The two lists are gcon-vm's. */
+static bool reffirstop(const Builtin *b) {
+	return isop(b, "[]") || isop(b, "[:]") || isop(b, "[].") || isop(b, "[:].") || isop(b, "u!") || isop(b, "u?");
+}
+
+static bool noderefop(const Builtin *b) {
+	return isop(b, "n:=") || isop(b, "n:=:") || isop(b, "n<-") || isop(b, "n<->");
+}
+
+/* valuesubop reports whether in is a value subscript with no callee,
+ * which dereferences its first argument at once. */
+static bool valuesubop(const Instr *in) {
+	return in->op == OpOper &&
+	       ((isop(in->fn, "[].") && in->nargs == 2) || (isop(in->fn, "[:].") && in->nargs == 3));
+}
+
+enum { UseVar, UseValue, UseValueIfCallee };
+
+/* derefuse reports how instruction in uses temporary t: UseVar where it
+ * may use it as a variable (or does not use it), UseValue where it only
+ * dereferences it, UseValueIfCallee where it passes it to a call, which
+ * dereferences it if its callee does (gcon-vm decides). */
+static int derefuse(const Instr *in, int32_t t) {
+	bool handle = in->op == OpCall || in->op == OpResume || in->h != 0;
+	bool wantx = in->op == OpMove || in->op == OpScanEnter || in->op == OpAssign; /* t as x, not in args */
+	if (istemp(in->dst, t) || (handle && in->h == t) || istemp(in->x, t) != wantx)
+		return UseVar;
+	bool inargs = false;
+	for (int32_t i = 0; i < in->nargs; i++)
+		if (istemp(in->args[i], t)) {
+			if (in->op == OpOper && (noderefop(in->fn) || (i == 0 && reffirstop(in->fn) && !valuesubop(in))))
+				return UseVar;
+			inargs = true;
+		}
+	switch (in->op) {
+	case OpMove: case OpScanEnter: case OpAssign: /* x, the source; a swap has it in args too */
+		return inargs ? UseVar : UseValue;
+	case OpOper:
+		return inargs ? UseValue : UseVar;
+	case OpCall: /* not p ! x, whose arguments are a list's */
+		return inargs && !in->fn ? UseValueIfCallee : UseVar;
+	}
+	return UseVar;
+}
+
+/* The operators that may run between a subscript and its use: they
+ * change no variable and produce one result, so no resumption runs the
+ * use again later, after a change (in every write(s[1] || !"ab") do
+ * s := "q", the second write is of "qb"). */
+static const char *const pureops[] = {
+	"+", "-", "*", "/", "%", "^", "<", "<=", ">", ">=", "=", "~=", "==", "~==", "<<", "<<=", ">>", ">>=",
+	"===", "~===", "||", "|||", "++", "--", "**", "u-", "u+", "u*", "u.", "[]", "[:]", "[].", "[:].", NULL,
+};
+
+static bool pureop(const Instr *in) {
+	switch (in->op) {
+	case OpMove: case OpMoveVar: case OpGoto:
+		return true;
+	case OpOper:
+		if (in->fn && in->fn->kind == BuiltinField)
+			return true;
+		for (int i = 0; pureops[i]; i++)
+			if (isop(in->fn, pureops[i]))
+				return true;
+	}
+	return false;
+}
+
+/* countuses adds one to uses[k] for each temporary k that in uses
+ * (usestemp's), seen[k] marking those counted for instruction i. */
+static void countuses(const Instr *in, int32_t i, int32_t *uses, int32_t *seen, int32_t ntemps) {
+	Operand ops[3] = {in->x, in->dst, {0}};
+	int nops = 1;
+	switch (in->op) {
+	case OpSetLabel: case OpMove: case OpMoveVar:
+		break;
+	default:
+		nops = 2;
+	}
+	if (in->op == OpCall || in->op == OpResume || in->h != 0)
+		ops[nops].kind = TempOp, ops[nops++].index = in->h;
+	for (int32_t a = -nops; a < in->nargs; a++) {
+		Operand o = a < 0 ? ops[-a - 1] : in->args[a];
+		if (o.kind == TempOp && o.index >= 0 && o.index < ntemps && seen[o.index] != i) {
+			seen[o.index] = i;
+			uses[o.index]++;
+		}
+	}
+}
+
+/* valuesubs makes "[]." and "[:]." of the subscripts [] and [:] whose
+ * results are only dereferenced, at once: gcon-vm then makes a value,
+ * not a substring or table element variable that is only read (ops.c,
+ * valuesub). A subscript qualifies where its result, a temporary, has
+ * one use in the procedure, which control reaches from the subscript's
+ * success by gotos and pure operations alone (pureop), and from nowhere
+ * else, and which dereferences it. Nothing between them changes a
+ * variable, so the value is the one the variable would have had then:
+ * Icon dereferences an operand when the operation is done, so
+ * s[1] || (s := "abc") keeps its variable. A call passes the
+ * callee to the subscript, as an extra argument: gcon-vm makes a value
+ * only if the callee then is one that dereferences its arguments. */
+static void valuesubs(InstrVec *code, const bool *r) {
+	size_t n = code->n;
+	int32_t ntemps = 0;
+	for (size_t i = 0; i < n; i++) {
+		const Instr *in = &code->v[i];
+		if (in->dst.kind == TempOp && in->dst.index >= ntemps)
+			ntemps = in->dst.index + 1;
+	}
+	/* How many reachable instructions use each temporary, and how many
+	 * reach each instruction. */
+	int32_t *uses = xcalloc((size_t)ntemps + 1, sizeof *uses), *seen = xmalloc(((size_t)ntemps + 1) * sizeof *seen);
+	int32_t *preds = xcalloc(n + 1, sizeof *preds);
+	for (int32_t k = 0; k <= ntemps; k++)
+		seen[k] = -1;
+	for (size_t i = 0; i < n; i++) {
+		if (!r[i])
+			continue;
+		const Instr *in = &code->v[i];
+		countuses(in, (int32_t)i, uses, seen, ntemps);
+		int32_t t[3];
+		int m = njumps(in, t);
+		if (falls(in) && i + 1 < n)
+			t[m++] = (int32_t)i + 1;
+		for (int a = 0; a < m; a++) {
+			bool dup = false;
+			for (int b = 0; b < a; b++)
+				dup |= t[b] == t[a];
+			if (!dup)
+				preds[t[a]]++;
+		}
+	}
+	for (bool changed = true; changed;) {
+		changed = false;
+		for (size_t i = n; i-- > 0;) {
+			Instr *in = &code->v[i];
+			bool idx = isop(in->fn, "[]"), sec = isop(in->fn, "[:]");
+			if (!r[i] || in->op != OpOper || !(idx || sec) || in->dst.kind != TempOp)
+				continue;
+			int32_t t = in->dst.index;
+			if (uses[t] != 2) /* the subscript and its use */
+				continue;
+			/* The use: on from the subscript's success, past gotos
+			 * and pure operations, each reached from there alone. */
+			size_t j = (size_t)in->l1;
+			bool ok = false;
+			for (int k = 0; k < 32 && j < n && j != i && preds[j] == 1; k++) {
+				const Instr *c = &code->v[j];
+				if (usestemp(c, t)) {
+					ok = true;
+					break;
+				}
+				if (!pureop(c))
+					break;
+				j = c->op == OpGoto || c->op == OpOper ? (size_t)c->l1 : j + 1;
+			}
+			if (!ok)
+				continue;
+			int how = derefuse(&code->v[j], t);
+			if (how == UseVar)
+				continue;
+			int32_t na = in->nargs + (how == UseValueIfCallee);
+			Operand *args = xmalloc((size_t)na * sizeof *args);
+			memcpy(args, in->args, (size_t)in->nargs * sizeof *args);
+			if (how == UseValueIfCallee) {
+				Operand c = code->v[j].x;
+				args[in->nargs] = c;
+				if (c.kind == TempOp && c.index < ntemps)
+					uses[c.index]++;
+			}
+			in->args = args, in->nargs = na;
+			in->fn = op_builtin(idx ? "[]." : "[:].");
+			changed = true;
+		}
+	}
+	free(uses);
+	free(seen);
+	free(preds);
+}
+
 /* optimise removes from a procedure's code what the translation leaves
  * that cannot matter:
  *
@@ -504,6 +692,8 @@ static bool usestemp(const Instr *in, int32_t t) {
  *   label of a resumable expression in a bounded context (the result
  *   of an if, returned), whose igoto is never reached;
  * - movevar t := v going (by gotos, or on) to return t: return v;
+ * - [] and [:] whose results are only dereferenced, at once: "[]." and
+ *   "[:]." (valuesubs);
  * - instructions control cannot reach (the gotos jumps are resolved
  *   past, the igotos of bounded expressions, code after a return).
  *
@@ -538,6 +728,7 @@ static void optimise(InstrVec *code) {
 			*in = ret; /* the return's line and file, for &trace */
 		}
 	}
+	valuesubs(code, r);
 	reach(code, r, dead);
 	int32_t *to = xmalloc((n + 1) * sizeof *to);
 	int32_t m = 0;
