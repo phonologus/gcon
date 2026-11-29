@@ -1,0 +1,41 @@
+# i to j by k, whose resumption the interpreter steps itself: steps up
+# and down, exact and inexact ends, empty ranges,
+# reals and strings converted, a step of 0,
+# loops nested, abandoned and resumed by other generators. (At the
+# integer limits, tolimit.icn.)
+procedure show(label, e)
+   writes(label, ":")
+   every writes(" ", |@e)
+   write()
+end
+
+procedure main()
+   local m, n, L
+   show("1 to 5", create 1 to 5)
+   show("1 to 10 by 3", create 1 to 10 by 3)
+   show("1 to 10 by 9", create 1 to 10 by 9)
+   show("10 to 1 by -4", create 10 to 1 by -4)
+   show("5 to 1", create 5 to 1)
+   show("1 to 1", create 1 to 1)
+   show("-2 to 2", create -2 to 2)
+   show("reals", create 1.7 to 4.2)
+   show("strings", create "2" to "6" by "2")
+   &error := 1
+   show("by 0", create 1 to 3 by 0)
+   write("error ", &errornumber)
+   L := []
+   every put(L, (1 to 3) || ":" || (1 to 2))
+   write(*L, " ", L[1], " ", L[6])
+   every write(1 to 10) \ 3
+   every m := 1 to 100 do if m = 4 then break
+   write("broke at ", m)
+   write("sum ", sum(1 to 1000))
+   every writes((1 to 3) * (2 to 3), " "); write()
+end
+
+procedure sum(e)
+   local s
+   s := 0
+   every s +:= e
+   return s
+end

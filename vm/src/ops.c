@@ -120,14 +120,8 @@ FN(o_section) {
 	return true;
 }
 
-/* i to j by k */
-typedef struct ToGen {
-	Gen g;
-	int64_t i, j, by;
-	bool started;
-} ToGen;
 
-static bool tonext(Gen *gg, Value *out) {
+bool tonext(Gen *gg, Value *out) {
 	ToGen *g = (ToGen *)gg;
 	if (g->started) {
 		int64_t k;

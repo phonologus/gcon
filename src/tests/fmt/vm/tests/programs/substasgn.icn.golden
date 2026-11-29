@@ -1,0 +1,32 @@
+# Assignment to substrings: within (one block), at either end (where
+# concatenation may grow in place), the whole, empty, from itself, of a
+# substring of a substring, by :=: and <->, with appends after; type()
+# of records, of each kind.
+record card(suit, rank)
+record r_2()
+
+procedure main()
+   local s, t, x, L
+   s := "abcdefgh"; s[3:5] := "XYZ"; write(s)
+   s := "abcdefgh"; s[1:1] := "<<"; write(s)
+   s := "abcdefgh"; s[0:0] := ">>"; write(s)
+   s := "abcdefgh"; s[1:0] := "all"; write(s)
+   s := "abcdefgh"; s[2:7] := ""; write(s)
+   s := "abcdefgh"; s[4] := s; write(s)
+   s := "abcdefgh"; s[2:6][2:3] := "--"; write(s)
+   s := "abcdefgh"; s[1] :=: s[8]; write(s)
+   s := "abcdefgh"; s[2] <-> s[7]; write(s)
+   s := "ab"; every 1 to 5 do s[0:0] := "c"; write(s)
+   s := "ab"; every 1 to 5 do s[1:1] := "z"; write(s)
+   s := "ab"; every 1 to 5 do s[2:2] := "m"; write(s)
+   s := repl("x", 40000); s[20000] := "Y"; write(*s, " ", s[19999:20002])
+   s := "0123456789"; every !s :=: ?s; write(*s, " ", csetsize(s))
+   t := "hello"; x := t; t[1] := "J"; write(t, " ", x)
+   L := ["abc"]; L[1][2] := "XX"; write(L[1])
+   write(type(card("h", 3)), " ", type(r_2()), " ", type(card), " ", type([]), " ", type("s"))
+end
+
+procedure csetsize(s)
+   return *cset(s)
+end
+status 0

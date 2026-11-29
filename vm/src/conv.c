@@ -178,7 +178,17 @@ static bool subst_set(Substr *s, Value x) {
 	if (!cvstr(x, &src))
 		runerrv(103, x);
 	String d = subst_str(s);
-	String r = concat(concat(slice(d, 1, s->pos), src), slice(d, s->pos + s->n, d.n + 1));
+	String pre = slice(d, 1, s->pos), post = slice(d, s->pos + s->n, d.n + 1), r;
+	if (post.n == 0 || pre.n == 0) /* s[0:0] := t, s[1:1] := t: concat grows in place */
+		r = concat(concat(pre, src), post);
+	else { /* within: one block, not two (shuffle's !x :=: ?x) */
+		char *p = gcraw((size_t)(pre.n + src.n + post.n));
+		memcpy(p, pre.s, (size_t)pre.n);
+		if (src.n)
+			memcpy(p + pre.n, src.s, (size_t)src.n);
+		memcpy(p + pre.n + src.n, post.s, (size_t)post.n);
+		r = mkstr(p, pre.n + src.n + post.n);
+	}
 	if (!setvar(s->v, strval(r)))
 		return false;
 	s->n = src.n;

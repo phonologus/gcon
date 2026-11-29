@@ -311,6 +311,14 @@ extern bool nographics;
 /* newgen makes a builtin generator of the given size and next function,
  * reusing the one the call replaces if it is of the same kind. The
  * caller sets every field. */
+/* i to j by k (ops.c), whose resumption the interpreter steps itself */
+typedef struct ToGen {
+	Gen g;
+	int64_t i, j, by;
+	bool started;
+} ToGen;
+bool tonext(Gen *g, Value *out);
+
 static inline void *newgen(size_t size, bool (*next)(Gen *, Value *)) {
 	Gen *s = vm.spare;
 	if (s && s->next == next) {

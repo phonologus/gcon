@@ -839,6 +839,21 @@ static void loop(Frame *f) {
 		}
 		CASE(OpResume) {
 			Value hv = f->temps[in->h];
+			/* i to j by k, resumed: stepped here, without the generator
+			 * protocol, when it has a next value (tonext otherwise, as
+			 * any generator, its state untouched here): every counting
+			 * loop's one instruction an iteration. */
+			if (VKIND(hv) == KGen && hv.w.p && ((Gen *)hv.w.p)->next == tonext) {
+				ToGen *g = hv.w.p;
+				int64_t k;
+				if (g->started && !__builtin_add_overflow(g->i, g->by, &k) &&
+				    (g->by > 0 ? k <= g->j : k >= g->j)) {
+					g->i = k;
+					f->temps[in->dst.index] = intval(k);
+					f->pc = in->l1;
+					NEXT;
+				}
+			}
 			switch (VKIND(hv)) {
 			case KNone:
 				f->pc = in->l2;

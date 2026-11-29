@@ -64,9 +64,12 @@ String cset_string(const Cset *c) {
 	if (!c->str) {
 		char buf[256];
 		int k = 0;
-		for (int x = 0; x < 256; x++)
-			if (cset_has(c, x))
-				buf[k++] = (char)x;
+		/* The members, by their bits: a count of trailing zeros each,
+		 * not a test of all 256 (deal's csets, of a hand of cards, are
+		 * new each time, so made into strings each time). */
+		for (int w = 0; w < 4; w++)
+			for (uint64_t b = c->bits[w]; b; b &= b - 1)
+				buf[k++] = (char)(w * 64 + __builtin_ctzll(b));
 		String *s = gcnew(sizeof *s, T_STRHDR);
 		*s = strcopy(buf, k);
 		((Cset *)c)->str = s;

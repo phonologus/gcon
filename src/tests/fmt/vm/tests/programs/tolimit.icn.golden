@@ -1,0 +1,23 @@
+# i to j by k at the integer limits. Its output is gcon's, not iconx's:
+# iconx's to adds without checking for overflow (undefined in C) and
+# wraps round, so that m - 2 to m, with m the largest integer, runs on
+# through the negative integers for practically ever. gcon stops at the
+# limit, as the range says (design.md, "Tuning: counting loops").
+procedure show(label, e)
+   writes(label, ":")
+   every writes(" ", |@e)
+   write()
+end
+
+procedure main()
+   local m, n
+   m := 9223372036854775807
+   n := -m - 1
+   show("max-2 to max", create m - 2 to m)
+   show("max-5 to max by 2", create m - 5 to m by 2)
+   show("max-1 to max by 7", create m - 1 to m by 7)
+   show("min+2 to min by -1", create n + 2 to n by -1)
+   show("min+1 to min by -5", create n + 1 to n by -5)
+   show("max to max", create m to m)
+end
+status 0

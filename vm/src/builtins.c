@@ -308,7 +308,13 @@ FN(f_image) {
 
 FN(f_type) {
 	(void)b;
-	*out = strval(textc(typename_(ARG(0))));
+	Value v = ARG(0);
+	if (VKIND(v) == KRecord) { /* its type's name, as loaded: not copied (rsg's case type(x)) */
+		Str name = ((Record *)v.w.p)->t->name;
+		*out = strval(mkstr(name.s, (int64_t)name.n));
+		return true;
+	}
+	*out = strval(textc(typename_(v)));
 	return true;
 }
 

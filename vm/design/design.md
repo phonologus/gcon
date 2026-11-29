@@ -1009,3 +1009,33 @@ changes:
 `upto` 11.8 ns, `find` 11.9, `move` 8.6: `find` and `move` now ahead of
 Jcon. `strbench.sh`'s `find` (a 1,000-byte subject) 709 to 396 ns.
 Test: `tests/programs/scanfns.icn`, recorded from iconx.
+
+## Tuning: counting loops and two runtime costs (2026-11-29)
+
+**Counting loops.** `every 1 to n do e` resumes `to`'s generator each
+iteration: an indirect call of `tonext` through the generator protocol.
+`OpResume` now steps a `ToGen` itself (the struct and `tonext` are in
+`src/vm.h`) when it has a next value, leaving everything else (the
+end, overflow) to `tonext` with its state untouched. The empty loop
+went from 2.0 to 1.3 ns an iteration, and every loop with it.
+
+iconx's `to` adds without checking for overflow (undefined in C, and
+in practice wrapping round): `m - 2 to m`, with `m` the largest
+integer, runs on through the negative integers for practically ever.
+Gcon's stops at the limit, as the range says, by decision;
+`tests/programs/tolimit.icn` is recorded from Gcon, and
+`tobyloop.icn`, the rest of `to`, from iconx.
+
+**`deal`** (Jcon's benchmark) took 0.453 s against Jcon's 0.338.
+Profiled: `cvstr` making strings of csets (`map(... -- ' ', ...)`, a
+new cset each time), and `memmove` from substring assignment
+(`shuffle`'s `!x :=: ?x`). `cset_string` now finds the members by their
+bits (count trailing zeros) rather than testing all 256; and assigning
+to a substring within a string makes the result in one block, not by
+two concatenations (at either end it still concatenates, so that
+`s[0:0] := t` and `s[1:1] := t` grow in place). 0.453 to 0.324 s.
+
+**`rsg`** took 0.464 s against Jcon's 0.456: `type()` of a record copied
+its type's name into the heap (`typename_`'s `cstr`) and measured it
+with `strlen`, at each call. It now returns the name as loaded. 0.464
+to 0.418 s. Test: `tests/programs/substasgn.icn`, from iconx.
