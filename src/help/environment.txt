@@ -45,11 +45,9 @@ Running programs (gcon-vm):
 		root's lib, which holds libcfunc.so, as iconx adds its bin.
 	GCONGRAPHICS
 		the display server to start, instead of the gcon-graphics
-		beside gcon-vm: a name, as web or x11, for the server of
-		that name beside it (libexec/gcon-graphics-web), or a
-		program (gcon doc graphics). It is used as it is: without
-		the fallback to the headless server where there is no
-		display.
+		beside gcon-vm: libexec/gcon-graphics-x11, say (gcon doc
+		graphics). It is used as it is: without the fallback to the
+		headless server where there is no display.
 	GCONFONTS
 		"log": the display server writes each font a program asks
 		for, and the one it found (or "not found"), to standard
@@ -61,17 +59,6 @@ Running programs (gcon-vm):
 	GCONANTIALIAS
 		"off" makes the antialias attribute off by default (gcon
 		help graphics): X's covered-or-not pixels.
-	GCONWEB
-		for the web display server (GCONGRAPHICS=web), whose windows
-		are in a browser: how to offer its page when the first window
-		opens. By default it opens in the browser; "print" writes
-		the page's address on standard error instead, "file:PATH"
-		to PATH, "off" neither.
-	GCONWEBADDR
-		the address the web display server listens on, host:port:
-		by default 127.0.0.1 and a free port. 127.0.0.1:8080, say,
-		for a port to forward with ssh -L, to see a program's
-		windows from another machine.
 
 The display servers:
 

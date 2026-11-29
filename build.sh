@@ -9,8 +9,6 @@
 #                          always built): gcon-vm runs it where the default
 #                          server has no display (after the X11 one, if
 #                          built: an X session, or ssh -X), or there is none
-#   libexec/gcon-graphics-web  the server whose windows are in a browser
-#                          (graphics/web/; always built; GCONGRAPHICS=web)
 #   bin/gcon               the command (src/)
 #   bin/colrbook ... bin/vib  the programs Arizona builds into its bin
 #                          (colrbook colrpick fontpick palette wevents
@@ -136,16 +134,6 @@ sh graphics/headless/build.sh >/dev/null || {
 cp graphics/bin/gcon-graphics-headless libexec/gcon-graphics-headless.new
 mv libexec/gcon-graphics-headless.new libexec/gcon-graphics-headless
 echo "built libexec/gcon-graphics-headless"
-# The web server, always (a C compiler and POSIX threads are all it
-# needs): its windows are in a browser, so a machine with no display of
-# its own can show them; never the default (GCONGRAPHICS=web chooses it).
-sh graphics/web/build.sh >/dev/null || {
-	echo "build.sh: the web display server did not build (graphics/web/build.sh)" >&2
-	exit 1
-}
-cp graphics/bin/gcon-graphics-web libexec/gcon-graphics-web.new
-mv libexec/gcon-graphics-web.new libexec/gcon-graphics-web
-echo "built libexec/gcon-graphics-web"
 if [ -z "$servers" ]; then
 	rm -f libexec/gcon-graphics	# not an earlier build's
 	echo "build.sh: no display server of this platform's (Cocoa is macOS's; Wayland and X11 need their libraries): programs"

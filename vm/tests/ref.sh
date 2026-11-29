@@ -50,7 +50,7 @@ fi
 case $("$GCONGRAPHICS" -version 2>/dev/null) in
 *X11*) REFTOLERANCE=${REFTOLERANCE:-$ref/tolerance-x11} ;;
 *Cocoa*) REFTOLERANCE=${REFTOLERANCE:-$ref/tolerance-cocoa} ;;
-*headless* | *Wayland* | *web*) REFTOLERANCE=${REFTOLERANCE:-$ref/tolerance-headless} ;; # gcon's rasterizer
+*headless* | *Wayland*) REFTOLERANCE=${REFTOLERANCE:-$ref/tolerance-headless} ;; # gcon's rasterizer
 esac
 export GCONVM=${GCONVM:-$here/bin/gcon-vm}
 # X's drawing is aliased: so is each server's here (gcon's antialias

@@ -247,8 +247,7 @@ static bool start(const char *path, bool *display) {
 }
 
 /* gp_connect starts the display server, if it is not running: the one
- * $GCONGRAPHICS names (a bare name NAME, gcon-graphics-NAME beside this
- * executable, if there is one; else as it is); else gcon-graphics beside this
+ * $GCONGRAPHICS names, as it is; else gcon-graphics beside this
  * executable, if it has a display, else gcon-graphics-x11 beside it, if
  * it was built and has one (Wayland's default, in an X session or over
  * ssh -X), else gcon-graphics-headless beside it, whose hidden canvases
@@ -259,21 +258,8 @@ bool gp_connect(void) {
 		return true;
 	bool display;
 	const char *e = getenv("GCONGRAPHICS");
-	if (e && *e) {
-		/* a bare name is a server beside this one: web is
-		 * gcon-graphics-web; else (or a path) it is used as it is */
-		if (!strchr(e, '/') && strlen(e) < 64) {
-			char name[80];
-			snprintf(name, sizeof name, "gcon-graphics-%s", e);
-			char *b = beside(name);
-			if (b) {
-				bool ok = start(b, &display);
-				free(b);
-				return ok;
-			}
-		}
+	if (e && *e)
 		return start(e, &display);
-	}
 	char *def = beside("gcon-graphics"), *x11 = beside("gcon-graphics-x11"),
 	     *headless = beside("gcon-graphics-headless");
 	bool ok;
