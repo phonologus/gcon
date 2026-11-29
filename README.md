@@ -38,8 +38,8 @@ elsewhere the Wayland and X11 ones, where their libraries are installed
 (on Debian and Ubuntu, `libwayland-dev wayland-protocols
 libxkbcommon-dev libfontconfig-dev` for Wayland, and `libx11-dev` for
 X11; `libX11-devel` on Fedora). gcon-vm uses Wayland's where there is a
-compositor, else X11's. Without either, everything but windowing works.
-Drawing on hidden canvases always works, with or without platform graphics support.
+compositor, else X11's. Without either, everything but windowing works:
+programs can still draw non-interactively on hidden canvases.
 
 ```sh
 git clone https://github.com/phonologus/gcon
