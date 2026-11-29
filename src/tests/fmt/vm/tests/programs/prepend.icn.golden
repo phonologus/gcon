@@ -1,0 +1,46 @@
+# Concatenation growing a result at its start: s := t || s extended
+# backwards in place, the room made only once it is growing that way,
+# and not to be clobbered: another string beginning where the result
+# did must be copied. Both directions on one string, growth past the
+# small-object limit and 1 MB, and collections while prepending.
+procedure main()
+   local a, b, c, d, s, t, x, L, i, n
+   a := "def" || "ghi" # the last result
+   b := "c" || a       # grows a backwards: room made
+   c := "b" || b       # in place
+   d := "x" || b       # must copy: b no longer begins the used part
+   write(a, " ", b, " ", c, " ", d)
+   t := c[2:5] # a substring beginning... not at the start
+   write("<" || t, " ", c)
+   s := "m" || "n"
+   s := "l" || s; s := s || "o"; s := "k" || s; s ||:= "p"
+   write(s)
+   s := "z"
+   s := s || s; s := s || s # appending a string to itself
+   write(s)
+   s := ""
+   every i := 1 to 100000 do s := right(i, 6) || s
+   write(*s, " ", s[1:13], " ", s[-12:0], " ", s[300001+:12])
+   n := 12345678901234567890
+   s := ""
+   while n > 0 do { s := (n % 10) || s; n /:= 10 } # digits, right to left
+   write(s)
+   L := []
+   every i := 1 to 1500 do { # many kept results, each grown at both ends
+      put(L, "!" || s[1:i % 19 + 2])
+      L[-1] := "?" || L[-1] || "."
+      if i % 7 = 0 then collect()
+   }
+   every i := 1 to 1500 by 299 do write(L[i])
+   t := ""
+   every i := 1 to 40000 do { t := "ab" || t; if i % 997 = 0 then collect(); x := "#" || t }
+   write(*t, " ", t[1:7], " ", x[1:5], " ", *x)
+   a := "y" || repl("x", 40000) # past the small-object limit
+   b := "1" || a; c := "2" || a
+   write(*b, " ", b[1:4], " ", c[1:4])
+   s := "abc"
+   every 1 to 22 do s := s || s # past 1 MB
+   s := "<" || s
+   write(*s, " ", s[1:6], " ", s[-3:0])
+end
+status 0

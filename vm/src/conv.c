@@ -25,14 +25,18 @@ String strcopy(const char *s, int64_t n) {
 String slice(String s, int64_t i, int64_t j) { return (String){s.s + i - 1, j - i}; }
 
 /* concat is iconx's cater (ocat.r), whose region is one block with a
- * free pointer; gcon's heap is blocks, so strfree and strend are the
- * free tail of the block that holds the last result concat allocated,
- * which only concat writes: a result ending at strfree is extended in
- * place, so s ||:= t costs t's length, not s's. The collector frees and
- * reuses blocks, so it forgets them (concat_forget). */
-static char *strfree, *strend;
+ * free pointer; gcon's heap is blocks, so concat keeps the used part of
+ * the block that holds the last result it allocated, [strlo, strfree)
+ * of [strbase, strend), whose free head and tail only concat writes. A
+ * result ending at strfree is extended in place, so s ||:= t costs t's
+ * length, not s's; and one beginning at strlo is extended backwards in
+ * place, so s := t || s costs t's. Room is made in the direction a
+ * result grows, once it has outgrown its block: other results are
+ * allocated at their size, at the block's start. The collector frees
+ * and reuses blocks, so it forgets them (concat_forget). */
+static char *strbase, *strlo, *strfree, *strend;
 
-void concat_forget(void) { strfree = strend = NULL; }
+void concat_forget(void) { strbase = strlo = strfree = strend = NULL; }
 
 String concat(String a, String b) {
 	if (b.n == 0)
@@ -42,20 +46,31 @@ String concat(String a, String b) {
 	const char *e = a.s + a.n;
 	if (e == b.s && gc_sameblock(a.s, b.s)) /* adjacent already */
 		return (String){a.s, a.n + b.n};
-	bool last = e == strfree;
-	if (last && b.n <= strend - strfree) {
+	bool append = e == strfree;
+	if (append && b.n <= strend - strfree) {
 		memcpy(strfree, b.s, (size_t)b.n);
 		strfree += b.n;
 		return (String){a.s, a.n + b.n};
 	}
-	/* A result that outgrew its block is being appended to: leave room
-	 * for half as much again, so that growing costs amortised time. */
+	bool prepend = !append && b.s == strlo;
+	if (prepend && a.n <= strlo - strbase) {
+		strlo -= a.n;
+		memcpy(strlo, a.s, (size_t)a.n);
+		return (String){strlo, a.n + b.n};
+	}
+	/* A result that outgrew its block is being grown: leave room for
+	 * half as much again, after it or before it, so that growing costs
+	 * amortised time. */
 	size_t n = (size_t)(a.n + b.n), cap;
-	char *p = gcrawcap(last ? n + n / 2 : n, &cap);
+	char *p = gcrawcap(append || prepend ? n + n / 2 : n, &cap);
+	strbase = p;
+	strend = p + cap;
+	if (prepend)
+		p = strend - n;
 	memcpy(p, a.s, (size_t)a.n);
 	memcpy(p + a.n, b.s, (size_t)b.n);
+	strlo = p;
 	strfree = p + n;
-	strend = p + cap;
 	return (String){p, (int64_t)n};
 }
 

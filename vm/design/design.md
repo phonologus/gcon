@@ -921,3 +921,24 @@ that were already a string and an integer. Four changes:
 the padding change above), `abs(1)` 7.4 to 6.1, `p()` (a procedure, so
 only `scratchargs`) 8.9 to 8.1. A builtin's call now costs about 4 ns
 over the loop.
+
+## Tuning: prepending in place (Sean, 2026-11-29)
+
+`s := t || s` in a loop was quadratic, in iconx too: its free pointer
+only lets a string grow at its end. Programs build backwards less
+naturally for it. `concat` now keeps the used part of its last block,
+`[strlo, strfree)` of `[strbase, strend)`, and a result that begins at
+`strlo` is extended backwards into the free head. Room is made in the
+direction a result grows, once it has outgrown its block (half as much
+again, after it or before it); every other result is allocated at its
+size, at the block's start, so programs that never prepend pay
+nothing. Strings stay a pointer and a length: the room belongs to the
+block, not to a string, since many strings share a block's bytes (the
+reason Tcl's or Perl's per-string slack does not fit Icon). Another
+string beginning at the same place (`"b" || s`, then `"x" || s`) finds
+`strlo` moved and is copied.
+
+200,000 prepends of six bytes: iconx 48.3 s, Gcon 3.33 s before,
+0.011 s after. `left` and `right` gain nothing: each makes its result
+in one allocation of its width. Test: `tests/programs/prepend.icn`,
+recorded from iconx.
