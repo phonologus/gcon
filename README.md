@@ -8,10 +8,12 @@ icont/iconx, it:
 
 - **Runs Icon 9.5 programs unchanged.** They give iconx's output on Icon's
   own test suite, and the Icon Program Library runs, graphics included.
-- **Runs about twice as fast** as iconx, and co-expressions run hundreds
-  of times faster ([Performance](doc/performance.md)).
-- **Draws natively:** Core Graphics on macOS, X11 elsewhere, a portable SDL3
-  server, and a headless one for pictures without a screen.
+- **Runs two to three times as fast** as iconx: Icon's and Jcon's benchmark
+  programs in 0.45 of its time, the Benchmarks Game's problems in 0.36,
+  and co-expressions hundreds of times faster
+  ([Performance](doc/performance.md)).
+- **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
+  portable SDL3 server, and a headless one for pictures without a screen.
 - **Keeps Icon 9.5's strings and csets,** which are bytes, and adds
   usets for UTF-8 text, kept apart from them
   ([Strings and Unicode](doc/unicode.md)).
@@ -31,10 +33,13 @@ héllo, wörld: 6 bytes
 ## Quick start
 
 You need a C compiler. For windows, `./build.sh` builds the platform's
-own display server: on macOS the Cocoa one, which needs nothing more;
-elsewhere the X11 one, which needs Xlib (`libx11-dev` on Debian and
-Ubuntu, `libX11-devel` on Fedora). Without either, everything but
-windows works, drawing on hidden canvases included.
+own display servers: on macOS the Cocoa one, which needs nothing more;
+elsewhere the Wayland and X11 ones, where their libraries are installed
+(on Debian and Ubuntu, `libwayland-dev wayland-protocols
+libxkbcommon-dev libfontconfig-dev` for Wayland, and `libx11-dev` for
+X11; `libX11-devel` on Fedora). gcon-vm uses Wayland's where there is a
+compositor, else X11's. Without either, everything but windows works,
+drawing on hidden canvases included.
 
 ```sh
 git clone https://github.com/phonologus/gcon
