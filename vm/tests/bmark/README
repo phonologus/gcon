@@ -1,0 +1,25 @@
+vm/tests/bmark: whole-program benchmarks, run by ../bmark.sh.
+
+From Jcon (github.com/proebsting/jcon, commit a50d4d8), unmodified and
+under Jcon's notice (COPYRIGHT; its README is README.jcon): the five
+programs of Icon 9.3's tests/bench (concord, deal, ipxref, queens, rsg,
+with options, post and shuffle), tgrlink and geddump, and their data;
+ipxref.dat is Jcon's tran/bytecode.icn.
+
+For bmark.sh -unicon, the inputs of Unicon 12's benchmark suite
+(github.com/uniconproject/unicon, tests/bench), whose programs are
+Icon's own above, called differently:
+
+- underground.dat: Project Gutenberg's eBook #600, Notes from the
+  Underground by Feodor Dostoevsky (posted September 13, 2008), with
+  Project Gutenberg's header and licence as it carries them, byte for
+  byte as Unicon's concord.data. The text is in the public domain in
+  the United States; Project Gutenberg's licence allows copying it with
+  the licence included.
+- sesrit.dat: the Icon Program Library's sesrit.icn, by David Rice and
+  Clinton Jeffery, "in the public domain" (its header), as Unicon's
+  ipxref.test; bmark.sh writes 96 copies of it, as Unicon's
+  generate.icn does.
+
+sums and sums.unicon are the outputs' checksums, recorded from iconx
+(bmark.sh -record [-unicon]).

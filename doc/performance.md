@@ -106,6 +106,22 @@ time flatters Jcon a little: the JVM compiles and collects garbage on
 other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor time
 (Gcon 0.37, iconx 1.76).
 
+**At Unicon's sizes.** `bmark.sh -unicon` runs Icon's five at the sizes
+of Unicon 12's benchmark suite, with its inputs: concord over *Notes from
+the Underground*, deal of 50,000 hands, ipxref over 96 copies of the
+IPL's `sesrit.icn`, queens of 12, rsg of 50,000 poems. Unicon's
+programs are Icon's own, called differently, so its times can be set
+beside these (it times them inside one program, without starting one,
+under 1% of these). Wall-clock seconds, best of three:
+
+| program | iconx | Gcon | Jcon |
+|---|---:|---:|---:|
+| concord | 0.577 | 0.232 | 0.288 |
+| deal | 0.498 | 0.326 | 0.330 |
+| ipxref | 0.406 | 0.240 | 0.278 |
+| queens | 0.628 | 0.278 | 0.319 |
+| rsg | 0.293 | 0.171 | 0.232 |
+
 This comparison found a weakness of Gcon's, since fixed:
 concatenation copied both strings, so `s ||:= t` in a loop was
 quadratic, where iconx extends `s` in place when it was the last

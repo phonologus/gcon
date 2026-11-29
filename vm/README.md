@@ -101,7 +101,8 @@ Arizona's tree or Xlib it does nothing.
 `tests/strbench.sh` string and cset operations on a 1,000-byte subject,
 and `tests/bmark.sh` whole programs, Jcon's benchmarks (`tests/bmark`,
 under Jcon's notice), with iconx and Jcon (`JCONT`) where found, checking
-their output against `tests/bmark/sums`, recorded from iconx.
+their output against `tests/bmark/sums`, recorded from iconx; `-unicon`
+runs Icon's five at the sizes and with the inputs of Unicon's suite.
 
 `src/gen_tables.c` holds the names of Gcon's operations and built-ins;
 it was generated from the Go reference and is maintained by hand.

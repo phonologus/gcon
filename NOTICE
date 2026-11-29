@@ -154,3 +154,11 @@ notice, whose full text is vm/tests/bmark/COPYRIGHT: "Copyright
 1998-1999 Arizona Board of Regents; all rights reserved", with
 permission to use, copy, modify and distribute provided that the full
 notice appears on all copies.
+
+vm/tests/bmark/underground.dat is Project Gutenberg's eBook #600, Notes
+from the Underground by Feodor Dostoevsky, in the public domain in the
+United States, distributed with Project Gutenberg's header and licence
+as it carries them. vm/tests/bmark/sesrit.dat is the Icon Program
+Library's sesrit.icn (David Rice and Clinton Jeffery), in the public
+domain. Both are inputs of Unicon's benchmark suite
+(vm/tests/bmark/README).
