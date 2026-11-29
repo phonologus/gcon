@@ -2101,7 +2101,12 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     for reach, not speed: `gcon doc`'s examples run in the browser with
     no server, and an Icon playground. Not Icon compiled to wasm
     (generators need stack switching). A native compiler or JIT is a
-    dead end (Sean).
+    dead end (Sean). So is a JVM backend (considered 2026-11-29, against
+    Jcon): the compiler's translation is Jcon's and would carry over, but
+    the runtime (about 17,000 of gcon-vm's 19,000 lines) would exist twice,
+    co-expressions would need threads, a start would cost 40 ms, and only
+    loops of real arithmetic would gain (vm/design/design.md, "Where
+    performance stands").
   - Go's channels: `experiments/chan`, tasks and channels in plain Icon
     on co-expressions; its README lists what is missing (`select` with
     send cases and `default`, timers).
