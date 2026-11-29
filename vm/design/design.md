@@ -942,3 +942,42 @@ string beginning at the same place (`"b" || s`, then `"x" || s`) finds
 0.011 s after. `left` and `right` gain nothing: each makes its result
 in one allocation of its width. Test: `tests/programs/prepend.icn`,
 recorded from iconx.
+
+## Tuning: calling procedures (2026-11-29)
+
+`p()`, a call of an empty procedure, took 8.2 ns over a loop of 2;
+`q(1, 2)` 11.8. Profiled, most of it was in the interpreter, with
+`newframe` and a call of `memset` (8%) besides. Four changes:
+
+- **Jumps threaded at link time** (`threadjumps`): a jump to a `goto` is
+  made a jump to where the `goto`s lead, and a procedure's entry
+  (`Proc.entry`, where `newframe` starts it) the same. The code
+  generator leaves many: a quarter of `rsg`'s instructions, and the
+  first of every procedure. Only the labels each instruction jumps to
+  are changed (`dis.c`'s classes; `OpScanEnter`'s `l2` is not a jump).
+- **A procedure's call has a fast path in `OpCall`**, after a plain
+  builtin's: for a procedure not variadic, its arguments are
+  dereferenced from the caller's operands straight into the new frame's
+  locals (extra ones evaluated and dropped), not into the scratch
+  buffer and then copied; then the stack is checked, as before.
+- `allocframe` (shared by `newframe`) clears locals and temporaries with
+  loops rather than `memset`, for frames of a few slots.
+- `tracing()` is inline: `vm.trace` is tested before any call.
+
+`p()` 8.2 to 6.5 ns, `q(1, 2)` 11.8 to 10.0, `fib(25)` 6% faster.
+
+Tried and not kept: direct threading (each instruction holding its
+handler's address, `Frame.code` loaded beside `pc` rather than through
+`proc`, and a `JUMP(t)` that dispatches from `t` without reading
+`f->pc` back). On Apple's cores it gained a few tenths of a
+nanosecond at most, within noise, for 8 bytes an instruction; and the
+mechanical rewrite to `JUMP` broke a call of an integer (`2(a, b)`,
+which `post.icn` makes `write := 1` do): a branch of an `if` / `else if`
+chain lost the `NEXT` the chain had shared. `tests/programs/calls.icn`
+(recorded from iconx) now covers each of `OpCall`'s paths, integers
+among them.
+
+What remains is mostly the code: `fib`'s recursive case runs nine
+instructions, of which `setlabel` and `movevar` keep the `if`'s
+result resumable, though `return` never resumes it. `fib(32)`: iconx
+0.279 s, Gcon 0.138, Jcon 0.099 (about 0.057 without its start).

@@ -130,6 +130,7 @@ typedef struct Proc {
 	Str *files;
 	int ntemps;
 	int ncode;
+	int entry; /* where a call starts: 0, past the gotos (link_program) */
 	Instr *code;
 } Proc;
 

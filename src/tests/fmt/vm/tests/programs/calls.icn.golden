@@ -1,0 +1,51 @@
+# Calls, through each of OpCall's paths: integers (argument selection),
+# plain builtins and others, procedures with too few, too many and
+# variable arguments, arguments that are variables (dereferenced at the
+# call), recursion, p ! L, string invocation, records, and a builtin or
+# procedure assigned to and from a global.
+record point(x, y)
+
+procedure two(a, b)
+   return a || "," || image(b)
+end
+
+procedure many(a, b[])
+   return a || ":" || *b
+end
+
+procedure fib(n)
+   return if n < 2 then n else fib(n - 1) + fib(n - 2)
+end
+
+procedure gen(a, b)
+   suspend a to b
+end
+
+procedure setlocal(a)
+   a := "changed"
+   return a
+end
+
+procedure main()
+   local i, s, T, L, f
+   every i := -4 to 4 do
+      write(i, ": ", i("a", "b", "c") | "fails")
+   write(two(1), " ", two(1, 2), " ", two(1, 2, 3))
+   write(many(1), " ", many(1, 2), " ", many(1, 2, 3, 4))
+   s := "abcdef"; T := table(0); T["k"] := 5; L := [10, 20]
+   write(two(s[2:4], T["k"]), " ", two(L[2], T["absent"]))
+   s ? write(two(tab(3), move(2)))
+   i := "kept"; write(setlocal(i), " ", i)
+   write(fib(20))
+   every writes(gen(3, 6), " "); write()
+   write(two ! [7, 8], " ", many ! [1, 2, 3])
+   write("two"(5, 6), " ", "*"("abcd"), " ", "+"(2, 3), " ", "left"("ab", 4, "."))
+   write(point(1, 2).y, " ", image(point(1)))
+   f := two; two := many
+   write(two(1, 2, 3), " ", f(1, 2))
+   f := left; left := 2
+   write(left("x", "y"), " ", f("x", 3, "-"))
+   left := f
+   write(left("z", 2, "+"), " ", type(left), " ", image(two))
+end
+status 0

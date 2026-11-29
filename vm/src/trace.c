@@ -240,7 +240,7 @@ void outimage(Buf *b, Value v, int noimage) {
 
 /* ---- Tracing ---- */
 
-bool tracing(void) {
+bool tracing_(void) {
 	if (vm.trace == 0)
 		return false;
 	vm.trace--;

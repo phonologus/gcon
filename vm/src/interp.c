@@ -172,7 +172,9 @@ static void recycle(Frame *f, Value v) {
 	recycled[slots] = f;
 }
 
-static Frame *newframe(Proc *p, Value *args, int nargs) {
+/* allocframe makes a frame for a call of p, recycled where one is
+ * free: its locals &null, its temporaries empty. */
+static inline __attribute__((always_inline)) Frame *allocframe(Proc *p) {
 	int slots = p->nlocals + p->ntemps;
 	Frame *f;
 	if (slots < MaxRecycled && recycled[slots]) {
@@ -183,12 +185,20 @@ static Frame *newframe(Proc *p, Value *args, int nargs) {
 	f->proc = p;
 	f->locals = f->slots;
 	f->temps = f->slots + p->nlocals;
-	f->pc = 0;
+	f->pc = p->entry;
 	f->suspended = 0;
 	f->caller = NULL;
+	/* Loops, not memset: most frames have a few slots, and a call to
+	 * memset cost 8% of a call of an empty procedure. */
 	for (int i = 0; i < p->nlocals; i++)
 		f->locals[i] = NULLV;
-	memset(f->temps, 0, (size_t)p->ntemps * sizeof(Value));
+	for (int i = 0; i < p->ntemps; i++)
+		f->temps[i] = NONE;
+	return f;
+}
+
+static Frame *newframe(Proc *p, Value *args, int nargs) {
+	Frame *f = allocframe(p);
 	int k = p->nparams;
 	if (p->variadic) {
 		k--;
@@ -704,6 +714,30 @@ static void loop(Frame *f) {
 					f->pc = in->l2;
 				NEXT;
 			}
+			/* And of a procedure, not variadic: its arguments are
+			 * dereferenced straight into its locals (extra ones, as
+			 * Icon has them, evaluated and dropped), not by way of the
+			 * scratch buffer, then the stack checked, as below. */
+			if (VKIND(fv) == KProc && !((Proc *)fv.w.p)->variadic && in->fnp != &applyop) {
+				Proc *p = fv.w.p;
+				Frame *nf = allocframe(p);
+				Value *const base[] = {[TempOp] = f->temps, [LocalOp] = f->locals,
+					[GlobalOp] = vm.globals, [ConstOp] = vm.prog->consts};
+				int k = p->nparams;
+				for (int i = 0; i < n; i++) {
+					Value v = deref(base[in->args[i].kind][in->args[i].index]);
+					if (i < k)
+						nf->locals[i] = v;
+				}
+				push(p);
+				if (tracing())
+					tracecall(f, f->pc, p, nf->locals, p->nparams);
+				vm.level++;
+				nf->caller = f;
+				f = nf;
+				vm.cur = f;
+				NEXT;
+			}
 			/* The arguments are in the scratch buffer, which has room
 			 * for adjust's padding (no builtin takes more than six),
 			 * unless they come from p ! x. */
@@ -981,6 +1015,36 @@ static void linkvalue(Value *v) {
 		*v = ptrval(KBuiltin, vm.builtins[VN(*v)]);
 }
 
+/* thread follows gotos from t to the first other instruction (or t,
+ * for a loop of gotos alone). */
+static int32_t thread(Proc *pr, int32_t t) {
+	int32_t u = t;
+	for (int i = 0; i < pr->ncode && pr->code[u].op == OpGoto; i++)
+		u = pr->code[u].l1;
+	return pr->code[u].op == OpGoto ? t : u;
+}
+
+/* threadjumps makes each jump to a goto a jump to where the gotos
+ * lead, and the procedure's entry the same, so that no goto the code
+ * generator leaves in a chain (a quarter of the instructions of a
+ * typical program, the first of every procedure) is dispatched. Only
+ * the labels each instruction jumps to are changed (dis.c's classes). */
+static void threadjumps(Proc *pr) {
+	for (int k = 0; k < pr->ncode; k++) {
+		Instr *in = &pr->code[k];
+		switch (in->op) {
+		case OpGoto: case OpSetLabel: case OpOnce: case OpSuspend: case OpCreate: case OpCoRet:
+			in->l1 = thread(pr, in->l1);
+			break;
+		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
+			in->l1 = thread(pr, in->l1);
+			in->l2 = thread(pr, in->l2);
+			break;
+		}
+	}
+	pr->entry = pr->ncode > 0 ? thread(pr, 0) : 0;
+}
+
 void link_program(Program *p) {
 	vm.prog = p;
 	vm.builtins = xmalloc((size_t)(p->nbuiltins + 1) * sizeof(Builtin *));
@@ -990,6 +1054,7 @@ void link_program(Program *p) {
 		Proc *pr = &p->procs[i];
 		for (int k = 0; k < pr->ncode; k++)
 			pr->code[k].fnp = pr->code[k].fn >= 0 ? vm.builtins[pr->code[k].fn] : NULL;
+		threadjumps(pr);
 	}
 	for (int i = 0; i < p->nconsts; i++)
 		linkvalue(&p->consts[i]);

@@ -502,7 +502,10 @@ bool readline_(File *f, String *out);
 
 /* ---- Tracing (trace.c) ---- */
 
-bool tracing(void);
+bool tracing_(void);
+/* tracing: whether to trace this call or return (&trace); inline, for
+ * the test made on each */
+static inline bool tracing(void) { return vm.trace != 0 && tracing_(); }
 void tracecall(Frame *f, int pc, Proc *p, Value *args, int nargs);
 void traceat(Frame *f, int pc, const char *msg, size_t n);
 void traceco(Frame *f, int pc, const char *kind, Value v, Coexp *next);
