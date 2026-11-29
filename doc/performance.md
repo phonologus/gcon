@@ -70,6 +70,16 @@ application (records in a big list, field access in a tight loop), the
 main pass over 730,000 samples took 1,265 ms against iconx's 2,710
 (measured on 2026-11-26, before most of the tuning above).
 
+reverse-complement stands out (0.097 s against iconx's 0.712), and most
+of it is output: it writes 416,671 lines of 60 bytes, and iconx flushes
+after every `write`, a system call each, where Gcon writes its output
+in large blocks. In a run timed phase by phase, writing took iconx 480
+ms and Gcon 18; reading and appending the lines, 400 against 90 (Gcon
+appends in place).
+Gcon's buffering is a difference a program can see: output watched as
+it runs comes in blocks unless the program calls `flush`
+([Differences from Icon 9.5](icon95.md), "Running").
+
 ## Gcon and Jcon
 
 Jcon (Townsend and Proebsting, 1999) translates Icon to JVM bytecode,

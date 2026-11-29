@@ -16,7 +16,27 @@ which Gcon shows as itself. `gcon vet -icon95` reports any use of
 Gcon's additions, for code that must also run under Arizona Icon.
 
 The other differences are in graphics, which no longer uses X11
-([Graphics](graphics.md)), and in the toolchain.
+([Graphics](graphics.md)), in how a program runs, and in the toolchain.
+
+## Running
+
+- **Output is buffered.** iconx flushes a file after every `write`,
+  `writes` and `stop`; Gcon writes its output in large blocks, as C's
+  stdio and Go's `bufio` do. It flushes standard output before reading
+  standard input (so a prompt appears before the program waits for its
+  answer) and before writing to `&errout` (so the two come out in the
+  order they were written), when the program calls `flush`, and when it
+  ends. A program whose output is watched as it runs, a log followed
+  with `tail -f` or read line by line from a pipe, shows it in blocks
+  unless it calls `flush`; output not yet written is lost if the
+  program is killed outright. It is much of why Gcon is fast at output:
+  writing a quarter of a million lines takes iconx a system call each
+  ([Performance](performance.md)).
+- **`i to j by k` stops at the largest and smallest integers.** iconx
+  adds without checking for overflow, and wraps round: `m - 2 to m`,
+  with `m` the largest integer, runs on through the negative integers.
+- **Real literals are read exactly**, those below the smallest normal
+  double too: iconx reads `1e-320` as `1.0`.
 
 ## The toolchain
 
