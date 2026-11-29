@@ -1069,7 +1069,8 @@ What further gains would take, each a project of its own:
 - **A generational, bump-pointer allocator and collector**, where the
   JVM is strong; allocation and collection are now the largest part of
   the allocating programs (`deal`, `rsg`).
-- **A JIT**: ruled out (design.md, "gcon on wasm" and the plan).
+- **A JIT** or a native compiler: ruled out (Sean; `design/design.md`,
+  "Plan", its experiments).
 
 None of these is low-hanging fruit. Further tuning should start from a
 real program's profile, not a benchmark.
