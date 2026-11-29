@@ -124,9 +124,13 @@ static void addchunk(Chunk *c) {
 		mapput(((uintptr_t)c->base + off) >> CHUNKSHIFT, c);
 }
 
-static Chunk *newchunk(size_t size, int cls, uint32_t bsize) {
+/* newchunk makes a chunk of size bytes; out of memory, it exits, unless
+ * try is set: then it returns NULL. */
+static Chunk *newchunk(size_t size, int cls, uint32_t bsize, bool try) {
 	void *p;
-	if (posix_memalign(&p, CHUNK, size) != 0) {
+	if (size < CHUNK || posix_memalign(&p, CHUNK, size) != 0) {
+		if (try)
+			return NULL;
 		fputs("gcon-vm: out of memory\n", stderr);
 		exit(2);
 	}
@@ -151,17 +155,18 @@ static Chunk *newchunk(size_t size, int cls, uint32_t bsize) {
 #define SET(a, i) ((a)[(i) >> 6] |= (uint64_t)1 << ((i) & 63))
 #define CLR(a, i) ((a)[(i) >> 6] &= ~((uint64_t)1 << ((i) & 63)))
 
-static void *alloc(size_t n, int type, bool zero);
+static void *alloc(size_t n, int type, bool zero, bool try);
 
-void *gcnew(size_t n, int type) { return alloc(n, type, true); }
-void *gcraw(size_t n) { return alloc(n, T_RAW, false); }
-void *gcalloc(size_t n, int type, bool zero) { return alloc(n, type, zero); }
+void *gcnew(size_t n, int type) { return alloc(n, type, true, false); }
+void *gcraw(size_t n) { return alloc(n, T_RAW, false, false); }
+void *gcalloc(size_t n, int type, bool zero) { return alloc(n, type, zero, false); }
+void *gctryalloc(size_t n, int type, bool zero) { return alloc(n, type, zero, true); }
 
 /* gcrawcap is gcraw, also setting *cap to the bytes the block holds
  * (its size class, or a large object's chunk), all of them the
  * caller's: concat's spare room for appending in place. */
 void *gcrawcap(size_t n, size_t *cap) {
-	char *p = alloc(n, T_RAW, false);
+	char *p = alloc(n, T_RAW, false, false);
 	if (n > MaxSmall)
 		*cap = lookup(p)->size;
 	else
@@ -199,7 +204,16 @@ void gc_unallocated(const int64_t snap[4]) {
 	total_blocks = (uint64_t)snap[3];
 }
 
-static void *alloc(size_t n, int type, bool zero) {
+/* uncount takes back what alloc counted for an allocation it failed. */
+static void *uncount(size_t n, int type) {
+	if (type == T_RAW)
+		total_raw -= n;
+	else
+		total_blocks -= n;
+	return NULL;
+}
+
+static void *alloc(size_t n, int type, bool zero, bool try) {
 	if (n == 0)
 		n = 1;
 	if (type == T_RAW)
@@ -207,8 +221,10 @@ static void *alloc(size_t n, int type, bool zero) {
 	else
 		total_blocks += n;
 	if (n > MaxSmall) {
-		size_t size = (n + CHUNK - 1) & ~(CHUNK - 1);
-		Chunk *c = newchunk(size, -1, 0); /* one block of size bytes */
+		size_t size = (n + CHUNK - 1) & ~(CHUNK - 1); /* 0 if n is past SIZE_MAX's last chunk */
+		Chunk *c = newchunk(size, -1, 0, try); /* one block of size bytes */
+		if (!c)
+			return uncount(n, type);
 		c->used = 1;
 		SET(c->alloc, 0);
 		c->type[0] = (uint8_t)type;
@@ -227,7 +243,7 @@ static void *alloc(size_t n, int type, bool zero) {
 	} else {
 		c = current[cls];
 		if (!c || c->used == c->nblocks)
-			c = current[cls] = newchunk(CHUNK, cls, classes[cls]);
+			c = current[cls] = newchunk(CHUNK, cls, classes[cls], false);
 		p = c->data + (size_t)c->used++ * c->bsize;
 	}
 	uint32_t i = (uint32_t)((size_t)(p - c->data) / c->bsize);

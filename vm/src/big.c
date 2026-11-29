@@ -10,16 +10,29 @@
 #include <stdlib.h>
 #include <string.h>
 
-static Big *newbig(int n) {
-	Big *b = gcnew(sizeof *b + (size_t)(n > 0 ? n : 1) * sizeof b->d[0], T_RAW);
+/* bigalloc makes room for n digits. A large integer is as large as
+ * memory allows, as iconx's: where it runs out, run-time error 307, as
+ * iconx's alcbignum failing (ishift(1, 2^50)). */
+static Big *bigalloc(int64_t n, bool zero) {
+	if (n < 1)
+		n = 1;
+	Big *b = (uint64_t)n > (SIZE_MAX - sizeof *b) / sizeof b->d[0] ? NULL :
+		gctryalloc(sizeof *b + (size_t)n * sizeof b->d[0], T_RAW, zero);
+	if (!b)
+		runerr(307);
+	return b;
+}
+
+static Big *newbig(int64_t n) {
+	Big *b = bigalloc(n, true);
 	b->n = n;
 	return b;
 }
 
 /* newbigw is newbig for a result whose every digit the caller writes:
  * not zeroed. */
-static Big *newbigw(int n) {
-	Big *b = gcalloc(sizeof *b + (size_t)(n > 0 ? n : 1) * sizeof b->d[0], T_RAW, false);
+static Big *newbigw(int64_t n) {
+	Big *b = bigalloc(n, false);
 	b->n = n;
 	b->neg = false;
 	return b;
@@ -61,7 +74,7 @@ Value mkinteger(Big *b) {
 static int magcmp(const Big *a, const Big *b) {
 	if (a->n != b->n)
 		return a->n < b->n ? -1 : 1;
-	for (int i = a->n - 1; i >= 0; i--)
+	for (int64_t i = a->n - 1; i >= 0; i--)
 		if (a->d[i] != b->d[i])
 			return a->d[i] < b->d[i] ? -1 : 1;
 	return 0;
@@ -75,7 +88,7 @@ static Big *magadd(const Big *a, const Big *b) {
 	}
 	Big *r = newbigw(a->n + 1);
 	uint64_t c = 0;
-	for (int i = 0; i < a->n; i++) {
+	for (int64_t i = 0; i < a->n; i++) {
 		c += (uint64_t)a->d[i] + (i < b->n ? b->d[i] : 0);
 		r->d[i] = (uint32_t)c;
 		c >>= 32;
@@ -89,7 +102,7 @@ static Big *magadd(const Big *a, const Big *b) {
 static Big *magsub(const Big *a, const Big *b) {
 	Big *r = newbigw(a->n);
 	int64_t c = 0;
-	for (int i = 0; i < a->n; i++) {
+	for (int64_t i = 0; i < a->n; i++) {
 		c += (int64_t)a->d[i] - (i < b->n ? b->d[i] : 0);
 		r->d[i] = (uint32_t)c;
 		c = c < 0 ? -1 : 0;
@@ -105,9 +118,9 @@ static Big *magmul(const Big *a, const Big *b) {
 		b = t;
 	}
 	Big *r = newbig(a->n + b->n);
-	for (int i = 0; i < a->n; i++) {
+	for (int64_t i = 0; i < a->n; i++) {
 		uint64_t c = 0;
-		for (int j = 0; j < b->n; j++) {
+		for (int64_t j = 0; j < b->n; j++) {
 			c += (uint64_t)a->d[i] * b->d[j] + r->d[i + j];
 			r->d[i + j] = (uint32_t)c;
 			c >>= 32;
@@ -130,7 +143,7 @@ static void magdivmod(const Big *a, const Big *b, Big **q, Big **r) {
 	if (b->n == 1) {
 		Big *qq = newbig(a->n);
 		uint64_t rem = 0;
-		for (int i = a->n - 1; i >= 0; i--) {
+		for (int64_t i = a->n - 1; i >= 0; i--) {
 			uint64_t cur = rem << 32 | a->d[i];
 			qq->d[i] = (uint32_t)(cur / b->d[0]);
 			rem = cur % b->d[0];
@@ -142,18 +155,18 @@ static void magdivmod(const Big *a, const Big *b, Big **q, Big **r) {
 		*q = qq, *r = rr;
 		return;
 	}
-	int n = b->n, m = a->n - b->n;
+	int64_t n = b->n, m = a->n - b->n;
 	int s = __builtin_clz(b->d[n - 1]);
 	uint32_t *vn = xcalloc((size_t)n, 4), *un = xcalloc((size_t)(a->n + 1), 4);
-	for (int i = n - 1; i > 0; i--)
+	for (int64_t i = n - 1; i > 0; i--)
 		vn[i] = (b->d[i] << s) | (s ? (uint32_t)((uint64_t)b->d[i - 1] >> (32 - s)) : 0);
 	vn[0] = b->d[0] << s;
 	un[a->n] = s ? (uint32_t)((uint64_t)a->d[a->n - 1] >> (32 - s)) : 0;
-	for (int i = a->n - 1; i > 0; i--)
+	for (int64_t i = a->n - 1; i > 0; i--)
 		un[i] = (a->d[i] << s) | (s ? (uint32_t)((uint64_t)a->d[i - 1] >> (32 - s)) : 0);
 	un[0] = a->d[0] << s;
 	Big *qq = newbig(m + 1);
-	for (int j = m; j >= 0; j--) {
+	for (int64_t j = m; j >= 0; j--) {
 		uint64_t num = (uint64_t)un[j + n] << 32 | un[j + n - 1];
 		uint64_t qhat = num / vn[n - 1], rhat = num % vn[n - 1];
 		while (qhat >= ((uint64_t)1 << 32) ||
@@ -165,7 +178,7 @@ static void magdivmod(const Big *a, const Big *b, Big **q, Big **r) {
 		}
 		int64_t borrow = 0;
 		uint64_t carry = 0;
-		for (int i = 0; i < n; i++) {
+		for (int64_t i = 0; i < n; i++) {
 			uint64_t p = qhat * vn[i] + carry;
 			carry = p >> 32;
 			int64_t t = (int64_t)un[i + j] - borrow - (int64_t)(uint32_t)p;
@@ -177,7 +190,7 @@ static void magdivmod(const Big *a, const Big *b, Big **q, Big **r) {
 		if (t < 0) {
 			qhat--;
 			uint64_t c = 0;
-			for (int i = 0; i < n; i++) {
+			for (int64_t i = 0; i < n; i++) {
 				c += (uint64_t)un[i + j] + vn[i];
 				un[i + j] = (uint32_t)c;
 				c >>= 32;
@@ -187,7 +200,7 @@ static void magdivmod(const Big *a, const Big *b, Big **q, Big **r) {
 		qq->d[j] = (uint32_t)qhat;
 	}
 	Big *rr = newbig(n);
-	for (int i = 0; i < n; i++)
+	for (int64_t i = 0; i < n; i++)
 		rr->d[i] = (un[i] >> s) | (s ? (uint32_t)((uint64_t)un[i + 1] << (32 - s)) : 0);
 	trim(qq);
 	trim(rr);
@@ -229,7 +242,7 @@ Value bigsub(Value x, Value y) {
 static Big *mul1(const Big *a, uint32_t m) {
 	Big *r = newbigw(a->n + 1);
 	uint64_t c = 0;
-	for (int i = 0; i < a->n; i++) {
+	for (int64_t i = 0; i < a->n; i++) {
 		c += (uint64_t)a->d[i] * m;
 		r->d[i] = (uint32_t)c;
 		c >>= 32;
@@ -328,12 +341,12 @@ Value bigpow(Value x, int64_t n) {
 /* ---- Two's complement (bitwise functions) ---- */
 
 /* twos returns x in two's complement in n digits. */
-static uint32_t *twos(const Big *x, int n) {
+static uint32_t *twos(const Big *x, int64_t n) {
 	uint32_t *d = xcalloc((size_t)n, 4);
 	memcpy(d, x->d, (size_t)x->n * 4);
 	if (x->neg) {
 		uint64_t c = 1;
-		for (int i = 0; i < n; i++) {
+		for (int64_t i = 0; i < n; i++) {
 			c += (uint32_t)~d[i];
 			d[i] = (uint32_t)c;
 			c >>= 32;
@@ -342,12 +355,12 @@ static uint32_t *twos(const Big *x, int n) {
 	return d;
 }
 
-static Value untwos(uint32_t *d, int n) {
+static Value untwos(uint32_t *d, int64_t n) {
 	Big *b = newbig(n);
 	bool neg = d[n - 1] >> 31;
 	if (neg) {
 		uint64_t c = 1;
-		for (int i = 0; i < n; i++) {
+		for (int64_t i = 0; i < n; i++) {
 			c += (uint32_t)~d[i];
 			b->d[i] = (uint32_t)c;
 			c >>= 32;
@@ -361,9 +374,9 @@ static Value untwos(uint32_t *d, int n) {
 
 static Value bitop(Value x, Value y, int op) {
 	Big *a = bigval(x), *b = bigval(y);
-	int n = (a->n > b->n ? a->n : b->n) + 1;
+	int64_t n = (a->n > b->n ? a->n : b->n) + 1;
 	uint32_t *p = twos(a, n), *q = twos(b, n);
-	for (int i = 0; i < n; i++)
+	for (int64_t i = 0; i < n; i++)
 		p[i] = op == '&' ? p[i] & q[i] : op == '|' ? p[i] | q[i] : p[i] ^ q[i];
 	free(q);
 	return untwos(p, n);
@@ -378,9 +391,10 @@ Value bignot(Value x) { return bigsub(intval(-1), x); }
 Value bigshift(Value x, int64_t n) {
 	Big *a = bigval(x);
 	if (n >= 0) {
-		int words = (int)(n / 32), bits = (int)(n % 32);
+		int64_t words = n / 32;
+		int bits = (int)(n % 32);
 		Big *r = newbig(a->n + words + 1);
-		for (int i = 0; i < a->n; i++) {
+		for (int64_t i = 0; i < a->n; i++) {
 			uint64_t v = (uint64_t)a->d[i] << bits;
 			r->d[i + words] |= (uint32_t)v;
 			r->d[i + words + 1] |= (uint32_t)(v >> 32);
@@ -391,14 +405,15 @@ Value bigshift(Value x, int64_t n) {
 	n = -n;
 	if (n >= (int64_t)a->n * 32)
 		return intval(a->neg ? -1 : 0);
-	int words = (int)(n / 32), bits = (int)(n % 32);
+	int64_t words = n / 32;
+		int bits = (int)(n % 32);
 	Big *r = newbig(a->n - words);
 	bool lost = false;
-	for (int i = 0; i < words; i++)
+	for (int64_t i = 0; i < words; i++)
 		lost |= a->d[i] != 0;
 	if (bits)
 		lost |= (a->d[words] & ((1u << bits) - 1)) != 0;
-	for (int i = 0; i < r->n; i++) {
+	for (int64_t i = 0; i < r->n; i++) {
 		uint64_t v = a->d[i + words] >> bits;
 		if (bits && i + words + 1 < a->n)
 			v |= (uint64_t)a->d[i + words + 1] << (32 - bits);
@@ -419,12 +434,12 @@ Value bigshift(Value x, int64_t n) {
 void bigstr(Buf *b, const Big *x) {
 	uint32_t *d = xmalloc((size_t)(x->n ? x->n : 1) * 4);
 	memcpy(d, x->d, (size_t)x->n * 4);
-	int n = x->n;
+	int64_t n = x->n;
 	uint32_t *groups = xmalloc((size_t)(x->n * 2 + 2) * 4);
-	int ng = 0;
+	int64_t ng = 0;
 	while (n > 0) {
 		uint64_t rem = 0;
-		for (int i = n - 1; i >= 0; i--) {
+		for (int64_t i = n - 1; i >= 0; i--) {
 			uint64_t cur = rem << 32 | d[i];
 			d[i] = (uint32_t)(cur / 1000000000);
 			rem = cur % 1000000000;
@@ -438,7 +453,7 @@ void bigstr(Buf *b, const Big *x) {
 	if (x->neg)
 		bufputc(b, '-');
 	bufprintf(b, "%u", groups[ng - 1]);
-	for (int i = ng - 2; i >= 0; i--)
+	for (int64_t i = ng - 2; i >= 0; i--)
 		bufprintf(b, "%09u", groups[i]);
 	free(d);
 	free(groups);
@@ -448,7 +463,7 @@ void bigstr(Buf *b, const Big *x) {
  * significant, so that the rounding is the same. */
 bool bigtoreal(const Big *x, double *out) {
 	double r = 0;
-	for (int i = x->n - 1; i >= 0; i--)
+	for (int64_t i = x->n - 1; i >= 0; i--)
 		r = r * 4294967296.0 + x->d[i];
 	if (isinf(r))
 		return false;
@@ -481,7 +496,7 @@ bool bigparse(const char *s, size_t n, int base, Value *out) {
 	}
 	if (n == 0)
 		return false;
-	Big *b = newbig((int)(n / 8 + 2));
+	Big *b = newbig((int64_t)(n / 8 + 2));
 	b->n = 0;
 	for (size_t i = 0; i < n; i++) {
 		char c = s[i];
@@ -489,7 +504,7 @@ bool bigparse(const char *s, size_t n, int base, Value *out) {
 		if (d >= base)
 			return false;
 		uint64_t carry = (uint64_t)d;
-		for (int k = 0; k < b->n; k++) {
+		for (int64_t k = 0; k < b->n; k++) {
 			carry += (uint64_t)b->d[k] * (uint64_t)base;
 			b->d[k] = (uint32_t)carry;
 			carry >>= 32;
@@ -506,9 +521,9 @@ bool bigparse(const char *s, size_t n, int base, Value *out) {
 extern double randval(void);
 Value bigrand(Value x) {
 	Big *a = bigval(x);
-	int alen = a->n;
+	int64_t alen = a->n;
 	Big *d = newbig(alen + 1);
-	for (int i = 0; i <= alen; i++) /* the least significant digit first */
+	for (int64_t i = 0; i <= alen; i++) /* the least significant digit first */
 		d->d[i] = (uint32_t)(randval() * 4294967296.0);
 	trim(d);
 	Big *q, *r, *ab = newbig(a->n);
@@ -527,8 +542,8 @@ double realpowbig(double a, Value bv) {
 		a = 1 / a;
 	}
 	double r = 1.0;
-	for (int i = b->n - 1; i >= 0; i--)
-		for (int k = 31; k >= 0; k--) {
+	for (int64_t i = b->n - 1; i >= 0; i--)
+		for (int64_t k = 31; k >= 0; k--) {
 			r *= r;
 			if (b->d[i] >> k & 1)
 				r *= a;

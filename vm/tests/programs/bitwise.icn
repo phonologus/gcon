@@ -1,0 +1,50 @@
+# iand, ior, ixor and icom on two's complement integers of unbounded
+# width (design/design.md, "Large integers"), checked by identities over small
+# and large integers of either sign. The expected output is recorded
+# from gcon, not iconx; do not regenerate it with tools/iconx/expect.sh.
+# iconx computes in the width of the larger operand's digits, with no
+# room for the sign, and gets 86 of the 4096 pairs wrong:
+# ixor(2^64 - 1, -1) is 0 there, not -2^64.
+procedure main()
+   xs := []
+   every b := 0 | 1 | 31 | 32 | 33 | 63 | 64 | 65 | 96 | 128 do
+      every d := -1 | 0 | 1 do
+         every s := 1 | -1 do
+            put(xs, s * (2^b + d))
+   every put(xs, 16r5A5A5A5A5A5A5A5A5A5A | -16r5A5A5A5A5A5A5A5A5A5A |
+                 16rFFFFFFFF00000000FFFFFFFF | -16rFFFFFFFF00000000FFFFFFFF)
+   bad := table(0)
+   n := 0
+   every x := !xs do {
+      if ixor(x, -1) ~= -x - 1 then bad["ixor(x, -1) = -x - 1"] +:= 1
+      if ixor(-1, x) ~= -x - 1 then bad["ixor(-1, x) = -x - 1"] +:= 1
+      if icom(x) ~= -x - 1 then bad["icom(x) = -x - 1"] +:= 1
+      if iand(x, -1) ~= x then bad["iand(x, -1) = x"] +:= 1
+      if ior(x, 0) ~= x then bad["ior(x, 0) = x"] +:= 1
+      if ixor(x, 0) ~= x then bad["ixor(x, 0) = x"] +:= 1
+      if ixor(x, x) ~= 0 then bad["ixor(x, x) = 0"] +:= 1
+      every y := !xs do {
+         n +:= 1
+         if ior(x, y) ~= iand(x, y) + ixor(x, y) then bad["ior = iand + ixor"] +:= 1
+         if x + y ~= ixor(x, y) + 2 * iand(x, y) then bad["x + y = ixor + 2 iand"] +:= 1
+         if ixor(x, y) ~= ixor(y, x) then bad["ixor(x, y) = ixor(y, x)"] +:= 1
+         if icom(iand(x, y)) ~= ior(icom(x), icom(y)) then bad["de Morgan"] +:= 1
+      }
+   }
+   every k := key(bad) do
+      write("wrong: ", k, ": ", bad[k])
+   write(*xs, " values, ", n, " pairs")
+   every e := [2^64 - 1, -1] | [-(2^64), 2^64 - 1] | [-(2^64), -(2^64 - 1)] |
+              [2^64 + 1, -(2^64)] | [16r7FFFFFFFFFFFFFFF, -16r8000000000000000] do {
+      x := e[1]
+      y := e[2]
+      write(x, " ", y, ": ", iand(x, y), " ", ior(x, y), " ", ixor(x, y), " ", icom(x))
+   }
+   # conversions, and the arguments' order of conversion
+   write(iand("12", 10), " ", ior(3.0, "16r10"), " ", ixor(" 7 ", 1), " ", icom("5"))
+   &error := -1
+   every e := [iand, "x", 1] | [ior, 1, &null] | [ixor, [], "y"] do {
+      write(image(e[1]), ": ", image(e[1](e[2], e[3])) | ("error " || &errornumber || " " || image(&errorvalue)))
+      &error := -1
+   }
+end

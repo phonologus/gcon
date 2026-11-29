@@ -1729,8 +1729,21 @@ a procedure, `$line`, the predefined symbols and digraphs against iconx.
     large power is computed as `bigpowri` does, without an overflow
     check, so `2.0 ^ (2 ^ 100)` is `inf.0`;
   - `iand`, `ior`, `ixor`, `icom` and `ishift` act on two's complement
-    values of unbounded width (`ishift(i, j)` is `i * 2^j` rounded down),
-    which is what iconx's results are for large and small values alike.
+    values of unbounded width. `ishift(i, j)` is `i * 2^j` rounded down,
+    so a right shift extends the sign, as iconx's does for large and
+    small values alike (`vm/tests/programs/ishift.icn`, recorded from
+    iconx). A left shift makes as large an integer as memory allows, as
+    iconx's: where an allocation fails, error 307 (`ishift(1, 2^50)`);
+    a large shift count is error 101. Once gcon refused shifts past
+    2^32, and large integers had at most 2^31 digits: their digit
+    counts are 64 bits now. iconx's `iand`, `ior` and `ixor` of a large
+    integer work in the larger operand's digits with no room for the
+    sign, and are wrong where its top digit's bits are all ones:
+    `ixor(2^64 - 1, -1)` is 0 there, not -2^64. Gcon gives the two's
+    complement result (`vm/tests/programs/bitwise.icn`, recorded from
+    gcon). On small integers the bitwise functions and `ishift` are
+    computed by the interpreter itself (`bitcall`, interp.c), as the
+    arithmetic operators are by `operint`.
   `&features` lists the features Gcon has, with iconx's names. `lgint`, `overflow`, `arith`,
   `radix` and `over` pass; `large` matches except for its `&trace`
   output. `testdata/bigint.icn` checks the edge cases against iconx.

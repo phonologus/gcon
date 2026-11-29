@@ -151,7 +151,7 @@ static void bigdesc(Big *x, descriptor *d) {
 	g->msd = 0;
 	g->lsd = x->n - 1;
 	g->sign = x->neg;
-	for (int i = 0; i < x->n; i++)
+	for (int64_t i = 0; i < x->n; i++)
 		g->digits[i] = x->d[x->n - 1 - i];
 	d->dword = (word)(T_Lrgint | D_Typecode | F_Ptr);
 	d->vword = (word)g;
@@ -221,10 +221,10 @@ static void todesc(Value v, descriptor *d) {
 static Value strfromc(const char *p, word n) { return strval(strcopy(p, n)); }
 
 static Value bigfromc(const bignumblock *g) {
-	int k = (int)(g->lsd - g->msd + 1);
+	int64_t k = (int64_t)(g->lsd - g->msd + 1);
 	Big *x = gcnew(sizeof *x + (size_t)(k > 0 ? k : 1) * sizeof x->d[0], T_RAW);
 	x->neg = g->sign != 0;
-	for (int i = 0; i < k; i++)
+	for (int64_t i = 0; i < k; i++)
 		x->d[i] = g->digits[g->lsd - i];
 	while (k > 0 && x->d[k - 1] == 0)
 		k--;

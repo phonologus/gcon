@@ -326,14 +326,21 @@ FN(f_real) {
 FN(f_numeric) { (void)b; return cvnum(ARG(0), out); }
 FN(f_integer) { (void)b; return cvinteger(ARG(0), out); }
 
+/* The bitwise functions take two integers, the commonest, before
+ * converting anything (mustinteger), and shift one that stays one in
+ * place: only a large integer, or a shift out of 64 bits, is bigshift's
+ * (once every left shift was, allocating twice). */
 static bool bitwise(Value *a, int n, Value *out, int op) {
-	Value x = mustinteger(ARG(0)), y = mustinteger(ARG(1));
-	if (VKIND(x) == KInt && VKIND(y) == KInt) {
-		int64_t p = x.w.i, q = y.w.i;
-		*out = intval(op == '&' ? p & q : op == '|' ? p | q : p ^ q);
-		return true;
+	Value x = ARG(0), y = ARG(1);
+	if (VKIND(x) != KInt || VKIND(y) != KInt) {
+		x = mustinteger(x), y = mustinteger(y);
+		if (VKIND(x) != KInt || VKIND(y) != KInt) {
+			*out = op == '&' ? bigand(x, y) : op == '|' ? bigor(x, y) : bigxor(x, y);
+			return true;
+		}
 	}
-	*out = op == '&' ? bigand(x, y) : op == '|' ? bigor(x, y) : bigxor(x, y);
+	int64_t p = x.w.i, q = y.w.i;
+	*out = intval(op == '&' ? p & q : op == '|' ? p | q : p ^ q);
 	return true;
 }
 
@@ -343,14 +350,20 @@ FN(f_ixor) { (void)b; return bitwise(a, n, out, '^'); }
 
 FN(f_icom) {
 	(void)b;
-	Value x = mustinteger(ARG(0));
+	Value x = ARG(0);
+	if (VKIND(x) != KInt)
+		x = mustinteger(x);
 	*out = VKIND(x) == KInt ? intval(~x.w.i) : bignot(x);
 	return true;
 }
 
 FN(f_ishift) {
 	(void)b;
-	Value x = mustinteger(ARG(0)), y = mustinteger(ARG(1));
+	Value x = ARG(0), y = ARG(1);
+	if (VKIND(x) != KInt)
+		x = mustinteger(x);
+	if (VKIND(y) != KInt)
+		y = mustinteger(y);
 	if (VKIND(y) != KInt)
 		runerrv(101, y);
 	int64_t j = y.w.i;
@@ -361,8 +374,13 @@ FN(f_ishift) {
 			*out = intval(x.w.i >> -j);
 		return true;
 	}
-	if (j > ((int64_t)1 << 32))
-		runerr(307);
+	if (VKIND(x) == KInt && j < 63) { /* back again unchanged: no bits lost */
+		int64_t r = (int64_t)((uint64_t)x.w.i << j);
+		if (r >> j == x.w.i) {
+			*out = intval(r);
+			return true;
+		}
+	}
 	*out = bigshift(x, j);
 	return true;
 }
@@ -403,9 +421,9 @@ static Builtin fns[] = {
 	{.name = "rtod", .fn = f_rtod}, {.name = "atan", .fn = f_atan},
 	{.name = "log", .fn = f_log}, {.name = "abs", .fn = f_abs},
 	{.name = "real", .fn = f_real}, {.name = "numeric", .fn = f_numeric},
-	{.name = "integer", .fn = f_integer}, {.name = "iand", .fn = f_iand},
-	{.name = "ior", .fn = f_ior}, {.name = "ixor", .fn = f_ixor},
-	{.name = "icom", .fn = f_icom}, {.name = "ishift", .fn = f_ishift},
+	{.name = "integer", .fn = f_integer}, {.name = "iand", .fn = f_iand, .intop = FnAnd},
+	{.name = "ior", .fn = f_ior, .intop = FnOr}, {.name = "ixor", .fn = f_ixor, .intop = FnXor},
+	{.name = "icom", .fn = f_icom}, {.name = "ishift", .fn = f_ishift, .intop = FnShift},
 };
 
 void num_init(void) {

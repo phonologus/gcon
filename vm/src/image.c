@@ -335,8 +335,8 @@ void rtos(Buf *b, double f) {
 enum { MaxDigits = 30 };
 
 void bigimage(Buf *b, const Big *x) {
-	int slen = x->n - 1; /* index of the most significant digit */
-	int64_t dlen = (int64_t)((double)(slen * 32) * 0.3010299956639812 +
+	int64_t slen = x->n - 1; /* index of the most significant digit */
+	int64_t dlen = (int64_t)((double)slen * 32 * 0.3010299956639812 +
 				 log((double)x->d[slen]) * 0.4342944819032518 + 0.5);
 	if (dlen >= MaxDigits) {
 		bufprintf(b, "integer(~10^%lld)", (long long)dlen);
@@ -346,10 +346,11 @@ void bigimage(Buf *b, const Big *x) {
 	uint32_t *d = xmalloc((size_t)x->n * sizeof *d);
 	memcpy(d, x->d, (size_t)x->n * sizeof *d);
 	uint32_t groups[8];
-	int ng = 0, n = x->n;
+	int ng = 0;
+	int64_t n = x->n;
 	while (n > 0) {
 		uint64_t rem = 0;
-		for (int i = n - 1; i >= 0; i--) {
+		for (int64_t i = n - 1; i >= 0; i--) {
 			uint64_t cur = rem << 32 | d[i];
 			d[i] = (uint32_t)(cur / 1000000000);
 			rem = cur % 1000000000;

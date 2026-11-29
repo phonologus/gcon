@@ -579,6 +579,32 @@ done:
 	return true;
 }
 
+/* bitcall is operint's for iand, ior, ixor and ishift called with two
+ * small integers, whose result is one too: a shift out of 64 bits, as
+ * any other argument, is left to the function (num.c). */
+static inline __attribute__((always_inline)) bool bitcall(Frame *f, Instr *in, Builtin *b) {
+	Value xv = deref(get(f, in->args[0])), yv = deref(get(f, in->args[1]));
+	if (VKIND(xv) != KInt || VKIND(yv) != KInt)
+		return false;
+	int64_t x = xv.w.i, y = yv.w.i, r;
+	switch (b->intop) {
+	case FnAnd: r = x & y; break;
+	case FnOr: r = x | y; break;
+	case FnXor: r = x ^ y; break;
+	default:
+		if (y <= 0)
+			r = y <= -64 ? (x < 0 ? -1 : 0) : x >> -y;
+		else if (y < 63 && (r = (int64_t)((uint64_t)x << y)) >> y == x)
+			break;
+		else
+			return false;
+	}
+	f->temps[in->h] = NONE;
+	f->temps[in->dst.index] = intval(r);
+	f->pc = in->l1;
+	return true;
+}
+
 /* callable converts v, not a procedure, builtin or record constructor,
  * to something a call can invoke with nargs arguments. */
 static Value callable(Value v, int nargs) {
@@ -752,6 +778,8 @@ static void loop(Frame *f) {
 			 * the general case below does for it, without its tests. */
 			if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->plain && in->fnp != &applyop) {
 				Builtin *b = fv.w.p;
+				if (b->intop >= FnAnd && n == 2 && bitcall(f, in, b))
+					NEXT;
 				Value *args = scratchargs(f, in->args, n, 0);
 				if (in->x.kind != ConstOp)
 					n = adjust(b, args, n);

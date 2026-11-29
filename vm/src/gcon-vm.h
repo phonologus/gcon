@@ -91,7 +91,7 @@ _Static_assert(offsetof(Cset, str) == offsetof(Uset, str), "the collector marks 
  * significant first, with no leading zero digits. */
 typedef struct Big {
 	bool neg;
-	int n;
+	int64_t n; /* digits: as many as memory allows, as iconx's */
 	uint32_t d[];
 } Big;
 

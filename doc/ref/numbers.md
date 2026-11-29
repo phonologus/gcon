@@ -256,7 +256,8 @@ ishift(i, j)
 Produces `i` shifted `j` bits: left if `j` is positive, right if it is
 negative. A right shift keeps the sign, so it divides and rounds down.
 
-**Errors:** 101 if `i` or `j` is not an integer.
+**Errors:** 101 if `i` or `j` is not an integer, or `j` is a large one;
+307 if the result is too large for memory.
 
 ```icon
 procedure main()

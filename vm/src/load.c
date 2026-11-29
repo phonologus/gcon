@@ -360,7 +360,7 @@ static Value integer(bool neg, const uint8_t *mag, size_t n) {
 		if (neg && m <= (uint64_t)INT64_MAX + 1)
 			return (Value){MKH(KInt, 0, 0), {.i = (int64_t)(0 - m)}};
 	}
-	int nd = (int)((n + 3) / 4);
+	int64_t nd = (int64_t)((n + 3) / 4);
 	Big *b = xcalloc(1, sizeof *b + (size_t)nd * sizeof b->d[0]);
 	b->neg = neg;
 	b->n = nd;

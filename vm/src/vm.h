@@ -174,6 +174,7 @@ void concat_forget(void); /* conv.c: the collector reuses its block */
 void gc_allocated(int64_t out[4]); /* &allocated: total, static, string, block */
 void gc_unallocated(const int64_t snap[4]); /* back to a snapshot */
 void *gcalloc(size_t n, int type, bool zero); /* not zeroed: the caller initialises it all */
+void *gctryalloc(size_t n, int type, bool zero); /* gcalloc, or NULL where memory runs out */
 bool markptr(const void *p);
 void markvalue(Value v);
 void gcroot(void **p);
@@ -194,7 +195,8 @@ enum { AdjNone, AdjMin, AdjExact };
 /* Fast paths the interpreter computes itself. */
 enum {
 	IntNone, IntAdd, IntSub, IntMul, IntLT, IntLE, IntGT, IntGE, IntEQ, IntNE, IntDiv, IntMod,
-	OpSize, OpPlus, OpNeg, OpIdent, OpNotIdent, OpIndex, OpField
+	OpSize, OpPlus, OpNeg, OpIdent, OpNotIdent, OpIndex, OpField,
+	FnAnd, FnOr, FnXor, FnShift /* functions: OpCall's, on two small integers */
 };
 
 struct Builtin {

@@ -1,0 +1,47 @@
+# ishift(i, j): i * 2^j rounded down, for small and large integers of
+# either sign, so that a right shift extends the sign. Each shift from
+# -140 to 140 is checked against the arithmetic and, shifted back, against
+# i; a sample is written. Large shifts make large integers, as many bits
+# as memory allows: past that, run-time error 307, as iconx.
+procedure exact(x, k)	# floor(x * 2^k), by arithmetic alone
+   local p
+   if k >= 0 then return x * 2^k
+   p := 2^-k
+   return if x >= 0 then x / p else -((-x + p - 1) / p)
+end
+
+procedure main()
+   xs := []
+   every b := 0 | 1 | 7 | 31 | 32 | 33 | 62 | 63 | 64 | 65 | 95 | 96 | 127 | 128 do
+      every d := -1 | 0 | 1 do
+         every s := 1 | -1 do
+            put(xs, s * (2^b + d))
+   every put(xs, 16r5A5A5A5A5A5A5A5A | -16r5A5A5A5A5A5A5A5A | 16r123456789ABCDEF0123 |
+                 -16r123456789ABCDEF0123 | -16r8000000000000000 | 16r7FFFFFFFFFFFFFFF)
+   bad := 0
+   every x := !xs do
+      every k := -140 to 140 do {
+         r := ishift(x, k)
+         if r ~= exact(x, k) then {
+            write("wrong: ishift(", x, ", ", k, ") = ", r)
+            bad +:= 1
+         }
+         if k >= 0 & ishift(r, -k) ~= x then {
+            write("lost: ishift(ishift(", x, ", ", k, "), ", -k, ") = ", ishift(r, -k))
+            bad +:= 1
+         }
+      }
+   write(bad, " wrong of ", *xs * 281)
+   every x := 1 | -1 | 255 | -256 | 16r7FFFFFFFFFFFFFFF | -16r8000000000000000 | 2^64 + 1 | -(2^64) - 1 do {
+      writes(x, ":")
+      every k := -129 | -65 | -64 | -63 | -33 | -32 | -1 | 1 | 31 | 32 | 33 | 63 | 64 | 65 | 128 do
+         writes(" ", ishift(ishift(x, k), -k))
+      write()
+   }
+   x := 2^20
+   write(*string(ishift(1, x)), " ", ishift(ishift(-3, x), -x), " ", ishift(-3, -x), " ", *string(-ishift(-1, x)))
+   &error := -1
+   write(ishift(1, 2^50) | ("error " || &errornumber))
+   write(ishift(-1, 2^62) | ("error " || &errornumber))
+   write(ishift(1, 2^64) | ("error " || &errornumber))
+end
