@@ -62,7 +62,7 @@ co-expression is just a VM state, and a switch costs about as much as a
 procedure call.
 
 **Whole programs:** over Icon's own benchmarks Gcon takes **0.45** of
-iconx's time, and over the Benchmarks Game's problems **0.31** (the
+iconx's time, and over the Benchmarks Game's problems **0.30** (the
 tables are in the sections below, beside each implementation). A
 program that does nothing takes 1.8 ms under iconx and 2.1 ms under
 Gcon. On a real program, a signal-processing
@@ -70,7 +70,7 @@ application (records in a big list, field access in a tight loop), the
 main pass over 730,000 samples took 1,265 ms against iconx's 2,710
 (measured on 2026-11-26, before most of the tuning above).
 
-reverse-complement stands out (0.097 s against iconx's 0.712), and most
+reverse-complement stands out (0.093 s against iconx's 0.744), and most
 of it is output: it writes 416,671 lines of 60 bytes, and iconx flushes
 after every `write`, a system call each, where Gcon writes its output
 in large blocks. In a run timed phase by phase, writing took iconx 480
@@ -125,17 +125,17 @@ exception".
 
 | program | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| concord | 0.817 | 0.373 | 0.387 |
-| deal | 0.501 | 0.323 | 0.329 |
-| ipxref | 1.761 | 0.346 | 0.380 |
-| queens | 0.645 | 0.278 | 0.319 |
-| rsg | 0.711 | 0.422 | 0.455 |
-| tgrlink | 0.098 | 0.056 | 0.151 |
-| geddump | 0.077 | 0.033 | 0.141 |
+| concord | 0.802 | 0.372 | 0.382 |
+| deal | 0.498 | 0.320 | 0.329 |
+| ipxref | 1.777 | 0.348 | 0.360 |
+| queens | 0.622 | 0.281 | 0.318 |
+| rsg | 0.711 | 0.421 | 0.455 |
+| tgrlink | 0.098 | 0.055 | 0.143 |
+| geddump | 0.076 | 0.033 | 0.139 |
 
-At Unicon's sizes (`bmark.sh -unicon`): concord 0.288, deal 0.326,
-ipxref 0.275, queens 0.316, rsg 0.230 (the Unicon section has iconx's
-and Gcon's). The geometric means are 0.45 (Gcon) and 0.67 (Jcon) of
+At Unicon's sizes (`bmark.sh -unicon`): concord 0.292, deal 0.338,
+ipxref 0.291, queens 0.319, rsg 0.234 (the Unicon section has iconx's
+and Gcon's). The geometric means are 0.45 (Gcon) and 0.66 (Jcon) of
 iconx's time; Jcon's 42 ms of starting is most of its time on the last
 two. Wall-clock time flatters Jcon a little: the JVM compiles and
 collects garbage on other cores. ipxref takes Jcon 0.35 s but 0.98 s
@@ -145,17 +145,17 @@ of processor time (Gcon 0.37, iconx 1.76).
 
 | program | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| binary-trees 14 | 0.360 | 0.201 | 0.210 |
-| fannkuch-redux 9 | 0.682 | 0.258 | 0.295 |
-| fasta 250,000 | 0.548 | 0.188 | 0.259 |
-| k-nucleotide | 3.019 | 0.296 | 0.335 |
-| mandelbrot 750 | 2.657 | 0.619 | 0.395 |
-| n-body 100,000 | 0.753 | 0.249 | (differs) |
-| pidigits 7,000 | 0.899 | 0.844 | 0.911 |
-| reverse-complement | 0.712 | 0.097 | 0.567 |
-| spectral-norm 300 | 0.528 | 0.192 | 0.159 |
+| binary-trees 14 | 0.359 | 0.209 | 0.212 |
+| fannkuch-redux 9 | 0.682 | 0.268 | 0.296 |
+| fasta 250,000 | 0.556 | 0.187 | 0.259 |
+| k-nucleotide | 3.031 | 0.262 | 0.336 |
+| mandelbrot 750 | 2.698 | 0.619 | 0.352 |
+| n-body 100,000 | 0.754 | 0.250 | (differs) |
+| pidigits 7,000 | 0.901 | 0.834 | 0.910 |
+| reverse-complement | 0.744 | 0.093 | 0.567 |
+| spectral-norm 300 | 0.526 | 0.181 | 0.160 |
 
-Over the eight Jcon runs, the geometric means are 0.31 (Gcon) and 0.38
+Over the eight Jcon runs, the geometric means are 0.30 (Gcon) and 0.38
 (Jcon) of iconx's time. Jcon leads on mandelbrot and spectral-norm,
 loops of floating-point arithmetic that the JIT compiles; Gcon on the
 rest. Jcon's n-body drifts from the others' in the last printed place
@@ -176,13 +176,13 @@ output is then the same.
 
 | program | iconx | Gcon | Unicon |
 |---|---:|---:|---:|
-| concord | 0.817 | 0.373 | 0.818 |
-| deal | 0.501 | 0.323 | 0.383 |
-| ipxref | 1.761 | 0.346 | 1.505 |
-| queens | 0.645 | 0.278 | 0.453 |
-| rsg | 0.711 | 0.422 | 0.680 |
-| tgrlink | 0.098 | 0.056 | 0.092 |
-| geddump | 0.077 | 0.033 | 0.135 |
+| concord | 0.802 | 0.372 | 0.823 |
+| deal | 0.498 | 0.320 | 0.382 |
+| ipxref | 1.777 | 0.348 | 1.505 |
+| queens | 0.622 | 0.281 | 0.457 |
+| rsg | 0.711 | 0.421 | 0.683 |
+| tgrlink | 0.098 | 0.055 | 0.093 |
+| geddump | 0.076 | 0.033 | 0.135 |
 
 **At Unicon's sizes** (`bmark.sh -unicon`: concord over Project
 Gutenberg's *Notes from the Underground*, deal of 50,000 hands, ipxref
@@ -192,29 +192,29 @@ starting one, under 1% of them for iconx and Gcon):
 
 | program | iconx | Gcon | Unicon |
 |---|---:|---:|---:|
-| concord | 0.565 | 0.233 | 0.579 |
-| deal | 0.491 | 0.321 | 0.382 |
-| ipxref | 0.401 | 0.235 | 0.414 |
-| queens | 0.624 | 0.277 | 0.455 |
-| rsg | 0.288 | 0.169 | 0.280 |
+| concord | 0.569 | 0.234 | 0.583 |
+| deal | 0.499 | 0.323 | 0.383 |
+| ipxref | 0.402 | 0.234 | 0.419 |
+| queens | 0.625 | 0.278 | 0.453 |
+| rsg | 0.287 | 0.173 | 0.281 |
 
 **The Benchmarks Game**, seconds:
 
 | program | iconx | Gcon | Unicon |
 |---|---:|---:|---:|
-| binary-trees 14 | 0.360 | 0.201 | 0.473 |
-| fannkuch-redux 9 | 0.682 | 0.258 | 0.480 |
-| fasta 250,000 | 0.548 | 0.188 | 0.394 |
-| k-nucleotide | 3.019 | 0.296 | 1.795 |
-| mandelbrot 750 | 2.657 | 0.619 | 1.222 |
-| n-body 100,000 | 0.753 | 0.249 | 0.491 |
-| pidigits 7,000 | 0.899 | 0.844 | 0.916 |
-| reverse-complement | 0.712 | 0.097 | 0.746 |
-| spectral-norm 300 | 0.528 | 0.192 | 0.306 |
+| binary-trees 14 | 0.359 | 0.209 | 0.458 |
+| fannkuch-redux 9 | 0.682 | 0.268 | 0.479 |
+| fasta 250,000 | 0.556 | 0.187 | 0.395 |
+| k-nucleotide | 3.031 | 0.262 | 1.807 |
+| mandelbrot 750 | 2.698 | 0.619 | 1.242 |
+| n-body 100,000 | 0.754 | 0.250 | 0.483 |
+| pidigits 7,000 | 0.901 | 0.834 | 0.917 |
+| reverse-complement | 0.744 | 0.093 | 0.736 |
+| spectral-norm 300 | 0.526 | 0.181 | 0.306 |
 
 The geometric means, of iconx's time: Icon's own benchmarks, 0.45 (Gcon)
-and 0.95 (Unicon); at Unicon's sizes, 0.53 and 0.90; the Benchmarks
-Game, 0.31 and 0.75.
+and 0.97 (Unicon); at Unicon's sizes, 0.53 and 0.90; the Benchmarks
+Game, 0.30 and 0.74.
 
 ## Gcon and Object Icon
 
@@ -232,15 +232,15 @@ print otherwise than iconx.
 
 | program | iconx | Gcon | Object Icon |
 |---|---:|---:|---:|
-| binary-trees 14 | 0.360 | 0.201 | 0.422 |
-| fannkuch-redux 9 | 0.682 | 0.258 | 0.457 |
-| fasta 250,000 | 0.548 | 0.188 | 0.503 |
-| k-nucleotide | 3.019 | 0.296 | 1.178 |
-| mandelbrot 750 | 2.657 | 0.619 | 1.217 |
-| n-body 100,000 | 0.753 | 0.249 | 0.557 |
-| pidigits 7,000 | 0.899 | 0.844 | 0.894 |
-| reverse-complement | 0.712 | 0.097 | 38.420 |
-| spectral-norm 300 | 0.528 | 0.192 | 0.443 |
+| binary-trees 14 | 0.359 | 0.209 | 0.419 |
+| fannkuch-redux 9 | 0.682 | 0.268 | 0.470 |
+| fasta 250,000 | 0.556 | 0.187 | 0.503 |
+| k-nucleotide | 3.031 | 0.262 | 1.169 |
+| mandelbrot 750 | 2.698 | 0.619 | 1.223 |
+| n-body 100,000 | 0.754 | 0.250 | 0.557 |
+| pidigits 7,000 | 0.901 | 0.834 | 0.891 |
+| reverse-complement | 0.744 | 0.093 | 38.440 |
+| spectral-norm 300 | 0.526 | 0.181 | 0.446 |
 
 Leaving out reverse-complement, the geometric means are 0.34 (Gcon)
 and 0.73 (Object Icon) of iconx's time. Object Icon's
@@ -268,3 +268,16 @@ had a fast one: with reals on it, mandelbrot went from 1.157 s to
 spectral-norm: the JIT compiles a loop of arithmetic to the machine's
 own instructions, which an interpreter dispatching one operation at a
 time cannot match.
+
+None of the suites does much bit-twiddling, so reading binary data was
+measured on its own: big- and little-endian integers decoded with `ord`,
+`ishift` and `ior`, as Go's `encoding/binary` would. A left shift of a
+small integer went through the large-integer code, allocating twice,
+and the bitwise functions took the general path; and each `s[i]` of a
+string variable made a substring variable only to read it, as iconx's
+does. With the bitwise functions on the fast path and subscripts that
+are only read made values (`design/design.md`, "The
+compiler's optimisation"), the decoding went from 0.61 s to 0.33
+(iconx 0.78), CRC-32 from 0.20 to 0.14, the IPL's `base64` and `bincvt`
+from 1.01 to 0.74 (iconx 1.71); k-nucleotide, whose tables are read far
+more than written, from 0.296 to 0.262.

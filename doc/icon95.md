@@ -35,6 +35,11 @@ The other differences are in graphics, which no longer uses X11
 - **`i to j by k` stops at the largest and smallest integers.** iconx
   adds without checking for overflow, and wraps round: `m - 2 to m`,
   with `m` the largest integer, runs on through the negative integers.
+- **`iand`, `ior` and `ixor` of large integers are two's complement
+  throughout.** iconx works in the larger operand's digits with no room
+  for the sign, and is wrong where that digit's bits are all ones:
+  `ixor(2^64 - 1, -1)` is 0 there, -2^64 in Gcon (`icom`, `-x - 1`).
+  Small integers, and `ishift`, are as in iconx.
 - **Real literals are read exactly**, those below the smallest normal
   double too: iconx reads `1e-320` as `1.0`.
 
