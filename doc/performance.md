@@ -100,7 +100,7 @@ distributed. Wall-clock seconds, best of three, including starting:
 | tgrlink | 0.103 | 0.059 | 0.151 |
 | geddump | 0.081 | 0.035 | 0.140 |
 
-The geometric means are 0.50 (Gcon) and 0.66 (Jcon) of iconx's time;
+The geometric means are 0.49 (Gcon) and 0.66 (Jcon) of iconx's time;
 Jcon's 42 ms of starting is most of its time on the last two. Wall-clock
 time flatters Jcon a little: the JVM compiles and collects garbage on
 other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor time
