@@ -1,0 +1,59 @@
+# Arithmetic and comparison of reals, and of reals with integers (the
+# interpreter's fast paths, interp.c's operint, against arith and
+# numcompare): results, their types, what a comparison produces, integer
+# division and remainder at their edges, division by zero, overflow to
+# infinity, and large integers, which go the slow way.
+procedure show(label, x)
+   write(label, ": ", image(x), " ", type(x))
+end
+
+procedure err(label, e)
+   &error := 1
+   writes(label, ": ")
+   write(image(@e) | ("error " || &errornumber) | "fails")
+   &error := 0
+end
+
+procedure main()
+   local m, big
+   show("2.5 + 1", 2.5 + 1)
+   show("1 + 2.5", 1 + 2.5)
+   show("2.5 - 4", 2.5 - 4)
+   show("3 * 0.5", 3 * 0.5)
+   show("1.5 * 1.5", 1.5 * 1.5)
+   show("7.0 / 2", 7.0 / 2)
+   show("7 / 2.0", 7 / 2.0)
+   show("-7 / 2", -7 / 2)
+   show("7 / -2", 7 / -2)
+   show("-7 % 2", -7 % 2)
+   show("7 % -2", 7 % -2)
+   show("7 % -1", 7 % -1)
+   show("7.5 % 2", 7.5 % 2)
+   m := -9223372036854775807 - 1
+   show("min / -1", m / -1)
+   show("min % -1", m % -1)
+   show("min / 1", m / 1)
+   show("1 < 2.0", 1 < 2.0)
+   show("1.0 < 2", 1.0 < 2)
+   show("2 <= 2.0", 2 <= 2.0)
+   show("3.0 = 3", 3.0 = 3)
+   show("3 ~= 3.5", 3 ~= 3.5)
+   show("2.5 > 1", 2.5 > 1)
+   show("2.5 >= 2.5", 2.5 >= 2.5)
+   err("2.0 < 1", create 2.0 < 1)
+   err("3.5 = 3", create 3.5 = 3)
+   err("1 / 0", create 1 / 0)
+   err("1 % 0", create 1 % 0)
+   err("1.0 / 0", create 1.0 / 0)
+   err("1 / 0.0", create 1 / 0.0)
+   err("1.0 % 0", create 1.0 % 0)
+   err("1e308 * 10", create 1e308 * 10)
+   err("-1e308 - 1e308", create -1e308 - 1e308)
+   big := 2 ^ 70
+   show("big + 0.5", big + 0.5)
+   show("big * 1.0", big * 1.0)
+   show("big < 1e30", big < 1e30)
+   show("1e30 > big", 1e30 > big)
+   show("0.1 + 0.2", 0.1 + 0.2)
+   show("1e-300 * 1e-300", 1e-300 * 1e-300)  # underflow to 0.0
+end

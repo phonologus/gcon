@@ -193,7 +193,7 @@ enum { AdjNone, AdjMin, AdjExact };
 
 /* Fast paths the interpreter computes itself. */
 enum {
-	IntNone, IntAdd, IntSub, IntMul, IntLT, IntLE, IntGT, IntGE, IntEQ, IntNE,
+	IntNone, IntAdd, IntSub, IntMul, IntLT, IntLE, IntGT, IntGE, IntEQ, IntNE, IntDiv, IntMod,
 	OpSize, OpPlus, OpNeg, OpIdent, OpNotIdent, OpIndex, OpField
 };
 

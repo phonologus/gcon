@@ -62,7 +62,7 @@ co-expression is just a VM state, and a switch costs about as much as a
 procedure call.
 
 **Whole programs:** over Icon's own benchmarks Gcon takes **0.45** of
-iconx's time, and over the Benchmarks Game's problems **0.37** (the
+iconx's time, and over the Benchmarks Game's problems **0.31** (the
 tables are in the sections below, beside each implementation). A
 program that does nothing takes 1.8 ms under iconx and 2.1 ms under
 Gcon. On a real program, a signal-processing
@@ -137,15 +137,15 @@ of processor time (Gcon 0.37, iconx 1.76).
 |---|---:|---:|---:|
 | binary-trees 14 | 0.360 | 0.201 | 0.210 |
 | fannkuch-redux 9 | 0.682 | 0.258 | 0.295 |
-| fasta 250,000 | 0.548 | 0.240 | 0.259 |
+| fasta 250,000 | 0.548 | 0.188 | 0.259 |
 | k-nucleotide | 3.019 | 0.296 | 0.335 |
-| mandelbrot 750 | 2.657 | 1.157 | 0.395 |
-| n-body 100,000 | 0.753 | 0.403 | (differs) |
+| mandelbrot 750 | 2.657 | 0.619 | 0.395 |
+| n-body 100,000 | 0.753 | 0.249 | (differs) |
 | pidigits 7,000 | 0.899 | 0.844 | 0.911 |
 | reverse-complement | 0.712 | 0.097 | 0.567 |
-| spectral-norm 300 | 0.528 | 0.231 | 0.159 |
+| spectral-norm 300 | 0.528 | 0.192 | 0.159 |
 
-Over the eight Jcon runs, the geometric means are 0.35 (Gcon) and 0.38
+Over the eight Jcon runs, the geometric means are 0.31 (Gcon) and 0.38
 (Jcon) of iconx's time. Jcon leads on mandelbrot and spectral-norm,
 loops of floating-point arithmetic that the JIT compiles; Gcon on the
 rest. Jcon's n-body drifts from the others' in the last printed place
@@ -194,17 +194,17 @@ starting one, under 1% of them for iconx and Gcon):
 |---|---:|---:|---:|
 | binary-trees 14 | 0.360 | 0.201 | 0.473 |
 | fannkuch-redux 9 | 0.682 | 0.258 | 0.480 |
-| fasta 250,000 | 0.548 | 0.240 | 0.394 |
+| fasta 250,000 | 0.548 | 0.188 | 0.394 |
 | k-nucleotide | 3.019 | 0.296 | 1.795 |
-| mandelbrot 750 | 2.657 | 1.157 | 1.222 |
-| n-body 100,000 | 0.753 | 0.403 | 0.491 |
+| mandelbrot 750 | 2.657 | 0.619 | 1.222 |
+| n-body 100,000 | 0.753 | 0.249 | 0.491 |
 | pidigits 7,000 | 0.899 | 0.844 | 0.916 |
 | reverse-complement | 0.712 | 0.097 | 0.746 |
-| spectral-norm 300 | 0.528 | 0.231 | 0.306 |
+| spectral-norm 300 | 0.528 | 0.192 | 0.306 |
 
 The geometric means, of iconx's time: Icon's own benchmarks, 0.45 (Gcon)
 and 0.95 (Unicon); at Unicon's sizes, 0.53 and 0.90; the Benchmarks
-Game, 0.37 and 0.75.
+Game, 0.31 and 0.75.
 
 ## Gcon and Object Icon
 
@@ -224,15 +224,15 @@ print otherwise than iconx.
 |---|---:|---:|---:|
 | binary-trees 14 | 0.360 | 0.201 | 0.422 |
 | fannkuch-redux 9 | 0.682 | 0.258 | 0.457 |
-| fasta 250,000 | 0.548 | 0.240 | 0.503 |
+| fasta 250,000 | 0.548 | 0.188 | 0.503 |
 | k-nucleotide | 3.019 | 0.296 | 1.178 |
-| mandelbrot 750 | 2.657 | 1.157 | 1.217 |
-| n-body 100,000 | 0.753 | 0.403 | 0.557 |
+| mandelbrot 750 | 2.657 | 0.619 | 1.217 |
+| n-body 100,000 | 0.753 | 0.249 | 0.557 |
 | pidigits 7,000 | 0.899 | 0.844 | 0.894 |
 | reverse-complement | 0.712 | 0.097 | 38.420 |
-| spectral-norm 300 | 0.528 | 0.231 | 0.443 |
+| spectral-norm 300 | 0.528 | 0.192 | 0.443 |
 
-Leaving out reverse-complement, the geometric means are 0.41 (Gcon)
+Leaving out reverse-complement, the geometric means are 0.34 (Gcon)
 and 0.73 (Object Icon) of iconx's time. Object Icon's
 reverse-complement is quadratic: it reads lines and appends each to a
 string, which iconx does without copying (the line `read` allocates is
@@ -248,3 +248,13 @@ strings"). pidigits found Gcon's large integers twice iconx's time
 ("Tuning: large objects and large integers"). And calling builtins and
 procedures, scanning and counting loops were made cheaper ("Tuning:
 calling builtins" and the sections after it).
+
+The floating-point programs, where Jcon led most, found that real
+arithmetic, and division and remainder of any kind, took the
+interpreter's general path while integer `+`, `-`, `*` and comparison
+had a fast one: with reals on it, mandelbrot went from 1.157 s to
+0.619, n-body from 0.403 to 0.249, spectral-norm from 0.231 to 0.192
+("Tuning: real arithmetic"). Jcon still leads on mandelbrot and
+spectral-norm: the JIT compiles a loop of arithmetic to the machine's
+own instructions, which an interpreter dispatching one operation at a
+time cannot match.

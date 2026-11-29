@@ -1118,3 +1118,28 @@ found `pidigits` taking twice iconx's time (1.85 s against 0.88 for
 pidigits 1.85 to 0.83 s (iconx 0.88); a large number times a small one
 2.55 to 1.70 µs (iconx 1.63). Test: `tests/programs/bigmul.icn`, from
 iconx.
+
+## Tuning: real arithmetic (2026-11-29)
+
+The Benchmarks Game's floating-point programs were Gcon's weakest
+against Jcon (mandelbrot 1.157 s to Jcon's 0.395). Profiled, two
+fifths of mandelbrot was `cvnum`, `arith` and the operators' functions:
+`operint`, the interpreter's fast path, took `+`, `-`, `*` and the
+comparisons of two integers only, so every real (and every division
+and remainder) went the general way. No library of mathematics would
+help: the arithmetic itself is single instructions.
+
+`operint` now takes two reals, or a real and an integer, in doubles
+(`operreal`, inlined), as `arith` and `numcompare` do: the result a
+real, a comparison producing `y` as a real; an infinite result, a
+division by zero and real `%` are left to them, which report run-time
+error 204. Integer `/` and `%` have fast paths too (`IntDiv`,
+`IntMod`: truncated, as C's; by zero, and the one overflow, the least
+integer by -1, left to `intarith`). mandelbrot 1.157 to 0.619 s, n-body
+0.403 to 0.249, spectral-norm 0.231 to 0.192, fasta 0.240 to 0.188; a
+real `+` now costs as an integer one. Integer `x + 407` may have lost
+a fifth of a nanosecond (3.3 to 3.5, near the noise): the operation's
+switch has two more cases. Out of line, `operreal` cost the reals a
+sixth and gained the integers nothing. Test:
+`tests/programs/realarith.icn`, from iconx, which reads the literal
+`1e-320` (a subnormal) as 1.0; Gcon reads it as it is.

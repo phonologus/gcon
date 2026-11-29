@@ -10,6 +10,7 @@
  */
 #include "vm.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -430,6 +431,37 @@ static void next(Frame *f, Instr *in, Value h) {
 
 /* ---- Fast paths ---- */
 
+/* operreal is operint's for reals, or a real and an integer: in doubles,
+ * as arith and numcompare (num.c) do. It reports false where they are
+ * to do it: real %, and a division by zero or an infinite result, the
+ * run-time error 204 theirs to report. (Out of line, it cost the reals
+ * a sixth and gained the integers nothing.) */
+static inline __attribute__((always_inline)) bool operreal(int op, Value xv, Value yv, Value *v, bool *ok) {
+	double x = VKIND(xv) == KReal ? xv.w.r : (double)xv.w.i;
+	double y = VKIND(yv) == KReal ? yv.w.r : (double)yv.w.i, r;
+	switch (op) {
+	case IntAdd: r = x + y; break;
+	case IntSub: r = x - y; break;
+	case IntMul: r = x * y; break;
+	case IntDiv:
+		if (y == 0)
+			return false;
+		r = x / y;
+		break;
+	case IntMod: return false;
+	case IntLT: *v = realval(y), *ok = x < y; return true;
+	case IntLE: *v = realval(y), *ok = x <= y; return true;
+	case IntGT: *v = realval(y), *ok = x > y; return true;
+	case IntGE: *v = realval(y), *ok = x >= y; return true;
+	case IntEQ: *v = realval(y), *ok = x == y; return true;
+	default: *v = realval(y), *ok = x != y; return true;
+	}
+	if (isinf(r) || isnan(r))
+		return false;
+	*v = realval(r), *ok = true;
+	return true;
+}
+
 static bool operint(Frame *f, Instr *in, Builtin *b) {
 	int op = b->intop;
 	Value v = NONE;
@@ -494,8 +526,14 @@ static bool operint(Frame *f, Instr *in, Builtin *b) {
 		}
 	} else {
 		Value xv = deref(get(f, in->args[0])), yv = deref(get(f, in->args[1]));
-		if (VKIND(xv) != KInt || VKIND(yv) != KInt)
-			return false;
+		int kx = VKIND(xv), ky = VKIND(yv);
+		if (kx != KInt || ky != KInt) { /* integers, the commonest, first */
+			if (!((kx == KReal || kx == KInt) && (ky == KReal || ky == KInt)))
+				return false;
+			if (!operreal(op, xv, yv, &v, &ok))
+				return false;
+			goto done;
+		}
 		int64_t x = xv.w.i, y = yv.w.i, r;
 		switch (op) {
 		case IntAdd:
@@ -513,6 +551,17 @@ static bool operint(Frame *f, Instr *in, Builtin *b) {
 				return false;
 			v = intval(r), ok = true;
 			break;
+		case IntDiv: /* truncated, as C's; by 0 (error 201) and the
+			      * one overflow left to intarith */
+			if (y == 0 || (x == INT64_MIN && y == -1))
+				return false;
+			v = intval(x / y), ok = true;
+			break;
+		case IntMod: /* the dividend's sign, as C's; x % -1 is 0 */
+			if (y == 0)
+				return false; /* run-time error 202 */
+			v = intval(y == -1 ? 0 : x % y), ok = true;
+			break;
 		case IntLT: v = yv, ok = x < y; break;
 		case IntLE: v = yv, ok = x <= y; break;
 		case IntGT: v = yv, ok = x > y; break;
@@ -521,6 +570,7 @@ static bool operint(Frame *f, Instr *in, Builtin *b) {
 		default: v = yv, ok = x != y;
 		}
 	}
+done:
 	if (ok) {
 		f->temps[in->dst.index] = v;
 		f->pc = in->l1;
