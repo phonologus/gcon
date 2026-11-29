@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+With Gcon v0.7.0: faster bit operations and reading of binary data,
+subscripts that are only read made values, large integers as large as
+memory allows, and `iand`, `ior` and `ixor` of large integers correct
+where iconx is not (no change to the extension itself).
+
 ## 0.6.5
 
 With Gcon v0.6.5: faster real arithmetic, division and remainder, gcon

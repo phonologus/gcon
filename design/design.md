@@ -2154,6 +2154,15 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   left out); a built program running on the gcon-vm it was built with
   before a gcon beside it; output buffering documented as a difference
   from iconx.
+  v0.7.0 (2026-11-29), a minor version (Sean): `iand`, `ior` and `ixor`
+  on the interpreter's fast path, a left shift of a small integer done in
+  place; subscripts that are only read made values by the compiler
+  (`"[]."`, `"[:]."`: a program built now needs this gcon-vm); `ishift`
+  as large as memory allows, error 307 where it runs out, as iconx; and,
+  departing from iconx where it is wrong, two's complement `iand`, `ior`
+  and `ixor` of large integers (Sean: correct, not iconx's). Decoding
+  binary integers 0.61 s to 0.33 (iconx 0.78); the Benchmarks Game 0.30
+  of iconx's time.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
