@@ -1,0 +1,15 @@
+# Large integers times small ones (a single-digit fast path): signs,
+# order, 0 and 1, multipliers either side of 2^32, results that become
+# small again, and the sums and differences beside them.
+procedure main()
+   local b, m, nb
+   b := 7 ^ 40
+   nb := -b
+   every m := 0 | 1 | -1 | 2 | -2 | 10 | 12345 | -12345 | 4294967295 |
+         -4294967295 | 4294967296 | -4294967296 | 9223372036854775807 do {
+      write(m, ": ", b * m, " ", m * b, " ", nb * m, " ", m * nb)
+   }
+   write((2 ^ 64) * 0, " ", (2 ^ 64) * -1, " ", -(2 ^ 63) * 1, " ", (2 ^ 70) / (2 ^ 40) * 3)
+   write(b + b, " ", b - b, " ", nb + b, " ", b - nb, " ", (b * 3) - (b * 2) - b)
+   write(10 ^ 60 * 10 ^ 60, " ", (10 ^ 60 + 1) * 999999999)
+end

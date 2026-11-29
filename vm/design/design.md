@@ -270,7 +270,8 @@ before tuning and without a collector; `left` (1.7 times iconx) and
   scratch arguments, the error values, the files, `map`'s table), and
   statics registered with `gcroot` (the predefined csets).
 - **The heap** is 1 MB chunks, aligned, each holding blocks of one size
-  class (16 bytes to 32 KB), and larger objects in chunks of their own.
+  class (16 bytes to 512 KB, half a chunk), and larger objects in chunks
+  of their own.
   A hash of megabyte addresses finds the chunk of any pointer, so a
   pointer into the middle of an object (a substring's bytes, a
   variable that is a local of a frame, a generator over a table)
@@ -1094,3 +1095,26 @@ head), so another string over the same bytes (`a || "x"`, then
 `a || "y"`) finds the tail moved and is copied; the tests
 (`concat.icn`, `prepend.icn`, `substasgn.icn`) check those cases
 against iconx, under the sanitizers with collections forced.
+
+## Tuning: large objects and large integers (2026-11-29)
+
+Writing the Benchmarks Game's programs for Gcon (`tests/shootout`)
+found `pidigits` taking twice iconx's time (1.85 s against 0.88 for
+7,000 digits). Three causes:
+
+- **Objects of 32 KB to 512 KB took a chunk of 1 MB each**, and counted
+  1 MB towards the next collection: pidigits's numbers grow past 32 KB,
+  so it collected every 16 of them, 2,922 times. The size classes now go
+  to half a chunk (`classes` in `src/gc.c`), each a whole number of blocks
+  to a chunk (21, 15, 10, 7, 6, 4, 3, 2): 340 collections. It matters
+  for any string or list of that size too.
+- `magmul` put the longer operand outside: a large number times a small
+  one ran a one-step inner loop per digit. The shorter is outside now.
+- A small integer multiplying a large one was made a `Big` first, and
+  the product zeroed then accumulated; `mul1` multiplies by a single
+  digit in one pass, and results whose every digit is written
+  (`magadd`, `magsub`, `mul1`) are not zeroed (`newbigw`).
+
+pidigits 1.85 to 0.83 s (iconx 0.88); a large number times a small one
+2.55 to 1.70 µs (iconx 1.63). Test: `tests/programs/bigmul.icn`, from
+iconx.

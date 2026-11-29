@@ -16,6 +16,15 @@ static Big *newbig(int n) {
 	return b;
 }
 
+/* newbigw is newbig for a result whose every digit the caller writes:
+ * not zeroed. */
+static Big *newbigw(int n) {
+	Big *b = gcalloc(sizeof *b + (size_t)(n > 0 ? n : 1) * sizeof b->d[0], T_RAW, false);
+	b->n = n;
+	b->neg = false;
+	return b;
+}
+
 static void trim(Big *b) {
 	while (b->n > 0 && b->d[b->n - 1] == 0)
 		b->n--;
@@ -64,7 +73,7 @@ static Big *magadd(const Big *a, const Big *b) {
 		a = b;
 		b = t;
 	}
-	Big *r = newbig(a->n + 1);
+	Big *r = newbigw(a->n + 1);
 	uint64_t c = 0;
 	for (int i = 0; i < a->n; i++) {
 		c += (uint64_t)a->d[i] + (i < b->n ? b->d[i] : 0);
@@ -78,7 +87,7 @@ static Big *magadd(const Big *a, const Big *b) {
 
 /* magsub returns |a| - |b|, which must not be negative. */
 static Big *magsub(const Big *a, const Big *b) {
-	Big *r = newbig(a->n);
+	Big *r = newbigw(a->n);
 	int64_t c = 0;
 	for (int i = 0; i < a->n; i++) {
 		c += (int64_t)a->d[i] - (i < b->n ? b->d[i] : 0);
@@ -90,6 +99,11 @@ static Big *magsub(const Big *a, const Big *b) {
 }
 
 static Big *magmul(const Big *a, const Big *b) {
+	if (a->n > b->n) { /* the shorter outside: big times small is one pass */
+		const Big *t = a;
+		a = b;
+		b = t;
+	}
 	Big *r = newbig(a->n + b->n);
 	for (int i = 0; i < a->n; i++) {
 		uint64_t c = 0;
@@ -210,7 +224,36 @@ Value bigsub(Value x, Value y) {
 	return mkinteger(signedadd(a, a->neg, b, !b->neg && b->n > 0));
 }
 
+/* mul1 returns |a| times m, a single digit: one pass, no Big made of m
+ * (pidigits multiplies a large number by a small one at every step). */
+static Big *mul1(const Big *a, uint32_t m) {
+	Big *r = newbigw(a->n + 1);
+	uint64_t c = 0;
+	for (int i = 0; i < a->n; i++) {
+		c += (uint64_t)a->d[i] * m;
+		r->d[i] = (uint32_t)c;
+		c >>= 32;
+	}
+	r->d[a->n] = (uint32_t)c;
+	trim(r);
+	return r;
+}
+
 Value bigmul(Value x, Value y) {
+	if (VKIND(x) == KInt) { /* the small one second */
+		Value t = x;
+		x = y;
+		y = t;
+	}
+	if (VKIND(x) == KBig && VKIND(y) == KInt) {
+		int64_t s = y.w.i;
+		uint64_t m = s < 0 ? 0 - (uint64_t)s : (uint64_t)s;
+		if (m <= UINT32_MAX) {
+			Big *a = x.w.p, *r = mul1(a, (uint32_t)m);
+			r->neg = r->n > 0 && a->neg != (s < 0);
+			return mkinteger(r);
+		}
+	}
 	Big *a = bigval(x), *b = bigval(y);
 	Big *r = magmul(a, b);
 	r->neg = a->neg != b->neg;

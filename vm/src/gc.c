@@ -26,8 +26,13 @@
 static const uint32_t classes[] = {
 	16, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512,
 	640, 768, 1024, 1280, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768,
+	/* To half a chunk, each class a whole number of blocks to a chunk
+	 * (21, 15, 10, 7, 6, 4, 3, 2): an object of 32 KB to 512 KB took a
+	 * chunk of 1 MB of its own, and counted 1 MB towards a collection,
+	 * so that pidigits's numbers of 40 KB collected every 16 of them. */
+	49920, 69888, 104848, 149776, 174752, 262128, 349504, 524256,
 };
-enum { NClasses = sizeof classes / sizeof classes[0], MaxSmall = 32768 };
+enum { NClasses = sizeof classes / sizeof classes[0], MaxSmall = 524256 };
 
 typedef struct Chunk {
 	char *base;
