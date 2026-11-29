@@ -144,3 +144,13 @@ The headless display server draws text with X's misc-fixed bitmap fonts
 (gitlab.freedesktop.org/xorg/font/misc-misc; their Latin-1 glyphs, kept in
 deps/fixed), which are in the public domain: "Public domain font. Share
 and enjoy." (deps/fixed/COPYING).
+
+------------------------------------------------------------------------
+
+The benchmark programs and data in vm/tests/bmark are copied unmodified
+from Jcon (github.com/proebsting/jcon, its bmark directory, and
+tran/bytecode.icn as ipxref.dat), and are distributed under Jcon's
+notice, whose full text is vm/tests/bmark/COPYRIGHT: "Copyright
+1998-1999 Arizona Board of Regents; all rights reserved", with
+permission to use, copy, modify and distribute provided that the full
+notice appears on all copies.

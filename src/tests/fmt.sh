@@ -41,8 +41,9 @@ LC_ALL=C
 export LC_ALL
 fail=0
 
-# Golden files.
-(cd "$here" && find src/tests vm/tests experiments -name '*.icn') | sort >"$tmp/golden"
+# Golden files (not of vm/tests/bmark: formatted, they would be copies
+# of Jcon's programs away from its notice; the corpus pass has them).
+(cd "$here" && find src/tests vm/tests experiments -name '*.icn' ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
 gfail=0 gn=0
 while read -r rel; do
 	gn=$((gn + 1))
