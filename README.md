@@ -110,7 +110,7 @@ themselves):
 vm/tests/bmark.sh                 # Icon's five and two of Jcon's programs
 vm/tests/bmark.sh -unicon         # Icon's five at Unicon's sizes, on its inputs
 vm/tests/shootout.sh              # the nine Benchmarks Game problems
-vm/tests/shootout.sh mandelbrot   # one of them
+vm/tests/shootout.sh binarytrees  # one of them
 ```
 
 Each program's output is checked against Arizona iconx's, by checksum,
@@ -131,22 +131,22 @@ prog.icn`, and the result runs as `prog`; so, with `unicon` on your
 `PATH`, type the placeholders as they are, in single quotes:
 
 ```sh
-vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o' mandelbrot
+vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o' binarytrees
 ```
 
-For mandelbrot the script then builds and runs, in a directory of its
+For binary-trees the script then builds and runs, in a directory of its
 own:
 
 ```sh
-unicon -s -o ./mandelbrot.unicon mandelbrot.icn
-./mandelbrot.unicon 750
+unicon -s -o ./binarytrees.unicon binarytrees.icn
+./binarytrees.unicon 14
 ```
 
 and the table has a column for it:
 
 ```
 program          iconx s    gcon s  unicon s gcon/iconx unicon/iconx
-mandelbrot         2.651     1.143     1.265      0.43      0.48
+binarytrees        0.358     0.200     0.457      0.56      1.28
 ```
 
 The same works for `bmark.sh`. `-with` may be given more than once, and
