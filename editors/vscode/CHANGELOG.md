@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.5
+
+With Gcon v0.6.5: faster real arithmetic, division and remainder, gcon
+built on systems it does not know by name (Haiku), and a built program
+running on the gcon-vm it was built with (no change to the extension
+itself).
+
 ## 0.6.4
 
 With Gcon v0.6.4: Object Icon among the benchmarks' implementations, and
