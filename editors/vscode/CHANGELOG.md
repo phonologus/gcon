@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3
+
+With Gcon v0.6.3: benchmark suites anyone can rerun on any Icon (no
+change to the extension itself).
+
 ## 0.6.2
 
 With Gcon v0.6.2, which runs programs faster: Jcon's benchmark programs

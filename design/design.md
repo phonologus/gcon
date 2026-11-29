@@ -2084,6 +2084,14 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   `optimise` pass, scanning, counting loops (vm/design/design.md, the
   "Tuning" sections and "Where performance stands"); Jcon's benchmarks
   as `vm/tests/bmark`.
+  v0.6.3 (2026-11-29), a patch (Sean): benchmark suites for comparing
+  implementations of Icon like for like, prompted by Clinton Jeffery's
+  question on the list: `vm/tests/bmark.sh -unicon` (Icon's five at
+  Unicon 12's sizes and inputs), `vm/tests/shootout.sh` (nine Benchmarks
+  Game problems written for gcon, checked against the published outputs),
+  `-with COMMAND` for any implementation (Unicon 13.3 in
+  `doc/performance.md`); size classes to 512 KB and faster large integers
+  times small, found by pidigits.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
