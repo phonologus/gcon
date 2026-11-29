@@ -101,23 +101,60 @@ output is checked; and any implementation can be added to the table.
   written for Gcon from the problems' descriptions, each one's output
   matching the one the Benchmarks Game publishes.
 
-Each program's output is checked against Arizona iconx's, by checksum,
-then timed: wall-clock seconds, the best of three. The scripts need a
-C compiler and this checkout; they build Gcon, find iconx (`ICONBIN`
-names a directory holding `icont` and `iconx`, or a clone of
-[Arizona's sources](https://github.com/gtownsend/icon) beside this one
-is built), and add Jcon when `JCONT` names its `jcont`. Add another
-implementation with `-with NAME BUILD RUN`, where `%s` is the program's
-source file and `%o` the program to build and run; drop a default with
-`-no NAME`. For example, for Unicon:
+### Running them
+
+From the top of the checkout (they need a C compiler, and build Gcon
+themselves):
 
 ```sh
-vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o'
-vm/tests/bmark.sh -unicon -with unicon 'unicon -s -o %o %s' '%o'
+vm/tests/bmark.sh                 # Icon's five and two of Jcon's programs
+vm/tests/bmark.sh -unicon         # Icon's five at Unicon's sizes, on its inputs
+vm/tests/shootout.sh              # the nine Benchmarks Game problems
+vm/tests/shootout.sh mandelbrot   # one of them
 ```
 
-The results so far, with Jcon on OpenJDK 25, are in
-[Performance](doc/performance.md) (`gcon doc performance`).
+Each program's output is checked against Arizona iconx's, by checksum,
+and then timed: wall-clock seconds, the best of three. Besides Gcon,
+the scripts run iconx where they find it (`ICONBIN` naming a directory
+holding `icont` and `iconx`, or a clone of
+[Arizona's sources](https://github.com/gtownsend/icon) beside this one,
+which they build), and Jcon where `JCONT` names its `jcont`.
+
+### Adding your implementation
+
+Give `-with` a name for your implementation's column and two commands:
+how it builds a program, and how it runs one. Each program comes as a
+single source file, and the scripts fill in two placeholders: `%s`, the
+source file, and `%o`, the program to build and then run. Unicon, for
+example, builds `prog` from `prog.icn` with `unicon -s -o prog
+prog.icn`, and the result runs as `prog`; so, with `unicon` on your
+`PATH`, type the placeholders as they are, in single quotes:
+
+```sh
+vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o' mandelbrot
+```
+
+For mandelbrot the script then builds and runs, in a directory of its
+own:
+
+```sh
+unicon -s -o ./mandelbrot.unicon mandelbrot.icn
+./mandelbrot.unicon 750
+```
+
+and the table has a column for it:
+
+```
+program          iconx s    gcon s  unicon s gcon/iconx unicon/iconx
+mandelbrot         2.651     1.143     1.265      0.43      0.48
+```
+
+The same works for `bmark.sh`. `-with` may be given more than once, and
+`-no NAME` leaves out one of the defaults (`-no gcon`, say). A system
+that cannot build a program, or whose output differs, gets a `-` and a
+message saying why. The results so far, with Jcon on OpenJDK 25 and
+Unicon 13.3, are in [Performance](doc/performance.md)
+(`gcon doc performance`).
 
 ## Licence
 
