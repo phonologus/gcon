@@ -1,0 +1,61 @@
+# k-nucleotide, the Computer Language Benchmarks Game's problem
+# (benchmarksgame-team.pages.debian.net), written for Gcon from its
+# description: read the third sequence of fasta's output; count every
+# subsequence of length 1 and 2, printing each one's share (highest
+# first), and the occurrences of five given ones; in hash tables.
+#
+#   knucleotide < fasta-output
+procedure main()
+   local line, s, k, t
+   while line := read() do
+      if line ? =">THREE" then break
+   s := ""
+   while line := read() do {
+      if line[1] == ">" then break
+      s ||:= map(line, &lcase, &ucase)
+   }
+   every k := 1 | 2 do {
+      shares(s, k)
+      write()
+   }
+   every t := "GGT" | "GGTA" | "GGTATT" | "GGTATTTTAATT" | "GGTATTTTAATTTATAGT" do
+      write(counts(s, *t)[t], "\t", t)
+end
+
+# counts returns a table of the number of times each subsequence of
+# length k occurs in s.
+procedure counts(s, k)
+   local t, i
+   t := table(0)
+   every i := 1 to *s - k + 1 do
+      t[s[i+:k]] +:= 1
+   return t
+end
+
+procedure shares(s, k)
+   local t, keys, total, most, x, c
+   t := counts(s, k)
+   total := *s - k + 1
+   most := 0
+   every most <:= !t
+   # highest count first, then by subsequence: a sort key of the count's
+   # distance below the most, padded, and the subsequence
+   keys := []
+   every x := key(t) do
+      put(keys, right(most - t[x], 20, "0") || x)
+   every x := !sort(keys) do {
+      x := x[21:0]
+      c := t[x]
+      write(x, " ", fixed(100.0 * c / total, 3))
+   }
+end
+
+# fixed returns r with d places after the point, rounded, as C's %.df
+# prints these values.
+procedure fixed(r, d)
+   local k, v, sign
+   k := 10 ^ d
+   v := integer(abs(r) * k + 0.5)
+   sign := if r < 0 & v > 0 then "-" else ""
+   return sign || v / k || "." || right(v % k, d, "0")
+end

@@ -1,0 +1,14 @@
+vm/tests/shootout: the Computer Language Benchmarks Game's problems
+(benchmarksgame-team.pages.debian.net), written for Gcon in plain Icon
+9.5 from the problems' descriptions, not translated from any program;
+run by ../shootout.sh. MIT, as the rest of gcon.
+
+binarytrees, fannkuchredux, fasta, knucleotide, mandelbrot, nbody,
+pidigits, revcomp (reverse-complement), spectralnorm. Not written:
+chameneos-redux and thread-ring (threads), regex-dna (regular
+expressions).
+
+sums.ref: the checksums of the outputs the Benchmarks Game publishes at
+its checking sizes, against which every port's output matches. sums:
+the outputs' checksums at the timing sizes, recorded from iconx
+(shootout.sh -record).

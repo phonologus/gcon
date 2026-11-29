@@ -103,6 +103,9 @@ and `tests/bmark.sh` whole programs, Jcon's benchmarks (`tests/bmark`,
 under Jcon's notice), with iconx and Jcon (`JCONT`) where found, checking
 their output against `tests/bmark/sums`, recorded from iconx; `-unicon`
 runs Icon's five at the sizes and with the inputs of Unicon's suite.
+`tests/shootout.sh` runs nine Benchmarks Game problems written for Gcon
+(`tests/shootout`), checked against the outputs the Benchmarks Game
+publishes (`sums.ref`) and iconx's (`sums`), timed beside iconx and Jcon.
 
 `src/gen_tables.c` holds the names of Gcon's operations and built-ins;
 it was generated from the Go reference and is maintained by hand.

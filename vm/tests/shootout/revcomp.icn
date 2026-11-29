@@ -1,0 +1,32 @@
+# reverse-complement, the Computer Language Benchmarks Game's problem
+# (benchmarksgame-team.pages.debian.net), written for Gcon from its
+# description: read FASTA sequences and write each one's reverse
+# complement, by the IUPAC codes, 60 characters a line.
+#
+#   revcomp < fasta-output
+procedure main()
+   local line, header, s
+   header := &null
+   s := ""
+   while line := read() do {
+      if line[1] == ">" then {
+         flush(header, s)
+         header := line
+         s := ""
+      }
+      else
+         s ||:= line
+   }
+   flush(header, s)
+end
+
+procedure flush(header, s)
+   local i
+   if /header then
+      return
+   write(header)
+   s := reverse(map(s, "ACGTUMRWSYKVHDBNacgtumrwsykvhdbn",
+      "TGCAAKYWSRMBDHVNTGCAAKYWSRMBDHVN"))
+   every i := 1 to *s by 60 do
+      write(s[i+:(60 > *s - i + 1 | 60)])
+end

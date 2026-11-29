@@ -1,0 +1,38 @@
+# pidigits, the Computer Language Benchmarks Game's problem
+# (benchmarksgame-team.pages.debian.net), written for Gcon from its
+# description: the first n digits of pi by the step-by-step spigot
+# algorithm, in Icon's large integers, ten digits a line.
+#
+#   pidigits [n]    # default 30
+procedure main(args)
+   local n, acc, den, num, k, k2, i, d, line
+   n := integer(args[1]) | 30
+   acc := 0
+   den := num := 1
+   k := i := 0
+   line := ""
+   while i < n do {
+      k +:= 1
+      k2 := 2 * k + 1                 # the next term
+      acc +:= 2 * num
+      acc *:= k2
+      den *:= k2
+      num *:= k
+      if num > acc then
+         next
+      d := (3 * num + acc) / den      # a digit, if the third and fourth
+      if d ~= (4 * num + acc) / den then  # place agree
+         next
+      line ||:= d
+      i +:= 1
+      if i % 10 = 0 then {
+         write(line, "\t:", i)
+         line := ""
+      }
+      acc -:= den * d                 # take the digit away
+      acc *:= 10
+      num *:= 10
+   }
+   if *line > 0 then
+      write(left(line, 10), "\t:", n)
+end

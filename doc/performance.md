@@ -122,6 +122,33 @@ under 1% of these). Wall-clock seconds, best of three:
 | queens | 0.628 | 0.278 | 0.319 |
 | rsg | 0.293 | 0.171 | 0.232 |
 
+**The Benchmarks Game.** `vm/tests/shootout.sh` runs nine of the
+Computer Language Benchmarks Game's problems, written for Gcon in plain
+Icon from the problems' descriptions (`vm/tests/shootout`). Each
+program's output matches the one the Benchmarks Game publishes at its
+checking size, and iconx's at these sizes, Unicon 12's (but
+reverse-complement's input: fasta's output for 2,500,000). Wall-clock
+seconds, best of three:
+
+| program | iconx | Gcon | Jcon |
+|---|---:|---:|---:|
+| binary-trees 14 | 0.361 | 0.203 | 0.211 |
+| fannkuch-redux 9 | 0.681 | 0.262 | 0.297 |
+| fasta 250,000 | 0.552 | 0.239 | 0.260 |
+| k-nucleotide | 3.042 | 0.299 | 0.339 |
+| mandelbrot 750 | 2.686 | 1.143 | 0.332 |
+| n-body 100,000 | 0.754 | 0.406 | (differs) |
+| pidigits 7,000 | 0.901 | 0.850 | 0.912 |
+| reverse-complement | 0.709 | 0.097 | 0.571 |
+| spectral-norm 300 | 0.523 | 0.229 | 0.161 |
+
+Jcon's n-body drifts from iconx's and Gcon's in the last printed place
+(-0.169079860 for -0.169079859 after 100,000 steps), so it is not
+timed. Jcon leads on mandelbrot and spectral-norm, loops of
+floating-point arithmetic that the JIT compiles; Gcon on the rest.
+pidigits found Gcon's large integers twice iconx's time, fixed
+(`vm/design/design.md`, "Tuning: large objects and large integers").
+
 This comparison found a weakness of Gcon's, since fixed:
 concatenation copied both strings, so `s ||:= t` in a loop was
 quadratic, where iconx extends `s` in place when it was the last

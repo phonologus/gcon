@@ -1,0 +1,10 @@
+# cksum of each output the Benchmarks Game publishes at its checking size (benchmarksgame-team.pages.debian.net/benchmarksgame/download/NAME-output.txt), 2026-11-29
+binarytrees 3167253842 223
+fannkuchredux 3876461884 24
+fasta 1573388369 10245
+knucleotide 2974019202 242
+mandelbrot 1085075796 5011
+nbody 980964627 26
+pidigits 141501128 45
+revcomp 3520310175 10245
+spectralnorm 2938823901 12
