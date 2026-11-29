@@ -1,0 +1,12 @@
+# Integers to strings at the limits, and padding with one byte and more.
+procedure main()
+   local i
+   every i := 0 | 1 | -1 | 9 | 10 | -10 | 99 | 100 | 123456789 | -987654321 |
+         9223372036854775807 | -9223372036854775807 | -9223372036854775807 - 1 |
+         2^62 | -(2^62) | 2^63 | -(2^63) | 2^64 do
+      write(i, " ", string(i), " ", *string(i), " ", i || "", " ", image(i))
+   write(left("abc", 10, "-"), "|", right("abc", 10, "-"), "|", center("abc", 10, "-"), "|")
+   write(left("abc", 10, "xy"), "|", right("abc", 10, "xy"), "|", center("abc", 11, "xyz"), "|")
+   write(left("", 5), "|", right("", 5, "*"), "|", repl("*", 7), "|", repl("ab", 3), "|", repl("", 3), "|", repl("x", 0), "|")
+   write(left("abcdef", 3), "|", right("abcdef", 3), "|", center("abcdef", 3), "|")
+end

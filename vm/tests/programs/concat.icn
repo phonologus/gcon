@@ -1,0 +1,36 @@
+# Concatenation, as iconx's cater: results extended in place (and so
+# not to be clobbered by another extension), adjacent strings, growth past
+# the small-object limit and past 1 MB, collections while appending.
+procedure main()
+   local a, b, c, d, s, t, L, i, x
+   a := "abc" || "def"           # a fresh result: the last
+   b := a || "x"                 # extends in place
+   c := a || "y"                 # must copy: a no longer ends at the tail
+   d := b || "z"
+   write(a, " ", b, " ", c, " ", d)
+   s := "q" || "r"
+   s ||:= s; s ||:= s            # appending a string to itself
+   write(s)
+   "hello world" ? { x := tab(3) || tab(6) || move(2); write(x, " ", &pos) }
+   t := "hello" || " world"
+   t ? write(tab(4) || tab(0))   # adjacent substrings of a heap string
+   s := ""
+   every i := 1 to 200000 do s ||:= right(i, 7)
+   write(*s, " ", s[1:15], " ", s[-14:0], " ", s[700001+:14])
+   L := []
+   every i := 1 to 2000 do {     # many partial results, kept, each extended
+      put(L, s[1:i * 7 + 1] || "!")
+      L[-1] ||:= "?"
+      collect()
+   }
+   every i := 1 to 2000 by 333 do write(*L[i], " ", L[i][-10:0])
+   t := ""
+   every i := 1 to 50000 do { t ||:= "ab"; if i % 997 = 0 then collect() ; x := t || "#" }
+   write(*t, " ", t[-6:0], " ", x[-4:0], " ", *x)
+   a := repl("x", 40000) || "y"   # past the small-object limit
+   b := a || "1"; c := a || "2"
+   write(*b, " ", b[-3:0], " ", c[-3:0])
+   s := "abc"
+   every 1 to 22 do s ||:= s      # past 1 MB, doubling
+   write(*s, " ", s[-5:0])
+end

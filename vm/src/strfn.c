@@ -30,6 +30,10 @@ static void padargs(Value *a, int n, String *s1, int64_t *w, String *s2) {
  * t[m-1]): one copy of t, then the filled part copied onto the rest,
  * doubling, at a shift that is a multiple of m, so alignment holds. */
 static void fillfwd(char *r, int64_t n, String t) {
+	if (t.n == 1) { /* the usual pad, a blank: one memset, not log n copies */
+		memset(r, t.s[0], (size_t)n);
+		return;
+	}
 	int64_t f = t.n < n ? t.n : n;
 	memcpy(r, t.s, (size_t)f);
 	while (f < n) {
@@ -40,6 +44,10 @@ static void fillfwd(char *r, int64_t n, String t) {
 }
 
 static void fillback(char *r, int64_t n, String t) {
+	if (t.n == 1) {
+		memset(r, t.s[0], (size_t)n);
+		return;
+	}
 	int64_t f = t.n < n ? t.n : n;
 	memcpy(r + n - f, t.s + t.n - f, (size_t)f);
 	while (f < n) {

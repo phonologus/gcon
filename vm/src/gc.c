@@ -152,6 +152,29 @@ void *gcnew(size_t n, int type) { return alloc(n, type, true); }
 void *gcraw(size_t n) { return alloc(n, T_RAW, false); }
 void *gcalloc(size_t n, int type, bool zero) { return alloc(n, type, zero); }
 
+/* gcrawcap is gcraw, also setting *cap to the bytes the block holds
+ * (its size class, or a large object's chunk), all of them the
+ * caller's: concat's spare room for appending in place. */
+void *gcrawcap(size_t n, size_t *cap) {
+	char *p = alloc(n, T_RAW, false);
+	if (n > MaxSmall)
+		*cap = lookup(p)->size;
+	else
+		*cap = classes[classof[(n + 15) / 16]];
+	return p;
+}
+
+/* gc_sameblock reports whether p and q are in the same heap block, so
+ * that a string from p to past q keeps alive everything it covers. */
+bool gc_sameblock(const void *p, const void *q) {
+	Chunk *c = lookup(p);
+	if (!c || c != lookup(q) || (const char *)p < c->data || (const char *)q < c->data)
+		return false;
+	if (c->cls < 0)
+		return true;
+	return (size_t)((const char *)p - c->data) / c->bsize == (size_t)((const char *)q - c->data) / c->bsize;
+}
+
 /* Bytes allocated since the program started (&allocated): raw (strings,
  * digits) and other blocks. */
 static uint64_t total_raw, total_blocks;
@@ -439,6 +462,7 @@ void frames_forget(void);
 void gc_collect(void) {
 	size_t before = allocated;
 	frames_forget(); /* recycled frames are garbage: let the sweep have them */
+	concat_forget();
 	/* The roots. */
 	Program *p = vm.prog;
 	markvalues(vm.globals, (size_t)p->nglobals);

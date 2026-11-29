@@ -24,15 +24,39 @@ String strcopy(const char *s, int64_t n) {
 
 String slice(String s, int64_t i, int64_t j) { return (String){s.s + i - 1, j - i}; }
 
+/* concat is iconx's cater (ocat.r), whose region is one block with a
+ * free pointer; gcon's heap is blocks, so strfree and strend are the
+ * free tail of the block that holds the last result concat allocated,
+ * which only concat writes: a result ending at strfree is extended in
+ * place, so s ||:= t costs t's length, not s's. The collector frees and
+ * reuses blocks, so it forgets them (concat_forget). */
+static char *strfree, *strend;
+
+void concat_forget(void) { strfree = strend = NULL; }
+
 String concat(String a, String b) {
 	if (b.n == 0)
 		return a;
 	if (a.n == 0)
 		return b;
-	char *p = gcraw((size_t)(a.n + b.n));
+	const char *e = a.s + a.n;
+	if (e == b.s && gc_sameblock(a.s, b.s)) /* adjacent already */
+		return (String){a.s, a.n + b.n};
+	bool last = e == strfree;
+	if (last && b.n <= strend - strfree) {
+		memcpy(strfree, b.s, (size_t)b.n);
+		strfree += b.n;
+		return (String){a.s, a.n + b.n};
+	}
+	/* A result that outgrew its block is being appended to: leave room
+	 * for half as much again, so that growing costs amortised time. */
+	size_t n = (size_t)(a.n + b.n), cap;
+	char *p = gcrawcap(last ? n + n / 2 : n, &cap);
 	memcpy(p, a.s, (size_t)a.n);
 	memcpy(p + a.n, b.s, (size_t)b.n);
-	return (String){p, a.n + b.n};
+	strfree = p + n;
+	strend = p + cap;
+	return (String){p, (int64_t)n};
 }
 
 bool streq_(String a, const char *t) {
@@ -395,15 +419,27 @@ bool cvreal(Value v, double *out) {
 	return true;
 }
 
+/* fmtint writes i in decimal at the end of buf, returning where it
+ * starts: snprintf's "%lld" was most of the cost of string(i). */
+static char *fmtint(char buf[24], int64_t i) {
+	char *p = buf + 24;
+	uint64_t u = i < 0 ? 0 - (uint64_t)i : (uint64_t)i;
+	do
+		*--p = (char)('0' + u % 10);
+	while (u /= 10);
+	if (i < 0)
+		*--p = '-';
+	return p;
+}
+
 bool cvstr(Value v, String *out) {
 	switch (VKIND(v)) {
 	case KString:
 		*out = vstr(v);
 		return true;
 	case KInt: {
-		char buf[24];
-		int k = snprintf(buf, sizeof buf, "%lld", (long long)v.w.i);
-		*out = strcopy(buf, k);
+		char buf[24], *p = fmtint(buf, v.w.i);
+		*out = strcopy(p, buf + 24 - p);
 		return true;
 	}
 	case KBig: {

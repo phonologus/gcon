@@ -858,3 +858,40 @@ directories (`lib/ipl/gprocs`, `gincl`) leave the search paths, so
   out of `&features`. A program without the section has graphics.
 - `vm/tests/nographics.sh` builds and runs `tests/nographics.icn` both
   ways, with no display server to start, and checks the `link`.
+
+## Tuning: concatenation, padding and integer strings (2026-11-29)
+
+Jcon's benchmark `concord` (measured for the comparison in
+`doc/performance.md`) took Gcon 3.6 times iconx's time on 8 copies of
+its input, and more as the input grew: `concat` allocated a block and
+copied both strings, so `s ||:= t` in a loop cost the length of `s`
+each time, quadratic over the loop. iconx's `cater` (`ocat.r`) has two
+cases that avoid it: strings already adjacent need no copy, and when
+`x` ends at the string region's free pointer, `y` is copied there and
+`x` grows in place.
+
+Gcon's heap is blocks of size classes, not one region, so `concat`
+keeps the free tail of the block that holds the last result it
+allocated (`strfree`, `strend` in `src/conv.c`; `gcrawcap` reports a
+block's whole size). A string ending at `strfree` is extended in place,
+and only concat writes there, so another string that ends at the same
+place (`a || "x"`, then `a || "y"`) finds the tail moved and is copied.
+When the last result has outgrown its block, the new block has room
+for half as much again, so a loop of appends costs amortised time; any
+other result is allocated at its size, as before. Adjacent strings are
+joined without copying only when they lie in the same heap block
+(`gc_sameblock`): a string is kept alive by the block its start is in,
+so one that ran into the next block would not keep that alive. The
+collector frees and reuses blocks, so each collection forgets the tail
+(`concat_forget`).
+
+`concord` on 8 copies: 2.931 s before, 0.435 s after (iconx 0.811);
+on 50 copies 16.5 s (iconx 33.7), concord's own work being quadratic.
+
+Two smaller costs found beside it. `cvstr` made an integer's string
+with `snprintf`: `string(10)` took 35.0 ns, now 12.4 with digits
+written by hand (`fmtint`). `left`, `right`, `center` and `repl` filled
+a one-byte pad by doubling copies (five `memcpy` calls for ten bytes):
+a `memset` now, `left("a", 10)` from 20.7 to 16.1 ns, of which 11 is
+the call itself. Tests: `tests/programs/concat.icn` and `strconv.icn`,
+recorded from iconx.
