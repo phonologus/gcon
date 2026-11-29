@@ -9,7 +9,7 @@
 
 #define FN(f) static bool f(Builtin *b, Value *a, int n, Value *out)
 
-static void padargs(Value *a, int n, String *s1, int64_t *w, String *s2) {
+static inline __attribute__((always_inline)) void padargs(Value *a, int n, String *s1, int64_t *w, String *s2) {
 	*s1 = muststr(ARG(0));
 	*w = 1;
 	if (!ISNULL(ARG(1)))

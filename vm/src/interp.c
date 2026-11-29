@@ -248,17 +248,25 @@ static bool isvarop(Frame *f, Operand o) {
 
 enum { ScratchRoom = 6 };
 
+static __attribute__((noinline)) void growscratch(int cap) {
+	vm.nscratch = cap > 16 ? cap * 2 : 32;
+	vm.scratch = xcalloc((size_t)vm.nscratch, sizeof(Value)); /* a root: zeroed */
+}
+
 /* scratchargs returns the dereferenced values of ops in the VM's scratch
- * buffer, with room for adjustment's padding. */
-static Value *scratchargs(Frame *f, Operand *ops, int n, int need) {
+ * buffer, with room for adjustment's padding. Inlined into the calls,
+ * with an operand's kind indexing its base (get's switch was a quarter
+ * of a short builtin's call). */
+static inline __attribute__((always_inline)) Value *scratchargs(Frame *f, Operand *ops, int n, int need) {
 	int cap = (n > need ? n : need) + ScratchRoom;
-	if (vm.nscratch < cap) {
-		vm.nscratch = cap > 16 ? cap * 2 : 32;
-		vm.scratch = xcalloc((size_t)vm.nscratch, sizeof(Value)); /* a root: zeroed */
-	}
+	if (vm.nscratch < cap)
+		growscratch(cap);
+	Value *const base[] = {[TempOp] = f->temps, [LocalOp] = f->locals,
+		[GlobalOp] = vm.globals, [ConstOp] = vm.prog->consts};
+	Value *s = vm.scratch;
 	for (int i = 0; i < n; i++)
-		vm.scratch[i] = deref(get(f, ops[i]));
-	return vm.scratch;
+		s[i] = deref(base[ops[i].kind][ops[i].index]);
+	return s;
 }
 
 /* adjust fits the arguments of a call of builtin b to its parameters:
@@ -680,6 +688,22 @@ static void loop(Frame *f) {
 		CASE(OpCall) {
 			Value fv = deref(get(f, in->x));
 			int n = in->nargs;
+			/* The common call, of a plain builtin (see setplain): what
+			 * the general case below does for it, without its tests. */
+			if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->plain && in->fnp != &applyop) {
+				Builtin *b = fv.w.p;
+				Value *args = scratchargs(f, in->args, n, 0);
+				if (in->x.kind != ConstOp)
+					n = adjust(b, args, n);
+				f->temps[in->h] = NONE;
+				Value v;
+				if (b->fn(b, args, n, &v)) {
+					f->temps[in->dst.index] = v;
+					f->pc = in->l1;
+				} else
+					f->pc = in->l2;
+				NEXT;
+			}
 			/* The arguments are in the scratch buffer, which has room
 			 * for adjust's padding (no builtin takes more than six),
 			 * unless they come from p ! x. */

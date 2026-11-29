@@ -895,3 +895,29 @@ a one-byte pad by doubling copies (five `memcpy` calls for ten bytes):
 a `memset` now, `left("a", 10)` from 20.7 to 16.1 ns, of which 11 is
 the call itself. Tests: `tests/programs/concat.icn` and `strconv.icn`,
 recorded from iconx.
+
+## Tuning: calling builtins (2026-11-29)
+
+A call of a short builtin cost more than the builtin: `left(s, 1)`
+took 11.1 ns, of which the loop is 2. Profiled (`sample`, on a build
+with `-g`), the time went to the interpreter's `OpCall` (the general
+case, tested in turn for procedures, records, `p ! x`, generators,
+restoring and variable-taking builtins), `scratchargs` (a quarter),
+`padargs`, and `cvstr` and `cvnum` called out of line for arguments
+that were already a string and an integer. Four changes:
+
+- `muststr` and `mustint` are inline in `src/vm.h` for an argument of
+  the type already, calling `muststr_` and `mustint_` otherwise.
+- `scratchargs` is inlined into its callers, and indexes a table of
+  the four operand bases by the operand's kind instead of `get`'s
+  switch; growing the buffer is out of line (`growscratch`).
+- A builtin is *plain* (`setplain`, at start-up) when it is a function,
+  not a generator, does not restore, and takes no variables. `OpCall`
+  calls a plain builtin first, before the general case: dereference
+  the arguments, adjust them, call.
+- `padargs` (of `left`, `right` and `center`) is inlined.
+
+`left(s, 1)` 11.1 to 6.4 ns, `left("a", 10)` 16.1 to 11.4 (20.7 before
+the padding change above), `abs(1)` 7.4 to 6.1, `p()` (a procedure, so
+only `scratchargs`) 8.9 to 8.1. A builtin's call now costs about 4 ns
+over the loop.

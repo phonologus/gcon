@@ -481,7 +481,7 @@ bool cvcset(Value v, Cset **out) {
 	return false;
 }
 
-int64_t mustint(Value v) {
+int64_t mustint_(Value v) {
 	int64_t i;
 	if (!cvint(v, &i))
 		runerrv(101, v);
@@ -509,7 +509,7 @@ double mustreal(Value v) {
 	return f;
 }
 
-String muststr(Value v) {
+String muststr_(Value v) {
 	String s;
 	if (!cvstr(v, &s))
 		runerrv(103, v);

@@ -772,6 +772,10 @@ static Builtin fns[] = {
 void ops_init(void);
 void cfunc_init(void);
 
+static void setplain(Builtin *b) {
+	b->plain = b->fn && !b->gen && !b->restore && !b->reffirst && !b->noderef;
+}
+
 void builtins_init(void) {
 	gc_init();
 	cset_init();
@@ -792,4 +796,8 @@ void builtins_init(void) {
 		setadjust(opstab[i]);
 	for (int i = 0; i < nfns; i++)
 		setadjust(fntab[i]);
+	for (int i = 0; i < nops; i++)
+		setplain(opstab[i]);
+	for (int i = 0; i < nfns; i++)
+		setplain(fntab[i]);
 }

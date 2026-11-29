@@ -213,6 +213,7 @@ struct Builtin {
 	int *fidx;     /* its index in each record type, by type number (-2: not yet looked up) */
 	bool swap;     /* an assignment operator that exchanges: :=: or <-> */
 	void *cfunc;   /* a function loadfunc loaded: its C entry point */
+	bool plain;    /* a function, not a generator, restoring, or taking variables: OpCall's fast path */
 };
 
 void builtins_init(void);
@@ -351,11 +352,16 @@ bool cvinteger(Value v, Value *out);
 bool cvreal(Value v, double *out);
 bool cvstr(Value v, String *out);
 bool cvcset(Value v, Cset **out);
-int64_t mustint(Value v);
+int64_t mustint_(Value v);
+/* mustint and muststr: the common case, already the type, inline */
+static inline int64_t mustint(Value v) { return VKIND(v) == KInt ? v.w.i : mustint_(v); }
 Value mustinteger(Value v);
 Value mustnum(Value v);
 double mustreal(Value v);
-String muststr(Value v);
+String muststr_(Value v);
+static inline String muststr(Value v) {
+	return VKIND(v) == KString ? (String){v.w.s, (int64_t)VN(v)} : muststr_(v);
+}
 Cset *mustcset(Value v);
 List *mustlist(Value v);
 bool cvpos(int64_t p, int64_t n, int64_t *out);
