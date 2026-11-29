@@ -19,17 +19,21 @@ GCVM='/home/you/gcon/libexec/gcon-vm'
 case "$0" in */*) GCLCL="${0%/*}/gcon" ;; *) GCLCL=gcon ;; esac
 [ -n "$GCONVM" ] && exec "$GCONVM" "$0" "$@"
 [ -n "$GCON" ] && exec "$GCON" run "$0" "$@"
-[ -x "$GCLCL" ] && exec "$GCLCL" run "$0" "$@"
 [ -x "$GCVM" ] && exec "$GCVM" "$0" "$@"
+[ -x "$GCLCL" ] && exec "$GCLCL" run "$0" "$@"
 [ -x "$GCBIN" ] && exec "$GCBIN" run "$0" "$@"
 exec gcon run "$0" "$@"
 [gcon program follows]
 ```
 
 The script runs the program on a gcon-vm directly where it can, so as
-not to start `gcon`: `$GCONVM`; else `$GCON`, or a `gcon` beside the
-program; else the gcon-vm of the root that built it (`GCVM`), or the
-`gcon` that built it (`GCBIN`); else `gcon` on the `PATH`. A file is
+not to start `gcon`, choosing what was asked for first, then what the
+program was built with: `$GCONVM`; else `$GCON`; else the gcon-vm of
+the root that built it (`GCVM`); else a `gcon` beside the program (one
+copied with it to where `GCVM` is not); else the `gcon` that built it
+(`GCBIN`); else `gcon` on the `PATH`. A stale `gcon` beside a program
+does not take the place of the runtime it was built with
+(`src/tests/header.sh`). A file is
 taken as built when it starts `#!` and a line `[gcon program follows]`
 is followed by the magic below, so `gcon run` accepts either source or
 a built program; gcon-vm takes a built program, or a file that is the

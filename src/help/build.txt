@@ -14,8 +14,9 @@ The flags are:
 
 The built program is a short shell script followed by the program's
 VM code. It runs on gcon-vm, found in this order: $GCONVM, a gcon-vm;
-$GCON, a gcon; a gcon in the program's directory; the gcon-vm of the
-root that built it; the gcon that built it; gcon on the PATH. A built
+$GCON, a gcon; the gcon-vm of the root that built it; a gcon in the
+program's directory (for a program copied with its gcon to where that
+gcon-vm is not); the gcon that built it; gcon on the PATH. A built
 program therefore needs a Gcon installation to run, but no source
 files, and it can be moved.
 

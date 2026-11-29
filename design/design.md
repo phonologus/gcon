@@ -1309,9 +1309,16 @@ macOS appending to the binary fails strict code-signing validation.)
 The file follows icont's: a `#!/bin/sh` header that finds `gcon` and
 execs it on the file with the arguments, then a marker line, then the
 program. icont's header tries `$ICONX`, then iconx beside the program,
-then the iconx it was built with, then `iconx` on `PATH`; Gcon's tries
-`$GCON`, `gcon` beside the program, the `gcon` that built it, then `gcon`
-on `PATH`. `&progname` is the file's name as invoked (`$0`), as in
+then the iconx it was built with, then `iconx` on `PATH`. Gcon's tries
+`$GCONVM`, `$GCON`, then the gcon-vm it was built with, then `gcon`
+beside the program, the `gcon` that built it, then `gcon` on `PATH`.
+(Sean, 2026-11-29: the runtime the program was built with before
+anything found beside it, unlike icont's, so that a stale `gcon` there
+cannot take its place; one beside it still serves a program copied
+with it to where the recorded one is not. A standalone program,
+gcon-vm and the program in one file, was reconsidered and rejected
+again: the lookup made strict is enough.)
+`&progname` is the file's name as invoked (`$0`), as in
 iconx.
 
 What follows the marker is the program as linked bytecode, as in

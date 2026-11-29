@@ -529,10 +529,13 @@ static void shellquote(Buf *b, const char *s) {
 
 /* header returns the shell header of a built program. It runs the
  * program on gcon-vm directly where it can, so as not to start gcon, and
- * otherwise through gcon run. In order: $GCONVM, a gcon-vm; $GCON (which
- * must then work), or gcon beside the program; vmpath, the gcon-vm of the
- * root of the gcon that built it; the gcon that built it, gconpath; and
- * gcon on PATH. */
+ * otherwise through gcon run. In order, the explicit choices first, then
+ * the runtime the program was built with, so that nothing found on the
+ * way (a stale gcon beside it) takes its place: $GCONVM, a gcon-vm;
+ * $GCON, a gcon (which must then work); vmpath, the gcon-vm of the root of
+ * the gcon that built it; a gcon beside the program (for one copied with
+ * it to where vmpath is not); the gcon that built it, gconpath; and gcon
+ * on PATH. */
 static void header(Buf *b, const char *gconpath, const char *vmpath) {
 	bufputs(b, "#!/bin/sh\nGCBIN=");
 	shellquote(b, gconpath);
@@ -542,8 +545,8 @@ static void header(Buf *b, const char *gconpath, const char *vmpath) {
 		   "case \"$0\" in */*) GCLCL=\"${0%/*}/gcon\" ;; *) GCLCL=gcon ;; esac\n"
 		   "[ -n \"$GCONVM\" ] && exec \"$GCONVM\" \"$0\" \"$@\"\n"
 		   "[ -n \"$GCON\" ] && exec \"$GCON\" run \"$0\" \"$@\"\n"
-		   "[ -x \"$GCLCL\" ] && exec \"$GCLCL\" run \"$0\" \"$@\"\n"
 		   "[ -x \"$GCVM\" ] && exec \"$GCVM\" \"$0\" \"$@\"\n"
+		   "[ -x \"$GCLCL\" ] && exec \"$GCLCL\" run \"$0\" \"$@\"\n"
 		   "[ -x \"$GCBIN\" ] && exec \"$GCBIN\" run \"$0\" \"$@\"\n"
 		   "exec gcon run \"$0\" \"$@\"\n");
 	bufputs(b, marker);
