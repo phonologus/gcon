@@ -36,7 +36,7 @@ fi
 # the X11 server's fonts are X's
 case $("$GCONGRAPHICS" -version 2>/dev/null) in
 *X11*) GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-x11.std} ;;
-*headless*) GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-headless.std} ;;
+*headless* | *web*) GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-headless.std} ;; # its rasterizer and fonts
 *SDL*) [ "$(uname)" = Darwin ] || GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-fontconfig.std} ;;
 *Wayland*) GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-fontconfig.std} ;;
 esac

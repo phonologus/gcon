@@ -443,3 +443,65 @@ Arizona's `tryfont`. `GCONFONTS=log` makes `main.c` report every FONT
 and what it found, for the `Font(a) | Font(b)` that quietly fell back
 (phwbi's, asking for `Unifont Regular`, which fontconfig had only by
 family and style, and getting `mono`: Sean).
+
+### The web server (Sean, 2026-11-29)
+
+A display server whose windows are in a web browser: for a machine with
+no display of its own (over ssh, in a container), for systems without
+X11 or Wayland, and (later) for `gcon doc`'s Run, so that a graphics
+example draws in its page. Not Icon in wasm (design/design.md, "Plan"):
+gcon-vm runs natively, as always, and only the windows are elsewhere.
+
+- **It draws as the headless server does**, with `graphics/raster` and
+  X's misc-fixed fonts compiled in, so it needs a C compiler alone, is
+  always built (`libexec/gcon-graphics-web`, never the default), and its
+  pictures are the headless server's, checked by the same reference
+  tests. The browser draws nothing: it shows the pixels it is sent, and
+  sends back keys, buttons, motion and closes. Outline fonts (fontconfig,
+  CoreText, as the SDL and Wayland servers have them) can come later.
+- **The platform layer (`graphics/web/webplat.c`) is an HTTP server** on
+  its own thread, on the loopback address, behind a random secret in
+  every path, and the Host header checked (a loopback name, or the host
+  it listens on, on any port: ssh -L may forward another), as `gcon
+  doc`'s server is.
+  The protocol reader, on the main thread, presents a window by copying
+  its canvas's changed rectangle into the window's shadow (the text
+  cursor's overlay drawn there, not on the canvas), under a lock; the
+  HTTP thread serves from the shadows. A program computing between
+  calls does not keep the browser waiting.
+- **Transport without WebSockets** (whose handshake needs SHA-1): the
+  page long-polls `GET /SECRET/frames`, which answers when something has
+  changed (or after 20 s, with nothing): a binary message, little-endian
+  words, of items: a window (id, size, title, cursor), its changed
+  pixels (a rectangle of 0xRRGGBB words), its closing, the program's
+  end. The page itself comes with every window in it (base64, where it
+  says `<!-- frames -->`), drawn as it loads, and asks only for changes
+  after; `GET /SECRET/frames?all` (a page that came without) is every
+  window whole. Events are `POST /SECRET/events`, a line each:
+  `window kind code x y mods`, in `pl_event`'s terms. One page is
+  served at a time: another takes the updates over.
+- **Keys are translated in the page**, to what the X11 server reports
+  (`XLookupString`): a key that makes a character below 256, shift and
+  control applied, is that character (Return `"\r"`, Ctrl-A `"\x01"`),
+  others their X keysym (arrows, Home, F1 ...), modifier keys alone
+  nothing; buttons 1, 2, 3; X's modifier masks (shift 1, control 4,
+  alt 8).
+- **The page** (`graphics/web/page.html`, compiled in) shows each window
+  as a framed canvas with its title and a close box, the active one
+  (the last clicked) taking the keys. Placing a window on the screen,
+  warping the pointer, raising, lowering and beeping are not the
+  page's to do: the position is the window's place in the page, the
+  rest do nothing.
+- **Finding the page:** when the first window opens the server opens it
+  in the browser (`open` on macOS, `xdg-open` elsewhere) or, as
+  `GCONWEB` says, prints its address on standard error (`print`), writes
+  it to a file (`file:PATH`, for tests) or neither (`off`).
+  `GCONWEBADDR` is the address to listen on (default `127.0.0.1:0`, a
+  free port; `127.0.0.1:8080`, say, to forward a fixed one over ssh).
+- **Tests:** `ICONSDL_TEST_EVENTS` as the other servers read it, so that
+  `vm/tests/window.sh` runs on it with no browser at all; the graphics
+  and reference tests through `GCONGRAPHICS`; and the HTTP side with
+  `curl` (a test of its own: the page, frames, events, the secret).
+- gcon-vm takes a bare name in `GCONGRAPHICS` for a server beside it:
+  `GCONGRAPHICS=web` is `libexec/gcon-graphics-web` (and `x11`, `sdl`
+  the others).

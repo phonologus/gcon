@@ -2,7 +2,7 @@
 
 The display server is a separate process (`libexec/gcon-graphics`) that
 the runtime starts when a program first opens a window, and talks to
-through [a protocol](internals/protocol.md). There are five.
+through [a protocol](internals/protocol.md). There are six.
 `./build.sh` builds the platform's own: on macOS
 [the Cocoa server](#the-cocoa-display-server); elsewhere
 [the Wayland server](#the-wayland-display-server) and
@@ -29,6 +29,10 @@ A window cannot be opened there: `open` fails, as Icon's does without a
 display, and a program that goes on to draw on `&window` meets run-time
 error 140. A server `GCONGRAPHICS` names is used as it is, without this
 fallback.
+
+The sixth is always built too, and used only when asked for:
+[the web server](#the-web-display-server), whose windows are in a web
+browser: `GCONGRAPHICS=web gcon run prog.icn`.
 
 Whichever server draws:
 
@@ -178,3 +182,42 @@ them), and for text.
   nearest the size, with its bold and oblique faces; a font's own name
   (`7x13B`) works too.
 - **No HiDPI scaling:** one Icon pixel is one pixel.
+
+## The web display server
+
+`gcon-graphics-web` shows a program's windows in a web browser, so that
+a machine with no display of its own (a server reached by ssh, a
+container) can show them, and so can a system with neither X11 nor
+Wayland. gcon-vm runs natively, as always; only the windows are in the
+browser. Choose it with `GCONGRAPHICS=web`:
+
+```sh
+GCONGRAPHICS=web gcon run prog.icn
+```
+
+When the first window opens, the server opens a page in the browser
+(`open` on macOS, `xdg-open` elsewhere), on the loopback address behind
+a random secret, and the windows appear there, each with its title and
+a close box; the one last clicked takes the keys. When the program
+ends, the page says so.
+
+- **It draws as [the headless server](#the-headless-display-server)
+  does,** with Gcon's rasterizer and X's misc-fixed fonts, and needs a
+  C compiler alone; the browser only shows the pixels and sends back
+  keys, buttons and motion, as the X11 server reports them.
+- **`GCONWEB`** says how to offer the page: by default in the browser;
+  `print` writes its address on standard error instead, `file:PATH` to
+  PATH, `off` neither.
+- **`GCONWEBADDR`** is the address to listen on, host:port, by default
+  127.0.0.1 and a free port. To see a program's windows from another
+  machine, give a port there, forward it from here, and open the
+  printed address here:
+
+```sh
+GCONGRAPHICS=web GCONWEB=print GCONWEBADDR=127.0.0.1:8080 gcon run prog.icn   # there
+ssh -L 8080:127.0.0.1:8080 there                                             # here
+```
+
+- **The page places the windows:** a window's position, warping the
+  pointer, raising, lowering and beeping are not the page's to do, and
+  do nothing; one page is served at a time.

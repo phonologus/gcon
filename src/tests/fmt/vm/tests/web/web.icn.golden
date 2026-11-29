@@ -1,0 +1,18 @@
+# For tests/web.sh: a window with a red rectangle; "d" draws a blue
+# square; each event is written; "q" ends it.
+procedure main()
+   local e
+   &window := open("web test", "g", "size=200,120") | stop("no window")
+   Fg("red")
+   FillRectangle(10, 10, 80, 50)
+   repeat {
+      e := Event()
+      if e === "q" then break
+      write("event ", image(e), " at ", &x, ",", &y)
+      if e === "d" then {
+         Fg("blue")
+         FillRectangle(100, 10, 20, 20)
+      }
+   }
+end
+status 0
