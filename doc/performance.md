@@ -40,9 +40,8 @@ world" starts in 6.6 ms, against iconx's 11.2.
 Jcon (Townsend and Proebsting, 1999) translates Icon to JVM bytecode,
 so it gets a JIT compiler for free. These measurements were made on
 2026-11-29 with the current Jcon (commit a50d4d8) on OpenJDK 25.0.5
-(Temurin, HotSpot), against iconx and Gcon v0.6.1 on the same
-Apple M5. Each program's output was checked to be the same under all
-three.
+(Temurin, HotSpot), against iconx and Gcon on the same Apple M5. Each
+program's output was checked to be the same under all three.
 
 **Starting.** A built program that does nothing takes 1.8 ms under
 iconx, 2.1 ms under Gcon and 42 ms under Jcon, which is the JVM
@@ -55,20 +54,20 @@ ns per iteration, best of three):
 
 | benchmark | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| empty loop | 6.7 | 2.1 | 2.6 |
-| `*s` | 9.1 | 3.6 | 2.8 |
-| `x + 407` | 14.2 | 3.7 | 3.2 |
-| `L[3]` | 14.2 | 3.9 | 12.1 |
-| `p()` | 15.1 | 8.7 | 2.6 |
+| empty loop | 6.8 | 2.1 | 2.6 |
+| `*s` | 9.2 | 3.5 | 2.9 |
+| `x + 407` | 14.2 | 3.9 | 3.2 |
+| `L[3]` | 14.0 | 3.9 | 12.2 |
+| `p()` | 15.0 | 8.9 | 2.7 |
 | `q(1, 2)` | 30.0 | 12.3 | 8.2 |
-| `s ? upto(c)` | 39.2 | 15.7 | 9.1 |
-| `s ? find(s2)` | 38.9 | 18.9 | 12.3 |
-| `move(1)` | 35.4 | 11.9 | 8.9 |
-| `left("a", 10)` | 25.2 | 20.4 | 10.3 |
-| `map(...)` | 26.5 | 18.8 | 83.8 |
-| table insert and delete | 36.4 | 17.7 | 15.3 |
-| `pop(push(L, 0))` | 26.6 | 13.2 | 23.5 |
-| `pop(push(E, 0))`, E empty | 26.5 | 13.4 | 20.3 |
+| `s ? upto(c)` | 39.4 | 15.6 | 9.1 |
+| `s ? find(s2)` | 38.8 | 19.1 | 12.3 |
+| `move(1)` | 36.0 | 12.1 | 9.0 |
+| `left("a", 10)` | 25.4 | 16.5 | 10.2 |
+| `map(...)` | 26.4 | 18.8 | 83.7 |
+| table insert and delete | 36.0 | 19.3 | 15.2 |
+| `pop(push(L, 0))` | 26.5 | 13.6 | 23.3 |
+| `pop(push(E, 0))`, E empty | 26.7 | 13.9 | 20.3 |
 
 Once the JIT has compiled a loop, Jcon and Gcon are level: the
 geometric means are 0.44 (Gcon) and 0.43 (Jcon) of iconx's time. Jcon
@@ -83,31 +82,33 @@ about 8,000 of them can be made: a co-expression that never finishes
 keeps its thread, and macOS allows 8,192 threads to a process, after
 which Jcon stops with "Runtime malfunction: Java exception".
 
-**Whole programs.** Jcon's own benchmarks (`bmark` in its sources;
-the first five are Icon 9.3's), with their inputs enlarged so that
-each runs for a fraction of a second: `concord` over 8 copies of its
-text, `deal -h 50000`, `ipxref` over 50 copies of Jcon's
-`tran/bytecode.icn`, `queens -n12`, and `rsg` writing 125,000 poems.
-`tgrlink` and `geddump` are as distributed. Wall-clock seconds, best of
-three, including starting:
+**Whole programs.** Jcon's own benchmarks, `vm/tests/bmark.sh` (the
+programs are in `vm/tests/bmark`, under Jcon's notice; the first five
+are Icon 9.3's), with their inputs enlarged so that each runs for a
+fraction of a second: `concord` over 8 copies of its text, `deal -h
+50000`, `ipxref` over 50 copies of Jcon's `tran/bytecode.icn`, `queens
+-n12`, and `rsg` writing 125,000 poems. `tgrlink` and `geddump` are as
+distributed. Wall-clock seconds, best of three, including starting:
 
 | program | iconx | Gcon | Jcon |
 |---|---:|---:|---:|
-| concord | 0.823 | 2.931 | 0.392 |
-| deal | 0.505 | 0.470 | 0.333 |
-| ipxref | 1.783 | 0.758 | 0.354 |
-| queens | 0.629 | 0.293 | 0.319 |
-| rsg | 0.720 | 0.497 | 0.456 |
-| tgrlink | 0.101 | 0.064 | 0.152 |
-| geddump | 0.082 | 0.036 | 0.143 |
+| concord | 0.825 | 0.437 | 0.387 |
+| deal | 0.500 | 0.466 | 0.328 |
+| ipxref | 1.799 | 0.408 | 0.354 |
+| queens | 0.629 | 0.292 | 0.318 |
+| rsg | 0.714 | 0.500 | 0.454 |
+| tgrlink | 0.102 | 0.060 | 0.150 |
+| geddump | 0.081 | 0.037 | 0.140 |
 
-Wall-clock time flatters Jcon: the JVM compiles and collects garbage
-on other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor
-time (Gcon 0.77, iconx 1.76); `rsg` 0.45 s and 0.51.
+The geometric means are 0.52 (Gcon) and 0.65 (Jcon) of iconx's time;
+Jcon's 42 ms of starting is most of its time on the last two. Wall-clock
+time flatters Jcon a little: the JVM compiles and collects garbage on
+other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor time
+(Gcon 0.41, iconx 1.76).
 
-`concord` shows a weakness of Gcon's: it builds its strings with
-`s ||:= t` in a loop. iconx appends `t` in place when `s` is the last
-string it allocated, so each step costs the length of `t`. Gcon copies
-both, so each step costs the length of `s`, and the loop is quadratic.
-On the distributed input `concord` takes 0.02 s under each system,
-but at 8 copies Gcon takes 3.6 times as long as iconx.
+This comparison found a weakness of Gcon's, since fixed:
+concatenation copied both strings, so `s ||:= t` in a loop was
+quadratic, where iconx extends `s` in place when it was the last
+string made. `concord` took 2.931 s and `ipxref` 0.758 before the fix
+(`vm/design/design.md`, "Tuning: concatenation, padding and integer
+strings").
