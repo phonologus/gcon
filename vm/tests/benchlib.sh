@@ -1,23 +1,30 @@
 # benchlib.sh: the systems bmark.sh and shootout.sh compare, sourced by
-# them. A system is a name, how to build a program (a command in which
-# %s is the source file, one file needing nothing else, and %o the
-# program to make) and how to run one (%o). The defaults: iconx (where
-# found: $ICONBIN, or built by tools/iconx/build.sh), gcon (built from
-# this checkout, or $GCON) and Jcon (where $JCONT names its jcont, with
-# java on the PATH). Any other implementation of Icon is added with
+# them. The defaults: iconx (where found: $ICONBIN, or built by
+# tools/iconx/build.sh), gcon (built from this checkout, or $GCON) and
+# Jcon (where $JCONT names its jcont, with java on the PATH). Another
+# implementation of Icon is added by naming its compiler:
 #
-#   -with NAME BUILD RUN    e.g. -with unicon 'unicon -s -o %o %s' '%o'
+#   -with COMMAND           e.g. -with unicon, -with 'unicon -E'
 #
-# and a default dropped with -no NAME. The first system is the one the
+# COMMAND, with any flags it needs, must build a program it can run as
+# icont does: COMMAND -o PROGRAM FILE.icn, then ./PROGRAM. The column
+# is named after the command (unicon). One that builds otherwise is
+# described in full:
+#
+#   -system NAME BUILD RUN  BUILD a command in which %s is the source
+#                           file and %o the program to make; RUN one in
+#                           which %o is that program
+#
+# A default is left out with -no NAME. The first system is the one the
 # others' times are divided by: iconx, where it is one.
 #
 # The caller sets here (vm/) and tmp (a directory of its own), calls
-# bench_args "$@" (which sets rest to what is left, and record if
-# -record is given, and passes any option in $bench_more to the caller
-# in bench_opts), then bench_systems.
+# bench_args "$@" (which sets rest to what is left, record if -record
+# is given, and bench_opts to any of the caller's own options, named in
+# bench_more), then bench_systems.
 
-# bench_args parses -record, -with, -no and the caller's own options
-# (named in bench_more), leaving the rest in rest.
+# bench_args parses -record, -with, -system, -no and the caller's own
+# options (named in bench_more), leaving the rest in rest.
 bench_args() {
 	record= bench_opts= bench_no= bench_with=0
 	mkdir -p "$tmp/sys"
@@ -25,7 +32,17 @@ bench_args() {
 		case $1 in
 		-record) record=1 ;;
 		-with)
-			[ $# -ge 4 ] || { echo "$0: -with NAME BUILD RUN" >&2; exit 2; }
+			[ $# -ge 2 ] || { echo "$0: -with COMMAND" >&2; exit 2; }
+			bench_with=$((bench_with + 1))
+			# A relative path to the compiler is from here: the builds
+			# are made in a directory of their own.
+			cmd=$(printf '%s\n' "$2" | awk -v pwd="$PWD" '{ if ($1 ~ /\// && $1 !~ /^\//) $1 = pwd "/" $1; print }')
+			printf '%s\n' "$cmd" | awk '{ n = split($1, p, "/"); print p[n] }' >"$tmp/sys/with.$bench_with.name"
+			printf '%s -o %%o %%s\n' "$cmd" >"$tmp/sys/with.$bench_with.build"
+			printf '%%o\n' >"$tmp/sys/with.$bench_with.run"
+			shift ;;
+		-system)
+			[ $# -ge 4 ] || { echo "$0: -system NAME BUILD RUN" >&2; exit 2; }
 			bench_with=$((bench_with + 1))
 			printf '%s\n' "$2" >"$tmp/sys/with.$bench_with.name"
 			printf '%s\n' "$3" >"$tmp/sys/with.$bench_with.build"
@@ -47,15 +64,21 @@ bench_args() {
 	rest=$*
 }
 
-# bench_add NAME BUILD RUN: a system, unless dropped by -no.
+# bench_add NAME BUILD RUN: a system, unless dropped by -no; a second of
+# the same name is NAME-2, and so on.
 bench_add() {
 	case " $bench_no " in *" $1 "*) return ;; esac
-	printf '%s\n' "$2" >"$tmp/sys/$1.build"
-	printf '%s\n' "$3" >"$tmp/sys/$1.run"
-	systems="$systems $1"
+	n=$1 k=2
+	while case " $systems " in *" $n "*) true ;; *) false ;; esac; do
+		n=$1-$k
+		k=$((k + 1))
+	done
+	printf '%s\n' "$2" >"$tmp/sys/$n.build"
+	printf '%s\n' "$3" >"$tmp/sys/$n.run"
+	systems="$systems $n"
 }
 
-# bench_systems finds the defaults, and adds the -with systems.
+# bench_systems finds the defaults, and adds the -with and -system ones.
 bench_systems() {
 	systems=
 	ICONBIN=${ICONBIN:-$(sh "${GCONSRC:-$here/..}/tools/iconx/build.sh" 2>/dev/null)}
@@ -66,8 +89,11 @@ bench_systems() {
 	*)
 		if [ -z "${GCON:-}" ]; then
 			src=$(cd "${GCONSRC:-$here/..}" && pwd) || exit 2
-			${CC:-cc} -std=c11 -O2 -DGCON_VERSION='"test"' -I"$src/vm/src" -o "$tmp/gcon" "$src"/src/*.c "$src/vm/src/gen_tables.c" || exit 2
-			GCON=$tmp/gcon
+			# in a directory of its own: a program gcon builds runs through a
+			# gcon beside it, as one built here, by another gcon, would
+			mkdir -p "$tmp/gconbin"
+			${CC:-cc} -std=c11 -O2 -DGCON_VERSION='"test"' -I"$src/vm/src" -o "$tmp/gconbin/gcon" "$src"/src/*.c "$src/vm/src/gen_tables.c" || exit 2
+			GCON=$tmp/gconbin/gcon
 		fi
 		bench_add gcon "$GCON build -o %o %s" "${VM:-$here/bin/gcon-vm} %o" ;;
 	esac

@@ -10,9 +10,10 @@
 # iconx's output (tests/shootout/sums). Then timed: wall-clock seconds,
 # the best of three, including starting. The systems are iconx, gcon
 # and Jcon where found, and any other given with -with
-# (tests/benchlib.sh).
+# (tests/benchlib.sh: -with unicon, say; or -system NAME BUILD RUN).
 #
-#   tests/shootout.sh [-record] [-with NAME BUILD RUN] [-no NAME] [name ...]
+#   tests/shootout.sh [-record] [-with COMMAND] [-no NAME] [name ...]
+#   tests/shootout.sh -list     # the tests, and what each exercises
 #
 # The timing sizes are Unicon 12's benchmark suite's (its run-benchmark),
 # but reverse-complement's: fasta's output for 2,500,000, not
@@ -27,10 +28,37 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 S=$here/tests/shootout
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# The programs: NAME|CHECKING ARGUMENT|TIMING ARGUMENT|STANDARD INPUT|
+# WHAT IT EXERCISES (at the checking size, the input is fasta's output
+# for 1,000, for those that read one).
+programs() {
+	cat <<'EOF2'
+binarytrees|10|14|/dev/null|allocating and walking binary trees: records, recursion, collection
+fannkuchredux|7|9|/dev/null|flipping every permutation's prefix: lists, integers
+fasta|1000|250000|/dev/null|writing random DNA sequences: strings, reals, a pseudo-random generator
+knucleotide|||knucleotide.dat|counting DNA subsequences: tables, substrings
+mandelbrot|200|750|/dev/null|the Mandelbrot set as a bitmap: real arithmetic
+nbody|1000|100000|/dev/null|the Jovian planets' orbits: records, real arithmetic
+pidigits|30|7000|/dev/null|the digits of pi: large integers
+revcomp|||revcomp.dat|reverse complements of DNA: map, reverse, long strings
+spectralnorm|100|300|/dev/null|the spectral norm of an infinite matrix: real arithmetic, calls
+EOF2
+}
+
 . "$here/tests/benchlib.sh"
-bench_more=
+bench_more=-list
 bench_args "$@"
 set -- $rest
+case " $bench_opts " in
+*" -list "*)
+	programs | awk -F'|' '{ printf "%-14s %s\n", $1, $5 }'
+	exit 0 ;;
+esac
+for t in "$@"; do
+	programs | awk -F'|' -v t="$t" '$1 == t { found = 1 } END { exit !found }' ||
+		{ echo "shootout.sh: no test $t (shootout.sh -list lists them)" >&2; exit 2; }
+done
 [ "$record" ] && [ $# -gt 0 ] && { echo "shootout.sh: -record records all" >&2; exit 2; }
 bench_systems
 sums=$S/sums
@@ -46,21 +74,6 @@ fasta=$(bench_run "$first" fasta)
 sh -c "$fasta 1000" >ref.dat && sh -c "$fasta 150000" >knucleotide.dat &&
 	sh -c "$fasta 2500000" >revcomp.dat || { echo "shootout.sh: fasta failed under $first" >&2; exit 2; }
 
-# The programs: NAME|CHECKING ARGUMENT|TIMING ARGUMENT|STANDARD INPUT
-# (at the checking size, ref.dat for those that read one).
-programs() {
-	cat <<'EOF'
-binarytrees|10|14|/dev/null
-fannkuchredux|7|9|/dev/null
-fasta|1000|250000|/dev/null
-knucleotide|||knucleotide.dat
-mandelbrot|200|750|/dev/null
-nbody|1000|100000|/dev/null
-pidigits|30|7000|/dev/null
-revcomp|||revcomp.dat
-spectralnorm|100|300|/dev/null
-EOF
-}
 
 # check SYSTEM NAME FILE SUMS WHOSE: FILE's checksum is NAME's in SUMS,
 # or the difference is reported.
@@ -100,7 +113,7 @@ run() {
 : >"$tmp/sums.new"
 bench_header
 programs >programs.txt
-while IFS='|' read -r name carg targ in; do
+while IFS='|' read -r name carg targ in desc; do
 	if [ $# -gt 0 ]; then
 		case " $* " in *" $name "*) ;; *) continue ;; esac
 	fi

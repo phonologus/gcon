@@ -9,9 +9,9 @@
 # then timed with its output off, as Jcon's Makefile does: wall-clock
 # seconds, the best of three, including starting. The systems are
 # iconx, gcon and Jcon where found, and any other given with -with
-# (tests/benchlib.sh).
+# (tests/benchlib.sh: -with unicon, say; or -system NAME BUILD RUN).
 #
-#   tests/bmark.sh [-record] [-unicon] [-with NAME BUILD RUN] [-no NAME] [name ...]
+#   tests/bmark.sh [-record] [-unicon] [-with COMMAND] [-no NAME] [name ...]
 #
 # -unicon runs Icon's five at the sizes of Unicon 12's benchmark suite
 # (its tests/bench, run-benchmark), with the same inputs, so that the

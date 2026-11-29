@@ -110,6 +110,7 @@ themselves):
 vm/tests/bmark.sh                 # Icon's five and two of Jcon's programs
 vm/tests/bmark.sh -unicon         # Icon's five at Unicon's sizes, on its inputs
 vm/tests/shootout.sh              # the nine Benchmarks Game problems
+vm/tests/shootout.sh -list        # their names, and what each exercises
 vm/tests/shootout.sh binarytrees  # one of them
 ```
 
@@ -122,38 +123,35 @@ which they build), and Jcon where `JCONT` names its `jcont`.
 
 ### Adding your implementation
 
-Give `-with` a name for your implementation's column and two commands:
-how it builds a program, and how it runs one. Each program comes as a
-single source file, and the scripts fill in two placeholders: `%s`, the
-source file, and `%o`, the program to build and then run. Unicon, for
-example, builds `prog` from `prog.icn` with `unicon -s -o prog
-prog.icn`, and the result runs as `prog`; so, with `unicon` on your
-`PATH`, type the placeholders as they are, in single quotes:
+To time another implementation of Icon beside these, name its compiler
+after `-with`, then the test:
 
 ```sh
-vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o' binarytrees
+vm/tests/shootout.sh -with unicon binarytrees
 ```
 
-For binary-trees the script then builds and runs, in a directory of its
-own:
-
-```sh
-unicon -s -o ./binarytrees.unicon binarytrees.icn
-./binarytrees.unicon 14
-```
-
-and the table has a column for it:
+The script builds and runs `binarytrees.icn` with each system, checks
+each one's output, and adds a column for the new system, named after
+its compiler:
 
 ```
 program          iconx s    gcon s  unicon s gcon/iconx unicon/iconx
-binarytrees        0.358     0.200     0.457      0.56      1.28
+binarytrees        0.358     0.195     0.454      0.55      1.27
 ```
 
-The same works for `bmark.sh`. `-with` may be given more than once, and
-`-no NAME` leaves out one of the defaults (`-no gcon`, say). A system
-that cannot build a program, or whose output differs, gets a `-` and a
-message saying why. The results so far, with Jcon on OpenJDK 25 and
-Unicon 13.3, are in [Performance](doc/performance.md)
+Leave out the test to run them all. Flags the compiler needs go in
+quotes with it (`-with 'unicon -s'`), and a compiler that is not on
+your `PATH` is given by its path (`-with ~/unicon/bin/unicon`). It is
+expected to build a program it can run as icont does,
+from `-o PROGRAM FILE.icn`, as Unicon's, Jcon's and Gcon's do (`-with 'gcon build'`);
+the scripts' headers say how to describe one that builds otherwise.
+`-with` may be given more than once, and `-no NAME` leaves out one of
+the defaults (`-no gcon`, say). A system that cannot build a program,
+or whose output differs, gets a `-` and a message saying why. All of
+this works for `bmark.sh` too.
+
+Current results, including Jcon on
+OpenJDK 25 and Unicon 13.3, are in [Performance](doc/performance.md)
 (`gcon doc performance`).
 
 ## Licence
