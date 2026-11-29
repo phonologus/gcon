@@ -81,6 +81,39 @@ Working on Gcon itself: [design/development.md](design/development.md)
 (building, testing, releases) and [design/design.md](design/design.md)
 (the decisions and their reasons).
 
+## Benchmarks
+
+Two suites come with Gcon for comparing implementations of Icon like
+for like. Their programs are plain Icon 9.5, one file each; every
+output is checked; and any implementation can be added to the table.
+
+- `vm/tests/bmark.sh`: Icon's own five benchmarks (concord, deal,
+  ipxref, queens, rsg, from Icon 9.3's `tests/bench` by way of Jcon) and
+  two applications from Jcon, at sizes for today's machines; with
+  `-unicon`, the five at the sizes and on the inputs of Unicon's suite.
+- `vm/tests/shootout.sh`: nine problems of the
+  [Computer Language Benchmarks Game](https://benchmarksgame-team.pages.debian.net/benchmarksgame/),
+  written for Gcon from the problems' descriptions, each one's output
+  matching the one the Benchmarks Game publishes.
+
+Each program's output is checked against Arizona iconx's, by checksum,
+then timed: wall-clock seconds, the best of three. The scripts need a
+C compiler and this checkout; they build Gcon, find iconx (`ICONBIN`
+names a directory holding `icont` and `iconx`, or a clone of
+[Arizona's sources](https://github.com/gtownsend/icon) beside this one
+is built), and add Jcon when `JCONT` names its `jcont`. Add another
+implementation with `-with NAME BUILD RUN`, where `%s` is the program's
+source file and `%o` the program to build and run; drop a default with
+`-no NAME`. For example, for Unicon:
+
+```sh
+vm/tests/shootout.sh -with unicon 'unicon -s -o %o %s' '%o'
+vm/tests/bmark.sh -unicon -with unicon 'unicon -s -o %o %s' '%o'
+```
+
+The results so far, with Jcon on OpenJDK 25, are in
+[Performance](doc/performance.md) (`gcon doc performance`).
+
 ## Licence
 
 Gcon is under the MIT licence; see [LICENSE](LICENSE). The Icon Program
@@ -89,4 +122,6 @@ reproduces the copyright notices on the card bitmaps in
 `lib/ipl/gprocs/cardbits.icn`, as a precaution. The display servers'
 vendored fonts and stb_truetype (`deps/fixed`, `deps/stb`) are in the
 public domain, and the Unicode Character Database in `deps/unicode` is under the Unicode
-License v3 (`deps/unicode/LICENSE`).
+License v3 (`deps/unicode/LICENSE`). The benchmarks in `vm/tests/bmark` are
+Jcon's, under its notice (`vm/tests/bmark/COPYRIGHT`), and two public-domain
+inputs of Unicon's suite (`vm/tests/bmark/README`).

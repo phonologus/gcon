@@ -106,6 +106,8 @@ runs Icon's five at the sizes and with the inputs of Unicon's suite.
 `tests/shootout.sh` runs nine Benchmarks Game problems written for Gcon
 (`tests/shootout`), checked against the outputs the Benchmarks Game
 publishes (`sums.ref`) and iconx's (`sums`), timed beside iconx and Jcon.
+Both take any other implementation with `-with NAME BUILD RUN` and drop
+a default with `-no NAME` (`tests/benchlib.sh`, which they share).
 
 `src/gen_tables.c` holds the names of Gcon's operations and built-ins;
 it was generated from the Go reference and is maintained by hand.

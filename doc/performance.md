@@ -41,7 +41,10 @@ Jcon (Townsend and Proebsting, 1999) translates Icon to JVM bytecode,
 so it gets a JIT compiler for free. These measurements were made on
 2026-11-29 with the current Jcon (commit a50d4d8) on OpenJDK 25.0.5
 (Temurin, HotSpot), against iconx and Gcon on the same Apple M5. Each
-program's output was checked to be the same under all three.
+program's output was checked to be the same under all three. The
+scripts, `vm/tests/bmark.sh` and `vm/tests/shootout.sh`, take any other
+implementation of Icon with `-with NAME BUILD RUN` (the README's
+"Benchmarks").
 
 **Starting.** A built program that does nothing takes 1.8 ms under
 iconx, 2.1 ms under Gcon and 42 ms under Jcon, which is the JVM
