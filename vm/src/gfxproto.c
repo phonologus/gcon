@@ -40,19 +40,43 @@ _Noreturn static void lost(const char *why) {
 	exit(1);
 }
 
+/* vm_argv0 is gcon-vm's argv[0], set first in main: where the system
+ * has no other way to find the running program (Haiku, the BSDs without
+ * /proc), its path, or a search of PATH, still does. */
+const char *vm_argv0;
+
 /* selfexe gives gcon-vm's own executable's path (PATH_MAX bytes). */
 bool selfexe(char *self) {
 #ifdef __APPLE__
 	uint32_t n = PATH_MAX;
 	char raw[PATH_MAX];
-	return _NSGetExecutablePath(raw, &n) == 0 && realpath(raw, self);
+	if (_NSGetExecutablePath(raw, &n) == 0 && realpath(raw, self))
+		return true;
 #else
 	ssize_t k = readlink("/proc/self/exe", self, PATH_MAX - 1);
-	if (k <= 0)
-		return false;
-	self[k] = 0;
-	return true;
+	if (k > 0) {
+		self[k] = 0;
+		return true;
+	}
 #endif
+	if (!vm_argv0 || !*vm_argv0)
+		return false;
+	if (strchr(vm_argv0, '/'))
+		return realpath(vm_argv0, self) != NULL;
+	for (const char *p = getenv("PATH"); p && *p;) {
+		const char *e = strchr(p, ':');
+		size_t n = e ? (size_t)(e - p) : strlen(p);
+		char f[PATH_MAX];
+		if (n > 0 && n + 1 + strlen(vm_argv0) < sizeof f) {
+			memcpy(f, p, n);
+			f[n] = '/';
+			strcpy(f + n + 1, vm_argv0);
+			if (access(f, X_OK) == 0)
+				return realpath(f, self) != NULL;
+		}
+		p = e ? e + 1 : NULL;
+	}
+	return false;
 }
 
 /* beside returns the executable named name beside this one, or NULL

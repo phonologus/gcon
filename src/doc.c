@@ -455,7 +455,7 @@ static char *runself(char **argv, int *status) {
 		int in = open("/dev/null", O_RDONLY);
 		if (in >= 0)
 			dup2(in, 0);
-		execv(executable("gcon"), argv);
+		execv(executable(), argv);
 		_exit(127);
 	}
 	close(fds[1]);
@@ -1348,7 +1348,7 @@ static void runreq(HttpReq *r) {
 			dup2(in, 0);
 		if (chdir(dir) != 0)
 			_exit(127);
-		execl(executable("gcon"), "gcon", "run", "prog.icn", (char *)NULL);
+		execl(executable(), "gcon", "run", "prog.icn", (char *)NULL);
 		_exit(127);
 	}
 	close(fds[1]);

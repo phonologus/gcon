@@ -164,8 +164,11 @@ if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; th
 	[ -n "$(git status --porcelain)" ] && version="$version+dirty"
 fi
 sh tools/embed.sh # src/*.inc: gcon help's pages, gcon doc's stylesheet and script
+# Haiku keeps the sockets (gcon doc's server; the IPL's tconnect) in libnetwork
+netlibs=
+case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 ${CC:-cc} -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -DGCON_VERSION="\"$version\"" -Ivm/src \
-	-o bin/gcon.new src/*.c vm/src/gen_tables.c
+	-o bin/gcon.new src/*.c vm/src/gen_tables.c $netlibs
 mv bin/gcon.new bin/gcon
 echo "built bin/gcon ($version)"
 # doc/html: the documentation, for gcon doc. A problem in the pages
@@ -181,12 +184,18 @@ fi
 # puts the root's lib on FPATH, where the IPL's cfunc.icn finds it.
 cfuncs="bitcount external files fpoll internal lgconv osf pack ppm process tconnect"
 ctmp=$(mktemp -d)
+# a function that does not compile here is left out, and said so: fpoll
+# reads its FILE's buffer as each C library keeps it, and some have it
+# hidden (Haiku's now)
 for f in $cfuncs; do
-	${CC:-cc} -O2 -fPIC -w ${CFLAGS:-} -Ivm/include -c -o "$ctmp/$f.o" lib/ipl/cfuncs/$f.c
+	if ! ${CC:-cc} -O2 -fPIC -w ${CFLAGS:-} -Ivm/include -c -o "$ctmp/$f.o" lib/ipl/cfuncs/$f.c 2>"$ctmp/$f.err"; then
+		echo "build.sh: lib/ipl/cfuncs/$f.c does not compile here: left out of lib/libcfunc.so" >&2
+		sed 's/^/  /' "$ctmp/$f.err" | head -5 >&2
+	fi
 done
 case "$(uname -s)" in
 Darwin*) ${CC:-cc} -bundle -undefined dynamic_lookup -o lib/libcfunc.so.new "$ctmp"/*.o ;;
-*) ${CC:-cc} -shared -fPIC -o lib/libcfunc.so.new "$ctmp"/*.o ;;
+*) ${CC:-cc} -shared -fPIC -o lib/libcfunc.so.new "$ctmp"/*.o $netlibs ;;
 esac
 rm -rf "$ctmp"
 mv lib/libcfunc.so.new lib/libcfunc.so

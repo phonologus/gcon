@@ -100,10 +100,16 @@ char *pathabs(const char *p) {
 	return pathjoin(cwd, p);
 }
 
+/* gcon_argv0 is gcon's argv[0], set first in main: where the system has
+ * no other way to find the running program (Haiku, the BSDs without
+ * /proc), a path in it, or a search of PATH, still does. */
+const char *gcon_argv0 = "gcon";
+
 /* executable returns the path of the running gcon, as Go's
  * os.Executable: absolute, symbolic links not followed (on Linux the
  * kernel's /proc/self/exe has them followed). */
-char *executable(const char *argv0) {
+char *executable(void) {
+	const char *argv0 = gcon_argv0;
 #if defined(__APPLE__)
 	uint32_t size = 0;
 	_NSGetExecutablePath(NULL, &size);
@@ -180,7 +186,7 @@ Root root_find(void) {
 		r.source = "GCONROOT";
 		return r;
 	}
-	char *exe = executable("gcon");
+	char *exe = executable();
 	char real[PATH_MAX];
 	if (realpath(exe, real)) {
 		char *d = pathjoin(real, "../..");

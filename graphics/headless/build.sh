@@ -10,6 +10,8 @@
 set -eu
 cd "$(dirname "$0")"
 CC=${CC:-cc}
+netlibs=	# Haiku's sockets are libnetwork's
+case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 deps=../../deps
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -23,6 +25,6 @@ mkdir -p ../bin
 # shellcheck disable=SC2086 # the flags are a list
 $CC -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -I../src -I../raster -I"$tmp" \
 	-o ../bin/gcon-graphics-headless.new ../src/main.c ../src/xcolors.c ../raster/raster.c \
-	../raster/rcanvas.c ../raster/rfont.c hplat.c -lm
+	../raster/rcanvas.c ../raster/rfont.c hplat.c -lm $netlibs
 mv ../bin/gcon-graphics-headless.new ../bin/gcon-graphics-headless
 echo "headless/build.sh: built bin/gcon-graphics-headless"

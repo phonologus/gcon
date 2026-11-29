@@ -11,6 +11,7 @@ CC=${CC:-cc}
 case "$(uname -s)" in
 Linux*|GNU*) EXPORT="-rdynamic -ldl" ;;
 *BSD*) EXPORT="-rdynamic" ;;
+Haiku*) EXPORT="-rdynamic -lnetwork" ;; # Haiku's sockets are libnetwork's
 *) EXPORT= ;;
 esac
 # gcc: -flto=auto links in parallel (a plain -flto makes gcc warn that it

@@ -17,6 +17,8 @@ CC=${CC:-cc}
 deps=../deps
 mac=
 [ "$(uname)" = Darwin ] && mac=1
+netlibs=	# Haiku's sockets are libnetwork's
+case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 want="sdl3"
 [ -z "$mac" ] && want="sdl3 fontconfig"
 found() { command -v pkg-config >/dev/null 2>&1 && pkg-config --exists $want 2>/dev/null; }
@@ -46,6 +48,6 @@ mkdir -p bin
 $CC -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -DRFONT_LOOKUP -Isrc -Iraster -I"$deps/stb" -I"$tmp" \
 	$(pkg-config --cflags $want) -o bin/gcon-graphics.new \
 	src/main.c src/xcolors.c src/plat.c src/sdlgfx.c raster/raster.c raster/rcanvas.c raster/rfont.c \
-	$fontsrc $(pkg-config --libs $want) $fontlibs -lpthread -lm
+	$fontsrc $(pkg-config --libs $want) $fontlibs -lpthread -lm $netlibs
 mv bin/gcon-graphics.new bin/gcon-graphics
 echo "graphics/build.sh: built bin/gcon-graphics"

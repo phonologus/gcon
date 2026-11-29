@@ -107,6 +107,8 @@ static bool withgraphics(const Program *p) {
 }
 
 int main(int argc, char **argv) {
+	if (argc > 0)
+		vm_argv0 = argv[0];
 	if (argc == 2 && strcmp(argv[1], "-version") == 0) {
 		printf("gcon-vm %s\n", GCONVM_VERSION);
 		return 0;

@@ -53,7 +53,7 @@ static const char *vm(void) {
 /* build writes the built program, by default named as icont names its
  * output: the main file's name without ".icn", in the current
  * directory. Flags are parsed as Go's flag package parses them. */
-static int build(int argc, char **argv, const char *argv0) {
+static int build(int argc, char **argv) {
 	const char *out = NULL;
 	bool nographics = false;
 	int i = 0;
@@ -103,7 +103,7 @@ static int build(int argc, char **argv, const char *argv0) {
 	Config c = config();
 	c.nographics = nographics;
 	StrVec errs = {0};
-	if (!buildfile(src, out, executable(argv0), &c, &errs)) {
+	if (!buildfile(src, out, executable(), &c, &errs)) {
 		report(&errs, &c);
 		return 1;
 	}
@@ -256,6 +256,8 @@ static void env(void) {
 }
 
 int main(int argc, char **argv) {
+	if (argc > 0 && argv[0] && *argv[0])
+		gcon_argv0 = argv[0];
 	if (argc < 2)
 		help_overview();
 	const char *cmd = argv[1];
@@ -286,7 +288,7 @@ int main(int argc, char **argv) {
 		return execvm(vm(), argv[i], argv + i + 1, argc - i - 1, false, &c);
 	}
 	if (!strcmp(cmd, "build"))
-		return build(argc - 2, argv + 2, argv[0]);
+		return build(argc - 2, argv + 2);
 	if (!strcmp(cmd, "dis")) {
 		if (argc == 3 && help_isflag(argv[2]))
 			help_page("dis");

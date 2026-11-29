@@ -101,6 +101,7 @@ void report(const StrVec *errs, const Config *c);
 char *pathclean(const char *p);
 char *pathjoin(const char *dir, const char *name);
 char *pathabs(const char *p);
-char *executable(const char *argv0);
+extern const char *gcon_argv0; /* argv[0], set by main */
+char *executable(void);
 
 #endif

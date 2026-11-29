@@ -133,6 +133,27 @@ Things Linux showed that macOS does not:
   "Macintosh" in `&features`) are marked `NAME.macos` in
   `vm/tests/expected` and skipped elsewhere.
 
+## On other systems
+
+gcon is plain C and POSIX, so a new system mostly works, but these are
+the places that know about systems by name:
+
+- **Finding the running program**, which locates the root and the
+  servers beside gcon-vm: macOS's `_NSGetExecutablePath`, Linux's
+  `/proc/self/exe`, else `argv[0]` (a path, or searched for on `PATH`):
+  `executable` in `src/driver.c`, `selfexe` in `vm/src/gfxproto.c`. The
+  fallback serves Haiku, and BSDs without `/proc` mounted.
+- **Linking:** `loadfunc` needs gcon-vm's symbols exported (`-rdynamic`
+  on ELF systems, `vm/build.sh`); Haiku keeps the sockets in libnetwork
+  (`-lnetwork`: gcon, gcon-vm, the servers, `libcfunc.so`).
+- **The IPL's C functions** (`lib/ipl/cfuncs`, Arizona's, unchanged):
+  `build.sh` leaves out any that does not compile and says so. fpoll
+  reads its `FILE`'s buffer as each C library keeps it, and Haiku's
+  `FILE` is now opaque (Arizona's own build fails there the same way).
+
+Reported on Haiku (nightly, 2026-11) by Jason Martin, who also found
+SDL3 there needed its library directory given (`LDFLAGS`, `CFLAGS`).
+
 ## Editor support
 
 `editors/test.sh` tests the tree-sitter grammar, the Zed extension and
