@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4
+
+With Gcon v0.6.4: Object Icon among the benchmarks' implementations, and
+the performance documentation set out by implementation (no change to
+the extension itself).
+
 ## 0.6.3
 
 With Gcon v0.6.3: benchmark suites anyone can rerun on any Icon (no

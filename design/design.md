@@ -2092,6 +2092,12 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   `-with COMMAND` for any implementation (Unicon 13.3 in
   `doc/performance.md`); size classes to 512 KB and faster large integers
   times small, found by pidigits.
+  v0.6.4 (2026-11-29), a patch (Sean): Object Icon in the benchmarks
+  (`-with oit`, a prelude for its dialect; Jason Martin asked on the
+  list), `doc/performance.md` set out by implementation, the README on
+  what works without a display server; a JVM backend and display servers
+  beyond the native, headless and SDL ones decided against (a web one
+  written and reverted).
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
