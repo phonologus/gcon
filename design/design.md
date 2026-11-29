@@ -2107,6 +2107,12 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     co-expressions would need threads, a start would cost 40 ms, and only
     loops of real arithmetic would gain (vm/design/design.md, "Where
     performance stands").
+  - Display servers beyond the native platforms' (Cocoa, Wayland, X11),
+    none (headless) and the SDL fallback are projects of their own,
+    speaking the protocol (doc/internals/protocol.md), not part of the
+    distribution (Sean, 2026-11-29). A server whose windows are in a web
+    browser was written and reverted (4b8d54d): a starting point for such
+    a project.
   - Go's channels: `experiments/chan`, tasks and channels in plain Icon
     on co-expressions; its README lists what is missing (`select` with
     send cases and `default`, timers).
