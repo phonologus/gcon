@@ -774,6 +774,7 @@ void cfunc_init(void);
 
 static void setplain(Builtin *b) {
 	b->plain = b->fn && !b->gen && !b->restore && !b->reffirst && !b->noderef;
+	b->plaingen = b->gen && !b->restore && !b->reffirst && !b->noderef;
 }
 
 void builtins_init(void) {

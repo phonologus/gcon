@@ -214,6 +214,7 @@ struct Builtin {
 	bool swap;     /* an assignment operator that exchanges: :=: or <-> */
 	void *cfunc;   /* a function loadfunc loaded: its C entry point */
 	bool plain;    /* a function, not a generator, restoring, or taking variables: OpCall's fast path */
+	bool plaingen; /* a generator, not restoring or taking variables: OpCall's fast path too */
 };
 
 void builtins_init(void);
@@ -362,7 +363,8 @@ String muststr_(Value v);
 static inline String muststr(Value v) {
 	return VKIND(v) == KString ? (String){v.w.s, (int64_t)VN(v)} : muststr_(v);
 }
-Cset *mustcset(Value v);
+Cset *mustcset_(Value v);
+static inline Cset *mustcset(Value v) { return VKIND(v) == KCset ? v.w.p : mustcset_(v); }
 List *mustlist(Value v);
 bool cvpos(int64_t p, int64_t n, int64_t *out);
 bool str2num(String s, Value *out);

@@ -16,7 +16,9 @@
  * scan's last run left there, which ended with it. */
 void scanenter(Value v, Value *slot) {
 	String s;
-	if (!cvstr(v, &s))
+	if (VKIND(v) == KString) /* the usual subject: no call of cvstr */
+		s = vstr(v);
+	else if (!cvstr(v, &s))
 		runerrv(103, v);
 	ScanEnv *e = VKIND(*slot) == KScanEnv ? slot->w.p : gcnew(sizeof *e, T_SCANENV);
 	e->subject = vm.subject;
@@ -91,7 +93,7 @@ bool tabto(int64_t p, Value *out, int64_t *old) {
 /* scanargs converts the subject and range arguments a[k..k+2] as iconx's
  * str_anal: s defaults to &subject, and then i to &pos, else to 1; j to
  * the end. It fails if a position is out of range. */
-static bool scanargs(Value *a, int n, int k, String *s, int64_t *i, int64_t *j) {
+static inline __attribute__((always_inline)) bool scanargs(Value *a, int n, int k, String *s, int64_t *i, int64_t *j) {
 	Value sv = ARG(k), iv = ARG(k + 1), jv = ARG(k + 2);
 	bool inull = ISNULL(iv);
 	if (ISNULL(sv)) {
@@ -232,12 +234,32 @@ typedef struct FindGen {
 	int64_t off, end;
 } FindGen;
 
+/* search finds t in s[off, end), or returns NULL: a loop for a short t,
+ * where memmem's set-up (and its call of memcmp) was a fifth of
+ * "abcde" ? find("de"); memmem for a long one. */
+static inline const char *search(String s, int64_t off, int64_t end, String t) {
+	if (t.n > 16)
+		return memmem(s.s + off, (size_t)(end - off), t.s, (size_t)t.n);
+	const char *p = s.s + off, *q = t.s;
+	char c = q[0];
+	for (int64_t k = end - off - t.n; k >= 0; k--, p++) {
+		if (*p != c)
+			continue;
+		int64_t i = 1;
+		while (i < t.n && p[i] == q[i])
+			i++;
+		if (i == t.n)
+			return p;
+	}
+	return NULL;
+}
+
 static bool findnext(Gen *gg, Value *out) {
 	FindGen *g = (FindGen *)gg;
 	if (g->off > g->end)
 		return false;
 	const char *p = g->t.n == 0 ? g->s.s + g->off
-				    : memmem(g->s.s + g->off, (size_t)(g->end - g->off), g->t.s, (size_t)g->t.n);
+				    : search(g->s, g->off, g->end, g->t);
 	if (p) {
 		int64_t k = p - g->s.s;
 		*out = intval(k + 1);

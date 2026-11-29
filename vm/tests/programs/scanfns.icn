@@ -1,0 +1,54 @@
+# The scanning functions at their edges: find with empty, one-byte,
+# short (to 16 bytes, searched by a loop) and long needles, overlapping
+# and partial matches, at the ends, in ranges; upto, many, move, tab,
+# match and any, in scanning and with explicit subjects, with numbers
+# and csets for strings, and failing where iconx fails.
+procedure show(label, e)
+   writes(label, ":")
+   every writes(" ", |@e)
+   write()
+end
+
+procedure main()
+   local s, t, n
+   s := "abaabaaab"
+   show("find a", create find("a", s))
+   show("find aa", create find("aa", s))
+   show("find aab", create find("aab", s))
+   show("find empty", create find("", "abc"))
+   show("find empty range", create find("", "abc", 2, 3))
+   show("find none", create find("x", s))
+   show("find longer", create find("abcd", "abc"))
+   show("find exact", create find("abc", "abc"))
+   show("find range", create find("a", s, 3, 7))
+   show("find range rev", create find("a", s, 7, 3))
+   show("find neg", create find("ab", s, -4))
+   show("find number", create find(1, 101101))
+   t := repl("xy", 8)                  # 16 bytes: the loop
+   show("find 16", create find(t, "z" || t || t || "z"))
+   t ||:= "x"                          # 17 bytes: memmem
+   show("find 17", create find(t, "z" || t || "y" || t))
+   show("find near", create find("aaab", "aaaaaab"))
+   "hello world" ? {
+      show("scan find o", create find("o"))
+      show("scan upto lo", create upto('lo'))
+      move(3)
+      show("scan find after move", create find("l"))
+      show("scan upto after move", create upto('lo'))
+      write("many ", many(&lcase) | "fails", " pos ", &pos)
+      write("match ", match("lo") | "fails", " ", match("llo") | "fails")
+      write("any ", any('l') | "fails", " ", any('x') | "fails")
+      write("tab ", tab(upto(' ')), " ", &pos)
+      write("move ", move(-2) | "fails", " ", &pos)
+      write("move far ", move(100) | "fails", " ", &pos)
+   }
+   show("upto range", create upto('ab', s, 2, 6))
+   show("upto string cset", create upto("b", s))
+   show("upto none", create upto('z', s))
+   show("upto empty", create upto('a', ""))
+   write(find("a", s, 0) | "fails at 0", " ", find("a", s, 11) | "fails at 11")
+   &error := 1
+   write(find("a", []) | ("error " || &errornumber))
+   &error := 1
+   write(upto([], s) | ("error " || &errornumber))
+end

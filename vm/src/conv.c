@@ -558,7 +558,7 @@ Uset *mustuset(Value v) {
 	return c;
 }
 
-Cset *mustcset(Value v) {
+Cset *mustcset_(Value v) {
 	Cset *c;
 	if (VKIND(v) == KUset)
 		runerrv(128, v);

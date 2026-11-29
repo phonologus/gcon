@@ -1,0 +1,32 @@
+find a: 1 3 4 6 7 8
+find aa: 3 6 7
+find aab: 3 7
+find empty: 1 2 3 4
+find empty range: 2 3
+find none:
+find longer:
+find exact: 1
+find range: 3 4 6
+find range rev: 3 4 6
+find neg: 8
+find number: 1 3 4 6
+find 16: 2 4 6 8 10 12 14 16 18
+find 17: 2 4 6 8 10 12 14 16 18 20
+find near: 4
+scan find o: 5 8
+scan upto lo: 3 4 5 8 10
+scan find after move: 4 10
+scan upto after move: 4 5 8 10
+many 6 pos 4
+match 6 fails
+any 5 fails
+tab lo 6
+move lo 4
+move far fails 4
+upto range: 2 3 4 5
+upto string cset: 2 5 9
+upto none:
+upto empty:
+fails at 0 fails at 11
+error 103
+error 104

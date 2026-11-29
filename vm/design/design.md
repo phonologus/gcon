@@ -981,3 +981,31 @@ What remains is mostly the code: `fib`'s recursive case runs nine
 instructions, of which `setlabel` and `movevar` keep the `if`'s
 result resumable, though `return` never resumes it. `fib(32)`: iconx
 0.279 s, Gcon 0.138, Jcon 0.099 (about 0.057 without its start).
+
+## Tuning: string scanning (2026-11-29)
+
+`"abcde" ? upto('d')` took 15.1 ns, `find("de")` 16.9, `move(1)`
+10.2 (Jcon, warm: 9.1, 12.3, 9.0). Profiled: the interpreter, then
+`scanargs`, `cvstr` (from `scanenter`, for a subject already a string),
+`mustcset`, and for `find`, `memmem` and its `memcmp`, a fifth. Five
+changes:
+
+- `scanenter` takes a string subject without calling `cvstr`;
+  `mustcset` is inline for a cset (as `muststr`); `scanargs` is inlined.
+- **An instruction that goes on to the next is given it, threaded past
+  `goto`s, at link time** (`threadjumps`): in `l1` for `move`,
+  `movevar`, `scanenter` and `scanswap`, in `l2` for `setlabel`, `once`
+  and `create`, whose `l1` is their label; their handlers go there,
+  not to `pc + 1`. A scan's `scanswap` then `goto` back to the loop, and
+  the `goto` after `scanenter`, are no longer dispatched: four
+  instructions an iteration of the benchmark, not six. The file is as
+  gcon wrote it.
+- A *plain generator* (`plaingen`, as `setplain`: a generator, not
+  restoring, taking no variables: `upto`, `find`, ...) has a fast path
+  in `OpCall` beside the plain function's.
+- `find` searches with a loop for a needle of up to 16 bytes, `memmem`
+  for a longer one.
+
+`upto` 11.8 ns, `find` 11.9, `move` 8.6: `find` and `move` now ahead of
+Jcon. `strbench.sh`'s `find` (a 1,000-byte subject) 709 to 396 ns.
+Test: `tests/programs/scanfns.icn`, recorded from iconx.

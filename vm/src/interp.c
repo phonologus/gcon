@@ -621,15 +621,15 @@ static void loop(Frame *f) {
 			NEXT;
 		CASE(OpSetLabel)
 			f->temps[in->dst.index] = intval(in->l1);
-			f->pc++;
+			f->pc = in->l2; /* the next, past gotos (threadjumps) */
 			NEXT;
 		CASE(OpMove)
 			f->temps[in->dst.index] = deref(get(f, in->x));
-			f->pc++;
+			f->pc = in->l1;
 			NEXT;
 		CASE(OpMoveVar)
 			f->temps[in->dst.index] = ref(f, in->x);
-			f->pc++;
+			f->pc = in->l1;
 			NEXT;
 		CASE(OpAssign) {
 			Builtin *ab = in->fnp;
@@ -664,11 +664,11 @@ static void loop(Frame *f) {
 		}
 		CASE(OpScanEnter)
 			scanenter(deref(get(f, in->x)), &f->temps[in->dst.index]);
-			f->pc++;
+			f->pc = in->l1;
 			NEXT;
 		CASE(OpScanSwap)
 			scanswap(&f->temps[in->x.index]);
-			f->pc++;
+			f->pc = in->l1;
 			NEXT;
 		CASE(OpIsNull)
 			f->pc = VKIND(deref(get(f, in->x))) == KNull ? in->l1 : in->l2;
@@ -676,7 +676,7 @@ static void loop(Frame *f) {
 		CASE(OpOnce)
 			if (VKIND(vm.globals[in->x.index]) == KNull) {
 				vm.globals[in->x.index] = intval(1);
-				f->pc++;
+				f->pc = in->l2;
 			} else
 				f->pc = in->l1;
 			NEXT;
@@ -712,6 +712,19 @@ static void loop(Frame *f) {
 					f->pc = in->l1;
 				} else
 					f->pc = in->l2;
+				NEXT;
+			}
+			/* And of a generating builtin (upto, find, ...): as below. */
+			if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->plaingen && in->fnp != &applyop) {
+				Builtin *b = fv.w.p;
+				Value *args = scratchargs(f, in->args, n, 0);
+				if (in->x.kind != ConstOp)
+					n = adjust(b, args, n);
+				Value old = f->temps[in->h];
+				vm.spare = VKIND(old) == KGen ? old.w.p : NULL;
+				Gen *g = b->gen(b, args, n);
+				vm.spare = NULL;
+				next(f, in, ptrval(KGen, g));
 				NEXT;
 			}
 			/* And of a procedure, not variadic: its arguments are
@@ -946,7 +959,7 @@ static void loop(Frame *f) {
 			Coexp *c = newcoexp(f->proc, in->l1, init);
 			c->from = fromstr(f);
 			f->temps[in->dst.index] = ptrval(KCoexp, c);
-			f->pc++;
+			f->pc = in->l2;
 			NEXT;
 		}
 		CASE(OpActivate) {
@@ -1039,6 +1052,21 @@ static void threadjumps(Proc *pr) {
 		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
 			in->l1 = thread(pr, in->l1);
 			in->l2 = thread(pr, in->l2);
+			break;
+		}
+	}
+	/* An instruction that goes on to the next is given it, threaded,
+	 * in a label it does not otherwise use (l1, or l2 where l1 is its
+	 * label), so that a goto after it is not dispatched either. Its
+	 * handler goes there; the program's file is as gcon wrote it. */
+	for (int k = 0; k + 1 < pr->ncode; k++) {
+		Instr *in = &pr->code[k];
+		switch (in->op) {
+		case OpMove: case OpMoveVar: case OpScanEnter: case OpScanSwap:
+			in->l1 = thread(pr, k + 1);
+			break;
+		case OpSetLabel: case OpOnce: case OpCreate:
+			in->l2 = thread(pr, k + 1);
 			break;
 		}
 	}
