@@ -148,10 +148,13 @@ the scripts' headers say how to describe one that builds otherwise.
 `-with` may be given more than once, and `-no NAME` leaves out one of
 the defaults (`-no gcon`, say). A system that cannot build a program,
 or whose output differs, gets a `-` and a message saying why. All of
-this works for `bmark.sh` too.
+this works for `bmark.sh` too. Object Icon's `oit` works as well, once
+its `paths.sh` is sourced: `shootout.sh` adds the two lines its dialect
+needs, and `bmark.sh`, whose programs use keywords it lacks, leaves it
+out.
 
 Current results, including Jcon on
-OpenJDK 25 and Unicon 13.3, are in [Performance](doc/performance.md)
+OpenJDK 25, Unicon 13.3 and Object Icon, are in [Performance](doc/performance.md)
 (`gcon doc performance`).
 
 ## Licence

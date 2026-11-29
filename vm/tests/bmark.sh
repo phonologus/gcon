@@ -35,6 +35,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 . "$here/tests/benchlib.sh"
 bench_more=-unicon
+# Object Icon lacks keywords these programs use: its own ports differ
+bench_refuse="oit:Object Icon lacks keywords these programs use (&input, &output, &errout, &pi, &collections, ...);"
 bench_args "$@"
 set -- $rest
 unicon=

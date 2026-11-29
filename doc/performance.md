@@ -140,17 +140,30 @@ checking size, and iconx's at these sizes, Unicon 12's (but
 reverse-complement's input: fasta's output for 2,500,000). Wall-clock
 seconds, best of three:
 
-| program | iconx | Gcon | Jcon | Unicon |
-|---|---:|---:|---:|---:|
-| binary-trees 14 | 0.360 | 0.201 | 0.210 | 0.473 |
-| fannkuch-redux 9 | 0.682 | 0.258 | 0.295 | 0.480 |
-| fasta 250,000 | 0.548 | 0.240 | 0.259 | 0.394 |
-| k-nucleotide | 3.019 | 0.296 | 0.335 | 1.795 |
-| mandelbrot 750 | 2.657 | 1.157 | 0.395 | 1.222 |
-| n-body 100,000 | 0.753 | 0.403 | (differs) | 0.491 |
-| pidigits 7,000 | 0.899 | 0.844 | 0.911 | 0.916 |
-| reverse-complement | 0.712 | 0.097 | 0.567 | 0.746 |
-| spectral-norm 300 | 0.528 | 0.231 | 0.159 | 0.306 |
+| program | iconx | Gcon | Jcon | Unicon | Object Icon |
+|---|---:|---:|---:|---:|---:|
+| binary-trees 14 | 0.360 | 0.201 | 0.210 | 0.473 | 0.422 |
+| fannkuch-redux 9 | 0.682 | 0.258 | 0.295 | 0.480 | 0.457 |
+| fasta 250,000 | 0.548 | 0.240 | 0.259 | 0.394 | 0.503 |
+| k-nucleotide | 3.019 | 0.296 | 0.335 | 1.795 | 1.178 |
+| mandelbrot 750 | 2.657 | 1.157 | 0.395 | 1.222 | 1.217 |
+| n-body 100,000 | 0.753 | 0.403 | (differs) | 0.491 | 0.557 |
+| pidigits 7,000 | 0.899 | 0.844 | 0.911 | 0.916 | 0.894 |
+| reverse-complement | 0.712 | 0.097 | 0.567 | 0.746 | 38.420 |
+| spectral-norm 300 | 0.528 | 0.231 | 0.159 | 0.306 | 0.443 |
+
+**Object Icon** (github.com/agrellum/objecticon, commit c660f08,
+built with `./configure ac_cv_prog_cc_c23=no` and GNU make 4.4) is in
+the last column, by `-with oit` after sourcing its `paths.sh`. Object
+Icon is a dialect of Icon's rather than Icon: these programs need two
+lines before them there (`import io, util` and `$define sqrt
+Math.sqrt`, `vm/tests/shootout/prelude/oit.prelude`), which the
+script adds, and are otherwise the same. Its reverse-complement is
+quadratic: it reads lines and appends each to a string, which iconx
+does without copying (the line `read` allocates is adjacent to the
+string), and Object Icon, it seems, does not. Icon's five (`bmark.sh`) are not run
+on it: they use keywords it lacks (`&input`, `&pi`, ...), and its own
+ports of them print otherwise than iconx.
 
 Jcon's n-body drifts from the others' in the last printed place
 (-0.169079860 for -0.169079859 after 100,000 steps), so it is not

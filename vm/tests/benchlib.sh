@@ -15,6 +15,12 @@
 #                           file and %o the program to make; RUN one in
 #                           which %o is that program
 #
+# A dialect of Icon's, named by its compiler (Object Icon's oit), may
+# need a few lines before each program: the suite's prelude for it,
+# $bench_preludes/DIALECT.prelude (not .icn: it is not Icon 9.5); a suite
+# whose programs a dialect cannot
+# build names it in $bench_refuse ("DIALECT:why;"), and it is left out.
+#
 # A default is left out with -no NAME. The first system is the one the
 # others' times are divided by: iconx, where it is one.
 #
@@ -38,6 +44,7 @@ bench_args() {
 			# are made in a directory of their own.
 			cmd=$(printf '%s\n' "$2" | awk -v pwd="$PWD" '{ if ($1 ~ /\// && $1 !~ /^\//) $1 = pwd "/" $1; print }')
 			printf '%s\n' "$cmd" | awk '{ n = split($1, p, "/"); print p[n] }' >"$tmp/sys/with.$bench_with.name"
+			cp "$tmp/sys/with.$bench_with.name" "$tmp/sys/with.$bench_with.dialect"
 			printf '%s -o %%o %%s\n' "$cmd" >"$tmp/sys/with.$bench_with.build"
 			printf '%%o\n' >"$tmp/sys/with.$bench_with.run"
 			shift ;;
@@ -75,6 +82,7 @@ bench_add() {
 	done
 	printf '%s\n' "$2" >"$tmp/sys/$n.build"
 	printf '%s\n' "$3" >"$tmp/sys/$n.run"
+	printf '%s\n' "${4:-}" >"$tmp/sys/$n.dialect"
 	systems="$systems $n"
 }
 
@@ -100,7 +108,15 @@ bench_systems() {
 	[ "${JCONT:-}" ] && bench_add jcon "$JCONT -s -o %o %s" "%o"
 	i=1
 	while [ $i -le "$bench_with" ]; do
-		bench_add "$(cat "$tmp/sys/with.$i.name")" "$(cat "$tmp/sys/with.$i.build")" "$(cat "$tmp/sys/with.$i.run")"
+		d=
+		[ -f "$tmp/sys/with.$i.dialect" ] && d=$(cat "$tmp/sys/with.$i.dialect")
+		case " ${bench_refuse:-} " in
+		*" $d:"*)
+			echo "$0: $(cat "$tmp/sys/with.$i.name"): not run: $(printf '%s\n' "$bench_refuse" | sed "s/.*$d://; s/;.*//")" >&2
+			i=$((i + 1))
+			continue ;;
+		esac
+		bench_add "$(cat "$tmp/sys/with.$i.name")" "$(cat "$tmp/sys/with.$i.build")" "$(cat "$tmp/sys/with.$i.run")" "$d"
 		i=$((i + 1))
 	done
 	[ "$systems" ] || { echo "$0: no system to run" >&2; exit 2; }
@@ -116,7 +132,17 @@ bench_fill() {
 # bench_build SYSTEM NAME SRC: builds SRC as NAME.SYSTEM, reporting a
 # failure (and returning 1) rather than stopping.
 bench_build() {
-	cmd=$(bench_fill "$(cat "$tmp/sys/$1.build")" "./$2.$1" "$3")
+	src=$3
+	d=$(cat "$tmp/sys/$1.dialect" 2>/dev/null)
+	# a dialect of Icon's (Object Icon's oit) may need a few lines first:
+	# the suite's prelude for it, in a copy of the program under its own
+	# name (Jcon names a class after its file)
+	if [ -n "$d" ] && [ -n "${bench_preludes:-}" ] && [ -f "$bench_preludes/$d.prelude" ]; then
+		mkdir -p "dialect.$1"
+		cat "$bench_preludes/$d.prelude" "$3" >"dialect.$1/${3##*/}"
+		src=dialect.$1/${3##*/}
+	fi
+	cmd=$(bench_fill "$(cat "$tmp/sys/$1.build")" "./$2.$1" "$src")
 	sh -c "$cmd" </dev/null >"build.$1.log" 2>&1 && return 0
 	echo "$0: $2: $1 could not build it: $(head -1 "build.$1.log")" >&2
 	: >failed

@@ -1,0 +1,6 @@
+# Put before each program by shootout.sh -with oit (tests/benchlib.sh):
+# what Object Icon (oit) needs of plain Icon 9.5 to build these
+# programs, which are otherwise unchanged: write and read are io's, and
+# sqrt is util's Math.sqrt.
+import io, util
+$define sqrt Math.sqrt

@@ -48,6 +48,7 @@ EOF2
 
 . "$here/tests/benchlib.sh"
 bench_more=-list
+bench_preludes=$S/prelude	# a dialect's lines before each program (benchlib.sh)
 bench_args "$@"
 set -- $rest
 case " $bench_opts " in
