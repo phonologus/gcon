@@ -1205,6 +1205,41 @@ the uset beside the cset, with `u'...'` in the front end, `gcon fmt`,
 `gcon lsp` (and its documentation of Gcon's additions) and
 tree-sitter-gcon; then the audit of the byte paths, with measurements.
 
+## The compiler's optimisation (2026-11-29)
+
+Proebsting's translation gives every expression a resume label, and an
+expression of several results (an `if`, an alternation) records which
+part to resume in a temporary (`setlabel`), read by an `igoto` at its
+resume label, with each part's result moved into one temporary
+(`movevar`). In a bounded context nothing resumes it: the `igoto` is
+never reached, and its `setlabel`s are dead stores. The translation
+also leaves `goto`s that jumps are resolved past, and code after a
+`return`. `optimise` (`src/compile.c`, after `link`) removes, from each
+procedure's code:
+
+- a `setlabel` whose temporary no reachable instruction uses (other
+  than `setlabel`s, `move`s and `movevar`s writing it);
+- `movevar t := v` leading, on or by `goto`s, to `return t`, which
+  becomes `return v`, with the return's line and file, for `&trace`
+  (`return` of a local dereferences it, of a global returns the
+  variable, as `movevar` then `return` did);
+- whatever control cannot reach: from the entry, by falling through
+  and jumps, a `setlabel`'s label counting only from a reachable
+  `igoto` of its temporary, a `create`'s as a co-expression's entry.
+
+Labels are renumbered, one that pointed at a removed `setlabel` to the
+instruction after it. Over the IPL's graphics programs (all they link)
+and four of `vm/tests/bmark`: 113,748 instructions before, 79,990
+after; `goto` 26,751 to 9,020, `setlabel` 7,740 to 2,961. `fib`'s
+recursive case runs seven instructions, not nine: `fib(32)` 0.138 s to
+0.120 (iconx 0.279, Jcon 0.099). The tests are of behaviour, so of
+this too: the programs, recorded runs and conformance tests, and the
+oracle; the compiler under the sanitizers over 457 files.
+
+Tail calls are not eliminated: iconx keeps every frame, which
+`&level`, tracebacks and `&trace` show, and a generator called in
+`return p(x)` must not suspend to the caller's caller.
+
 ## Linking
 
 ### Why icont has .u1 and .u2

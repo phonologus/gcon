@@ -1,6 +1,7 @@
 /*
  * The compiler (compile.h), transliterated from the Go reference's
- * internal/compile/compile.go, whose output it reproduces byte for byte.
+ * internal/compile/compile.go, whose output it reproduced byte for byte
+ * until optimise (below link) began removing what cannot matter.
  *
  * Goal-directed evaluation is compiled with the translation of Todd
  * Proebsting, "Simple Translation of Goal-Directed Evaluation" (PLDI
@@ -415,6 +416,161 @@ static int32_t resolve(PComp *p, Label l) {
 		i = j;
 	}
 	return i;
+}
+
+/* ---- Optimising a procedure's code ---- */
+
+/* The labels an instruction jumps to (dis.c's classes, and
+ * OpScanEnter's l2, kept as a jump to be safe). */
+static int njumps(const Instr *in, int32_t *t) {
+	switch (in->op) {
+	case OpGoto: case OpSetLabel: case OpSuspend: case OpOnce: case OpCreate: case OpCoRet:
+		t[0] = in->l1;
+		return 1;
+	case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
+		t[0] = in->l1, t[1] = in->l2;
+		return 2;
+	case OpScanEnter:
+		t[0] = in->l2;
+		return 1;
+	}
+	return 0;
+}
+
+/* falls reports whether control can go on to the next instruction. */
+static bool falls(const Instr *in) {
+	switch (in->op) {
+	case OpSetLabel: case OpMove: case OpMoveVar: case OpScanEnter: case OpScanSwap:
+	case OpOnce: case OpCreate:
+		return true;
+	}
+	return false;
+}
+
+/* reach marks the instructions control can reach from the entry: by
+ * falling through, by jumps (a setlabel's label is a jump only from an
+ * igoto of its temporary, reachable itself; a create's, the entry of a
+ * co-expression). dead, where set, are setlabels taken as gone. */
+static void reach(const InstrVec *code, bool *r, const bool *dead) {
+	size_t n = code->n;
+	memset(r, 0, n);
+	r[0] = n > 0;
+	for (bool changed = true; changed;) {
+		changed = false;
+		for (size_t i = 0; i < n; i++) {
+			if (!r[i])
+				continue;
+			const Instr *in = &code->v[i];
+			int32_t t[2];
+			int k = in->op == OpSetLabel ? 0 : njumps(in, t);
+			if (falls(in) && i + 1 < n && !r[i + 1])
+				r[i + 1] = changed = true;
+			for (int j = 0; j < k; j++)
+				if (!r[t[j]])
+					r[t[j]] = changed = true;
+			if (in->op == OpIGoto)
+				for (size_t s = 0; s < n; s++) {
+					const Instr *sl = &code->v[s];
+					if (r[s] && !(dead && dead[s]) && sl->op == OpSetLabel &&
+					    sl->dst.index == in->x.index && !r[sl->l1])
+						r[sl->l1] = changed = true;
+				}
+		}
+	}
+}
+
+static bool istemp(Operand o, int32_t t) { return o.kind == TempOp && o.index == t; }
+
+/* usestemp reports whether in uses temporary t other than as the
+ * destination a setlabel, move or movevar writes. */
+static bool usestemp(const Instr *in, int32_t t) {
+	bool handle = in->op == OpCall || in->op == OpResume || in->h != 0;
+	if (istemp(in->x, t) || (handle && in->h == t))
+		return true;
+	for (int32_t i = 0; i < in->nargs; i++)
+		if (istemp(in->args[i], t))
+			return true;
+	switch (in->op) {
+	case OpSetLabel: case OpMove: case OpMoveVar:
+		return false;
+	}
+	return istemp(in->dst, t);
+}
+
+/* optimise removes from a procedure's code what the translation leaves
+ * that cannot matter:
+ *
+ * - a setlabel whose temporary no reachable instruction uses: the
+ *   label of a resumable expression in a bounded context (the result
+ *   of an if, returned), whose igoto is never reached;
+ * - movevar t := v going (by gotos, or on) to return t: return v;
+ * - instructions control cannot reach (the gotos jumps are resolved
+ *   past, the igotos of bounded expressions, code after a return).
+ *
+ * The labels are renumbered: one that pointed at a removed setlabel
+ * points at the instruction after it. h fields are temporaries, not
+ * labels, and stay. */
+static void optimise(InstrVec *code) {
+	size_t n = code->n;
+	if (n == 0)
+		return;
+	bool *r = xcalloc(n, 1), *dead = xcalloc(n, 1);
+	reach(code, r, NULL);
+	for (size_t i = 0; i < n; i++) {
+		Instr *in = &code->v[i];
+		if (!r[i] || in->op != OpSetLabel || in->dst.kind != TempOp)
+			continue;
+		bool used = false;
+		for (size_t j = 0; j < n && !used; j++)
+			used = r[j] && j != i && usestemp(&code->v[j], in->dst.index);
+		dead[i] = !used;
+	}
+	for (size_t i = 0; i < n; i++) {
+		Instr *in = &code->v[i];
+		if (!r[i] || in->op != OpMoveVar || in->dst.kind != TempOp)
+			continue;
+		size_t j = i + 1;
+		for (int k = 0; k < 8 && j < n && code->v[j].op == OpGoto; k++)
+			j = (size_t)code->v[j].l1;
+		if (j < n && code->v[j].op == OpReturn && istemp(code->v[j].x, in->dst.index)) {
+			Instr ret = code->v[j];
+			ret.x = in->x;
+			*in = ret; /* the return's line and file, for &trace */
+		}
+	}
+	reach(code, r, dead);
+	int32_t *to = xmalloc((n + 1) * sizeof *to);
+	int32_t m = 0;
+	for (size_t i = 0; i < n; i++)
+		if (r[i] && !dead[i])
+			to[i] = m++;
+	to[n] = m;
+	for (size_t i = n; i-- > 0;)
+		if (!r[i] || dead[i])
+			to[i] = to[i + 1];
+	size_t k = 0;
+	for (size_t i = 0; i < n; i++) {
+		if (!r[i] || dead[i])
+			continue;
+		Instr in = code->v[i];
+		switch (in.op) {
+		case OpGoto: case OpSetLabel: case OpSuspend: case OpOnce: case OpCreate: case OpCoRet:
+			in.l1 = to[in.l1];
+			break;
+		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
+			in.l1 = to[in.l1];
+			in.l2 = to[in.l2];
+			break;
+		case OpScanEnter:
+			in.l2 = to[in.l2];
+			break;
+		}
+		code->v[k++] = in;
+	}
+	code->n = k;
+	free(r);
+	free(dead);
+	free(to);
 }
 
 /* link resolves labels to code indices. */
@@ -2291,6 +2447,7 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 	emit(p, instr(OpFail));
 
 	proc->code = link(p);
+	optimise(&proc->code);
 	proc->ntemps = p->ntemps;
 	return proc;
 }
