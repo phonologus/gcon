@@ -2077,6 +2077,13 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   v0.6.1 (2026-11-28), a patch (Sean): every display server hides a
   window on STATE hidden (X11, Cocoa and Wayland left a dialog showing
   after its close, reported on GhostBSD), and FreeBSD's signed rlim_t.
+  v0.6.2 (2026-11-29), a patch (Sean: nothing a program must adapt
+  to): performance, prompted by a question on the mailing list from
+  Todd Proebsting about Jcon on a modern JVM: concatenation in place
+  both ways, cheaper calls of builtins and procedures, the compiler's
+  `optimise` pass, scanning, counting loops (vm/design/design.md, the
+  "Tuning" sections and "Where performance stands"); Jcon's benchmarks
+  as `vm/tests/bmark`.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.

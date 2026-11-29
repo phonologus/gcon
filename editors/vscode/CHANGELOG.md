@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+With Gcon v0.6.2, which runs programs faster: Jcon's benchmark programs
+in 0.45 of the time iconx takes, where v0.6.1 took 0.74 (no change to
+the extension itself).
+
 ## 0.6.1
 
 With Gcon v0.6.1, whose X11, Cocoa and Wayland display servers now take
