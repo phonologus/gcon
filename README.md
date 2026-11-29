@@ -32,14 +32,14 @@ héllo, wörld: 6 bytes
 
 ## Quick start
 
-You need a C compiler. For windowing, `./build.sh` builds the platform's
+You need a C compiler. For graphics, `./build.sh` builds the platform's
 own display servers: on macOS the Cocoa one, which needs nothing more;
 elsewhere the Wayland and X11 ones, where their libraries are installed
 (on Debian and Ubuntu, `libwayland-dev wayland-protocols
 libxkbcommon-dev libfontconfig-dev` for Wayland, and `libx11-dev` for
 X11; `libX11-devel` on Fedora). gcon-vm uses Wayland's where there is a
-compositor, else X11's. Without either, everything but windowing works,
-drawing on hidden canvases included.
+compositor, else X11's. Without either, everything but graphics works.
+Drawing on hidden canvases always works, with or without platform graphics support.
 
 ```sh
 git clone https://github.com/phonologus/gcon
