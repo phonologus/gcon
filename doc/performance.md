@@ -109,21 +109,28 @@ time flatters Jcon a little: the JVM compiles and collects garbage on
 other cores. `ipxref` takes Jcon 0.35 s but 0.98 s of processor time
 (Gcon 0.37, iconx 1.76).
 
+**Unicon.** Unicon 13.3 (a pre-release, commit 5c04845, built with
+`./configure --disable-graphics` and Apple clang 21) joins the tables
+below with `-with unicon 'unicon -s -o %o %s' '%o'`. Its programs run
+on its own iconx, derived from Arizona's; it takes 16 ms to start one
+that does nothing, against 4 ms for iconx and Gcon. Unicon seeds
+`&random` from the clock, so `bmark.sh` gives deal and rsg `-s 0`, the
+seed Icon starts at; every output is then the same.
+
 **At Unicon's sizes.** `bmark.sh -unicon` runs Icon's five at the sizes
 of Unicon 12's benchmark suite, with its inputs: concord over *Notes from
 the Underground*, deal of 50,000 hands, ipxref over 96 copies of the
-IPL's `sesrit.icn`, queens of 12, rsg of 50,000 poems. Unicon's
-programs are Icon's own, called differently, so its times can be set
-beside these (it times them inside one program, without starting one,
-under 1% of these). Wall-clock seconds, best of three:
+IPL's `sesrit.icn`, queens of 12, rsg of 50,000 poems. Unicon's own
+suite times them inside one program, without starting one (under 1% of
+these, for iconx and Gcon). Wall-clock seconds, best of three:
 
-| program | iconx | Gcon | Jcon |
-|---|---:|---:|---:|
-| concord | 0.577 | 0.232 | 0.288 |
-| deal | 0.498 | 0.326 | 0.330 |
-| ipxref | 0.406 | 0.240 | 0.278 |
-| queens | 0.628 | 0.278 | 0.319 |
-| rsg | 0.293 | 0.171 | 0.232 |
+| program | iconx | Gcon | Jcon | Unicon |
+|---|---:|---:|---:|---:|
+| concord | 0.565 | 0.233 | 0.288 | 0.579 |
+| deal | 0.491 | 0.321 | 0.326 | 0.382 |
+| ipxref | 0.401 | 0.235 | 0.275 | 0.414 |
+| queens | 0.624 | 0.277 | 0.316 | 0.455 |
+| rsg | 0.288 | 0.169 | 0.230 | 0.280 |
 
 **The Benchmarks Game.** `vm/tests/shootout.sh` runs nine of the
 Computer Language Benchmarks Game's problems, written for Gcon in plain
@@ -133,19 +140,19 @@ checking size, and iconx's at these sizes, Unicon 12's (but
 reverse-complement's input: fasta's output for 2,500,000). Wall-clock
 seconds, best of three:
 
-| program | iconx | Gcon | Jcon |
-|---|---:|---:|---:|
-| binary-trees 14 | 0.361 | 0.203 | 0.211 |
-| fannkuch-redux 9 | 0.681 | 0.262 | 0.297 |
-| fasta 250,000 | 0.552 | 0.239 | 0.260 |
-| k-nucleotide | 3.042 | 0.299 | 0.339 |
-| mandelbrot 750 | 2.686 | 1.143 | 0.332 |
-| n-body 100,000 | 0.754 | 0.406 | (differs) |
-| pidigits 7,000 | 0.901 | 0.850 | 0.912 |
-| reverse-complement | 0.709 | 0.097 | 0.571 |
-| spectral-norm 300 | 0.523 | 0.229 | 0.161 |
+| program | iconx | Gcon | Jcon | Unicon |
+|---|---:|---:|---:|---:|
+| binary-trees 14 | 0.360 | 0.201 | 0.210 | 0.473 |
+| fannkuch-redux 9 | 0.682 | 0.258 | 0.295 | 0.480 |
+| fasta 250,000 | 0.548 | 0.240 | 0.259 | 0.394 |
+| k-nucleotide | 3.019 | 0.296 | 0.335 | 1.795 |
+| mandelbrot 750 | 2.657 | 1.157 | 0.395 | 1.222 |
+| n-body 100,000 | 0.753 | 0.403 | (differs) | 0.491 |
+| pidigits 7,000 | 0.899 | 0.844 | 0.911 | 0.916 |
+| reverse-complement | 0.712 | 0.097 | 0.567 | 0.746 |
+| spectral-norm 300 | 0.528 | 0.231 | 0.159 | 0.306 |
 
-Jcon's n-body drifts from iconx's and Gcon's in the last printed place
+Jcon's n-body drifts from the others' in the last printed place
 (-0.169079860 for -0.169079859 after 100,000 steps), so it is not
 timed. Jcon leads on mandelbrot and spectral-norm, loops of
 floating-point arithmetic that the JIT compiles; Gcon on the rest.

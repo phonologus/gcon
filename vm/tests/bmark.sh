@@ -24,6 +24,9 @@
 # called), checked against tests/bmark/sums.unicon. Unicon times them
 # inside one program, without starting one: under 1% of these.
 #
+# deal and rsg are given -s 0, the seed Icon starts &random at, since
+# Unicon seeds it from the clock.
+#
 # -record rewrites the sums (sums, or sums.unicon) from iconx's output.
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -93,10 +96,10 @@ run() {
 # The programs: NAME|ARGUMENTS|STANDARD INPUT. -unicon has Icon's five.
 programs() {
 	echo 'concord||concord.dat'
-	echo 'deal|-h 50000|/dev/null'
+	echo 'deal|-h 50000 -s 0|/dev/null'
 	echo 'ipxref||ipxref.dat'
 	echo 'queens|-n12|/dev/null'
-	echo 'rsg||rsg.dat'
+	echo 'rsg|-s 0|rsg.dat'
 	if [ -z "$unicon" ]; then
 		echo 'tgrlink|tgrlink.dat|/dev/null'
 		echo 'geddump|geddump.dat|/dev/null'
