@@ -9,7 +9,7 @@ icont/iconx, it:
 - **Runs Icon 9.5 programs unchanged.** They give iconx's output on Icon's
   own test suite, and the Icon Program Library runs, graphics included.
 - **Runs two to three times as fast** as iconx: Icon's and Jcon's benchmark
-  programs in 0.45 of its time, the Benchmarks Game's problems in 0.30,
+  programs in 0.48 of its time, the Benchmarks Game's problems in 0.35,
   and co-expressions hundreds of times faster
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
