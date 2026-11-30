@@ -2,9 +2,9 @@
 
 Gcon is an implementation of the [Icon](https://www.cs.arizona.edu/icon/)
 programming language, version 9.5, written in C. It has a translator,
-a virtual machine and a graphics display server. One script builds the
-lot, and there is no `make Configure` step. Compared with Arizona's
-icont/iconx, it:
+a virtual machine and several graphics display servers. One script builds
+everything for your platform, and there is no `make Configure` step.
+Gcon:
 
 - **Runs Icon 9.5 programs unchanged.** They give iconx's output on Icon's
   own test suite, and the Icon Program Library runs, graphics included.
@@ -14,9 +14,10 @@ icont/iconx, it:
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
-- **Keeps Icon 9.5's strings and csets,** which are bytes, and adds
-  usets for UTF-8 text, kept apart from them
-  ([Strings and Unicode](doc/unicode.md)).
+- **Has opt-in Unicode:** a source file that says `link unicode` also
+  gets usets, the Unicode counterpart of csets. Given a uset, the string
+  scanning functions read the subject as UTF-8. A handful of new
+  built-ins support them ([Strings and Unicode](doc/unicode.md)).
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
@@ -24,15 +25,28 @@ icont/iconx, it:
   file is exactly Icon 9.5, and the compiler, `gcon vet`, the language
   server and the tree-sitter grammar treat it so. Gcon's
   [editor support](doc/editors.md) (Zed, VS Code, any language-server
-  client) works for plain Icon 9.5 programs, and replaces icontools.
+  client) works for plain Icon 9.5 programs.
 
 ```
 $ cat hello.icn
+link unicode
+
 procedure main()
-   write("h", uchar(233), "llo, wörld: ", *"wörld", " bytes")
+   local s
+   s := "H" || uchar(233) || "llo, 世界!"
+   write(s, " is ", *s, " bytes. The characters are:")
+   every writes("<", chars(s), "> ")
+   write()
+end
+
+# chars generates the UTF-8 characters of s.
+procedure chars(s)
+   local c
+   s ? while c := tab(any(&uset)) do suspend c
 end
 $ gcon run hello.icn
-héllo, wörld: 6 bytes
+Héllo, 世界! is 15 bytes. The characters are:
+<H> <é> <l> <l> <o> <,> < > <世> <界> <!>
 ```
 
 ## Quick start

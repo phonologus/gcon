@@ -177,14 +177,15 @@ them. icontools and tree-sitter-icon stay as they are, for Arizona
 Icon; a user installs Gcon's extension or icontools', since both claim
 `.icn`. `editors/test.sh` tests all three.
 
-**Decision (Sean, 2026-11-30): icontools and icon-sdl are retired.**
-Since `link unicode` (v0.8.0), a file without it is exactly Icon 9.5's
-to `gcon lsp`, `gcon vet` and `gcon fmt`, and to the grammars
-(below, "Csets and usets", Highlighting), so Gcon's editor support
-serves Arizona Icon's programmers as well as icontools did, and
-icontools (icfmt, iconls and their extensions) is retired, its README
-pointing here and its repository archived. icon-sdl, the SDL3 + Blend2D
-backend for Arizona's iconx, is retired with it: Gcon's display servers
+**Decision (Sean, 2026-11-30): icontools, tree-sitter-icon and icon-sdl
+are retired.** Since `link unicode` (v0.8.0), a file without it is
+exactly Icon 9.5's to `gcon lsp`, `gcon vet` and `gcon fmt`, and to the
+grammars (below, "Csets and usets", Highlighting), so Gcon's editor
+support serves Arizona Icon's programmers as well as icontools did.
+icontools (icfmt, iconls and their extensions) and tree-sitter-icon,
+which only icontools' Zed extension used, are retired, their READMEs
+pointing here and their repositories archived. icon-sdl, the SDL3 +
+Blend2D backend for Arizona's iconx, is retired with them: Gcon's display servers
 replaced it, and `tools/ipl/patch.sh` makes the IPL's few changes
 itself.
 
