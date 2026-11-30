@@ -98,7 +98,7 @@ static bool withgraphics(const Program *p) {
 		Str key = p->infokeys[i], v = p->infovals[i];
 		if (key.n != 10 || memcmp(key.s, "predefined", 10))
 			continue;
-		for (size_t j = 0; j + k <= v.n; j++) /* a whole symbol: not _SDL_GRAPHICS */
+		for (size_t j = 0; j + k <= v.n; j++) /* a whole symbol: not _GCON_GRAPHICS */
 			if ((j == 0 || v.s[j - 1] == ' ') && !memcmp(v.s + j, sym, k) && (j + k == v.n || v.s[j + k] == ' '))
 				return true;
 		return false;

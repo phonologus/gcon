@@ -16,9 +16,9 @@ The rest of the IPL (its other programs, packages, data and documents)
 is in Arizona Icon's repository. UPSTREAM records the commit and each
 file's SHA-256.
 
-A few files are changed for Gcon, whose display server is icon-sdl's
-SDL backend (Gcon predefines _SDL_GRAPHICS, not _X_WINDOW_SYSTEM): the
-changes are icon-sdl's, made by tools/ipl/patch.sh, marked "# gcon:" in
+A few files are changed for Gcon, whose keys are X keysyms (Gcon
+predefines _GCON_GRAPHICS, not _X_WINDOW_SYSTEM): the changes are
+icon-sdl's, renamed, made by tools/ipl/patch.sh, marked "# gcon:" in
 the files, and listed in UPSTREAM.
 
 Gcon searches procs and gprocs after IPATH (for link), and incl and

@@ -496,9 +496,9 @@ Generates the names of the features this Gcon has, with iconx's names:
 `"UNIX"`, `"ASCII"`, `"co-expressions"`, `"dynamic loading"`,
 `"environment variables"`, `"external values"`, `"keyboard functions"`,
 `"large integers"`, `"pipes"`, `"system function"`, `"graphics"` and
-`"SDL graphics"` (in place of `"X Windows"`), and `"Macintosh"` on
+`"Gcon graphics"` (in place of `"X Windows"`), and `"Macintosh"` on
 macOS. Each has a predefined preprocessor symbol (`_UNIX`, `_GRAPHICS`,
-`_SDL_GRAPHICS`, ...).
+`_GCON_GRAPHICS`, ...).
 
 ```icon
 procedure main()

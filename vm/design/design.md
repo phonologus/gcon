@@ -793,6 +793,13 @@ change to its copy (checked, as `patch.sh`'s changes are). With this,
 `dlog` and `tgrmap` (icon-sdl's) match iconx too: every deterministic
 program of `gprogs` and `gpacks` does.
 
+**Decision (Sean, 2026-11-30): `_GCON_GRAPHICS`.** The SDL name dates
+from when Gcon drew only with icon-sdl's SDL backend; it now has a
+native server per platform (Cocoa, Wayland, X11) and a headless one,
+SDL only when named. The symbol is `_GCON_GRAPHICS` ("Gcon graphics" in
+`&features`), whichever server draws; `patch.sh` and `conformance.sh`
+make icon-sdl's changes under that name.
+
 ## What Gcon ships of the IPL (2026-11-26)
 
 **Decision (Sean): Gcon is a replacement for using Icon, not a copy
@@ -846,16 +853,16 @@ directories (`lib/ipl/gprocs`, `gincl`) leave the search paths, so
 `link graphics` is an error when the program is translated.
 
 - The translator: the predefined symbols lack `_GRAPHICS` and
-  `_SDL_GRAPHICS` (`driver.c`, the last two), and the graphics built-ins
+  `_GCON_GRAPHICS` (`driver.c`, the last two), and the graphics built-ins
   (`builtin.inc`'s graphics flag; `open` is not one: only its mode is)
   are not declared (`sema_graphics`), so a name like `DrawLine` is an
   undeclared local and calling it is run-time error 106, as in Arizona.
 - The built program records it in its build information, the
   `predefined` symbols of its `info` section: gcon-vm sets `nographics`
-  when they lack `_GRAPHICS` (a whole symbol: not `_SDL_GRAPHICS`), and
+  when they lack `_GRAPHICS` (a whole symbol: not `_GCON_GRAPHICS`), and
   then registers no graphics functions (so `proc` and string invocation
   find none), registers the graphics keywords as failing (`k_none`),
-  fails `open` for a window, and leaves "graphics" and "SDL graphics"
+  fails `open` for a window, and leaves "graphics" and "Gcon graphics"
   out of `&features`. A program without the section has graphics.
 - `vm/tests/nographics.sh` builds and runs `tests/nographics.icn` both
   ways, with no display server to start, and checks the `link`.

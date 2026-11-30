@@ -661,12 +661,12 @@ static const char *const features[] = {
 #endif
 	"ASCII", "co-expressions", "dynamic loading", "environment variables",
 	"external values", "keyboard functions", "large integers", "pipes",
-	"system function", "graphics", "SDL graphics",
+	"system function", "graphics", "Gcon graphics",
 };
 
 GENFN(k_features) {
 	(void)b; (void)a; (void)n;
-	/* the last two, "graphics" and "SDL graphics", only with graphics */
+	/* the last two, "graphics" and "Gcon graphics", only with graphics */
 	return strsgen(features, NULL, sizeof features / sizeof features[0] - (nographics ? 2 : 0));
 }
 

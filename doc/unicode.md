@@ -77,11 +77,11 @@ the uset literal alone.
 - **Ranges** with Pascal's `..`: `u'a..zA..Z_'`, `u'α..ω'`. In a cset,
   as in 9.5, `..` is only the member `.`: `'a..z'` is the three members
   `.`, `a` and `z`. `uset(c)` converts a cset to a uset.
-- **`\u` and `\U` escapes**, after Go's, give a code point:
-  `u'caf\u00e9'` is `u'café'`. Each takes a fixed number of hex digits,
-  so that what follows is never read as part of it: `\u` exactly 4,
-  `\U` exactly 6 (any code point needs no more). Go's 8-digit
-  `u'\U0001f600'` is U+01F6 and the member `0`; fewer digits are a
+- **`\uxxxx` and `\Uxxxxxx` escapes** give a code point, in exactly
+  4 and exactly 6 hex digits: `u'caf\u00e9'` is `u'café'`. The
+  count is fixed, so that what follows is never read as part of the
+  escape, and 6 digits reach any code point: `u'\U0001f600'` is
+  U+01F6 and the member `0`, not U+1F600. Fewer digits are a
   compile-time error. In a string or cset, as in 9.5, `\u` is the
   letter `u` (`gcon vet` warns of it): a string holds a character as its
   UTF-8 bytes, written as themselves in a UTF-8 source file, or made by

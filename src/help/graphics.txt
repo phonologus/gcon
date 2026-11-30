@@ -29,8 +29,8 @@ display, gcon-vm tries the X11 server, if built.
 	headless server is; fonts through CoreText or fontconfig, their
 	outlines drawn by stb_truetype.
 
-Whichever server draws, the preprocessor defines _SDL_GRAPHICS, not
-_X_WINDOW_SYSTEM, and &features includes "SDL graphics", so programs
+Whichever server draws, the preprocessor defines _GCON_GRAPHICS, not
+_X_WINDOW_SYSTEM, and &features includes "Gcon graphics", so programs
 that test for X take their portable path; keys are reported as X
 keysyms. Image files are GIF, PNG, JPEG, BMP and QOI, read and
 written by gcon-vm itself: by extension for WriteImage (any other

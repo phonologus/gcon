@@ -258,14 +258,14 @@ static const char *const predefined[] = {
 #endif
 	"_ASCII", "_CO_EXPRESSIONS", "_DYNAMIC_LOADING", "_EXTERNAL_VALUES",
 	"_KEYBOARD_FUNCTIONS", "_LARGE_INTEGERS", "_PIPES", "_SYSTEM_FUNCTION", "_GRAPHICS",
-	/* the display server is icon-sdl's SDL backend; its keys are X
+	/* Gcon's graphics, whichever server draws; its keys are X
 	 * keysyms, which the IPL's keysyms.icn (as tools/ipl/patch.sh
 	 * changes it) names under _X_KEYSYMS, defined by this */
-	"_SDL_GRAPHICS",
+	"_GCON_GRAPHICS",
 };
 enum { NPredefined = sizeof predefined / sizeof predefined[0] };
 
-/* the graphics symbols, _GRAPHICS and _SDL_GRAPHICS, are the last two:
+/* the graphics symbols, _GRAPHICS and _GCON_GRAPHICS, are the last two:
  * -nographics leaves them out, as Icon built without graphics does */
 enum { NGraphicsSyms = 2 };
 static int npredef(const Config *c) { return NPredefined - (c->nographics ? NGraphicsSyms : 0); }

@@ -24,12 +24,12 @@
 ############################################################################
 
 # gcon: _X_KEYSYMS: keys are reported as X keysyms. That is so under X,
-# and also with the SDL graphics backend of the icon-sdl fork and gcon,
-# which report keys exactly as X does. (tools/ipl/patch.sh)
+# and also under Gcon, whose display servers all
+# report keys exactly as X does. (tools/ipl/patch.sh)
 $ifdef _X_WINDOW_SYSTEM
 $define _X_KEYSYMS
 $endif
-$ifdef _SDL_GRAPHICS
+$ifdef _GCON_GRAPHICS
 $define _X_KEYSYMS
 $endif
 

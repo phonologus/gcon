@@ -35,3 +35,6 @@ ipl-progs/ifncsgen       (2026-11-27) utf8valid is renamed uvalid
 ipl-progs/ifncsgen       (2026-11-30) gcon's uchar, uord, uset and uvalid
                          are generated only in a program that links
                          unicode: none here (Icon 9.5's functions)
+tests-general/kwds       (2026-11-30) "Gcon graphics" and _GCON_GRAPHICS
+                         in place of "SDL graphics" and _SDL_GRAPHICS:
+                         Gcon draws with its own servers, not only SDL

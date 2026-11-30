@@ -32,8 +32,8 @@ fallback.
 
 Whichever server draws:
 
-- **The preprocessor defines `_SDL_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
-  and `&features` says `SDL graphics`, so programs that test for X take
+- **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
+  and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's
   copy of the library carries two small changes, the same as icon-sdl's
   (made by `tools/ipl/patch.sh`), so that `keysyms.icn`'s key names

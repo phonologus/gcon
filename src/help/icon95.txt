@@ -2,8 +2,9 @@ Gcon's language is Icon 9.5's: a 9.5 program behaves under Gcon as it
 does under iconx. A file that says "link unicode" adds Gcon's Unicode
 support, for that file alone:
 
-	usets, written u'...', with ranges and the escapes \u and \U,
-	after Go's (u'a..z', u'caf\u00e9'), and the keyword &uset
+	usets, written u'...', with ranges (u'a..z') and code points as
+	\uxxxx and \Uxxxxxx, exactly 4 and 6 hex digits (u'caf\u00e9'), and
+	the keyword &uset
 	the built-ins uchar, uclass (the Unicode character classes), uord,
 	uset and uvalid
 
@@ -17,8 +18,9 @@ under Arizona Icon.
 
 The other differences:
 
-	graphics run in a display server (Cocoa on macOS, X11 elsewhere),
-	not in the runtime (gcon help graphics)
+	graphics run in a display server (Cocoa on macOS, Wayland or X11
+	elsewhere, headless without a display), not in the runtime;
+	_GCON_GRAPHICS is predefined, not _X_WINDOW_SYSTEM (gcon help graphics)
 	there is no separate translator and linker: gcon run and gcon
 	build translate and link from source, writing no ucode
 	memory is one collected heap, not iconx's regions: &allocated

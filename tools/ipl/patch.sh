@@ -9,8 +9,8 @@
 #   tools/ipl/patch.sh
 #
 # The changes are icon-sdl's (github.com/phonologus/icon-sdl, branch
-# sdl-graphics), whose SDL backend gcon's display server is: gcon
-# predefines _SDL_GRAPHICS, not _X_WINDOW_SYSTEM, and its keys are X
+# sdl-graphics), with gcon's names: gcon predefines _GCON_GRAPHICS,
+# not _X_WINDOW_SYSTEM, and its keys are X
 # keysyms, so the key names are defined under _X_KEYSYMS, which either
 # symbol defines:
 #
@@ -48,19 +48,19 @@ trap 'rm -f "$tmp"' EXIT
 
 cat >"$tmp" <<'EOF'
 # gcon: _X_KEYSYMS: keys are reported as X keysyms. That is so under X,
-# and also with the SDL graphics backend of the icon-sdl fork and gcon,
-# which report keys exactly as X does. (tools/ipl/patch.sh)
+# and also under Gcon, whose display servers all
+# report keys exactly as X does. (tools/ipl/patch.sh)
 $ifdef _X_WINDOW_SYSTEM
 $define _X_KEYSYMS
 $endif
-$ifdef _SDL_GRAPHICS
+$ifdef _GCON_GRAPHICS
 $define _X_KEYSYMS
 $endif
 
 $ifdef _X_KEYSYMS
 EOF
 change gincl/keysyms.icn '$ifdef _X_WINDOW_SYSTEM' "$tmp" \
-	"key names under _X_KEYSYMS (X or SDL graphics)"
+	"key names under _X_KEYSYMS (X or Gcon)"
 
 cat >"$tmp" <<'EOF'
 # gcon: the keypad keys are X keysyms under _X_KEYSYMS (tools/ipl/patch.sh)

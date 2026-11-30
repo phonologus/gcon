@@ -10,8 +10,9 @@ A file that says `link unicode` gets Gcon's Unicode support, for that
 file alone ([Strings and Unicode](unicode.md)):
 
 - **usets**, sets of Unicode characters, written `u'...'`. A uset
-  literal may hold ranges, `u'a..z'`, and the escapes `\u` and `\U`,
-  as Go writes them: `u'café'`.
+  literal may hold ranges, `u'a..z'`, and code points as
+  `\uxxxx` and `\Uxxxxxx`, exactly 4 and exactly 6 hex digits:
+  `u'caf\u00e9\U01f600'`.
 - **The keyword `&uset`**, every Unicode character.
 - **Five built-ins:** `uchar`, `uclass` (the Unicode character
   classes), `uord`, `uset` and `uvalid`.
@@ -38,8 +39,8 @@ where there is no display ([Graphics](graphics.md)). The X11 server
 draws with X's own requests, as Arizona Icon does. What a program can
 see:
 
-- **The preprocessor defines `_SDL_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
-  and `&features` includes `SDL graphics` in place of `X Windows`, so
+- **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
+  and `&features` includes `Gcon graphics` in place of `X Windows`, so
   programs that test for X take their portable path. Keys are still
   reported as X keysyms.
 - **More image formats:** PNG, JPEG, BMP and QOI as well as GIF.

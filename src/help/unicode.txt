@@ -28,7 +28,7 @@ Unicode character classes: uclass("L"), uclass("Nd") or
 uclass("Greek") is that general category or script as a uset.
 
 In a uset literal, \uXXXX and \UXXXXXX (exactly 4 and exactly 6 hex
-digits) are a code point, after Go's; in a string or cset, as in 9.5,
+digits) are a code point; in a string or cset, as in 9.5,
 \u is the letter u. image of a string is 9.5's, its bytes:
 image("café") is "caf\xc3\xa9"; a uset's image shows its printable
 code points as themselves.
