@@ -11,7 +11,7 @@ repository = "https://github.com/phonologus/gcon"
 # grammar is the current one).
 [grammars.gcon]
 repository = "https://github.com/phonologus/gcon"
-rev = "4826181020a9532e3115b46fa7218ea09ff79b7a"
+rev = "7b1deff0148f2b6f33b4968a2d3a6cc55e09230a"
 path = "editors/tree-sitter-gcon"
 
 [language_servers.gcon]
