@@ -144,8 +144,12 @@ static _Noreturn void report(void) {
 /* Frames that return or fail without ever having suspended are recycled
  * at once (design/design.md, "Frames"): nothing else can refer to them.
  * Free frames are kept by their number of slots, linked through caller;
- * a collection forgets them (the collector then frees them). */
-enum { MaxRecycled = 64 };
+ * a collection forgets them (the collector then frees them), so what
+ * the lists keep is bounded by what was allocated since the last. Up
+ * to 1024 slots: at 64, a procedure of a hundred temporaries (phwbi's
+ * join, called 732,000 times) made and zeroed a new frame each call,
+ * 1.5 GB in all, most of that program's collections. */
+enum { MaxRecycled = 1024 };
 extern int64_t stress; /* gc.c: GCONVMSTRESS */
 static Frame *recycled[MaxRecycled];
 
@@ -182,7 +186,7 @@ static inline __attribute__((always_inline)) Frame *allocframe(Proc *p) {
 		f = recycled[slots];
 		recycled[slots] = f->caller;
 	} else
-		f = gcalloc(sizeof *f + (size_t)slots * sizeof(Value), T_FRAME, false);
+		f = gcalloc(sizeof *f + (size_t)slots * sizeof(Value), T_FRAME, true); /* zeros: temps NONE */
 	f->proc = p;
 	f->locals = f->slots;
 	f->temps = f->slots + p->nlocals;
@@ -193,8 +197,18 @@ static inline __attribute__((always_inline)) Frame *allocframe(Proc *p) {
 	 * memset cost 8% of a call of an empty procedure. */
 	for (int i = 0; i < p->nlocals; i++)
 		f->locals[i] = NULLV;
-	for (int i = 0; i < p->ntemps; i++)
-		f->temps[i] = NONE;
+	/* A recycled frame's temporaries are left as its last activation
+	 * left them: storing NONE in each was a fifth of the cost of a call
+	 * of a small procedure. Every temporary is written before it is
+	 * read: a handle by its call before any resumption, a label by
+	 * setlabel before igoto, a scanning environment by scanenter, a
+	 * result before its use; error conversion writes NONE itself. A
+	 * stale value is a valid one (recycled frames never outlive a
+	 * collection: frames_forget), so the collector at worst keeps what
+	 * it refers to until it is overwritten; a stale generator handle is
+	 * a dead activation's, which newgen may reuse as OpCall's spare
+	 * (only for a generator of the same kind), as it reuses one within a
+	 * frame. A new frame comes zeroed, and zeros are NONE. */
 	return f;
 }
 

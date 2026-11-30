@@ -1150,3 +1150,45 @@ switch has two more cases. Out of line, `operreal` cost the reals a
 sixth and gained the integers nothing. Test:
 `tests/programs/realarith.icn`, from iconx, which reads the literal
 `1e-320` (a subnormal) as 1.0; Gcon reads it as it is.
+
+## Tuning: frames (Sean, 2026-11-30)
+
+Two changes to frames, found while profiling calls in a JIT experiment
+built on gcon-vm (a fork, not part of gcon), each a gain to the
+interpreter as it is.
+
+- **A recycled frame's temporaries are left as they were.** Storing
+  NONE in every temporary of a new frame was a fifth of the cost of a
+  call of a small procedure (fib: one local, ten temporaries). Every
+  temporary is written before it is read: a handle by its call before
+  any resumption, a label by setlabel before igoto, a scanning
+  environment by scanenter, a result before its use; error conversion
+  writes NONE itself. A stale value is a valid one, since recycled
+  frames never outlive a collection (`frames_forget`), so the collector
+  at worst keeps what it refers to until it is overwritten; a stale
+  handle's generator is a dead activation's, reused as OpCall's spare
+  only for a generator of the same kind, as one is already reused
+  within a frame. A new frame is allocated zeroed (zeros are NONE).
+- **Frames of up to 1024 slots are recycled, not 64.** A procedure of a
+  hundred temporaries is not unusual (the IPL's dialogs, Sean's phwbi's
+  `join` at 131 slots); at 64, each call of one made and zeroed a new
+  frame. phwbi called `join` 732,000 times: 1.5 GB of frames, most of
+  its 17 collections (now 5). The lists still empty at every collection,
+  so what they keep is bounded as before.
+
+Tests: `programs.sh` (with a new test, `subret`, recorded from iconx: a
+procedure returning a substring of its own local, which must keep its
+frame, then assigning through it), `expected.sh`, `conformance.sh`,
+`headless.sh`, `graphics.sh`, `cfuncs.sh`, `damage.sh`, `nographics.sh`,
+and `programs.sh` and `expected.sh` under ASan and UBSan and with
+`GCONVMSTRESS=7`.
+
+Measured on an M5 whose speed drifted (low battery), so each figure is
+the old and new VM run alternately, best of three: fib(35) 515 to 430
+ms (1.19); phwbi 1,450 to 1,265 (1.14); `bmark.sh` and `shootout.sh`
+(old/new): binarytrees 1.10, ipxref 1.09, tgrlink 1.06, spectralnorm
+1.05, queens 1.04, the rest 0.99 to 1.02, and concord 0.97 (each change
+alone costs it about 2%; concord has moved by as much with most changes
+to `interp.c` that do not touch what it does, the loop's layout).
+`bench.sh`'s micro-benchmarks are unchanged (their procedures' frames
+are small).
