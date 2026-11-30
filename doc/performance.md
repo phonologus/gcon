@@ -61,24 +61,29 @@ switches between them in assembly. Gcon's VM is not recursive, so a
 co-expression is just a VM state, and a switch costs about as much as a
 procedure call.
 
-**Whole programs:** over Icon's own benchmarks Gcon takes **0.45** of
-iconx's time, and over the Benchmarks Game's problems **0.30** (the
-tables are in the sections below, beside each implementation). A
+**Whole programs:** over Icon's own benchmarks Gcon takes **0.48** of
+iconx's time, and over the Benchmarks Game's problems **0.35**
+(measured on 2026-11-30, with v0.8.0's flushing, below; the tables in
+the sections below, beside each implementation, are from before it,
+when Gcon buffered standard output: 0.45 and 0.30). A
 program that does nothing takes 1.8 ms under iconx and 2.1 ms under
 Gcon. On a real program, a signal-processing
 application (records in a big list, field access in a tight loop), the
 main pass over 730,000 samples took 1,265 ms against iconx's 2,710
 (measured on 2026-11-26, before most of the tuning above).
 
-reverse-complement stands out (0.093 s against iconx's 0.744), and most
-of it is output: it writes 416,671 lines of 60 bytes, and iconx flushes
-after every `write`, a system call each, where Gcon writes its output
-in large blocks. In a run timed phase by phase, writing took iconx 480
-ms and Gcon 18; reading and appending the lines, 400 against 90 (Gcon
-appends in place).
-Gcon's buffering is a difference a program can see: output watched as
-it runs comes in blocks unless the program calls `flush`
-([Differences from Icon 9.5](icon95.md), "Running").
+**Output is flushed as iconx flushes it:** after every `write`,
+`writes` and `stop`, a system call each, so a program's output is
+never held back. Until v0.8.0 Gcon wrote standard output in large
+blocks, and output-heavy programs show the difference.
+reverse-complement writes 416,671 lines of 60 bytes: it took 0.094 s
+buffered and takes 0.334 s now, against iconx's 0.739 (in a run timed
+phase by phase, writing took iconx 480 ms and buffered Gcon 18; reading
+and appending the lines, 400 against 90, since Gcon appends in place).
+fasta went from 0.187 s to 0.210 (iconx 0.556), and of Icon's own,
+tgrlink from 0.055 to 0.074 and geddump from 0.032 to 0.040 (short
+runs, mostly output); the programs that compute rather than write did
+not change.
 
 ## Gcon and Jcon
 

@@ -1648,8 +1648,8 @@ a procedure, `$line`, the predefined symbols and digraphs against iconx.
   status), `read`, `reads`, `readrunes`, `write` and `writes` with file arguments,
   `stop`, `flush`, `seek`, `where`, `remove`, `rename`, `getenv`,
   `system`, `!f`, and `&input`, `&output`, `&errout`. As in iconx,
-  standard output is flushed before anything is written to `&errout`, so
-  the two stay in order when they go to one file. `system` returns C's
+  every `write` flushes its file (below), so standard output and
+  `&errout` stay in order when they go to one file. `system` returns C's
   wait status (exit code times 256), but a pipe's `close` returns the
   exit code itself: iconx returns `(pclose(fp) >> 8) & 0377` (fsys.r).
   Commands run as C's `system` and `popen` run them: `/bin/sh` with
@@ -1700,14 +1700,19 @@ a procedure, `$line`, the predefined symbols and digraphs against iconx.
   `nthcmp`. Gcon sorts stably where iconx uses `qsort`, so elements that
   compare equal (such as table entries with equal values in `sort(t, 2)`)
   may come out in a different order.
-- Output: iconx flushes the file at the end of every `write` call, so
-  output from an interrupted call appears after the error message. Gcon
-  keeps standard output buffered, keeps an interrupted call's output for
-  after the error message, and flushes
-  standard output whenever something else could observe it: writing to
-  `&errout` or a pipe, closing a pipe, reading `&input`, `system`, exit.
-  Files the program opens are flushed per call, as in iconx (kept, for
-  iconx's behaviour, though it costs a `write(2)` per call). A call
+- Output: **Decision (Sean, 2026-11-30, v0.8.0): iconx's flushing, with
+  no switch.** iconx flushes the file at the end of every `write`,
+  `writes` and `stop` call (`fflush` in `fsys.r`), and so does Gcon, for
+  every file, standard output included; nothing else flushes, so
+  `writes("a", f, "b")` leaves `"a"` in standard output's buffer, as
+  iconx's stdio does. Until v0.8.0 Gcon kept standard output in large
+  blocks and flushed it whenever something else could observe it
+  (reading `&input`, writing `&errout`): much faster at output (a
+  `write(2)` per call is what iconx pays), but a program watched as it
+  runs (`tail -f`, a pipe read line by line) saw its output late, and
+  output not yet written was lost if it was killed. An opt-out was
+  considered and declined: complexity for its own sake. Output from an
+  interrupted call appears after the error message, as in iconx: a call
   converts each run of its arguments (up to a file argument) first,
   then writes them straight into the file's buffer, so no copy of its
   output is assembled; an argument that cannot be converted leaves

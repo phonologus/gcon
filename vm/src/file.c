@@ -158,16 +158,12 @@ static File *filearg(Value *a, int n, int i, File *d) {
 static IOBuf *reader(File *f) {
 	if (!f->r || f->closed)
 		runerrv(212, ptrval(KFile, f));
-	if (f == vm.input)
-		wflush(WB(vm.output)); /* let a prompt appear first */
 	return RB(f);
 }
 
 static IOBuf *writer(File *f) {
 	if (!f->w || f->closed)
 		runerrv(213, ptrval(KFile, f));
-	if (f->errout)
-		wflush(WB(vm.output));
 	return WB(f);
 }
 
@@ -330,12 +326,12 @@ void emit(File *f, const char *b, size_t n, bool end) {
 	if (f->pipe)
 		wflush(WB(vm.output));
 	wwrite(w, b, n);
-	if (end && f != vm.output)
+	if (end) /* after every write, writes and stop, as iconx's fflush */
 		wflush(w);
 }
 
 /* writerun writes a run of arguments a[0..m) to f, with a newline if
- * nl, flushing f if end (and f is not &output): see writeargs. */
+ * nl, flushing f if end: see writeargs. */
 static void writerun(File *f, Value *a, int m, bool nl, bool end) {
 	String local[16];
 	String *s = m <= 16 ? local : xmalloc((size_t)m * sizeof *s);
