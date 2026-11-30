@@ -19,7 +19,7 @@ procedure main()
          d" || "_  
    e" || "unterminated
    s := "héllo wörld ✓ \xe9 mixed" || "ÿ" || "\é"
-   # csets: ranges, dots, errors
+   # csets with dots: 9.5's, ".." is only the member "."
    c := 'a..z' ++ 'A..Z0..9' ++ 'a...z' ++ '..a' ++ 'a..' ++ 'z..a' ++ 'a\..z'
    c := 'à..ÿ' ++ 'é..ü' ++ '\x80..\xff' ++ 'a..\xff' ++ '\xe9..é' ++ '.'
    c := '' ++ '..' ++ 'a..b..c' ++ 'x\.\.y'

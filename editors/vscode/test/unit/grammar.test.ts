@@ -83,11 +83,11 @@ suite("TextMate grammar", () => {
     assert.strictEqual(s.get("uset"), "support.function.builtin.icon");
   });
 
-  test("gcon's additions: \\u and \\U escapes, cset ranges, built-ins", async () => {
+  test("gcon's additions: \\u and \\U escapes, uset ranges, built-ins", async () => {
     const g = await loadGrammar();
     const bs = "\\";
     const u = bs + "u00e9", U = bs + "U01F600";
-    const s = scopes(g, `   write(uvalid("caf${u}"), uchar(233), 'a..z', "${U}", '${bs}...z')`);
+    const s = scopes(g, `   write(uvalid("caf${u}"), uchar(233), u'a..z', "${U}", u'${bs}...z')`);
     const want: [string, string][] = [
       ["uvalid", "support.function.builtin.icon"],
       ["uchar", "support.function.builtin.icon"],
@@ -99,6 +99,12 @@ suite("TextMate grammar", () => {
     for (const [text, scope] of want) {
       assert.strictEqual(s.get(text), scope, `scope of ${text}`);
     }
+  });
+
+  test("a cset's dots are 9.5's: no range", async () => {
+    const g = await loadGrammar();
+    const s = scopes(g, `   c := 'a..z'`);
+    assert.strictEqual(s.get(".."), undefined);
   });
 
   test("a string continued with _ spans lines; otherwise it ends at the line end", async () => {

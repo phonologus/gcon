@@ -123,30 +123,16 @@ static bool isassign(TokKind k) {
  * not convert to a number: it has no digit. */
 static bool nonnumeric(Vet *v, Token *t) {
 	const char *src = ttext(v, t);
-	if (t->kind == T_STRINGLIT) {
-		char *s;
-		size_t n;
-		if (lit_string(src, t->len, &s, &n))
+	if (t->kind != T_STRINGLIT && t->kind != T_CSETLIT)
+		return false;
+	char *s;
+	size_t n;
+	if (lit_string(src, t->len, &s, &n))
+		return false;
+	for (size_t i = 0; i < n; i++)
+		if (s[i] >= '0' && s[i] <= '9')
 			return false;
-		for (size_t i = 0; i < n; i++)
-			if (s[i] >= '0' && s[i] <= '9')
-				return false;
-		return true;
-	}
-	if (t->kind == T_CSETLIT) {
-		LitCset c;
-		if (lit_cset(src, t->len, &c))
-			return false;
-		for (size_t i = 0; i < c.nsegs; i++)
-			for (size_t j = 0; j < c.seglens[i]; j++)
-				if (c.segs[i][j] >= '0' && c.segs[i][j] <= '9')
-					return false;
-		for (size_t i = 0; i < c.nranges; i++)
-			if (c.ranges[i].lo <= '9' && c.ranges[i].hi >= '0')
-				return false;
-		return true;
-	}
-	return false;
+	return true;
 }
 
 /* ---- setmix: a cset and a uset mixed ---- */
@@ -350,8 +336,8 @@ static void visit(void *ctx, Node *n) {
 	}
 }
 
-/* literals95 reports gcon's literal syntax: \u and \U escapes, and cset
- * ranges. */
+/* literals95 reports gcon's literal syntax: uset literals, and \u and \U
+ * escapes. */
 static void literals95(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
@@ -362,24 +348,17 @@ static void literals95(Vet *v) {
 		if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT))
 			continue;
 		const char *s = ttext(v, t);
-		bool esc = false;
 		for (size_t j = 1; j + 1 < t->len; j++) {
 			if (s[j] == '\\') {
 				if (s[j + 1] == 'u' || s[j + 1] == 'U') {
 					Buf m = {0};
 					bufprintf(&m, "\\%c escape: not in Icon 9.5", s[j + 1]);
 					report(v, t, m.b);
-					esc = true;
 					break;
 				}
 				j++; /* the escaped character */
 			}
 		}
-		if (esc || t->kind != T_CSETLIT)
-			continue;
-		LitCset c;
-		if (!lit_cset(s, t->len, &c) && c.nranges)
-			report(v, t, xstrndup("cset range: not in Icon 9.5", 27));
 	}
 }
 

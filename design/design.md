@@ -135,7 +135,7 @@ run time:
 
 The checks of the whole program are made only for a complete program
 (every link found) that declares main. With `-icon95`, also what Icon
-9.5 lacks: `\u` and `\U` escapes, cset ranges, uset literals, Gcon's
+9.5 lacks: `\u` and `\U` escapes, uset literals, Gcon's
 built-ins and keywords, and links to Gcon's own library (`lib/gcon`). File
 mode `"u"`, first planned as a check, is 9.5's too ("untranslated"),
 and the IPL uses it, so it is not reported.
@@ -160,7 +160,7 @@ the probes' findings, and that vet never crashes on the corpus.
 forked from icontools' and tree-sitter-icon, as its front end was.**
 `editors/tree-sitter-gcon` is tree-sitter-icon (at 6070fd3) renamed,
 with literals that show Gcon's additions: escapes are `escape_sequence`
-nodes (with `\u` and `\U`) and a cset's `..` a `range_operator`, where
+nodes (with `\u` and `\U`) and a uset's `..` a `range_operator`, where
 tree-sitter-icon makes each literal one token. The trees are otherwise
 the same: the same 30 of 1,776 corpus files fail with both grammars.
 `editors/zed` and `editors/vscode` are icontools' extensions running
@@ -225,7 +225,7 @@ reached only through the Go. So the authorities are:
    the Go (Icon's sources are public domain; reused code is identified
    as modified).
 2. *The Go reference* only for what Icon has no counterpart for: the
-   Unicode extensions (usets, the `u` functions, cset ranges), the graphics
+   Unicode extensions (usets, the `u` functions, literal ranges), the graphics
    protocol, Gcon's program format, the tooling (the lossless tree,
    error recovery for an editor, the formatter, the language server),
    and the infrastructure (the distribution layout, GCONROOT, the
@@ -341,7 +341,7 @@ The formatter is ported (`src/format.c`, `gcon fmt`), from icontools'
 the trees are the same and `icfmt` was its oracle while it was ported
 (identical over the corpus and its damaged variants, every formatted
 file's tokens kept). Gcon's additions to the language are lexical (the
-literal escapes `\u` and `\U`, cset ranges) and pass through it as
+literal escapes `\u` and `\U`, uset literals) and pass through it as
 written.
 
 The language server is ported (`src/lsp.c`, `gcon lsp`), from
@@ -977,16 +977,25 @@ decodes it at a byte position.
 
 **Csets** are 9.5's: sets of the 256 byte values, stored as a 256-bit
 set, with 9.5's literals, conversions, operations, keywords, `image`
-and `string`. One addition: **ranges** with Pascal's `..`, `'a..zA..Z_'`,
-`'\x00..\x1f'`. A range is inclusive and both ends are single bytes; an
-end written as a multi-byte character (`'é..ü'`, `'\u0370..\u03ff'`) is
-a compile-time error, since in a cset it would be two members. An
-unescaped `..` must have a member on each side; a `.` endpoint is
-written `\.` (which 9.5 already reads as `.`), so `'\...z'` is the range
-from `.` to `z`. A `..` at either end of a literal, three unescaped
-dots, or a descending range is a compile-time error. In 9.5, `..` in a
-cset literal only repeats the member `.`, and none of the 1,655 cset
-literals in the reference tree and `icn/` contains it.
+and `string`.
+
+**Decision (Sean, 2026-11-30): cset literals are exactly 9.5's; ranges
+are the uset literal's alone.** Ranges with Pascal's `..` were first
+added to both literals (v0.4.0 to v0.7.0), but in 9.5 `..` in a cset
+literal is only the member `.`, so a 9.5 program's `image('a..z')` is
+`'.az'`, and Gcon must not change it. Csets and usets are now separate
+in their literals as in their values: a cset literal decodes exactly as
+a string does (icont's escapes, plus `\u` and `\U`), and a range is
+written as a uset, `u'a..zA..Z_'`, with `uset(c)` the one conversion
+from a cset. Before the change none of the 1,655 cset literals in the
+reference tree and `icn/` contained `..`, nor did Gcon's own library.
+
+**Ranges** in a uset literal use Pascal's `..`: `u'a..zA..Z_'`,
+`u'\x00..\x1f'`, `u'α..ω'`. A range is inclusive. An unescaped `..`
+must have a member on each side; a `.` endpoint is written `\.`, so
+`u'\...z'` is the range from `.` to `z`. A `..` at either end of a
+literal, three unescaped dots, or a descending range is a compile-time
+error.
 
 **Usets** have one universe of characters:
 
@@ -1015,7 +1024,7 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   csets.
 - **Literals** `u'...'`: a UTF-8 character in the source is a code point
   member, `\u`/`\U` a code point, `\x80`–`\xff` a byte; invalid source
-  bytes are byte members. Ranges are as in csets, but both ends are code
+  bytes are byte members. Ranges (above) have both ends code
   points (a range spanning the surrogates skips them) or both bytes
   (`u'\x80..\xff'`), ASCII counting as either; a mixed range is a
   compile-time error. `u'` is free syntax: in 9.5 an identifier directly
@@ -1131,7 +1140,7 @@ convert to whichever is wanted, as they convert to csets in 9.5.
 - **9.5 programs** behave as in 9.5 on any data. The three accepted
   differences in `checkc.icn` and `scan.icn` disappear. What remains:
   `image()` of strings holding valid printable UTF-8 (none in the
-  reference outputs), the `\u`/`\U` escapes, `..` in cset literals, and
+  reference outputs), the `\u`/`\U` escapes, and
   the new built-in names (hidden by declarations; none in the corpus).
 - **Gcon v0.2.0 programs** that relied on text strings change: `move`,
   `!s`, `ord`, `map`, `reverse`, the padding widths and cset matching

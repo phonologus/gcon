@@ -33,12 +33,12 @@ end
       right: (string))))
 
 ================================================================================
-Cset ranges, a lone dot and an escaped dot
+Cset dots are 9.5's: no ranges
 ================================================================================
 
 procedure main()
    c := 'a..zA..Z_'
-   d := '\u0370..\u03ff'
+   d := '\x41..\x5a'
    e := 'a.b'
    f := '\...z'
    g := ''
@@ -52,14 +52,11 @@ end
     parameters: (parameter_list)
     (assignment_expression
       left: (identifier)
-      right: (cset
-        (range_operator)
-        (range_operator)))
+      right: (cset))
     (assignment_expression
       left: (identifier)
       right: (cset
         (escape_sequence)
-        (range_operator)
         (escape_sequence)))
     (assignment_expression
       left: (identifier)
@@ -67,11 +64,40 @@ end
     (assignment_expression
       left: (identifier)
       right: (cset
-        (escape_sequence)
-        (range_operator)))
+        (escape_sequence)))
     (assignment_expression
       left: (identifier)
       right: (cset))))
+
+================================================================================
+Uset ranges, a lone dot and an escaped dot
+================================================================================
+
+procedure main()
+   c := u'a..zA..Z_'
+   e := u'a.b'
+   f := u'\...z'
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (procedure_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    (assignment_expression
+      left: (identifier)
+      right: (uset
+        (range_operator)
+        (range_operator)))
+    (assignment_expression
+      left: (identifier)
+      right: (uset))
+    (assignment_expression
+      left: (identifier)
+      right: (uset
+        (escape_sequence)
+        (range_operator)))))
 
 ================================================================================
 Continued literals and literals at line ends

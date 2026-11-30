@@ -12,7 +12,7 @@ Unicode-aware follows from it.
 
 - **A uset** is a set of characters for UTF-8 text: the ASCII
   characters, the 128 bytes from `\x80`, and every Unicode code point.
-  It is written `u'...'`, with ranges as in csets (`u'é'`, `u'α..ω'`);
+  It is written `u'...'`, with ranges (`u'é'`, `u'α..ω'`, `u'a..zA..Z_'`);
   `uset(x)` converts a string (read as UTF-8) or a cset, and `&uset` is
   every character.
 - **Scanning with a uset reads UTF-8.** Given a uset, `any`, `many`,
@@ -67,8 +67,10 @@ of Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
 
 ## Literals
 
-- **Ranges** in cset and uset literals: `'a..zA..Z_'`, `'\x00..\x1f'`; in
-  a cset both ends are single bytes.
+- **Ranges** in uset literals only: `u'a..zA..Z_'`, `u'α..ω'`. A cset
+  literal is exactly 9.5's, where `..` is only the member `.`:
+  `'a..z'` is the three members `.`, `a` and `z`. `uset(c)` converts
+  a cset.
 - **`\u` and `\U` escapes** in any literal, after Go's, give a code
   point's UTF-8 bytes: `"caf\u00e9"` is the same 5 bytes as `"café"` in
   a UTF-8 source file. Each takes a fixed number of hex digits, so that

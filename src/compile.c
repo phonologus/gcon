@@ -900,15 +900,11 @@ static Operand literal(PComp *p, Node *e) {
 		return constant(p->c, key.b, key.n, v);
 	}
 	case T_CSETLIT: {
-		LitCset lc;
-		if ((err = lit_cset(text, t->len, &lc)))
+		char *s;
+		size_t n;
+		if ((err = lit_string(text, t->len, &s, &n)))
 			break;
-		Cset *cs = cset_new();
-		for (size_t i = 0; i < lc.nsegs; i++)
-			cs = cset_union(cs, cset_from(lc.segs[i], lc.seglens[i]));
-		for (size_t i = 0; i < lc.nranges; i++)
-			for (int32_t x = lc.ranges[i].lo; x <= lc.ranges[i].hi; x++)
-				cs->bits[x >> 6] |= (uint64_t)1 << (x & 63);
+		Cset *cs = cset_from(s, n);
 		/* the key: the members */
 		Buf key = {0};
 		bufputc(&key, 'c');

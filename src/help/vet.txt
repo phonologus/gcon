@@ -20,7 +20,7 @@ The flags are:
 
 	-icon95
 		also report what is not Icon 9.5: Gcon's \u and \U escapes,
-		cset ranges, uset literals, built-ins and keywords, and links
+		uset literals, built-ins and keywords, and links
 		to Gcon's own library. For code that must also run under
 		Arizona Icon.
 

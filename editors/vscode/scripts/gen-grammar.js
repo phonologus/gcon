@@ -18,7 +18,7 @@ const escapes = {
   match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.)",
 };
 
-// gcon's cset ranges, a..z (an escape comes first, so "\." is not one).
+// gcon's uset ranges, a..z (an escape comes first, so "\." is not one).
 const range = { name: "keyword.operator.range.icon", match: "\\.\\." };
 
 // A literal continues past a line end only after "_" or "\" (approximate:
@@ -77,7 +77,7 @@ const grammar = {
         // gcon's uset literal, u'...': before the cset literal, and so
         // before u is taken as an identifier.
         { ...literal("'", "string.quoted.single.uset.icon", [range]), begin: "\\bu'" },
-        literal("'", "string.quoted.single.cset.icon", [range]),
+        literal("'", "string.quoted.single.cset.icon"),
         {
           name: "keyword.control.icon",
           match: "\\b(if|then|else|case|of|default|while|until|every|repeat|do|break|next|return|suspend|fail|create)\\b",

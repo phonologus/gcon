@@ -150,7 +150,7 @@ messages and exit status for every file of the corpus and its damaged
 variants (2,822, 1,838 of them changed by formatting), the token
 sequence of every formatted file kept (inserted semicolons included),
 and the flags (`-l`, `-w`, `-d`, standard input, errors). Gcon's
-literals (`\u`, `\U`, cset ranges) are tokens like any other, kept
+literals (`\u`, `\U`, uset literals) are tokens like any other, kept
 byte for byte. Now Gcon is its own oracle (`../design/design.md`):
 `tests/fmt.sh` checks golden output for the repository's own sources
 and the flags (`tests/fmt/`), and, over the corpus and its variants,

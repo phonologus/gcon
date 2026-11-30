@@ -1,7 +1,7 @@
 # Icon (Gcon) for Zed
 
 Icon language support for [Zed](https://zed.dev), as Gcon reads Icon:
-syntax highlighting (with Gcon's `\u` escapes, cset ranges, uset literals and
+syntax highlighting (with Gcon's `\u` escapes, uset literals and their ranges, and
 built-ins), outline and bracket matching, from the grammar in
 `../tree-sitter-gcon`, and Gcon's language server, `gcon lsp`:
 diagnostics and `gcon vet` warnings, hover with documentation, go to

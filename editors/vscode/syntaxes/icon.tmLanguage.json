@@ -106,10 +106,6 @@
             {
               "name": "constant.character.escape.icon",
               "match": "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.)"
-            },
-            {
-              "name": "keyword.operator.range.icon",
-              "match": "\\.\\."
             }
           ]
         },

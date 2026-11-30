@@ -78,23 +78,6 @@ static void lex(const char *src, size_t n) {
 				esc(s, sn);
 			}
 			bufputc(&out, '\n');
-			if (t->kind == T_CSETLIT) {
-				LitCset c;
-				if ((err = lit_cset(text, t->len, &c))) {
-					bufputs(&out, "  c err ");
-					esc(err->msg, err->len);
-					bufputc(&out, '\n');
-				} else {
-					bufprintf(&out, "  c %zu\n", c.nsegs);
-					for (size_t i = 0; i < c.nsegs; i++) {
-						bufputs(&out, "   seg ");
-						esc(c.segs[i], c.seglens[i]);
-						bufputc(&out, '\n');
-					}
-					for (size_t i = 0; i < c.nranges; i++)
-						bufprintf(&out, "   range %d %d\n", (int)c.ranges[i].lo, (int)c.ranges[i].hi);
-				}
-			}
 		} else if (t->kind == T_INTLIT || t->kind == T_REALLIT) {
 			LitNumber num;
 			LitError *err = lit_number(text, t->len, &num);

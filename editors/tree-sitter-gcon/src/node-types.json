@@ -1716,10 +1716,6 @@
         {
           "type": "escape_sequence",
           "named": true
-        },
-        {
-          "type": "range_operator",
-          "named": true
         }
       ]
     }

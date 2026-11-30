@@ -216,49 +216,6 @@ LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn) {
 	return NULL;
 }
 
-/* lit_cset: a range's ends are the pieces on either side of an
- * unescaped "..", and each must be one byte: a \u escape or a UTF-8
- * character is several members of a cset, so it cannot end a range. */
-LitError *lit_cset(const char *tok, size_t n, LitCset *out) {
-	Pieces ps;
-	LitError *err = decode(tok, n, &ps);
-	if (err)
-		return err;
-#define DOT(i) ((i) < ps.n && ps.v[i].n == 1 && ps.v[i].b[0] == '.' && !ps.v[i].esc)
-	VEC(char *) segs = {0};
-	VEC(size_t) lens = {0};
-	VEC(LitRange) ranges = {0};
-	Buf b = {0};
-	bufadd(&b, "", 0);
-	for (size_t i = 0; i < ps.n; i++) {
-		if (DOT(i) && DOT(i + 1)) {
-			if (DOT(i + 2))
-				return errtok("three dots in cset literal ", tok, n);
-			if (i == 0 || i + 2 >= ps.n)
-				return errtok("\"..\" needs a character on each side in ", tok, n);
-			Piece lo = ps.v[i - 1], hi = ps.v[i + 2];
-			if (lo.n != 1 || hi.n != 1)
-				return errtok("range end is not a single byte in ", tok, n);
-			if (lo.b[0] > hi.b[0])
-				return errtok("descending range in ", tok, n);
-			VPUSH(ranges, ((LitRange){lo.b[0], hi.b[0]}));
-			VPUSH(segs, b.b);
-			VPUSH(lens, b.n);
-			b = (Buf){0};
-			bufadd(&b, "", 0);
-			i++;
-			continue;
-		}
-		bufadd(&b, ps.v[i].b, ps.v[i].n);
-	}
-#undef DOT
-	VPUSH(segs, b.b);
-	VPUSH(lens, b.n);
-	free(ps.v);
-	*out = (LitCset){segs.v, lens.v, segs.n, ranges.v, ranges.n};
-	return NULL;
-}
-
 /* A uset literal's piece: a code point (several bytes: raw UTF-8, or a
  * \u or \U escape from 0x80) or a single byte (ASCII, or a byte from
  * 0x80). */
@@ -288,7 +245,7 @@ LitError *lit_uset(const char *tok, size_t n, LitUset *out) {
 		bool cp;
 		if (DOT(i) && DOT(i + 1)) {
 			if (DOT(i + 2))
-				return errtok("three dots in cset literal ", tok, n);
+				return errtok("three dots in uset literal ", tok, n);
 			if (i == 0 || i + 2 >= ps.n)
 				return errtok("\"..\" needs a character on each side in ", tok, n);
 			int32_t lo, hi;

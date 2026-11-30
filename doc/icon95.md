@@ -3,8 +3,7 @@
 Icon 9.5 programs behave as they do under iconx. What Gcon adds to the
 language is small:
 
-- usets, written `u'...'`, and the keyword `&uset`
-- ranges in cset and uset literals: `'a..z'`
+- usets, written `u'...'` (with ranges: `u'a..z'`), and the keyword `&uset`
 - `\u` and `\U` escapes, after Go's, in any literal: `"caf\u00e9"`
 - four built-ins: `uchar`, `uord`, `uset` and `uvalid`
 - the library module `uclass`

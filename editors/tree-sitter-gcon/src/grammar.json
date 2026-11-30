@@ -2309,10 +2309,6 @@
               {
                 "type": "SYMBOL",
                 "name": "escape_sequence"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "range_operator"
               }
             ]
           }
@@ -2347,7 +2343,7 @@
             "members": [
               {
                 "type": "SYMBOL",
-                "name": "_cset_text"
+                "name": "_uset_text"
               },
               {
                 "type": "SYMBOL",
@@ -2370,6 +2366,17 @@
       ]
     },
     "_cset_text": {
+      "type": "IMMEDIATE_TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "PATTERN",
+          "value": "([^'\\\\\\n_]|_[ \\t\\r\\f\\v]*\\n[ \\t\\r\\f\\v\\n]*|_)+"
+        }
+      }
+    },
+    "_uset_text": {
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "PREC",

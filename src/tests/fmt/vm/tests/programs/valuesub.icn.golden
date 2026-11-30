@@ -1,0 +1,77 @@
+# Subscripts the compiler makes values, "[]." and "[:]." (compile.c,
+# valuesubs), and those it must leave variables: dereferenced when the
+# operation is done (s[1] || (s := "abc")), resumed after a change,
+# passed to name (directly, by a reassigned global, by string
+# invocation), returned, suspended and assigned to; tables' defaults.
+global gs, w, T
+
+procedure g()
+   return gs[2]
+end
+
+procedure h()
+   suspend gs[3] | gs[4]
+end
+
+procedure p(x)
+   T["new"] := 1
+   return x
+end
+
+procedure q(x, y)
+   return x || y
+end
+
+record r(f)
+
+procedure main()
+   local s, t, i, x, L, f
+   s := "hello"; i := 2
+   write(s[1] || (s := "abc"))
+   s := "hello"
+   write(s[1], s := "xyz")
+   s := "hello"
+   every write(s[1] || !"ab") do s := "q"
+   s := "hello"
+   every write(s[i] || (1 to 2)) do s := "W" || s
+   s := "hello"
+   write(name(s[2]), " ", name(s[2:4]))
+   f := name; write(f(s[2]))
+   write("name"(s[2]))
+   w := write; write := name
+   w(write(s[2]), " ", write(s[2:3]))
+   write := w
+   write(proc("[]", 2)(s, 2), " ", "[]"(s, 3))
+   x := "[]"(s, 3); write(x)
+   gs := "hello"
+   g() := "E"; write(gs)
+   every x := h() do x := "!"; write(gs)
+   every h() := "?"; write(gs)
+   s := "hello"
+   s[2] := "a"; s[3:5] := "LL"; s[i+:1] := "<"; write(s)
+   (s[1]) := "("; write(s)
+   s[1][1] := "["; write(s)
+   s := "hello"; write(s[2][1], s[2:5][2], s[2:5][2:3])
+   x := s[2]; write(x, " ", if s[2] == "e" then "eq" else "ne", " ", s[2] || s[3] || s[4])
+   s[2] ? write(move(1))
+   (s[2:4]) ? { tab(0); write(&pos) }
+   T := table("dflt")
+   write(T["a"], " ", *T)
+   T["a"] := "A"
+   write(T["a"], " ", T["b"], " ", *T)
+   write(p(T["z"]), " ", *T)
+   U := table(5); U["k"] +:= 1; write(U["k"], " ", U["j"] + U["k"], " ", *U)
+   L := [1, 2, 3]
+   L[2] +:= 10; x := L[2]; write(x, " ", L[2] + L[3], " ", L[-1])
+   rr := r("abc")
+   write(rr.f[2], " ", q(rr.f[1], rr.f[3]))
+   rr.f[2] := "B"; write(rr.f)
+   &subject := "subj"; write(&subject[2])
+   s := "hello"
+   t := s[2:4]; s := "zzzzz"; write(t)
+   write(*s[2:4], " ", image(s[2:2]), " ", s[0], " ", s[-1])
+   write(s[10] | "fails", " ", s[2:10] | "fails")
+   x := ?s[1:2]; write(x)
+   write(q(s[1], s[2]), " ", q(s[1], s := "new"))
+end
+status 0

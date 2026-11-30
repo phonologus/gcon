@@ -2,8 +2,8 @@
 
 A [tree-sitter](https://tree-sitter.github.io/) grammar for Icon as Gcon
 reads it: Icon 9.5, with Gcon's lexical additions: the escapes
-`\uXXXX` and `\UXXXXXX`, ranges in cset literals (`'a..z'`), and uset
-literals (`u'...'`, a `uset` node with a cset's parts). The
+`\uXXXX` and `\UXXXXXX`, and uset literals (`u'...'`, a `uset` node: a
+cset's parts, and ranges, `u'a..z'`; a cset is 9.5's). The
 editors' extensions in `../zed` use it.
 
 It is a fork of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-icon)
@@ -13,7 +13,7 @@ It is a fork of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-ico
 possible, and, through an external scanner (`src/scanner.c`), Icon's
 semicolon insertion. The one change is in literals: where
 tree-sitter-icon makes a string or cset a single token, here escapes are
-`escape_sequence` nodes and a cset's `..` is a `range_operator`, so that
+`escape_sequence` nodes and a uset's `..` is a `range_operator`, so that
 editors can show them. The trees are otherwise the same.
 
 Highlighting queries are in `queries/` (Neovim capture conventions); the

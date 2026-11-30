@@ -17,25 +17,10 @@ typedef struct LitError {
 } LitError;
 
 /* lit_string decodes a string or cset literal token (quotes included)
- * into *out (malloc'd, n bytes in *outn). */
+ * into *out (malloc'd, n bytes in *outn). A cset literal is 9.5's: its
+ * members are the bytes of its text, decoded as a string's ("..", as in
+ * 9.5, is the member "."; ranges are a uset literal's alone). */
 LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn);
-
-/* A range in a cset literal: bytes. */
-typedef struct LitRange {
-	int32_t lo, hi;
-} LitRange;
-
-/* lit_cset decodes a cset literal token: the text between its ranges,
- * as segments, and the ranges. */
-typedef struct LitCset {
-	char **segs;
-	size_t *seglens;
-	size_t nsegs;
-	LitRange *ranges;
-	size_t nranges;
-} LitCset;
-
-LitError *lit_cset(const char *tok, size_t n, LitCset *out);
 
 /* A uset literal's members: the ASCII characters and the bytes from
  * 0x80 in bits, and code-point ranges (each from 0x80, unsorted, as

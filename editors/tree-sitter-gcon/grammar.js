@@ -9,10 +9,10 @@
  * Forked from tree-sitter-icon (github.com/phonologus/tree-sitter-icon,
  * at 6070fd3). gcon's syntax is Icon 9.5's, with two lexical additions
  * (gcon's design/design.md, "Strings and Unicode"): the escapes \uXXXX and
- * \UXXXXXX, and ranges a..z in cset literals. So that editors can show
- * them, a string or cset is not one token here, as it is in
- * tree-sitter-icon: its escapes are escape_sequence nodes, and a cset's
- * ".." is a token of its own.
+ * \UXXXXXX, and the uset literal u'...' with its ranges a..z. So that
+ * editors can show them, a string, cset or uset is not one token here,
+ * as a string or cset is in tree-sitter-icon: its escapes are
+ * escape_sequence nodes, and a uset's ".." is a token of its own.
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
@@ -335,23 +335,26 @@ module.exports = grammar({
     _string_text: $ => token.immediate(prec(1,
       /([^"\\\n_]|_[ \t\r\f\v]*\n[ \t\r\f\v\n]*|_)+/)),
 
-    // In a cset, a lone "." is text and ".." a range (a..z); "\." is the
-    // escape for a "." at either end of a range.
+    // A cset is 9.5's: "." is text, ".." too (two members ".").
     cset: $ => seq(
       "'",
-      repeat(choice($._cset_text, $.escape_sequence, $.range_operator)),
+      repeat(choice($._cset_text, $.escape_sequence)),
       token.immediate("'"),
     ),
 
-    // gcon's uset literal, u'...': a cset literal's parts after "u'" (one
-    // token, so that u is not an identifier there).
+    // gcon's uset literal, u'...' ("u'" one token, so that u is not an
+    // identifier there): a lone "." is text and ".." a range (a..z);
+    // "\." is the escape for a "." at either end of a range.
     uset: $ => seq(
       token(prec(2, "u'")),
-      repeat(choice($._cset_text, $.escape_sequence, $.range_operator)),
+      repeat(choice($._uset_text, $.escape_sequence, $.range_operator)),
       token.immediate("'"),
     ),
 
-    _cset_text: $ => token.immediate(prec(1, choice(
+    _cset_text: $ => token.immediate(prec(1,
+      /([^'\\\n_]|_[ \t\r\f\v]*\n[ \t\r\f\v\n]*|_)+/)),
+
+    _uset_text: $ => token.immediate(prec(1, choice(
       /([^'\\\n_.]|_[ \t\r\f\v]*\n[ \t\r\f\v\n]*|_)+/,
       '.',
     ))),
