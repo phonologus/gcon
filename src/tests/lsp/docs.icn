@@ -3,6 +3,8 @@
 # gives the server. left, Clone, &col, &allocated and &fail have
 # entries; right falls back to the catalogue; uvalid and uchar are
 # gcon's own.
+link unicode
+
 procedure main()
    write(left("x", 3), " ", right("y", 2), &allocated)
    Clone(&window, "fg=red")

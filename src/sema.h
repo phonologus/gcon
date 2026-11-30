@@ -80,6 +80,10 @@ struct SemaFile {
 	/* set when syn is the preprocessor's output, in which no identifier
 	 * is a preprocessor symbol any longer */
 	bool preprocessed;
+	/* set by sema_program when the file says "link unicode": only then
+	 * are Gcon's Unicode built-ins (uchar, uord, uset, uvalid) names in
+	 * it, and &uset and uset literals allowed (Icon 9.5 otherwise) */
+	bool unicode;
 };
 
 typedef struct Program {

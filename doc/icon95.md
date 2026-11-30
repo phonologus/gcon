@@ -1,22 +1,22 @@
 # Differences from Icon 9.5
 
-Icon 9.5 programs behave as they do under iconx. What Gcon adds to the
-language is small:
+Gcon's language is Icon 9.5's. A file that says `link unicode` adds
+Gcon's Unicode support, for that file alone:
 
 - usets, written `u'...'`, with ranges and the escapes `\u` and `\U`,
   after Go's (`u'a..z'`, `u'caf\u00e9'`), and the keyword `&uset`
 - four built-ins: `uchar`, `uord`, `uset` and `uvalid`
-- the library module `uclass`
+- `uclass`, the Unicode character classes
 
-[Strings and Unicode](unicode.md) describes them. Strings and csets
-are exactly 9.5's, their literals and images included: `"\u00e9"` is
-the letters `u00e9`, `'a..z'` the members `.`, `a` and `z`, and
-`image("café")` is `"caf\xc3\xa9"`, as under iconx. The one way the
-additions can change what a 9.5 program does is by name: an undeclared
-variable called `uchar`, `uord`, `uset` or `uvalid` is now the built-in
-(a declaration hides it; none in Icon's tests or library).
-`gcon vet -icon95` reports any use of Gcon's additions, for code that
-must also run under Arizona Icon.
+[Strings and Unicode](unicode.md) describes them. Without the link, a
+file is exactly 9.5's: the four names are ordinary identifiers (an
+undeclared one is a local), `u'...'` and `&uset` are errors, as they
+are in 9.5, and `proc("uset")` fails. Strings and csets are 9.5's
+everywhere, their literals and images included: `"\u00e9"` is the
+letters `u00e9`, `'a..z'` the members `.`, `a` and `z`, and
+`image("café")` is `"caf\xc3\xa9"`, as under iconx. `gcon vet -icon95`
+reports any use of Gcon's additions, for code that must also run under
+Arizona Icon.
 
 The other differences are in graphics, which no longer uses X11
 ([Graphics](graphics.md)), in how a program runs, and in the toolchain.

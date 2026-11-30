@@ -255,6 +255,29 @@ static void setadjust(Builtin *b) {
 		b->adjmode = AdjExact, b->adjn = k;
 }
 
+/* hidden reports whether the function name is one of gcon's Unicode
+ * functions in a program built without link unicode (its info has no
+ * "unicode"): there, as in Icon 9.5, no name made at run time (proc,
+ * string invocation) finds it, and function() does not generate it. */
+static bool hidden(const char *name, size_t n) {
+	static const char *const unicode[] = {"uchar", "uord", "uset", "uvalid"};
+	for (size_t i = 0; i < sizeof unicode / sizeof unicode[0]; i++)
+		if (strlen(unicode[i]) == n && !memcmp(unicode[i], name, n)) {
+			const Program *p = vm.prog;
+			for (int k = 0; k < p->ninfo; k++)
+				if (p->infokeys[k].n == 7 && !memcmp(p->infokeys[k].s, "unicode", 7))
+					return false;
+			return true;
+		}
+	return false;
+}
+
+/* findname finds a function by a name made at run time. */
+static Builtin *findname(const char *name, size_t n) {
+	Builtin *f = findfn(name, n);
+	return f && !hidden(name, n) ? f : NULL;
+}
+
 /* strproc returns the procedure, function, record constructor or
  * operator that name denotes with nargs arguments, or NONE. */
 Value strproc(String name, int nargs) {
@@ -283,7 +306,7 @@ Value strproc(String name, int nargs) {
 			}
 		return NONE;
 	}
-	Builtin *f = findfn(name.s, (size_t)name.n);
+	Builtin *f = findname(name.s, (size_t)name.n);
 	return f ? ptrval(KBuiltin, f) : NONE;
 }
 
@@ -346,7 +369,7 @@ FN(f_proc) {
 	if (i < 0 || i > 3)
 		runerrv(205, intval(i));
 	if (i == 0) {
-		Builtin *f = findfn(s.s, (size_t)s.n);
+		Builtin *f = findname(s.s, (size_t)s.n);
 		if (f && s.n > 0 && isletter(s.s[0])) {
 			*out = ptrval(KBuiltin, f);
 			return true;
@@ -409,11 +432,14 @@ GENFN(f_function) {
 	NamesGen *g = gcnew(sizeof *g, T_GEN);
 	g->g.next = namesnext;
 	g->g.mark = namesmark;
-	g->n = nfns;
 	g->b = gcnew((size_t)nfns * sizeof *g->b, T_RAW); /* static builtins */
-	memcpy(g->b, fntab, (size_t)nfns * sizeof *g->b);
-	if (nfns > 0)
-		qsort(g->b, (size_t)nfns, sizeof *g->b, cmpfn);
+	int m = 0;
+	for (int i = 0; i < nfns; i++)
+		if (!hidden(fntab[i]->key, strlen(fntab[i]->key)))
+			g->b[m++] = fntab[i];
+	g->n = m;
+	if (m > 0)
+		qsort(g->b, (size_t)m, sizeof *g->b, cmpfn);
 	return &g->g;
 }
 

@@ -14,7 +14,7 @@
 # lock always names one. It replaces deps/unicode/, records the version
 # and SHA-256s in deps/deps.lock, and regenerates gcon-vm's table of
 # printable characters (vm/tools/mkunicode.sh) from the new files. The
-# next build.sh regenerates lib/gcon/uclass.icn. Commit deps/ and
+# next build.sh regenerates lib/gcon/unicode.icn. Commit deps/ and
 # vm/src/unicode.c together.
 #
 #   deps/update.sh stb [COMMIT]

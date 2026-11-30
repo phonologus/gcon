@@ -99,6 +99,9 @@ typedef struct Prog {
 	VEC(Value) consts;
 	int64_t main;    /* global index of main, or -1 */
 	bool *invocable; /* by global; NULL: all (invocable all) */
+	/* some file links unicode: written as the info "unicode", so that
+	 * proc and string invocation find gcon's Unicode functions */
+	bool unicode;
 } Prog;
 
 /* Csets. */

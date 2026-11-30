@@ -2,9 +2,10 @@ Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are always in bytes.
 
-Unicode is one addition, the uset: a set of characters for UTF-8 text,
-drawn from the ASCII characters, the 128 bytes from \x80 and every
-Unicode code point.
+Unicode is one addition, the uset, in a file that says "link
+unicode" (without it, the file is exactly Icon 9.5's): a set of
+characters for UTF-8 text, drawn from the ASCII characters, the 128
+bytes from \x80 and every Unicode code point.
 
 	u'...'      a uset literal, with ranges and \u: u'α..ω\u00e9'
 	&uset       every character
@@ -23,9 +24,8 @@ uset(c) is the one conversion.
 	uord(s)     the code point of the one UTF-8 character s
 	uvalid(s)   s, if it is valid UTF-8
 
-Unicode character classes are a library module: "link uclass", then
-uclass("L"), uclass("Nd") or uclass("Greek") is that general category or
-script as a uset.
+Unicode character classes: uclass("L"), uclass("Nd") or
+uclass("Greek") is that general category or script as a uset.
 
 In a uset literal, \uXXXX and \UXXXXXX (exactly 4 and exactly 6 hex
 digits) are a code point, after Go's; in a string or cset, as in 9.5,

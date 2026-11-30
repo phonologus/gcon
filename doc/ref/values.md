@@ -356,6 +356,8 @@ Produces the name of the type of `x`: `"integer"`, `"real"`,
 type's name.
 
 ```icon
+link unicode
+
 record point(x, y)
 procedure main()
    every writes(type(1 | 1.0 | "s" | 'c' | u'c' | &null | [] | point(1, 2) | write), " ")

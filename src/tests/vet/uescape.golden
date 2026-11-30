@@ -1,3 +1,3 @@
-uescape.icn:4: \u in a string is the letter u, as in Icon 9.5: only a uset literal has \u escapes
-uescape.icn:5: \U in a cset is the letter U, as in Icon 9.5: only a uset literal has \U escapes
+uescape.icn:6: \u in a string is the letter u, as in Icon 9.5: only a uset literal has \u escapes
+uescape.icn:7: \U in a cset is the letter U, as in Icon 9.5: only a uset literal has \U escapes
 status 1

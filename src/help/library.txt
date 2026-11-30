@@ -31,6 +31,6 @@ editor's workspace folders (and before IPATH, the directories the
 editor's "ipath" setting names). It finds $include files the same way.
 
 Gcon's own library is searched last, so it never hides a file of the
-IPL. It holds uclass (Unicode character classes; gcon help unicode).
+IPL. It holds unicode (usets and their classes; gcon help unicode).
 
 See also: gcon help environment.

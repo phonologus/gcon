@@ -32,3 +32,6 @@ ipl-progs/ifncsgen       (2026-11-27) gcon's uord and uset
 ipl-progs/irunerr        (2026-11-27) gcon's errors 127 (uset expected) and
                          128 (cset and uset mixed)
 ipl-progs/ifncsgen       (2026-11-27) utf8valid is renamed uvalid
+ipl-progs/ifncsgen       (2026-11-30) gcon's uchar, uord, uset and uvalid
+                         are generated only in a program that links
+                         unicode: none here (Icon 9.5's functions)

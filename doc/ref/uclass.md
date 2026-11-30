@@ -1,7 +1,7 @@
 # Unicode character classes
 
 The general categories and scripts of the Unicode Character Database
-(Unicode 17.0.0), as usets: `link uclass`, then `uclass(name)`. The
+(Unicode 17.0.0), as usets: `link unicode`, then `uclass(name)`. The
 module is Gcon's own (`lib/gcon`, searched after the IPL), generated
 from the database when Gcon is built; this page is generated with it.
 The names are those of Go's `unicode` package.
@@ -20,7 +20,7 @@ empty. With a uset, the scanning functions step over whole UTF-8
 characters, so `uclass` classifies the characters of UTF-8 text.
 
 ```icon
-link uclass
+link unicode
 
 procedure main()
    "Ωμέγα, 42 €" ? while tab(upto(uclass("L"))) do

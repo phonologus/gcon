@@ -11,6 +11,7 @@ Its files marked as candidates are the first list for the standard
 library: those that Gcon's own programs (vib and the graphics programs
 in `bin`) need.
 
-One module is Gcon's own already: [uclass](ref/uclass.md), the Unicode
-character classes as usets, in `lib/gcon`, which is searched after the
-IPL ([where linked files are found](help/library.md)).
+One module is Gcon's own already: unicode, Gcon's
+[Unicode support](unicode.md) and its [character classes](ref/uclass.md),
+in `lib/gcon`, which is searched after the IPL ([where linked files
+are found](help/library.md)).

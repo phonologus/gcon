@@ -1,14 +1,13 @@
 # Unicode
 
-Gcon's additions for UTF-8 text, which Icon 9.5 lacks
-([Strings and Unicode](../unicode.md) explains them). Strings stay
-bytes; a uset is what reads UTF-8, in the scanning functions
-([any](scanning.md#any), [bal](scanning.md#bal),
+Gcon's additions for UTF-8 text, which Icon 9.5 lacks, in a file that
+says `link unicode` ([Strings and Unicode](../unicode.md) explains
+them). Strings stay bytes; a uset is what reads UTF-8, in the scanning
+functions ([any](scanning.md#any), [bal](scanning.md#bal),
 [many](scanning.md#many), [upto](scanning.md#upto)) and in
 [trim](strings.md#trim). `gcon vet -icon95` reports their use, for code
-that must also run under Arizona Icon. The Unicode character classes are
-a library module, with [a page of its own](uclass.md): `link uclass`,
-then `uclass("L")` or `uclass("Greek")` is a uset.
+that must also run under Arizona Icon. The Unicode character classes,
+`uclass("L")` or `uclass("Greek")`, have [a page of their own](uclass.md).
 
 ## uchar
 
@@ -24,6 +23,8 @@ keeps its Icon 9.5 meaning, one byte.
 **Errors:** 101 if `i` is not an integer.
 
 ```icon
+link unicode
+
 procedure main()
    write("h", uchar(233), "llo")
    write(*uchar(233), " ", *uchar(128512))
@@ -52,6 +53,8 @@ it; [ord](strings.md#ord) gives a byte's value.
 **Errors:** 103 if `s` is not a string; 205 if it is not one character.
 
 ```icon
+link unicode
+
 procedure main()
    write(uord("é"), " ", uord("A"))
    write(uord("\xff"))
@@ -82,6 +85,8 @@ converted to a string. A uset literal is written `u'...'`, with ranges
 csets; a cset and a uset never mix (run-time error 128).
 
 ```icon
+link unicode
+
 procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
@@ -109,6 +114,8 @@ Produces `s` if it is valid UTF-8; fails otherwise.
 **Errors:** 103 if `s` is not a string.
 
 ```icon
+link unicode
+
 procedure main()
    write(uvalid("café"))
    write(uvalid("caf\xe9") | "not UTF-8")

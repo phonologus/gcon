@@ -478,7 +478,12 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	if (!f)
 		return NULL;
 	Prog *prog = compile_program(f->prog, f->files, f->n, errs);
-	return errs->n ? NULL : prog;
+	if (errs->n)
+		return NULL;
+	for (size_t i = 0; i < f->prog->nfiles; i++)
+		if (f->prog->files[i]->unicode)
+			prog->unicode = true;
+	return prog;
 }
 
 /* ------------------------------------------------------------------ */

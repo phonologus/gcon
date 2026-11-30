@@ -419,10 +419,18 @@ static uint32_t crc32(const uint8_t *p, size_t n) {
 	return c ^ 0xffffffffu;
 }
 
-const char *encode(const Prog *p, const char *const *infokeys, const char *const *infovals, size_t ninfo,
+const char *encode(const Prog *p, const char *const *inkeys, const char *const *invals, size_t nin,
 	Buf *out) {
 	Encoder e = {0};
 	const char *err;
+	/* the build information, and the program's own: "unicode" */
+	const char **infokeys = xcalloc(nin + 1, sizeof *infokeys), **infovals = xcalloc(nin + 1, sizeof *infovals);
+	size_t ninfo = 0;
+	for (size_t i = 0; i < nin; i++)
+		if (strcmp(inkeys[i], "unicode"))
+			infokeys[ninfo] = inkeys[i], infovals[ninfo++] = invals[i];
+	if (p->unicode)
+		infokeys[ninfo] = "unicode", infovals[ninfo++] = "1";
 	/* Number the builtins, record types and procedures in the order
 	 * they are first met, so that the encoding is deterministic. */
 	for (size_t i = 0; i < p->globals.n; i++)
@@ -457,6 +465,8 @@ const char *encode(const Prog *p, const char *const *infokeys, const char *const
 		end(&e, start);
 		free(ord);
 	}
+	free(infokeys);
+	free(infovals);
 
 	size_t start = begin(&e, TAG_BUILTINS);
 	euint(&e.b, e.blist.n);

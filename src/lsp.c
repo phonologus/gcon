@@ -1892,7 +1892,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf k = {0};
-		bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->gcon ? "Gcon built-in function (not in Icon 9.5)" : f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
+		bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->gcon ? "Gcon built-in function (link unicode)" : f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
 		addpart(&parts, k.b);
 		return joinparts(&parts);
 	}
@@ -1908,7 +1908,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	}
 	Buf k = {0};
 	if (f->gcon)
-		bufputs(&k, "Gcon built-in function (not in Icon 9.5) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufputs(&k, "Gcon built-in function (link unicode) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufprintf(&k, "%s \xc2\xb7 [Icon reference](%s)", f->graphics ? "Built-in graphics function" : "Built-in function",
 			functionurl(f));
@@ -1924,7 +1924,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf f = {0};
-		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (not in Icon 9.5)" : "Keyword", kn.b);
+		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link unicode)" : "Keyword", kn.b);
 		addpart(&parts, f.b);
 		return joinparts(&parts);
 	}
@@ -1947,7 +1947,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	}
 	Buf l = {0};
 	if (k->gcon)
-		bufputs(&l, "Gcon keyword (not in Icon 9.5) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufputs(&l, "Gcon keyword (link unicode) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufprintf(&l, "Keyword \xc2\xb7 [Icon reference](%srefernce/keywlist.htm)", site_);
 	addpart(&parts, l.b);
@@ -2469,6 +2469,8 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 	size_t nf;
 	const BuiltinFunc *fs = builtin_functions(&nf);
 	for (size_t i = 0; i < nf; i++) {
+		if (fs[i].gcon && !(c->info && c->info->file->unicode))
+			continue; /* gcon's Unicode built-ins: names only with link unicode */
 		Item it = {sdup(fs[i].name), sdup(fs[i].signature), capitalize(fs[i].summary), cat2("2", fs[i].name), 3};
 		ADDITEM(it);
 	}

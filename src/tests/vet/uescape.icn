@@ -1,5 +1,7 @@
 # \u and \U are escapes only in a uset literal: in a string or cset, as
 # in Icon 9.5, they are the letters u and U.
+link unicode
+
 procedure main()
    write("caf\u00e9")                # reported: "cafu00e9"
    write('\U01F600')                 # reported: a cset

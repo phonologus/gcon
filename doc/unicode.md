@@ -6,7 +6,11 @@ counts bytes, so text, binary data and Latin-1 behave as under iconx.
 Positions, subscripts and `*s` are always in bytes.
 
 Unicode is kept to one addition, the **uset**, and everything
-Unicode-aware follows from it.
+Unicode-aware follows from it. A file has it when it says
+**`link unicode`**; without that, the file is exactly Icon 9.5's (the
+names `uset`, `uchar`, `uord` and `uvalid` are ordinary identifiers,
+and `u'...'` and `&uset` are errors). Each file that uses usets
+links unicode itself, as a Go file imports what it uses.
 
 ## Usets
 
@@ -27,7 +31,7 @@ Unicode-aware follows from it.
   conversion.
 
 ```icon
-link uclass
+link unicode
 
 procedure main()
    letters := uclass("L")
@@ -59,8 +63,8 @@ uset it is that byte, and `uord` gives U+FFFD.
 
 ## Character classes
 
-Unicode character classes are a library module, not language: `link
-uclass`, and `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is that
+Unicode character classes are a function of the unicode module, not
+language: `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is that
 general category or script as a uset, from the Unicode Character
 Database the root was built with (Unicode 17.0.0). The names are those
 of Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
@@ -84,6 +88,8 @@ the uset literal alone.
   `uchar`.
 
 ```icon
+link unicode
+
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9
    s := "caf" || uchar(16re9)

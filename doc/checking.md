@@ -17,7 +17,7 @@ checked against Arizona's icont and iconx:
 - The runtime is tested under the address and undefined-behaviour
   sanitizers.
 
-For Gcon's own additions (`fmt`, `lsp`, `vet`, usets and `uclass`),
+For Gcon's own additions (`fmt`, `lsp`, `vet` and `link unicode`),
 Gcon's recorded results are the reference: golden files, test programs,
 and runs of 318 programs from the test suite and the IPL
 (`vm/tests/expected.sh`). The test drivers are described in `design/development.md`.

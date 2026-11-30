@@ -1,3 +1,5 @@
+link unicode
+
 procedure main()
   local p
   p := area(3)
