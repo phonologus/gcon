@@ -80,17 +80,19 @@ suite("TextMate grammar", () => {
     const s = scopes(g, `   x := u'a..z' ++ uset(c)`);
     assert.strictEqual(s.get("u'"), "string.quoted.single.uset.icon");
     assert.strictEqual(s.get(".."), "keyword.operator.range.icon");
-    assert.strictEqual(s.get("uset"), "support.function.builtin.icon");
+    assert.strictEqual(s.get("uset"), "entity.name.function.call.icon");
   });
 
-  test("gcon's additions: a uset's \\u and \\U escapes and ranges, built-ins", async () => {
+  test("gcon's additions: a uset's \\u and \\U escapes and ranges; its built-ins plain", async () => {
     const g = await loadGrammar();
     const bs = "\\";
     const u = bs + "u00e9", U = bs + "U01F600";
     const s = scopes(g, `   write(uvalid("x"), uchar(233), u'caf${u}', u'a..z', u'${U}', u'${bs}...z')`);
+    // Gcon's built-ins are names only with link unicode, which a grammar
+    // cannot see: plain calls here (gcon lsp's semantic tokens mark them)
     const want: [string, string][] = [
-      ["uvalid", "support.function.builtin.icon"],
-      ["uchar", "support.function.builtin.icon"],
+      ["uvalid", "entity.name.function.call.icon"],
+      ["uchar", "entity.name.function.call.icon"],
       [u, "constant.character.escape.icon"],
       [U, "constant.character.escape.icon"],
       ["..", "keyword.operator.range.icon"],

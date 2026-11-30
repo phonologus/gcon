@@ -4,7 +4,7 @@
  *   lspsession basic FILE HIER [IPATHDIR ...]
  *	a session: initialize (hierarchical document symbols if HIER is
  *	1; the IPATHDIRs as the client's ipath), open FILE, its document
- *	symbols and formatting, shutdown, exit
+ *	symbols, formatting and semantic tokens, shutdown, exit
  *   lspsession features FILE STEP [IPATHDIR ...]
  *	as basic, then for every STEPth identifier or keyword name: hover
  *	(and for a keyword, hover on its "&" as well),
@@ -180,6 +180,7 @@ int main(int argc, char **argv) {
 	bufprintf(&p, "%s}", td.b);
 	request("textDocument/documentSymbol", p.b);
 	request("textDocument/formatting", p.b);
+	request("textDocument/semanticTokens/full", p.b);
 	if (!strcmp(mode, "features")) {
 		/* positions of every nth identifier, as UTF-16 positions of
 		 * an ASCII line (non-ASCII lines are skipped) */

@@ -1366,13 +1366,15 @@ static void initialize(Server *s, JVal *p, Buf *b) {
 		"\"definitionProvider\":true,\"referencesProvider\":true,\"documentHighlightProvider\":true,"
 		"\"workspaceSymbolProvider\":true,\"completionProvider\":{\"triggerCharacters\":[\".\",\"\\u0026\"]},"
 		"\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"],\"retriggerCharacters\":[\",\"]},"
-		"\"renameProvider\":{\"prepareProvider\":true}},\"serverInfo\":{\"name\":\"gcon\",\"version\":",
+		"\"renameProvider\":{\"prepareProvider\":true},"
+		"\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"function\"],\"tokenModifiers\":[\"defaultLibrary\"]},\"full\":true}},\"serverInfo\":{\"name\":\"gcon\",\"version\":",
 		s->utf8 ? "utf-8" : "utf-16");
 	json_stringz(b, GCON_VERSION);
 	bufputs(b, "}}");
 }
 
 static bool lsp_feature(Server *s, const char *method, JVal *params, Buf *result, int *code, char **err);
+static void semantictokens(Server *s, Doc *d, Buf *b);
 
 /* dispatch handles a request or notification; for a request, it writes
  * the result to b (JSON), or sets *err. */
@@ -1426,7 +1428,8 @@ static void dispatch(Server *s, const char *method, JVal *params, Buf *b, int *c
 		bufputs(b, "null");
 		return;
 	}
-	if (!strcmp(method, "textDocument/documentSymbol") || !strcmp(method, "textDocument/formatting")) {
+	if (!strcmp(method, "textDocument/documentSymbol") || !strcmp(method, "textDocument/formatting")
+	    || !strcmp(method, "textDocument/semanticTokens/full")) {
 		const char *uri = json_str(params, "textDocument.uri");
 		Doc *d = getdoc(s, uri);
 		if (!d) {
@@ -1435,7 +1438,9 @@ static void dispatch(Server *s, const char *method, JVal *params, Buf *b, int *c
 			*code = CodeInvalidParams, *err = m.b;
 			return;
 		}
-		if (method[13] == 'd')
+		if (method[13] == 's')
+			semantictokens(s, d, b);
+		else if (method[13] == 'd')
 			documentsymbols(s, d, b);
 		else
 			formatting(d, b);
@@ -2873,6 +2878,33 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 	strmap_free(&seen);
 	free(open.v);
 	free(q);
+}
+
+/* ---- semantic tokens */
+
+/* semantictokens marks Gcon's Unicode built-ins (uchar, uclass, uord,
+ * uset, uvalid) where a file's names resolve to them, which is only with
+ * link unicode: the tree-sitter and TextMate grammars cannot see the
+ * link, so they leave the names plain and a file without it is coloured
+ * as Icon 9.5 (design/design.md, "Csets and usets"). The legend is
+ * "function" with "defaultLibrary". */
+static void semantictokens(Server *s, Doc *d, Buf *b) {
+	ProgCache *pc = progfor(&s->ws, d);
+	SemaInfo *info = resolved(pc, d);
+	bufputs(b, "{\"data\":[");
+	Pos last = {0, 0};
+	int n = 0;
+	for (size_t k = 0; info && k < d->file->toks.n; k++) {
+		Symbol *sym = info->uses[k];
+		if (!sym || sym->kind != S_BUILTIN || !sym->builtin->gcon)
+			continue;
+		Token *t = &d->file->toks.v[k];
+		Pos a = position(&d->m, t->offset), z = position(&d->m, tend(t));
+		long col = a.line == last.line ? a.character - last.character : a.character;
+		bufprintf(b, "%s%ld,%ld,%ld,0,1", n++ ? "," : "", a.line - last.line, col, z.character - a.character);
+		last = a;
+	}
+	bufputs(b, "]}");
 }
 
 /* ---- dispatch */

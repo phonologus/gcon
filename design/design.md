@@ -177,6 +177,17 @@ them. icontools and tree-sitter-icon stay as they are, for Arizona
 Icon; a user installs Gcon's extension or icontools', since both claim
 `.icn`. `editors/test.sh` tests all three.
 
+**Decision (Sean, 2026-11-30): icontools and icon-sdl are retired.**
+Since `link unicode` (v0.8.0), a file without it is exactly Icon 9.5's
+to `gcon lsp`, `gcon vet` and `gcon fmt`, and to the grammars
+(below, "Csets and usets", Highlighting), so Gcon's editor support
+serves Arizona Icon's programmers as well as icontools did, and
+icontools (icfmt, iconls and their extensions) is retired, its README
+pointing here and its repository archived. icon-sdl, the SDL3 + Blend2D
+backend for Arizona's iconx, is retired with it: Gcon's display servers
+replaced it, and `tools/ipl/patch.sh` makes the IPL's few changes
+itself.
+
 ### Decision (2026-11-26): Gcon is its own oracle for fmt and lsp
 
 The C Gcon is now gospel for Gcon (Sean): `gcon fmt` and `gcon lsp` are
@@ -1026,6 +1037,19 @@ would buy nothing, and a tree that depends on a `link` (which may
 follow the literal) would split the formatter, tree-sitter and the
 language server. The scanning functions already test a cset or uset
 once per call, a cset then running 9.5's loop.
+
+**Highlighting (2026-11-30).** The tree-sitter queries and the VS Code
+extension's TextMate grammar colour only 9.5's built-in functions
+(`editors/gen.sh` and `gen-grammar.js` skip the catalogue's Gcon
+entries): a grammar cannot see a file's `link unicode`, and a 9.5
+program may declare its own `uset`. `gcon lsp` marks the five, where a
+file's names resolve to them, as semantic tokens ("function",
+"defaultLibrary"), which an editor lays over the grammar's colours.
+The uset literal's colours stay in the grammars, since `u'...'` is an
+error in 9.5 anyway. So a file without `link unicode` is coloured, as
+it is checked, exactly as Icon 9.5; the editor support serves Arizona
+Icon's programmers too, which retired icontools (above, "Editor support
+is forked into Gcon").
 
 **Usets** have one universe of characters:
 

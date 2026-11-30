@@ -1,0 +1,12 @@
+# Semantic tokens: with link unicode, Gcon's Unicode built-ins are marked
+# (the grammars leave them plain); a local of the same name is not.
+link unicode
+
+procedure main()
+   local s, uclass
+   s := uchar(233) || uchar(16r263A)
+   write(uord(uchar(233)), " ", *uvalid(s))
+   write("héllo ☺", *uset(s), uchar(65))
+   uclass := 3
+   write(uclass)
+end

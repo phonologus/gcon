@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes gcon's built-in function names, from its catalogue
+# Writes Icon 9.5's built-in function names, from gcon's catalogue
 # (../src/builtin.inc), into the editors' highlight queries, between the
 # lines "; gen.sh: built-in functions" and "; gen.sh: end". Run it when
 # the catalogue changes; test.sh checks that it has been.
@@ -12,7 +12,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 names=$(awk '/^static const BuiltinFunc functions\[\] = \{/ { on = 1; next }
 	on && /^\};/ { exit }
-	on { split($0, f, "\""); printf "%s\"%s\"", (n++ ? " " : ""), f[2] }' "$here/../src/builtin.inc")
+	on && !/, true\},( |$)/ { split($0, f, "\""); printf "%s\"%s\"", (n++ ? " " : ""), f[2] }' "$here/../src/builtin.inc")
 [ -n "$names" ] || { echo "gen.sh: no built-in functions in ../src/builtin.inc" >&2; exit 1; }
 for q in tree-sitter-gcon/queries/highlights.scm zed/languages/icon/highlights.scm; do
 	f=$here/$q

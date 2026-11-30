@@ -1,10 +1,10 @@
 #!/bin/sh
 # The language server's test: gcon lsp is its own oracle. Sessions are
 # made by tests/lspsession.c: basic (initialize, open a file, document
-# symbols in both forms, formatting, shutdown) and features (also hover,
-# definition, references, highlights, signature help, completion,
-# prepare rename and rename at every STEPth identifier, then workspace
-# symbols).
+# symbols in both forms, formatting, semantic tokens, shutdown) and
+# features (also hover, definition, references, highlights, signature
+# help, completion, prepare rename and rename at every STEPth
+# identifier, then workspace symbols).
 #
 #   - Golden: features sessions on probes in the repository (listed
 #     below, each with its STEP; completion at every fifth position),
@@ -71,6 +71,8 @@ while read -r rel step docs; do
 	fi
 done <<'EOF'
 src/tests/lsp/docs.icn 1 src/tests/lsp/ref
+src/tests/lsp/usets.icn 2
+src/tests/lsp/plain.icn 2
 src/tests/lit/literals.icn 3
 src/tests/sema/builtins.icn 4
 src/tests/sema/keywords.icn 3

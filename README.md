@@ -20,6 +20,11 @@ icont/iconx, it:
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
+- **Serves Arizona Icon's programmers too:** without `link unicode`, a
+  file is exactly Icon 9.5, and the compiler, `gcon vet`, the language
+  server and the tree-sitter grammar treat it so. Gcon's
+  [editor support](doc/editors.md) (Zed, VS Code, any language-server
+  client) works for plain Icon 9.5 programs, and replaces icontools.
 
 ```
 $ cat hello.icn

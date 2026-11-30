@@ -8,7 +8,11 @@ const path = require("path");
 const catalog = fs.readFileSync(
   path.join(__dirname, "..", "..", "..", "src", "builtin.inc"), "utf8");
 const table = catalog.split("static const BuiltinFunc functions[] = {")[1].split("\n};")[0];
-const builtins = [...table.matchAll(/^\t\{"([A-Za-z0-9]+)", /gm)].map((m) => m[1]);
+// Icon 9.5's only: Gcon's additions (the last field true) are names only
+// with link unicode, which a grammar cannot see; gcon lsp's semantic
+// tokens mark them there.
+const builtins = [...table.matchAll(/^\t\{"([A-Za-z0-9]+)", .*, (true|false)\},/gm)]
+  .filter((m) => m[2] === "false").map((m) => m[1]);
 if (builtins.length < 100) throw new Error("built-in functions not found in catalogue");
 
 // Icon 9.5's escapes, in every literal: in a string or cset, \u and \U are
