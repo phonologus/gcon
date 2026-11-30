@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1
+
+With Gcon v0.8.1: the preprocessor's graphics symbol is
+`_GCON_GRAPHICS`, `&features` says "Gcon graphics", and the documents
+on the differences from Icon 9.5 are rewritten (no change to the
+extension itself).
+
 ## 0.8.0
 
 With Gcon v0.8.0, which is Icon 9.5, with Unicode by `link unicode`

@@ -2219,6 +2219,11 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   of gcon-vm's), `&uset` and `u'...'`; output flushed per `write`, as
   iconx (the Benchmarks Game 0.35 of iconx's time, Icon's own 0.48;
   every comparison table measured again).
+  v0.8.1 (2026-11-30), a patch (Sean): the predefined symbol
+  `_GCON_GRAPHICS` and the feature "Gcon graphics", in place of
+  icon-sdl's `_SDL_GRAPHICS` and "SDL graphics"; the differences from
+  9.5 rewritten (doc/icon95.md), the uset escapes documented as exactly
+  4 and 6 hex digits, not Go's.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
