@@ -27,7 +27,8 @@ done
 # shellcheck disable=SC2086
 $CC $flags -fobjc-arc -c -o "$tmp/cplat.o" cplat.m
 mkdir -p ../bin
-$CC -o ../bin/gcon-graphics-cocoa.new "$tmp"/*.o -framework AppKit -framework QuartzCore \
+# shellcheck disable=SC2086
+$CC ${CFLAGS:-} -o ../bin/gcon-graphics-cocoa.new "$tmp"/*.o -framework AppKit -framework QuartzCore \
 	-framework CoreGraphics -framework CoreText -lm
 mv ../bin/gcon-graphics-cocoa.new ../bin/gcon-graphics-cocoa
 echo "cocoa/build.sh: built bin/gcon-graphics-cocoa"
