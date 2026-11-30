@@ -2249,6 +2249,11 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   icon-sdl's `_SDL_GRAPHICS` and "SDL graphics"; the differences from
   9.5 rewritten (doc/icon95.md), the uset escapes documented as exactly
   4 and 6 hex digits, not Go's.
+  v0.8.2 (2026-11-30), a patch (Sean): the grammars colour 9.5's
+  built-ins alone and `gcon lsp` marks Gcon's by semantic tokens where
+  a file links unicode, so a file without it is 9.5's to every tool;
+  icontools, tree-sitter-icon and icon-sdl retired; the README's
+  introduction and example rewritten.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.

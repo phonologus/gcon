@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2
+
+With Gcon v0.8.2: highlighting is Icon 9.5's. The grammar colours only
+Icon 9.5's built-in functions; Gcon's (`uchar`, `uclass`, `uord`,
+`uset`, `uvalid`) are coloured by `gcon lsp`'s semantic tokens, only
+where a file says `link unicode`. A file without it is coloured, as it
+is checked, exactly as Icon 9.5, so the extension serves Arizona Icon's
+programs too, and replaces icontools' extension, now retired.
+
 ## 0.8.1
 
 With Gcon v0.8.1: the preprocessor's graphics symbol is
