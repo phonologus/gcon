@@ -241,6 +241,7 @@ struct Frame {
 	int pc;
 	int suspended; /* it has suspended: its caller may hold it, so it is never recycled */
 	Frame *caller;
+	int64_t depth; /* its own and its callers' frames' costs, to its chain's root (deepen) */
 	Value slots[];
 };
 
@@ -256,7 +257,6 @@ typedef struct Coexp {
 	int state;
 	int64_t results;
 	char *from;
-	int64_t stack;
 } Coexp;
 
 typedef struct VM {

@@ -323,16 +323,19 @@ static Value retderef(Frame *f, Value v) {
 
 static int64_t framecost(Proc *p) { return 9 + p->nlocals; }
 
-static void push(Proc *p) {
-	int64_t c = framecost(p);
-	if (vm.co->stack + c > vm.stacklimit)
+/* deepen: f, called by caller, is as deep as its caller and its own
+ * frame's cost; deeper than the limit is a stack overflow (error 301,
+ * at the depth a count of the running co-expression's frames' costs
+ * reached it, as iconx's). Kept in each frame, not in a count every
+ * call and return changes: a return costs nothing, and calls wait on
+ * no shared counter, the chain of read-modify-writes deep recursion
+ * made of one. A resumed generator is deepened again by its resumer;
+ * a chain's root (main's, a co-expression's first) has depth 0. */
+static inline __attribute__((always_inline)) void deepen(Frame *f, Frame *caller) {
+	int64_t d = caller->depth + framecost(f->proc);
+	if (d > vm.stacklimit)
 		runerr_fatal(301);
-	vm.co->stack += c;
-}
-
-static void pop(Frame *f) {
-	if (f->caller)
-		vm.co->stack -= framecost(f->proc);
+	f->depth = d;
 }
 
 /* ---- Co-expressions ---- */
@@ -360,6 +363,7 @@ static Frame *transfer(Coexp *c, Value v, bool ok) {
 		memset(f->temps, 0, (size_t)p->ntemps * sizeof(Value));
 		f->pc = c->entry;
 		f->caller = NULL;
+		f->depth = 0; /* a root */
 		break;
 	}
 	case CoResult:
@@ -834,7 +838,7 @@ static void loop(Frame *f) {
 					if (i < k)
 						nf->locals[i] = v;
 				}
-				push(p);
+				deepen(nf, f);
 				if (tracing())
 					tracecall(f, f->pc, p, nf->locals, p->nparams);
 				vm.level++;
@@ -862,8 +866,8 @@ static void loop(Frame *f) {
 			switch (VKIND(fv)) {
 			case KProc: {
 				Proc *p = fv.w.p;
-				push(p);
 				Frame *nf = newframe(p, args, n);
+				deepen(nf, f);
 				if (tracing())
 					tracecall(f, f->pc, p, nf->locals, p->nparams);
 				vm.level++;
@@ -952,7 +956,7 @@ static void loop(Frame *f) {
 				break;
 			case KFrame: {
 				Frame *h = hv.w.p;
-				push(h->proc);
+				deepen(h, f);
 				if (tracing()) {
 					Buf b = {0};
 					bufstr(&b, h->proc->name);
@@ -977,7 +981,6 @@ static void loop(Frame *f) {
 		CASE(OpReturn) {
 			Value v = retderef(f, ref(f, in->x));
 			vm.level--;
-			pop(f);
 			if (tracing()) {
 				Buf b = {0};
 				bufstr(&b, f->proc->name);
@@ -1005,7 +1008,6 @@ static void loop(Frame *f) {
 		}
 		CASE(OpFail) {
 			vm.level--;
-			pop(f);
 			if (tracing()) {
 				Buf b = {0};
 				bufstr(&b, f->proc->name);
@@ -1032,7 +1034,6 @@ static void loop(Frame *f) {
 		CASE(OpSuspend) {
 			Value v = retderef(f, ref(f, in->x));
 			vm.level--;
-			pop(f);
 			if (tracing()) {
 				Buf b = {0};
 				bufstr(&b, f->proc->name);
@@ -1243,6 +1244,7 @@ int run_program(Program *p, const char *progname, int argc, char **argv) {
 			vm.trace = v;
 	}
 	Frame *mf = newframe(main, margs, nm);
+	mf->depth = 0; /* a root */
 	if (tracing())
 		tracecall(NULL, 0, main, mf->locals, main->nparams);
 	vm.level = 1;

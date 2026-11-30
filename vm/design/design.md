@@ -1192,3 +1192,22 @@ alone costs it about 2%; concord has moved by as much with most changes
 to `interp.c` that do not touch what it does, the loop's layout).
 `bench.sh`'s micro-benchmarks are unchanged (their procedures' frames
 are small).
+
+### Frames keep their depth (Sean, 2026-11-30)
+
+The stack count (error 301) was the running co-expression's: every call
+added its frame's cost and compared it with the limit, every return,
+failure and suspension took it off. Each frame now keeps its depth, its
+caller's plus its own cost (`deepen`): a call reads the caller it has,
+compares and stores; a return does nothing; a resumed generator is
+deepened again by its resumer; a chain's root (main's, a co-expression's
+first frame, uncounted as before) has depth 0. The same sums, so the
+overflow comes at the same depth: new program tests `stackdeep` and
+`stackgen`, recorded from iconx, which overflows at exactly gcon's depth
+(recursion; generators resumed below a deep caller), and recursion in
+a co-expression compared with the previous VM (iconx dies of a bus
+error there). The count was a read-modify-write of one word on every
+call and return; in a JIT experiment on gcon-vm, where little else was
+left of a call, it was 6% of fib's time. Here fib(35) gains 1.5% (438
+to 432 ms) and `bmark.sh` and `shootout.sh` are unchanged (0.98 to
+1.02, the noise).
