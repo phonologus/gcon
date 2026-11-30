@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+With Gcon v0.8.0, which is Icon 9.5, with Unicode by `link unicode`
+per file: the grammar takes `\uXXXX` and `\UXXXXXX` as escapes, and
+`..` as a range, in uset literals only (in a string or cset they are
+9.5's: `\u` is the letter `u`, `..` two dots); `uclass` is highlighted
+as a built-in; the language server labels the Unicode built-ins
+"(link unicode)" and offers them only in a file that links it.
+
 ## 0.7.0
 
 With Gcon v0.7.0: faster bit operations and reading of binary data,

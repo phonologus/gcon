@@ -2211,6 +2211,14 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   and `ixor` of large integers (Sean: correct, not iconx's). Decoding
   binary integers 0.61 s to 0.33 (iconx 0.78); the Benchmarks Game 0.30
   of iconx's time.
+  v0.8.0 (2026-11-30), a minor version (Sean): Gcon is Icon 9.5, from
+  Carl Sturtivant's question on the Icon list (`image('a..z')` must be
+  `'.az'`): cset literals and strings exactly 9.5's (no cset ranges,
+  `\u` only in usets, `image` of a string iconx's bytes); `link
+  unicode` per file gives the five Unicode built-ins (`uclass` now one
+  of gcon-vm's), `&uset` and `u'...'`; output flushed per `write`, as
+  iconx (the Benchmarks Game 0.35 of iconx's time, Icon's own 0.48;
+  every comparison table measured again).
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
