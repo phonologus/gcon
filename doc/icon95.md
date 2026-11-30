@@ -1,25 +1,51 @@
 # Differences from Icon 9.5
 
-Gcon's language is Icon 9.5's. A file that says `link unicode` adds
-Gcon's Unicode support, for that file alone:
+Gcon's language is Icon 9.5's. It differs in four places: an opt-in
+Unicode extension, graphics, a few corners of how a program runs, and
+the toolchain.
 
-- usets, written `u'...'`, with ranges and the escapes `\u` and `\U`,
-  after Go's (`u'a..z'`, `u'caf\u00e9'`), and the keyword `&uset`
-- five built-ins: `uchar`, `uclass` (the Unicode character classes),
-  `uord`, `uset` and `uvalid`
+## Unicode, by `link unicode`
 
-[Strings and Unicode](unicode.md) describes them. Without the link, a
-file is exactly 9.5's: the five names are ordinary identifiers (an
-undeclared one is a local), `u'...'` and `&uset` are errors, as they
-are in 9.5, and `proc("uset")` fails. Strings and csets are 9.5's
-everywhere, their literals and images included: `"\u00e9"` is the
-letters `u00e9`, `'a..z'` the members `.`, `a` and `z`, and
-`image("café")` is `"caf\xc3\xa9"`, as under iconx. `gcon vet -icon95`
-reports any use of Gcon's additions, for code that must also run under
-Arizona Icon.
+A file that says `link unicode` gets Gcon's Unicode support, for that
+file alone ([Strings and Unicode](unicode.md)):
 
-The other differences are in graphics, which no longer uses X11
-([Graphics](graphics.md)), in how a program runs, and in the toolchain.
+- **usets**, sets of Unicode characters, written `u'...'`. A uset
+  literal may hold ranges, `u'a..z'`, and the escapes `\u` and `\U`,
+  as Go writes them: `u'café'`.
+- **The keyword `&uset`**, every Unicode character.
+- **Five built-ins:** `uchar`, `uclass` (the Unicode character
+  classes), `uord`, `uset` and `uvalid`.
+
+Without the link, a file is exactly 9.5's:
+
+- The five names are ordinary identifiers (an undeclared one is a
+  local), and `proc("uset")` fails.
+- `u'...'` and `&uset` are errors, as they are in 9.5.
+
+Strings and csets are 9.5's everywhere, with or without the link, their
+literals and images included: `"é"` is the letters `u00e9`,
+`'a..z'` the members `.`, `a` and `z`, and `image("café")` is
+`"caf\xc3\xa9"`, as under iconx.
+
+`gcon vet -icon95` reports any use of these additions, for code that
+must also run under Arizona Icon.
+
+## Graphics
+
+Icon's graphics are drawn by a separate display server, native to the
+platform: Cocoa on macOS, Wayland or X11 elsewhere, or a headless one
+where there is no display ([Graphics](graphics.md)). The X11 server
+draws with X's own requests, as Arizona Icon does. What a program can
+see:
+
+- **The preprocessor defines `_SDL_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
+  and `&features` includes `SDL graphics` in place of `X Windows`, so
+  programs that test for X take their portable path. Keys are still
+  reported as X keysyms.
+- **More image formats:** PNG, JPEG, BMP and QOI as well as GIF.
+- **Antialiasing**, Gcon's `antialias` attribute, on by default except
+  in the X11 server.
+- **Not supported:** the colour forms `rgb:r/g/b` and `RGBi:...`.
 
 ## Running
 
@@ -49,8 +75,7 @@ The other differences are in graphics, which no longer uses X11
   `&regions` gives iconx's initial sizes and `&storage` gives zeros.
   iconx's memory variables (`BLKSIZE`, `STRSIZE`, ...) have no effect,
   and there is no limit on co-expressions (`COEXPSIZE`).
-- **`&version`** is `"Icon Version 9.5 (Gcon)"`, and `&features`
-  includes `SDL graphics` in place of `X Windows`.
+- **`&version`** is `"Icon Version 9.5 (Gcon)"`.
 - **What is shipped:** Gcon replaces *using* Icon, not Arizona's whole
   distribution. `lib/ipl` holds the IPL's procedures and include files,
   the programs Arizona builds into its `bin` (`colrbook`, `colrpick`,
