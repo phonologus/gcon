@@ -143,7 +143,7 @@ lfail=0
 for f in "$here"/src/tests/lit/*.icn; do
 	(cd "$(dirname "$f")" && "$tmp/gcon" build -o /dev/null "$(basename "$f")") 2>&1 |
 		sed 's/^File [^;]*; Line //' >"$tmp/lit.build"
-	"$tmp/lspsession" basic "$f" 1 | "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" diags >"$tmp/lit.lsp"
+	"$tmp/lspsession" basic "$f" 1 | "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" errors >"$tmp/lit.lsp"
 	if ! cmp -s "$tmp/lit.build" "$tmp/lit.lsp"; then
 		echo "DIFF $f (diagnostics and gcon build)"
 		diff "$tmp/lit.build" "$tmp/lit.lsp"

@@ -95,8 +95,10 @@ static void add1(Pieces *ps, int c, bool e) {
 	add(ps, &b, 1, e);
 }
 
-/* decode decodes a string or cset literal token into pieces. */
-static LitError *decode(const char *tok, size_t tn, Pieces *out) {
+/* decode decodes a string, cset or uset literal token into pieces; \u
+ * and \U are escapes only in a uset (uni): in a string or cset, as in
+ * 9.5, "\u" is the letter u. */
+static LitError *decode(const char *tok, size_t tn, bool uni, Pieces *out) {
 	if (tn < 2 || (tok[0] != '"' && tok[0] != '\'') || tok[tn - 1] != tok[0]) {
 		return errtok("malformed literal ", tok, tn);
 	}
@@ -144,7 +146,7 @@ static LitError *decode(const char *tok, size_t tn, Pieces *out) {
 			} else if (e == '^' && i < n) {
 				add1(&ps, src[i] & 037, true);
 				i++;
-			} else if (e == 'u' || e == 'U') {
+			} else if (uni && (e == 'u' || e == 'U')) {
 				int min = 4, max = 4, d;
 				if (e == 'U')
 					min = max = 6; /* a fixed width: what follows is never part of it */
@@ -203,7 +205,7 @@ static LitError *decode(const char *tok, size_t tn, Pieces *out) {
 
 LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn) {
 	Pieces ps;
-	LitError *err = decode(tok, n, &ps);
+	LitError *err = decode(tok, n, false, &ps);
 	if (err)
 		return err;
 	Buf b = {0};
@@ -234,7 +236,7 @@ LitError *lit_uset(const char *tok, size_t n, LitUset *out) {
 	if (n < 3 || tok[0] != 'u')
 		return errtok("malformed literal ", tok, n);
 	Pieces ps;
-	LitError *err = decode(tok + 1, n - 1, &ps);
+	LitError *err = decode(tok + 1, n - 1, true, &ps);
 	if (err)
 		return err;
 #define DOT(i) ((i) < ps.n && ps.v[i].n == 1 && ps.v[i].b[0] == '.' && !ps.v[i].esc)

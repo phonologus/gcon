@@ -67,37 +67,45 @@ of Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
 
 ## Literals
 
-- **Ranges** in uset literals only: `u'a..zA..Z_'`, `u'α..ω'`. A cset
-  literal is exactly 9.5's, where `..` is only the member `.`:
-  `'a..z'` is the three members `.`, `a` and `z`. `uset(c)` converts
-  a cset.
-- **`\u` and `\U` escapes** in any literal, after Go's, give a code
-  point's UTF-8 bytes: `"caf\u00e9"` is the same 5 bytes as `"café"` in
-  a UTF-8 source file. Each takes a fixed number of hex digits, so that
-  what follows is never read as part of it: `\u` exactly 4, `\U` exactly
-  6 (any code point needs no more). Go's 8-digit `"\U0001f600"` is
-  U+01F6 followed by `00`; fewer digits are a compile-time error.
+Strings and csets are written exactly as in 9.5; what Gcon adds is in
+the uset literal alone.
+
+- **Ranges** with Pascal's `..`: `u'a..zA..Z_'`, `u'α..ω'`. In a cset,
+  as in 9.5, `..` is only the member `.`: `'a..z'` is the three members
+  `.`, `a` and `z`. `uset(c)` converts a cset to a uset.
+- **`\u` and `\U` escapes**, after Go's, give a code point:
+  `u'caf\u00e9'` is `u'café'`. Each takes a fixed number of hex digits,
+  so that what follows is never read as part of it: `\u` exactly 4,
+  `\U` exactly 6 (any code point needs no more). Go's 8-digit
+  `u'\U0001f600'` is U+01F6 and the member `0`; fewer digits are a
+  compile-time error. In a string or cset, as in 9.5, `\u` is the
+  letter `u` (`gcon vet` warns of it): a string holds a character as its
+  UTF-8 bytes, written as themselves in a UTF-8 source file, or made by
+  `uchar`.
 
 ```icon
 procedure main()
-   s := "caf\u00e9"
+   write("caf\u00e9")              # 9.5's: the letters u00e9
+   s := "caf" || uchar(16re9)
    write(s, ", ", *s, " bytes")
    if s == "café" then write("the same bytes as \"café\"")
-   write(image("\U01f600"), ", ", *"\U01f600", " bytes")
+   write(image(u'a..f\u00e9\U01f600'))
 end
 ```
 
 Output:
 
 ```
+cafu00e9
 café, 5 bytes
 the same bytes as "café"
-"😀", 4 bytes
+u'abcdefé😀'
 ```
 
 ## image
 
-One change shows in 9.5 programs' output: **`image`** shows a valid,
-printable UTF-8 sequence as itself, so `image("café")` is `"café"`,
-where iconx writes `"caf\xc3\xa9"`. Both are literals of the same
-bytes, and no output in Icon's test suite changes.
+**`image`** of a string or cset is exactly 9.5's: a literal of its
+bytes, so `image("café")` is `"caf\xc3\xa9"`, as under iconx. A string
+is bytes, whatever they encode. A uset's members are characters, so its
+image shows a printable code point as itself: `image(u'café')` is
+`u'acfé'`.

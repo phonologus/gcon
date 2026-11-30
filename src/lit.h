@@ -1,8 +1,8 @@
 /*
  * Literal tokens decoded (the Go reference's internal/lit): strings and
- * csets, with icont's escapes (getstring in src/common/yylex.h, the
- * table in src/h/esctab.h) and gcon's \u and \U (a code point's UTF-8
- * bytes); numbers. A string or cset is its bytes, as in Icon 9.5.
+ * csets, exactly as icont decodes them (getstring in src/common/yylex.h,
+ * the table in src/h/esctab.h), and usets, with gcon's \u and \U (a
+ * code point); numbers. A string or cset is its bytes, as in Icon 9.5.
  */
 #ifndef GCON_LIT_H
 #define GCON_LIT_H

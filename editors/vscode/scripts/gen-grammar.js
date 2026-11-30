@@ -11,9 +11,16 @@ const table = catalog.split("static const BuiltinFunc functions[] = {")[1].split
 const builtins = [...table.matchAll(/^\t\{"([A-Za-z0-9]+)", /gm)].map((m) => m[1]);
 if (builtins.length < 100) throw new Error("built-in functions not found in catalogue");
 
-// Icon 9.5's escapes, and gcon's \u with exactly four hex digits and \U with
-// exactly six.
+// Icon 9.5's escapes, in every literal: in a string or cset, \u and \U are
+// the letters.
 const escapes = {
+  name: "constant.character.escape.icon",
+  match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|.)",
+};
+
+// A uset literal's: also gcon's \u with exactly four hex digits and \U with
+// exactly six.
+const usetEscapes = {
   name: "constant.character.escape.icon",
   match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.)",
 };
@@ -25,11 +32,11 @@ const range = { name: "keyword.operator.range.icon", match: "\\.\\." };
 // Icon also allows blanks after the "_"). The engine matches each line with
 // a newline appended, so "$" can match before and after that newline; the
 // lookbehind excludes both an escape and the newline itself.
-const literal = (quote, scope, extra = []) => ({
+const literal = (quote, scope, extra = [], esc = escapes) => ({
   name: scope,
   begin: quote,
   end: `${quote}|(?<![_\\\\\\n])$`,
-  patterns: [escapes, ...extra],
+  patterns: [esc, ...extra],
 });
 
 const grammar = {
@@ -76,7 +83,7 @@ const grammar = {
         literal('"', "string.quoted.double.icon"),
         // gcon's uset literal, u'...': before the cset literal, and so
         // before u is taken as an identifier.
-        { ...literal("'", "string.quoted.single.uset.icon", [range]), begin: "\\bu'" },
+        { ...literal("'", "string.quoted.single.uset.icon", [range], usetEscapes), begin: "\\bu'" },
         literal("'", "string.quoted.single.cset.icon"),
         {
           name: "keyword.control.icon",

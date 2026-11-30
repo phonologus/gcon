@@ -1,10 +1,11 @@
 ================================================================================
-Escapes in strings: Icon 9.5's and gcon's
+Escapes in strings: Icon 9.5's (\u is the letter u)
 ================================================================================
 
 procedure main()
    s := "a\nb\x41\101\^c\"\\"
    t := "caf\u00e9 \U01F600"
+   v := u'caf\u00e9\U01F600'
    u := "no # comment here"
 end
 
@@ -26,6 +27,11 @@ end
     (assignment_expression
       left: (identifier)
       right: (string
+        (escape_sequence)
+        (escape_sequence)))
+    (assignment_expression
+      left: (identifier)
+      right: (uset
         (escape_sequence)
         (escape_sequence)))
     (assignment_expression

@@ -18,6 +18,8 @@
  *   lspsession diags
  *	a filter: the diagnostics in a server's output, as gcon build reports
  *	errors ("LINE # MESSAGE")
+ *   lspsession errors
+ *	the same, its errors alone (not vet's warnings)
  */
 #if defined(__APPLE__)
 #define _DARWIN_C_SOURCE
@@ -77,8 +79,9 @@ static int split(void) {
 }
 
 /* diags: the diagnostics a server published, one a line, as gcon build
- * reports errors: "LINE # MESSAGE" (LINE from 1). */
-static int diags(void) {
+ * reports errors: "LINE # MESSAGE" (LINE from 1); with errors set, only
+ * its errors (not its warnings: vet's). */
+static int diags(bool errors) {
 	char line[4096];
 	for (;;) {
 		long len = -1;
@@ -100,6 +103,8 @@ static int diags(void) {
 		if (v && !strcmp(json_str(v, "method"), "textDocument/publishDiagnostics")) {
 			JVal *ds = json_get(v, "params.diagnostics");
 			for (size_t i = 0; ds && i < ds->items.n; i++) {
+				if (errors && json_int(ds->items.v[i], "severity") != 1)
+					continue;
 				JVal *msg = json_get(ds->items.v[i], "message");
 				printf("%ld # ", json_int(ds->items.v[i], "range.start.line") + 1);
 				if (msg)
@@ -113,11 +118,13 @@ static int diags(void) {
 
 int main(int argc, char **argv) {
 	if (argc == 2 && !strcmp(argv[1], "diags"))
-		return diags();
+		return diags(false);
+	if (argc == 2 && !strcmp(argv[1], "errors"))
+		return diags(true);
 	if (argc == 2 && !strcmp(argv[1], "split"))
 		return split();
 	if (argc < 4) {
-		fprintf(stderr, "usage: lspsession basic|features FILE N [DIR ...] | split | diags\n");
+		fprintf(stderr, "usage: lspsession basic|features FILE N [DIR ...] | split | diags | errors\n");
 		return 2;
 	}
 	const char *mode = argv[1];

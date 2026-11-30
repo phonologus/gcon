@@ -114,9 +114,9 @@ returns zero, so the code reads straight through and checks once.
 **Listing.** `gcon-vm -dis` writes exactly what `gcon dis` writes, so the
 two can be compared byte for byte. That needs Gcon's images of
 constants, which the VM needs anyway for `image()`, `string()` and
-`write()`: `src/image.c` ports Gcon's `quote` (Icon's escapes for ASCII;
-in text, Go's rule: printable characters as themselves, others as `\u` or
-`\U`), cset images (named csets, members, or ranges past 256 members),
+`write()`: `src/image.c` ports Gcon's `quote` (a string's bytes as iconx
+escapes them; in a uset's image, printable code points as themselves,
+others as `\u` or `\U`), cset images (named csets, members, or ranges past 256 members),
 `rtos` (C's `%.10g`, which Go's `'g'` with precision 10 matches), and
 large integers (digits, or `integer(~10^n)` from iconx's estimate).
 Printability is Go's `strconv.IsPrint`, as a generated table of the

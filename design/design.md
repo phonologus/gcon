@@ -135,7 +135,7 @@ run time:
 
 The checks of the whole program are made only for a complete program
 (every link found) that declares main. With `-icon95`, also what Icon
-9.5 lacks: `\u` and `\U` escapes, uset literals, Gcon's
+9.5 lacks: uset literals, Gcon's
 built-ins and keywords, and links to Gcon's own library (`lib/gcon`). File
 mode `"u"`, first planned as a check, is 9.5's too ("untranslated"),
 and the IPL uses it, so it is not reported.
@@ -160,7 +160,7 @@ the probes' findings, and that vet never crashes on the corpus.
 forked from icontools' and tree-sitter-icon, as its front end was.**
 `editors/tree-sitter-gcon` is tree-sitter-icon (at 6070fd3) renamed,
 with literals that show Gcon's additions: escapes are `escape_sequence`
-nodes (with `\u` and `\U`) and a uset's `..` a `range_operator`, where
+nodes (a uset's with `\u` and `\U`) and a uset's `..` a `range_operator`, where
 tree-sitter-icon makes each literal one token. The trees are otherwise
 the same: the same 30 of 1,776 corpus files fail with both grammars.
 `editors/zed` and `editors/vscode` are icontools' extensions running
@@ -341,7 +341,7 @@ The formatter is ported (`src/format.c`, `gcon fmt`), from icontools'
 the trees are the same and `icfmt` was its oracle while it was ported
 (identical over the corpus and its damaged variants, every formatted
 file's tokens kept). Gcon's additions to the language are lexical (the
-literal escapes `\u` and `\U`, uset literals) and pass through it as
+uset literal, with its `\u`, `\U` and ranges) and pass through it as
 written.
 
 The language server is ported (`src/lsp.c`, `gcon lsp`), from
@@ -837,18 +837,23 @@ counted characters in text files and had to go back to 9.5's bytes
 
 ### Strings
 
-- **Literals** are their bytes. A UTF-8 character in the source is its
-  bytes, as in icont. Escapes follow Go where 9.5 has none: `\x` gives a
-  byte, and `\u` (exactly 4 hex digits) or `\U` (exactly 6) gives the
-  code point's UTF-8 bytes; a surrogate or a value above 0x10FFFF is a
-  compile-time error. In 9.5 `\u` is not an escape (icont reads
-  `"\u00e9"` as the five characters `u00e9`); no file in `icon/tests` or
-  `icon/ipl` uses `\u` or `\U` in a literal, so the incompatibility is
-  accepted. Both widths are fixed (Sean, 2026-11-28; `\U` took 1 to 6
-  before): reading "up to" made Go's `"\U0001f600"` silently U+01F6 and
-  `00`, the trap of octal escapes; with a fixed width what follows is
-  never part of the escape. One escape, `\U` alone, was tried and
-  dropped: `"caf\U0000e9"` is noise where `"caf\u00e9"` is not.
+- **Literals** are their bytes, exactly as icont reads them: a UTF-8
+  character in the source is its bytes, and the escapes are 9.5's.
+  **Decision (Sean, 2026-11-30): `\u` and `\U` are escapes only in a
+  uset literal.** They were first escapes in every literal, but in 9.5
+  `\u` is not an escape (icont reads `"\u00e9"` as the five characters
+  `u00e9`), and Gcon's additions are kept to the uset, so that strings
+  and csets are exactly 9.5's and a program that ignores usets is a 9.5
+  program. A string holds a character as its UTF-8 bytes, written as
+  themselves or `\x` escapes, or made by `uchar`; `gcon vet` warns of
+  `\u` or `\U` in a string or cset, which is likely meant as Go's. In a
+  uset, `\u` takes exactly 4 hex digits and `\U` exactly 6; a surrogate
+  or a value above 0x10FFFF is a compile-time error. Both widths are
+  fixed (Sean, 2026-11-28; `\U` took 1 to 6 before): reading "up to"
+  made Go's `\U0001f600` silently U+01F6 and `00`, the trap of octal
+  escapes; with a fixed width what follows is never part of the escape.
+  One escape, `\U` alone, was tried and dropped: `u'caf\U0000e9'` is
+  noise where `u'caf\u00e9'` is not.
 - **Files** read and write bytes, unchanged, in every mode. Mode `"u"`
   is 9.5's ("untranslated"; below).
 - **`reads(f, n)` reads n bytes**, as in 9.5: it is what binary formats
@@ -985,7 +990,7 @@ added to both literals (v0.4.0 to v0.7.0), but in 9.5 `..` in a cset
 literal is only the member `.`, so a 9.5 program's `image('a..z')` is
 `'.az'`, and Gcon must not change it. Csets and usets are now separate
 in their literals as in their values: a cset literal decodes exactly as
-a string does (icont's escapes, plus `\u` and `\U`), and a range is
+a string does (icont's escapes alone, above), and a range is
 written as a uset, `u'a..zA..Z_'`, with `uset(c)` the one conversion
 from a cset. Before the change none of the 1,655 cset literals in the
 reference tree and `icn/` contained `..`, nor did Gcon's own library.
@@ -1115,22 +1120,24 @@ convert to whichever is wanted, as they convert to csets in 9.5.
 
 ### image()
 
-- **Strings** image as 9.5 does for ASCII and bytes (`\b \t \n \v \f \r
-  \e \d`, other control characters and lone bytes 0x80–0xFF as `\xNN`),
-  but a valid UTF-8 sequence for a printable code point (Go's
-  `unicode.IsPrint`) appears as itself, and one for a code point that is
-  not printable as a `\u`/`\U` escape. Both rebuild the same bytes, since
-  `"é"` in a UTF-8 source *is* `C3 A9`, so every image is still a literal
-  of its value, and UTF-8 text is readable without a separate function.
-  This differs from 9.5 only for strings holding valid sequences; no
-  expected output in `icon/tests/general` has one.
+- **Strings** image exactly as 9.5: bytes as iconx escapes them (`\b \t
+  \n \v \f \r \e \d`, other control characters and bytes 0x80–0xFF as
+  `\xNN`). **Decision (Sean, 2026-11-30): a string's image is iconx's,
+  byte for byte.** `image` has one contract, a literal that rebuilds the
+  value, and readability is no part of it; a string is bytes, with no
+  meaning in the language beyond them (UTF-8 only once they leave the
+  program). Until v0.7.1 a valid UTF-8 sequence for a printable code
+  point appeared as itself (`"café"` where iconx writes
+  `"caf\xc3\xa9"`), and one that was not printable as a `\u` escape.
 - **Csets** image exactly as 9.5. Since a cset's bytes are listed in
   ascending order, a lead byte is never followed by a continuation byte,
   so no image shows a character by accident. A cset whose members are
   those of a predefined cset images as its name, as iconx's `csname`
   does.
 - **Usets** image as `u'...'`, read by the uset literal's rule: `&uset`
-  by name; otherwise every member when there are at most 256, else with
+  by name; otherwise every member when there are at most 256 (a
+  printable code point as itself, others as `\u` or `\U` escapes),
+  else with
   ranges, code-point ranges first, then byte ranges, runs of 4 or more
   written `x..y`, and a `.` at either end of a range written `\.`. For
   example, `image(~u'a')` is `` u'\x00..`b..\U10ffff\x80..\xff' ``.
@@ -1138,10 +1145,10 @@ convert to whichever is wanted, as they convert to csets in 9.5.
 ### Compatibility
 
 - **9.5 programs** behave as in 9.5 on any data. The three accepted
-  differences in `checkc.icn` and `scan.icn` disappear. What remains:
-  `image()` of strings holding valid printable UTF-8 (none in the
-  reference outputs), the `\u`/`\U` escapes, and
-  the new built-in names (hidden by declarations; none in the corpus).
+  differences in `checkc.icn` and `scan.icn` disappear. Strings and
+  csets are exactly 9.5's, literals and images included (v0.7.1). What
+  remains: the new built-in names (hidden by declarations; none in the
+  corpus).
 - **Gcon v0.2.0 programs** that relied on text strings change: `move`,
   `!s`, `ord`, `map`, `reverse`, the padding widths and cset matching
   read bytes; `'é'` is two byte members; `runes`, `bytes` and `&uset`
@@ -2134,7 +2141,7 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   sources.
   v0.6.1 (2026-11-28), a patch (Sean): every display server hides a
   window on STATE hidden (X11, Cocoa and Wayland left a dialog showing
-  after its close, reported on GhostBSD), and FreeBSD's signed rlim_t.
+  after its close, reported on Ghost\D), and Free\D's signed rlim_t.
   v0.6.2 (2026-11-29), a patch (Sean: nothing a program must adapt
   to): performance, prompted by a question on the mailing list from
   Todd Proebsting about Jcon on a modern JVM: concatenation in place

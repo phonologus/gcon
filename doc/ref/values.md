@@ -124,8 +124,8 @@ image(x)
 ```
 
 Produces a string that shows `x`: for a string or cset, a literal that
-would produce it (with escapes for bytes that are not printable, except
-that valid, printable UTF-8 shows as itself); for a number, its usual
+would produce it, exactly as Icon 9.5's (with escapes for bytes that
+are not printable ASCII: `image("café")` is `"caf\xc3\xa9"`); for a number, its usual
 form; for a structure, its type, serial number and size
 (`list_1(3)`); for a procedure, function or record constructor, what it
 is and its name; for a keyword value such as `&null` or `&output`, the

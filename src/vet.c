@@ -336,15 +336,21 @@ static void visit(void *ctx, Node *n) {
 	}
 }
 
-/* literals95 reports gcon's literal syntax: uset literals, and \u and \U
- * escapes. */
+/* literals95 reports gcon's literal syntax: uset literals. */
 static void literals95(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
-		if (!t->implicit && t->kind == T_USETLIT) {
+		if (!t->implicit && t->kind == T_USETLIT)
 			report(v, t, xstrndup("uset literal: not in Icon 9.5", 29));
-			continue;
-		}
+	}
+}
+
+/* uescapes reports \u or \U in a string or cset literal: as in 9.5, it
+ * is the letter, not an escape (a uset's alone), so "café" is
+ * likely meant otherwise. */
+static void uescapes(Vet *v) {
+	for (size_t i = 0; i < v->syn->toks.n; i++) {
+		Token *t = &v->syn->toks.v[i];
 		if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT))
 			continue;
 		const char *s = ttext(v, t);
@@ -352,7 +358,8 @@ static void literals95(Vet *v) {
 			if (s[j] == '\\') {
 				if (s[j + 1] == 'u' || s[j + 1] == 'U') {
 					Buf m = {0};
-					bufprintf(&m, "\\%c escape: not in Icon 9.5", s[j + 1]);
+					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: only a uset literal has \\%c escapes",
+						s[j + 1], t->kind == T_STRINGLIT ? "string" : "cset", s[j + 1], s[j + 1]);
 					report(v, t, m.b);
 					break;
 				}
@@ -535,6 +542,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		}
 	}
 	docwarnings(&v);
+	uescapes(&v);
 	if (opts.icon95)
 		literals95(&v);
 	if (mine.n)

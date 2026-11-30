@@ -172,7 +172,8 @@ Buf *decode(const uint8_t *b, size_t n, Program **pp);
 /* image.c */
 void builtinref(Buf *b, const BuiltinRef *r);
 void goquote(Buf *b, const char *s, size_t n);
-void quote(Buf *b, const char *s, size_t n, bool bytes, char q);
+void quote(Buf *b, const char *s, size_t n, char q);
+void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q);
 void imagecset(Buf *b, const Cset *c);
 void imageuset(Buf *b, const Uset *c);
 void rtos(Buf *b, double f);

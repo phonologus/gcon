@@ -950,7 +950,7 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			bufputc(b, '}');
 		}
 		/* gcon: string, cset and uset literals gcon build would reject
-		 * (malformed \u and \U escapes, uset ranges), with its messages */
+		 * (a uset's malformed \u and \U escapes and ranges), with its messages */
 		for (size_t i = 0; i < d->file->toks.n; i++) {
 			Token *t = &d->file->toks.v[i];
 			if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT && t->kind != T_USETLIT))

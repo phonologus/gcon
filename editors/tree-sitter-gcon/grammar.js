@@ -7,9 +7,9 @@
  * scanner (src/scanner.c) implements Icon's semicolon insertion.
  *
  * Forked from tree-sitter-icon (github.com/phonologus/tree-sitter-icon,
- * at 6070fd3). gcon's syntax is Icon 9.5's, with two lexical additions
- * (gcon's design/design.md, "Strings and Unicode"): the escapes \uXXXX and
- * \UXXXXXX, and the uset literal u'...' with its ranges a..z. So that
+ * at 6070fd3). gcon's syntax is Icon 9.5's, with one lexical addition
+ * (gcon's design/design.md, "Strings and Unicode"): the uset literal
+ * u'...', with its escapes \uXXXX and \UXXXXXX and ranges a..z. So that
  * editors can show them, a string, cset or uset is not one token here,
  * as a string or cset is in tree-sitter-icon: its escapes are
  * escape_sequence nodes, and a uset's ".." is a token of its own.
@@ -347,7 +347,8 @@ module.exports = grammar({
     // "\." is the escape for a "." at either end of a range.
     uset: $ => seq(
       token(prec(2, "u'")),
-      repeat(choice($._uset_text, $.escape_sequence, $.range_operator)),
+      repeat(choice($._uset_text, $.escape_sequence,
+        alias($._unicode_escape, $.escape_sequence), $.range_operator)),
       token.immediate("'"),
     ),
 
@@ -363,16 +364,20 @@ module.exports = grammar({
 
     // A backslash escapes any character (including a newline); "\^c"
     // takes one more. The longest form is taken: \x with up to two hex
-    // digits, up to three octal digits, gcon's \u with exactly four hex
-    // digits and \U with exactly six (in Icon 9.5, \u and \U are the
-    // letters).
+    // digits, up to three octal digits. These are Icon 9.5's, in every
+    // literal: in a string or cset \u and \U are the letters.
     escape_sequence: $ => token.immediate(prec(2, choice(
       /\\x[0-9A-Fa-f]{1,2}/,
       /\\[0-7]{1,3}/,
-      /\\u[0-9A-Fa-f]{4}/,
-      /\\U[0-9A-Fa-f]{6}/,
       /\\\^[\s\S]/,
       /\\[\s\S]/,
+    ))),
+
+    // gcon's \u with exactly four hex digits and \U with exactly six, in
+    // a uset literal alone (an escape_sequence there, the longer match).
+    _unicode_escape: $ => token.immediate(prec(2, choice(
+      /\\u[0-9A-Fa-f]{4}/,
+      /\\U[0-9A-Fa-f]{6}/,
     ))),
 
     comment: $ => token(seq('#', /.*/)),

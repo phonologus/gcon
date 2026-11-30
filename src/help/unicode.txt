@@ -6,7 +6,7 @@ Unicode is one addition, the uset: a set of characters for UTF-8 text,
 drawn from the ASCII characters, the 128 bytes from \x80 and every
 Unicode code point.
 
-	u'...'      a uset literal, with ranges: u'α..ω'
+	u'...'      a uset literal, with ranges and \u: u'α..ω\u00e9'
 	&uset       every character
 	uset(x)     a string (read as UTF-8) or a cset, as a uset
 
@@ -27,8 +27,10 @@ Unicode character classes are a library module: "link uclass", then
 uclass("L"), uclass("Nd") or uclass("Greek") is that general category or
 script as a uset.
 
-In any literal, \uXXXX and \UXXXXXX (exactly 4 and exactly 6 hex
-digits) give a code point's UTF-8 bytes, after Go's. image shows a valid,
-printable UTF-8 sequence as itself.
+In a uset literal, \uXXXX and \UXXXXXX (exactly 4 and exactly 6 hex
+digits) are a code point, after Go's; in a string or cset, as in 9.5,
+\u is the letter u. image of a string is 9.5's, its bytes:
+image("café") is "caf\xc3\xa9"; a uset's image shows its printable
+code points as themselves.
 
 See also: gcon help icon95, gcon doc unicode.

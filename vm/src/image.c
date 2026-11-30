@@ -87,11 +87,21 @@ static void quotebyte(Buf *b, uint8_t c, char q) {
 		bufputc(b, c);
 }
 
-/* quote writes s between q quotes: bytes as iconx escapes them, except
- * that, unless bytes is set, a valid UTF-8 sequence appears as itself if
- * its code point is printable and as a \u or \U escape if not, which a
- * literal reads back as the same bytes. */
-void quote(Buf *b, const char *s, size_t n, bool bytes, char q) {
+/* quote writes s between q quotes, its bytes as iconx escapes them: a
+ * string's image (q '"') or a cset's members (q '\''), exactly 9.5's. */
+void quote(Buf *b, const char *s, size_t n, char q) {
+	bufputc(b, q);
+	for (size_t i = 0; i < n; i++)
+		quotebyte(b, (uint8_t)s[i], q);
+	bufputc(b, q);
+}
+
+/* quoteuset writes the members of a uset, s their UTF-8, between q
+ * quotes: bytes as iconx escapes them, except that (unless bytes is
+ * set: s holds only byte members) a valid UTF-8 sequence is a code
+ * point member, written as itself if printable and as a \u or \U
+ * escape if not, as a uset literal reads it back. */
+void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q) {
 	const uint8_t *p = (const uint8_t *)s;
 	bufputc(b, q);
 	for (size_t i = 0; i < n;) {
@@ -156,7 +166,7 @@ void imagecset(Buf *b, const Cset *c) {
 	for (int x = 0; x < 256; x++)
 		if (has(c, x))
 			t[n++] = (char)x;
-	quote(b, t, n, true, '\'');
+	quote(b, t, n, '\'');
 }
 
 /* ---- Usets ---- */
@@ -235,7 +245,7 @@ static void imagechar(Buf *b, int32_t r, bool lone) {
 	uint8_t e[4];
 	int n = utf8encode(e, r);
 	Buf t = {0};
-	quote(&t, (const char *)e, (size_t)n, false, '\'');
+	quoteuset(&t, (const char *)e, (size_t)n, false, '\'');
 	bufadd(b, t.b + 1, t.n - 2);
 	free(t.b);
 }
@@ -278,7 +288,7 @@ void imageuset(Buf *b, const Uset *c) {
 	if (usetsize(c) <= 256) {
 		Buf t = {0};
 		bool bytes = usetstring(&t, c);
-		quote(b, t.b ? t.b : "", t.n, bytes, '\'');
+		quoteuset(b, t.b ? t.b : "", t.n, bytes, '\'');
 		free(t.b);
 		return;
 	}
@@ -384,7 +394,7 @@ void constimage(Buf *b, const Program *p, Value v) {
 		rtos(b, v.w.r);
 		break;
 	case KString:
-		quote(b, v.w.s, VN(v), false, '"');
+		quote(b, v.w.s, VN(v), '"');
 		break;
 	case KCset:
 		imagecset(b, v.w.p);

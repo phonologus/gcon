@@ -5,6 +5,6 @@ Nope:fails l:fails Cs:found :fails Lu:found
 union
 disjoint
 same
-"Ωmega" "straße" "世界" "ok" "dígitos" 
+"\xce\xa9mega" "stra\xc3\x9fe" "\xe4\xb8\x96\xe7\x95\x8c" "ok" "d\xc3\xadgitos" 
 8 9 31 
 3

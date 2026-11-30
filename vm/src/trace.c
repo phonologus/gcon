@@ -23,7 +23,7 @@ void image(Buf *b, Value v) {
 		return;
 	case KString: {
 		String s = vstr(v);
-		quote(b, s.s, (size_t)s.n, false, '"');
+		quote(b, s.s, (size_t)s.n, '"');
 		return;
 	}
 	case KList: {
@@ -145,12 +145,12 @@ void outimage(Buf *b, Value v, int noimage) {
 	case KString: {
 		String s = vstr(v);
 		if (s.n <= StringLimit) {
-			quote(b, s.s, (size_t)s.n, false, '"');
+			quote(b, s.s, (size_t)s.n, '"');
 			return;
 		}
 		int64_t i = StringLimit + 1;
 		Buf q = {0};
-		quote(&q, s.s, (size_t)(i - 1), false, '"');
+		quote(&q, s.s, (size_t)(i - 1), '"');
 		bufadd(b, q.b, q.n - 1);
 		bufputs(b, "...\"");
 		free(q.b);
@@ -165,7 +165,7 @@ void outimage(Buf *b, Value v, int noimage) {
 		/* The first StringLimit members. */
 		String all = cset_string(c);
 		Buf q = {0};
-		quote(&q, all.s, StringLimit, true, '\'');
+		quote(&q, all.s, StringLimit, '\'');
 		bufadd(b, q.b, q.n - 1);
 		bufputs(b, "...'");
 		return;
@@ -183,7 +183,7 @@ void outimage(Buf *b, Value v, int noimage) {
 		for (int k = 0; k < StringLimit && uset_next(c, &it, &s); k++)
 			bufadd(&m, s.s, (size_t)s.n);
 		Buf q = {0};
-		quote(&q, m.b, m.n, false, '\'');
+		quoteuset(&q, m.b, m.n, false, '\'');
 		bufputc(b, 'u');
 		bufadd(b, q.b, q.n - 1);
 		bufputs(b, "...'");

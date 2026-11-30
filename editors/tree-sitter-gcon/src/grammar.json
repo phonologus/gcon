@@ -2350,6 +2350,15 @@
                 "name": "escape_sequence"
               },
               {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_unicode_escape"
+                },
+                "named": true,
+                "value": "escape_sequence"
+              },
+              {
                 "type": "SYMBOL",
                 "name": "range_operator"
               }
@@ -2425,19 +2434,31 @@
             },
             {
               "type": "PATTERN",
-              "value": "\\\\u[0-9A-Fa-f]{4}"
-            },
-            {
-              "type": "PATTERN",
-              "value": "\\\\U[0-9A-Fa-f]{6}"
-            },
-            {
-              "type": "PATTERN",
               "value": "\\\\\\^[\\s\\S]"
             },
             {
               "type": "PATTERN",
               "value": "\\\\[\\s\\S]"
+            }
+          ]
+        }
+      }
+    },
+    "_unicode_escape": {
+      "type": "IMMEDIATE_TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 2,
+        "content": {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "PATTERN",
+              "value": "\\\\u[0-9A-Fa-f]{4}"
+            },
+            {
+              "type": "PATTERN",
+              "value": "\\\\U[0-9A-Fa-f]{6}"
             }
           ]
         }

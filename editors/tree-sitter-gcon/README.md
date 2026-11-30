@@ -1,9 +1,9 @@
 # tree-sitter-gcon
 
 A [tree-sitter](https://tree-sitter.github.io/) grammar for Icon as Gcon
-reads it: Icon 9.5, with Gcon's lexical additions: the escapes
-`\uXXXX` and `\UXXXXXX`, and uset literals (`u'...'`, a `uset` node: a
-cset's parts, and ranges, `u'a..z'`; a cset is 9.5's). The
+reads it: Icon 9.5, with Gcon's one lexical addition, the uset literal
+(`u'...'`, a `uset` node: a cset's parts, the escapes `\uXXXX` and
+`\UXXXXXX`, and ranges, `u'a..z'`; strings and csets are 9.5's). The
 editors' extensions in `../zed` use it.
 
 It is a fork of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-icon)
