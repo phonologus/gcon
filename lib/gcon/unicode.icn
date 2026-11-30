@@ -1,0 +1,27 @@
+############################################################################
+#
+#	File:     unicode.icn
+#
+#	Subject:  Gcon's Unicode support: usets and character classes
+#
+############################################################################
+#
+#   link unicode gives a file Gcon's Unicode support, which Icon 9.5
+#   lacks, and only that file:
+#
+#     the uset, a set of characters for UTF-8 text, written u'...', with
+#     ranges (u'a..z') and the escapes \uXXXX and \UXXXXXX after Go's;
+#     the keyword &uset, every character;
+#     the built-in functions uset, uchar, uord and uvalid;
+#     and uclass(name), the uset of a Unicode general category ("L",
+#     "Lu", "Nd", ...) or script ("Latin", "Greek", "Han", ...), as
+#     Go's unicode package names them.
+#
+#   Without the link a file is exactly Icon 9.5's: those names are
+#   ordinary identifiers, and u'...' and &uset are errors. Each file that
+#   uses them links unicode itself, as a Go file imports what it uses;
+#   linking it twice links it once. This file holds no procedures: the
+#   functions are gcon-vm's, and the link is what gives a file their
+#   names (gcon doc unicode).
+#
+############################################################################

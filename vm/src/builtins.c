@@ -181,7 +181,7 @@ static const struct {
 	{"stop", -1}, {"string", 1}, {"system", 1}, {"tab", 1}, {"table", 1}, {"tan", 1},
 	{"trim", 2}, {"type", 1}, {"upto", 4}, {"variable", 1}, {"where", 1}, {"write", -1},
 	{"writes", -1},
-	{"uchar", 1}, {"uord", 1}, {"uset", 1}, {"uvalid", 1},
+	{"uchar", 1}, {"uclass", 1}, {"uord", 1}, {"uset", 1}, {"uvalid", 1},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
 	{"ColorValue", -1}, {"CopyArea", -1}, {"Couple", 2}, {"DrawArc", -1}, {"DrawCircle", -1},
@@ -260,7 +260,7 @@ static void setadjust(Builtin *b) {
  * "unicode"): there, as in Icon 9.5, no name made at run time (proc,
  * string invocation) finds it, and function() does not generate it. */
 static bool hidden(const char *name, size_t n) {
-	static const char *const unicode[] = {"uchar", "uord", "uset", "uvalid"};
+	static const char *const unicode[] = {"uchar", "uclass", "uord", "uset", "uvalid"};
 	for (size_t i = 0; i < sizeof unicode / sizeof unicode[0]; i++)
 		if (strlen(unicode[i]) == n && !memcmp(unicode[i], name, n)) {
 			const Program *p = vm.prog;

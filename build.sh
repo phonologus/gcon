@@ -14,8 +14,6 @@
 #                          (colrbook colrpick fontpick palette wevents
 #                          xgamma vib), built by gcon from lib/ipl
 #   lib/libcfunc.so        the IPL's C functions (lib/ipl/cfuncs)
-#   lib/gcon/unicode.icn   gcon's unicode module, generated from deps/unicode
-#                          (with doc/ref/uclass.md, its page, which is committed)
 #   doc/html               the documentation as HTML (gcon doc -build)
 #
 #   ./build.sh [--withCocoa] [--withWayland] [--withX11] [--withSDL]
@@ -69,10 +67,6 @@ vm/build.sh
 cp vm/bin/gcon-vm libexec/gcon-vm.new
 mv libexec/gcon-vm.new libexec/gcon-vm
 echo "built libexec/gcon-vm"
-
-# lib/gcon/unicode.icn, the unicode module, from the vendored Unicode
-# database (deps/unicode, checked against deps/deps.lock).
-sh tools/unicode.sh
 
 # put_server NAME BIN: the display server NAME, built as BIN; the first is
 # libexec/gcon-graphics, the one gcon-vm runs

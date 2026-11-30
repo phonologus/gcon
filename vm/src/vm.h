@@ -456,6 +456,7 @@ bool uset_next(const Uset *c, UsetIter *it, String *out);
 String uset_nth(const Uset *c, int64_t k); /* member k, 0-based, for ?u */
 extern Uset *UsetUniv;
 void uset_init(void);
+Uset *uclass_of(String name); /* uclass: a Unicode class, or NULL */
 bool cvuset(Value v, Uset **out);
 Uset *mustuset(Value v);
 

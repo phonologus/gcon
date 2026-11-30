@@ -12,9 +12,10 @@
 # copies of the data): of VERSION (as 17.0.0), or the
 # latest, whose version is read from Scripts.txt's header so that the
 # lock always names one. It replaces deps/unicode/, records the version
-# and SHA-256s in deps/deps.lock, and regenerates gcon-vm's table of
-# printable characters (vm/tools/mkunicode.sh) from the new files. The
-# next build.sh regenerates lib/gcon/unicode.icn. Commit deps/ and
+# and SHA-256s in deps/deps.lock, and regenerates from the new files
+# gcon-vm's table of printable characters (vm/tools/mkunicode.sh) and
+# the classes of uclass (tools/unicode.sh: vm/src/uclass.c and
+# doc/ref/uclass.md). Commit deps/, those files and
 # vm/src/unicode.c together.
 #
 #   deps/update.sh stb [COMMIT]
@@ -94,7 +95,8 @@ unicode)
 		"$(sha256 "$here/unicode/LICENSE")" >>"$tmp/lines"
 	relock unicode "$tmp/lines"
 	sh "$here/../vm/tools/mkunicode.sh"
-	echo "Unicode $ver: deps/unicode, deps/deps.lock and vm/src/unicode.c updated"
+	sh "$here/../tools/unicode.sh"
+	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, vm/src/uclass.c and doc/ref/uclass.md updated"
 	;;
 stb)
 	if [ -z "$ver" ]; then

@@ -5,11 +5,11 @@ Gcon's Unicode support, for that file alone:
 
 - usets, written `u'...'`, with ranges and the escapes `\u` and `\U`,
   after Go's (`u'a..z'`, `u'caf\u00e9'`), and the keyword `&uset`
-- four built-ins: `uchar`, `uord`, `uset` and `uvalid`
-- `uclass`, the Unicode character classes
+- five built-ins: `uchar`, `uclass` (the Unicode character classes),
+  `uord`, `uset` and `uvalid`
 
 [Strings and Unicode](unicode.md) describes them. Without the link, a
-file is exactly 9.5's: the four names are ordinary identifiers (an
+file is exactly 9.5's: the five names are ordinary identifiers (an
 undeclared one is a local), `u'...'` and `&uset` are errors, as they
 are in 9.5, and `proc("uset")` fails. Strings and csets are 9.5's
 everywhere, their literals and images included: `"\u00e9"` is the

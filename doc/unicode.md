@@ -8,9 +8,9 @@ Positions, subscripts and `*s` are always in bytes.
 Unicode is kept to one addition, the **uset**, and everything
 Unicode-aware follows from it. A file has it when it says
 **`link unicode`**; without that, the file is exactly Icon 9.5's (the
-names `uset`, `uchar`, `uord` and `uvalid` are ordinary identifiers,
-and `u'...'` and `&uset` are errors). Each file that uses usets
-links unicode itself, as a Go file imports what it uses.
+names `uset`, `uchar`, `uord`, `uvalid` and `uclass` are ordinary
+identifiers, and `u'...'` and `&uset` are errors). Each file that
+uses usets links unicode itself, as a Go file imports what it uses.
 
 ## Usets
 
@@ -63,7 +63,7 @@ uset it is that byte, and `uord` gives U+FFFD.
 
 ## Character classes
 
-Unicode character classes are a function of the unicode module, not
+Unicode character classes are a built-in function, not
 language: `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is that
 general category or script as a uset, from the Unicode Character
 Database the root was built with (Unicode 17.0.0). The names are those

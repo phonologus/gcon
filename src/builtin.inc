@@ -149,6 +149,7 @@ static const BuiltinFunc functions[] = {
 	{"trim", 2, "trim(s,c)", "trim trailing characters in c from s.", false, false},
 	{"type", 1, "type(x)", "return type of x as a string.", false, false},
 	{"uchar", 1, "uchar(i)", "produce the UTF-8 encoding of code point i", false, true},
+	{"uclass", 1, "uclass(s)", "produce the uset of the Unicode general category or script s", false, true},
 	{"uord", 1, "uord(s)", "produce the code point of the one UTF-8 character s", false, true},
 	{"upto", 4, "upto(c,s,i1,i2)", "generates the sequence of integer positions in s up to a character in c in s[i2:i2], but fails if there is no such position.", false, false},
 	{"uset", 1, "uset(x)", "convert x to a uset, failing if that is not possible", false, true},
