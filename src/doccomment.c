@@ -94,6 +94,90 @@ static void code(Buf *b, char *const *t, size_t from, size_t to) {
 	bufputs(b, "```\n");
 }
 
+/* synopsis reports whether s is a reference synopsis, as the book's
+ * Appendix D writes them: a call, a colon and its result's type, and
+ * perhaps a tag after it ("ucenter(s1, i, s2) : s3   center string"). */
+static bool synopsis(const char *s) {
+	size_t i = 0;
+	if (!((s[0] >= 'a' && s[0] <= 'z') || (s[0] >= 'A' && s[0] <= 'Z') || s[0] == '_'))
+		return false;
+	while ((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= 'A' && s[i] <= 'Z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '_')
+		i++;
+	if (s[i] != '(')
+		return false;
+	const char *close = strchr(s + i, ')');
+	return close && !strncmp(close, ") : ", 4);
+}
+
+/* schemlabel: the length of a schematic paragraph's label at s
+ * ("Defaults: ", "Error: ", "See also: "), and its kind, or 0. */
+static size_t schemlabel(const char *s, char *kind) {
+	static const struct {
+		const char *label;
+		char kind;
+	} labels[] = {{"Defaults:", 'D'}, {"Default:", 'D'}, {"Errors:", 'E'}, {"Error:", 'E'}, {"See also:", 'S'}};
+	for (size_t i = 0; i < sizeof labels / sizeof labels[0]; i++) {
+		size_t n = strlen(labels[i].label);
+		if (!strncmp(s, labels[i].label, n) && (s[n] == ' ' || !s[n])) {
+			*kind = labels[i].kind;
+			return n + (s[n] == ' ');
+		}
+	}
+	return 0;
+}
+
+/* schematic appends a Default, Error or See also paragraph (its text,
+ * the label gone) as the reference writes it: a table of the items its
+ * semicolons separate, each the argument (or error number) and what
+ * follows, or "**See also:**" and the text. */
+static void schematic(Buf *b, char kind, const char *text) {
+	sep(b);
+	if (kind == 'S') {
+		bufputs(b, "**See also:** ");
+		esc(b, text, false);
+		bufputc(b, '\n');
+		return;
+	}
+	size_t items = 1;
+	for (const char *p = text; *p; p++)
+		items += *p == ';';
+	bufprintf(b, "| %s%s | |\n|---|---|\n", kind == 'D' ? "Default" : "Error", items > 1 ? "s" : "");
+	const char *p = text;
+	while (*p) {
+		const char *e = strchr(p, ';');
+		if (!e)
+			e = p + strlen(p);
+		while (p < e && *p == ' ')
+			p++;
+		const char *sp = p;
+		while (sp < e && *sp != ' ')
+			sp++;
+		char *head = xstrndup(p, (size_t)(sp - p)), *rest = xstrndup(sp < e ? sp + 1 : sp, (size_t)(e - (sp < e ? sp + 1 : sp)));
+		size_t rn = strlen(rest);
+		while (rn && rest[rn - 1] == ' ')
+			rest[--rn] = 0;
+		if (kind == 'D') {
+			bufputs(b, "| `");
+			bufputs(b, head);
+			bufputs(b, "` | ");
+		} else {
+			bufputs(b, "| ");
+			esc(b, head, false);
+			bufputs(b, " | ");
+		}
+		/* a table cell: | escaped too */
+		for (const char *r = rest; *r; r++) {
+			if (strchr("\\`*[]<_|", *r))
+				bufputc(b, '\\');
+			bufputc(b, *r);
+		}
+		bufputs(b, " |\n");
+		free(head);
+		free(rest);
+		p = *e ? e + 1 : e;
+	}
+}
+
 char *doccomment_md(char *const *lines, size_t n) {
 	VEC(char *) t = {0};
 	for (size_t i = 0; i < n; i++) {
@@ -112,11 +196,38 @@ char *doccomment_md(char *const *lines, size_t n) {
 		t.v[i] = t.v[i][0] ? t.v[i] + base : t.v[i];
 	Buf b = {0};
 	enum { None, Para, Item } st = None;
+	size_t first = 0;
+	while (first < t.n && !*t.v[first])
+		first++;
 	for (size_t i = 0; i < t.n;) {
 		const char *s = t.v[i];
 		if (!*s) {
 			st = None;
 			i++;
+			continue;
+		}
+		/* the reference's schematic: a synopsis as the first line, and
+		 * Default, Error and See also paragraphs */
+		if (i == first && synopsis(s) && (i + 1 == t.n || !*t.v[i + 1])) {
+			code(&b, t.v, i, i + 1);
+			i++;
+			continue;
+		}
+		char kind;
+		size_t lab;
+		if (st != Para && indent(s) == 0 && (lab = schemlabel(s, &kind))) {
+			Buf para = {0};
+			bufputs(&para, s + lab);
+			size_t j = i + 1;
+			while (j < t.n && *t.v[j] && !schemlabel(t.v[j], &(char){0})) {
+				bufputc(&para, ' ');
+				bufputs(&para, t.v[j] + indent(t.v[j]));
+				j++;
+			}
+			schematic(&b, kind, para.b ? para.b : "");
+			free(para.b);
+			st = None;
+			i = j;
 			continue;
 		}
 		size_t in = indent(s), mk = listmarker(s);

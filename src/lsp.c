@@ -1966,10 +1966,15 @@ static char *symboldoc(Server *s, Symbol *sym, PosCtx *c) {
 				break;
 			}
 		}
-		Buf code = {0};
-		bufprintf(&code, "procedure %s", procsignature(docof(sym->file), sym->node));
-		codeblock(&b, code.b);
-		addpart(&parts, b.b);
+		/* a doc comment that opens with a reference synopsis
+		 * (doccomment.h) stands for the declaration */
+		char *dc = sym->file ? doccomment(docof(sym->file), sym) : "";
+		if (strncmp(dc, "```\n", 4)) {
+			Buf code = {0};
+			bufprintf(&code, "procedure %s", procsignature(docof(sym->file), sym->node));
+			codeblock(&b, code.b);
+			addpart(&parts, b.b);
+		}
 		decldoc(sym, c, &parts);
 		break;
 	}

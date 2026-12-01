@@ -1,8 +1,6 @@
-# Hovers with reference pages: src/tests/lsp/ref holds fixtures in
-# the pages' formats (written for icontools), which src/tests/lsp.sh
-# gives the server. left, Clone, &col, &allocated and &fail have
-# entries; right falls back to the catalogue; uvalid and uchar are
-# gcon's own.
+# Hovers with the reference's entries (doc/ref): left, right, Clone,
+# &col, &allocated and &fail show theirs; uvalid and uchar are gcon's
+# own.
 link utf8
 
 procedure main()

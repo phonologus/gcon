@@ -12,6 +12,17 @@
  *   - a rule (a line of #, =, - or *) is dropped;
  *   - everything else is literal text: no other markup.
  *
+ * And, so that a procedure reads as a built-in's reference entry (the
+ * Icon book's Appendix D, doc/ref), the reference's schematic:
+ *
+ *   - a first line that is a synopsis, a call with its result's type
+ *     and perhaps a tag ("uleft(s1, i, s2) : s3   position at left"),
+ *     standing alone, is shown as the synopsis;
+ *   - a paragraph beginning "Default:" or "Defaults:", "Error:" or
+ *     "Errors:" is a table of its items, which semicolons separate, each
+ *     an argument (or error number) and what follows ("Defaults: i 1;
+ *     s2 " ""); one beginning "See also:" is the See also line.
+ *
  * The result is the documentation's Markdown (markdown.h), for gcon doc
  * and gcon lsp's hover.
  */

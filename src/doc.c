@@ -1791,7 +1791,10 @@ int doc_main(int argc, char **argv) {
 			if (!decl && module && ds.v[i].name[0] == '_')
 				continue;
 			found++;
-			bufprintf(&md, "%s %s\n\n```\n%s\n```\n\n%s%s", decl ? "#" : "##", ds.v[i].name, ds.v[i].decl, ds.v[i].doc, *ds.v[i].doc ? "\n\n" : "");
+			if (!strncmp(ds.v[i].doc, "```\n", 4)) /* a synopsis stands for the declaration */
+				bufprintf(&md, "%s %s\n\n%s\n\n", decl ? "#" : "##", ds.v[i].name, ds.v[i].doc);
+			else
+				bufprintf(&md, "%s %s\n\n```\n%s\n```\n\n%s%s", decl ? "#" : "##", ds.v[i].name, ds.v[i].decl, ds.v[i].doc, *ds.v[i].doc ? "\n\n" : "");
 		}
 		if (decl && !found) {
 			fprintf(stderr, "gcon doc: %s declares no %s\n", name, decl);

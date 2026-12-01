@@ -50,3 +50,27 @@ indented a little directly after text, which is shown as code; and a
 line directly after a list item that is not indented, which ends the
 list. They are warnings: they do not change `gcon vet`'s exit status,
 and your editor shows them as it shows vet's other findings.
+
+A procedure can also be documented as the [reference](ref/index.md)
+documents Icon's built-in functions, in the form of the Icon book's
+reference manual. A first line that is a synopsis, the call, a colon
+and its result's type (in the reference's letters), and perhaps a short
+tag, is shown as the synopsis, in place of the procedure's heading;
+paragraphs that begin `Defaults:` or `Errors:` are shown as the
+reference's tables, their items separated by semicolons, each an
+argument (or an error number) and what follows; and one that begins
+`See also:` is the entry's See also line:
+
+```icon
+# ucount(s, c) : i                        count characters
+#
+# ucount(s, c) produces the number of characters of s that are in c.
+#
+# Default: c &uset
+# Errors: 103 s not string; 127 c not uset
+# See also: uend()
+procedure ucount(s, c)
+```
+
+`gcon doc` and your editor's hover then show it as they show `left` or
+`find`. Gcon's own library documents its procedures so.

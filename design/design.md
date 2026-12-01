@@ -2731,6 +2731,16 @@ so there was nothing to open), and examples had no Run button, which a
    not changing its exit status (Sean); tuned on the corpus to 30, all
    fair. IPL headers are dedented section by section, their layout
    kept.
+   **Added (Sean, 2026-12-01): the reference's schematic.** So that a
+   procedure reads as a built-in's entry (the book's Appendix D,
+   `doc/ref`), a doc comment may open with a synopsis line (a call, `:`
+   and its result's type, then perhaps a tag), shown as the synopsis
+   in place of the declaration, and have paragraphs beginning
+   `Default:`/`Defaults:`, `Error:`/`Errors:` (items separated by
+   semicolons, each an argument or error number and its text), shown
+   as the reference's tables, and `See also:`. Moving a procedure
+   between Gcon and C then changes nothing its reader sees either.
+   `lib/gcon/utf8.icn`'s procedures use it; `doc/comments.md` shows it.
 
 Decided (Sean, 2026-11-27): the internal notes are in `design/` (and
 `vm/design/`, `graphics/design/`), so that `doc/` is only what ships.

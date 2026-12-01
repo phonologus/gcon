@@ -38,7 +38,13 @@
 #
 ############################################################################
 
-# ureverse produces s with its characters in reverse order.
+# ureverse(s1) : s2                       reverse string by character
+#
+# ureverse(s1) produces a string consisting of the characters of s1 in
+# reverse order, as reverse() does with bytes.
+#
+# Error: 103 s1 not string
+# See also: reverse(), ustart()
 procedure ureverse(s)
    local r
    s := string(s) | runerr(103, s)
@@ -50,9 +56,15 @@ procedure ureverse(s)
    return r
 end
 
-# uleft produces a string of i characters (default 1) with s1 at the
-# left, cut on the right or padded there with copies of s2 (default " "),
-# placed from the right end, as left places bytes.
+# uleft(s1, i, s2) : s3                   position string at left by character
+#
+# uleft(s1, i, s2) produces a string of i characters in which s1 is
+# positioned at the left, with s2 used for padding at the right as
+# necessary, as left() does with bytes.
+#
+# Defaults: i 1; s2 " " (blank)
+# Errors: 101 i not integer; 103 s1 or s2 not string; 205 i < 0
+# See also: left(), ucenter() and uright()
 procedure uleft(s1, i, s2)
    local a, p, r, k, j
    a := _chars(_string(s1))
@@ -71,9 +83,15 @@ procedure uleft(s1, i, s2)
    return _join(r)
 end
 
-# uright produces a string of i characters (default 1) with s1 at the
-# right, cut on the left or padded there with copies of s2 (default " "),
-# placed from the left end, as right places bytes.
+# uright(s1, i, s2) : s3                  position string at right by character
+#
+# uright(s1, i, s2) produces a string of i characters in which s1 is
+# positioned at the right, with s2 used for padding at the left as
+# necessary, as right() does with bytes.
+#
+# Defaults: i 1; s2 " " (blank)
+# Errors: 101 i not integer; 103 s1 or s2 not string; 205 i < 0
+# See also: right(), ucenter() and uleft()
 procedure uright(s1, i, s2)
    local a, p, r, k, j
    a := _chars(_string(s1))
@@ -92,9 +110,15 @@ procedure uright(s1, i, s2)
    return _join(r)
 end
 
-# ucenter produces a string of i characters (default 1) with s1 in the
-# middle, cut at both ends or padded there with copies of s2 (default
-# " "), as center places bytes.
+# ucenter(s1, i, s2) : s3                 position string at center by character
+#
+# ucenter(s1, i, s2) produces a string of i characters in which s1 is
+# centered, with s2 used for padding at left and right as necessary, as
+# center() does with bytes.
+#
+# Defaults: i 1; s2 " " (blank)
+# Errors: 101 i not integer; 103 s1 or s2 not string; 205 i < 0
+# See also: center(), uleft() and uright()
 procedure ucenter(s1, i, s2)
    local a, p, r, k, j, h, o
    a := _chars(_string(s1))
@@ -123,11 +147,16 @@ procedure ucenter(s1, i, s2)
    return _join(r)
 end
 
-# umap produces s1 with each character that is in s2 replaced by the
-# character at the same place in s3, as map replaces bytes; s2 and s3
-# default to &ucase and &lcase, and must have as many characters as
-# each other (run-time error 208). A character s2 holds more than once
-# maps as its last.
+# umap(s1, s2, s3) : s4                   map characters
+#
+# umap(s1, s2, s3) produces a string obtained by mapping the characters
+# of s1 that occur in s2 into the corresponding characters in s3, as
+# map() does with bytes. A character that s2 holds more than once maps
+# as its last.
+#
+# Defaults: s2 string(&ucase); s3 string(&lcase)
+# Errors: 103 s1, s2, or s3 not string; 208 s2 and s3 not of the same number of characters
+# See also: map()
 procedure umap(s1, s2, s3)
    local t, a, b, r, c, k
    s1 := _string(s1)
@@ -143,16 +172,30 @@ procedure umap(s1, s2, s3)
    return r
 end
 
-# udetab produces s with its tabs replaced by spaces, the tab stops at
-# i1, i2, ... (default 9, 17, 25, ...), as detab does, but counting a
-# column a character.
+# udetab(s1, i1, i2, ..., in) : s2        replace tabs by blanks by character
+#
+# udetab(s1, i1, i2, ..., in) produces a string based on s1 in which
+# each tab character is replaced by one or more blanks, as detab() does,
+# but counting a column a character. Tab stops are at i1, i2, ..., in,
+# with additional stops obtained by repeating the last interval.
+#
+# Default: i1 9
+# Errors: 101 i1, i2, ..., in not integer; 103 s1 not string; 210 i1, i2, ..., in not positive or in increasing sequence
+# See also: detab() and uentab()
 procedure udetab(s, stops[])
    return _tabs(s, stops, detab)
 end
 
-# uentab produces s with runs of spaces replaced by tabs where they
-# reach the tab stops i1, i2, ... (default 9, 17, 25, ...), as entab
-# does, but counting a column a character.
+# uentab(s1, i1, i2, ..., in) : s2        replace blanks by tabs by character
+#
+# uentab(s1, i1, i2, ..., in) produces a string based on s1 in which
+# runs of blanks are replaced by tabs, as entab() does, but counting a
+# column a character. Tab stops are at i1, i2, ..., in, with additional
+# stops obtained by repeating the last interval.
+#
+# Default: i1 9
+# Errors: 101 i1, i2, ..., in not integer; 103 s1 not string; 210 i1, i2, ..., in not positive or in increasing sequence
+# See also: entab() and udetab()
 procedure uentab(s, stops[])
    return _tabs(s, stops, entab)
 end

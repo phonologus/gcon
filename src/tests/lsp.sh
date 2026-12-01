@@ -197,7 +197,7 @@ text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover.icn")
 	frame '{"jsonrpc":"2.0","method":"exit"}'
 } | GCONROOT=$here "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" split | grep '"id":2,' >"$tmp/hover"
 hfail=0
-grep -q 'Generates the positions' "$tmp/hover" && grep -q 'gcon doc find' "$tmp/hover" || {
+grep -q 'generates the sequence of integer positions' "$tmp/hover" && grep -q 'gcon doc find' "$tmp/hover" || {
 	echo "FAIL hover on find: not its reference entry"
 	head -c 400 "$tmp/hover"
 	hfail=1
