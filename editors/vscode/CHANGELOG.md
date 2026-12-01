@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+With Gcon v0.9.0: the grammars take Gcon's new literals, `$'...'` (a
+uset) and `$"..."` (a string), and their `\[hex]` escapes; `u'...'`,
+`\u` and `\U` are no longer Gcon's. The language server's semantic
+tokens mark Gcon's built-ins where a file links `utf8` or `unicode`,
+completes and documents the procedures of Gcon's library modules a
+file links, and hovers show the reference's entries, now the text of
+the Icon books; `gcon lsp fetch-docs` is gone.
+
 ## 0.8.2
 
 With Gcon v0.8.2: highlighting is Icon 9.5's. The grammar colours only

@@ -2445,6 +2445,16 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   a file links unicode, so a file without it is 9.5's to every tool;
   icontools, tree-sitter-icon and icon-sdl retired; the README's
   introduction and example rewritten.
+  v0.9.0 (2026-12-01), a minor version (Sean): UTF-8 by design
+  ("utf8 and unicode", above): `$'...'` usets, `$"..."` strings and
+  `\[hex]` escapes, a clean break from `u'...'`, `\u` and `\U`; `link
+  utf8` (no tables) and `link unicode` (the UCD, in Gcon); the step
+  `uend`/`ustart`, `ufull`, `umember`; `lib/gcon` modules gated as
+  built-ins, `utf8.icn`'s string functions by character and the
+  generated `unicode.icn` (`uclass`, `uupper`, `ulower`) in Gcon,
+  gcon-vm without `uclass.c`; the reference the Icon books' text, `gcon
+  fmt` laying out doc comments in its schematic, `fetch-docs` removed;
+  `doc/utf8.md`; frames faster (from the gcon-jit experiment).
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
