@@ -836,7 +836,7 @@ Output:
 &regions : i1, i2, i3                   storage regions
 ```
 
-&region generates the current sizes of the static, string, and block regions, respectively. The size of the static region may not be meaningful.
+&regions generates the current sizes of the static, string, and block regions, respectively. The size of the static region may not be meaningful.
 
 **Gcon:** Gcon has one heap that grows as it needs to, so these are iconx's initial sizes: 0, 500000 and 500000.
 

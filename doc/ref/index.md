@@ -43,7 +43,11 @@ structures are the text of Appendix D, "Language Reference Manual", of
 and Madge T. Griswold, which its authors placed in the public domain.
 Where Icon has changed since the book (it describes version 9.3), an
 **Icon 9.5:** paragraph says so; where Gcon differs from Icon 9.5, or
-adds to it, a **Gcon:** paragraph does. Each entry ends with an example
+adds to it, a **Gcon:** paragraph does. The graphics entries are
+likewise the text of *Graphics Programming in Icon* ([Graphics](graphics.md)
+says how). The books' few plain slips are corrected silently, as a
+reprint would (&region for &regions, a row described as a column). Each
+entry ends with an example
 of Gcon's, with the output it gives: `gcon doc -test` runs every example
 and checks that output, so the entries are verified as the code is.
 
