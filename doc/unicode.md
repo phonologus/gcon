@@ -21,6 +21,10 @@ ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
 Each file that uses them links the module itself, as a Go file imports
 what it uses.
 
+[UTF-8 in Icon](utf8.md) shows it at work: Icon's scanning, generators
+and substrings reading UTF-8, and the scanning functions defined in a
+few lines of Gcon from the step over one character.
+
 ## Usets
 
 - **A uset** is a set of characters for UTF-8 text: the ASCII

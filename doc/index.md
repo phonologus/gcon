@@ -27,6 +27,8 @@ be edited and run where it stands.
 - [Differences from Icon 9.5](icon95.md): what Gcon adds, and what it
   changes
 - [Strings and Unicode](unicode.md): bytes, csets and usets
+- [UTF-8 in Icon](utf8.md): UTF-8 with Icon's own means, the scanning
+  functions defined from the step, and the idioms
 - [Graphics](graphics.md): the display server, fonts, images and keys
 - [Environment variables](help/environment.md)
 - [Where linked files are found](help/library.md)
