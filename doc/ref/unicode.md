@@ -13,15 +13,17 @@ that must also run under Arizona Icon. The Unicode character classes,
 ## uchar
 
 ```
-uchar(i)
+uchar(i) : s                            produce UTF-8 character
 ```
 
-Produces the UTF-8 encoding of the code point `i`: one to four bytes.
-A value that is not a code point (negative, a surrogate, or above
-0x10FFFF) gives U+FFFD, the replacement character. [char](strings.md#char)
-keeps its Icon 9.5 meaning, one byte.
+uchar(i) produces the UTF-8 encoding of the code point i: one to four
+bytes. A value that is not a code point (negative, a surrogate, or
+above 0x10FFFF) gives U+FFFD, the replacement character.
+[char()](strings.md#char) keeps its Icon 9.5 meaning, one byte.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 link utf8
@@ -39,24 +41,31 @@ héllo
 2 4
 ```
 
-**See also:** [uord](#uord), [char](strings.md#char).
+**See also:** [uord()](#uord) and [char()](strings.md#char)
 
 ## uend
 
 ```
-uend(s, i)
+uend(s, i1) : i2                        step forward one character
 ```
 
-Produces the end of the character that begins at position `i` of `s`:
-the step forward over one UTF-8 character, as Go's
-`utf8.DecodeRune`. `s` defaults to `&subject` and then `i` to `&pos`,
-else to 1. A byte that is not part of valid UTF-8, or a position inside
-a character, is a character of one byte. Fails at the end of `s`, or if
-`i` is out of range. [ustart](#ustart) is its mirror, the step back;
-with a uset, the scanning functions step by `uend`, so
-`tab(any(&uset))` is `tab(uend())`.
+uend(s, i1) produces the end of the UTF-8 character that begins at
+position i1 of s, the step forward over one character (as Go's
+utf8.DecodeRune), but fails at the end of s or if i1 is out of range.
+A byte that is not part of valid UTF-8, or a position inside a
+character, is a character of one byte. [ustart()](#ustart) is its
+mirror, the step back; with a uset, the scanning functions step by
+uend(), so tab(any(&uset)) is tab(uend()).
 
-**Errors:** 101 if `i` is not an integer; 103 if `s` is not a string.
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
 
 ```icon
 link utf8
@@ -76,23 +85,29 @@ a 4
 <a><é><世><😀>
 ```
 
-**See also:** [ustart](#ustart), [any](scanning.md#any).
+**See also:** [ustart()](#ustart) and [any()](scanning.md#any)
 
 ## ufull
 
 ```
-ufull(s)
+ufull(s) : i                            locate cut-off character
 ```
 
-Produces the position where a character cut off at the end of `s`
-begins, or `*s + 1` if none is: the start of a valid UTF-8 sequence
-that the end of `s` cuts short, as Go's `utf8.FullRune` asked of the
-end. `s` defaults to `&subject`. It is what reading UTF-8 in blocks
-needs: `s[1:ufull(s)]` holds only whole characters, and `s[ufull(s):0]`,
-at most three bytes, is carried to the next block. Lines need nothing:
-a newline is never inside a UTF-8 sequence.
+ufull(s) produces the position where a character cut off at the end of
+s begins, or \*s + 1 if none is: the start of a valid UTF-8 sequence
+that the end of s cuts short (Go's utf8.FullRune, asked of the end). It
+is what reading UTF-8 in blocks needs: s\[1:ufull(s)] holds only whole
+characters, and s\[ufull(s):0], at most three bytes, is carried to the
+next block. Lines need nothing: a newline is never inside a UTF-8
+sequence.
 
-**Errors:** 103 if `s` is not a string.
+| Default | |
+|---|---|
+| `s` | &subject |
+
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 link utf8
@@ -123,22 +138,26 @@ while b := carry || reads(f, 4096) do {
 scan(carry)      # at the end of the file, a cut-off tail is invalid bytes
 ```
 
-**See also:** [uend](#uend), [uvalid](#uvalid).
+**See also:** [uend()](#uend) and [uvalid()](#uvalid)
 
 ## umember
 
 ```
-umember(u, s)
+umember(u, s) : s                       test character for membership
 ```
 
-Produces `s` if `s`, one UTF-8 character, is a member of the uset `u`;
-fails otherwise. A byte that is not part of valid UTF-8 is that byte.
-With [uend](#uend), it is all the uset scanning functions are made of:
-`any(u, s, i)` is `uend(s, i)` when `umember(u, s[i:uend(s, i)])`
-succeeds.
+umember(u, s) produces s if s, one UTF-8 character, is a member of the
+uset u, but fails otherwise. A byte that is not part of valid UTF-8 is
+that byte. With [uend()](#uend), it is all the uset scanning functions
+are made of: any(u, s, i) is uend(s, i) when umember(u, s\[i:uend(s,
+i)]) succeeds.
 
-**Errors:** 103 if `s` is not a string; 127 if `u` is not a uset (128
-if it is a cset); 205 if `s` is not one character.
+| Errors | |
+|---|---|
+| 103 | s not string |
+| 127 | u not uset |
+| 128 | u a cset |
+| 205 | s not one character |
 
 ```icon
 link utf8
@@ -158,19 +177,22 @@ Output:
 n**v*
 ```
 
-**See also:** [any](scanning.md#any), [uset](#uset).
+**See also:** [any()](scanning.md#any) and [uset()](#uset)
 
 ## uord
 
 ```
-uord(s)
+uord(s) : i                             produce code point
 ```
 
-Produces the code point of `s`, which must be one UTF-8 character. A
-byte that is not part of valid UTF-8 gives 65533 (U+FFFD), as Go reads
-it; [ord](strings.md#ord) gives a byte's value.
+uord(s) produces the code point of s, which must be one UTF-8
+character. A byte that is not part of valid UTF-8 gives 65533 (U+FFFD),
+as Go reads it; [ord()](strings.md#ord) gives a byte's value.
 
-**Errors:** 103 if `s` is not a string; 205 if it is not one character.
+| Errors | |
+|---|---|
+| 103 | s not string |
+| 205 | s not one character |
 
 ```icon
 link utf8
@@ -188,21 +210,22 @@ Output:
 65533
 ```
 
-**See also:** [uchar](#uchar), [ord](strings.md#ord).
+**See also:** [uchar()](#uchar) and [ord()](strings.md#ord)
 
 ## uset
 
 ```
-uset(x)
+uset(x) : u                             convert to uset
 ```
 
-Produces `x` as a uset, a set of characters drawn from the ASCII
-characters, the 128 bytes from 0x80 and every Unicode code point. A
-string's characters are read as UTF-8 (a byte that is not part of valid
-UTF-8 is that byte); a cset converts exactly. Fails if `x` cannot be
-converted to a string. A uset literal is written `$'...'`, with ranges
-(`$'α..ω'`), and `~`, `++`, `--`, `**` and `*` work on usets as on
-csets; a cset and a uset never mix (run-time error 128).
+uset(x) produces a uset resulting from converting x, but fails if the
+conversion is not possible. A uset is a set of characters drawn from
+the ASCII characters, the 128 bytes from 0x80 and every Unicode code
+point. A string's characters are read as UTF-8 (a byte that is not part
+of valid UTF-8 is that byte); a cset converts exactly. A uset literal is
+written `$'...'`, with ranges (`$'α..ω'`), and ~, ++, --, \*\* and \*
+work on usets as on csets; a cset and a uset never mix (run-time error
+128).
 
 ```icon
 link utf8
@@ -221,24 +244,31 @@ $'hloé' 4
 $'abcé'
 ```
 
-**See also:** [&uset](keywords.md#uset), [cset](values.md#cset).
+**See also:** [&uset](keywords.md#uset) and [cset()](values.md#cset)
 
 ## ustart
 
 ```
-ustart(s, i)
+ustart(s, i1) : i2                      step back one character
 ```
 
-Produces the start of the character that ends at position `i` of `s`:
-the step back over one UTF-8 character, as Go's
-`utf8.DecodeLastRune`, and the mirror of [uend](#uend). `s` defaults to
-`&subject` and then `i` to `&pos`, else to 0, the end. A byte that is
-not part of valid UTF-8, or a position inside a character, is a
-character of one byte, as `uend` reads it, so the two split any string
-into the same characters. Fails at the start of `s`, or if `i` is out
-of range.
+ustart(s, i1) produces the start of the UTF-8 character that ends at
+position i1 of s, the step back over one character (as Go's
+utf8.DecodeLastRune) and the mirror of [uend()](#uend), but fails at
+the start of s or if i1 is out of range. A byte that is not part of
+valid UTF-8, or a position inside a character, is a character of one
+byte, as uend() reads it, so the two split any string into the same
+characters.
 
-**Errors:** 101 if `i` is not an integer; 103 if `s` is not a string.
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 0 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
 
 ```icon
 link utf8
@@ -262,17 +292,19 @@ Output:
 In Icon `tab` to a lower position produces the substring passed over,
 so stepping back from the end reverses the characters.
 
-**See also:** [uend](#uend), [tab](scanning.md#tab).
+**See also:** [uend()](#uend) and [tab()](scanning.md#tab)
 
 ## uvalid
 
 ```
-uvalid(s)
+uvalid(s) : s                           test for valid UTF-8
 ```
 
-Produces `s` if it is valid UTF-8; fails otherwise.
+uvalid(s) produces s if it is valid UTF-8, but fails otherwise.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 link utf8
@@ -290,4 +322,4 @@ café
 not UTF-8
 ```
 
-**See also:** [uord](#uord).
+**See also:** [uord()](#uord)

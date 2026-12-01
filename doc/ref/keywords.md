@@ -105,10 +105,10 @@ Output:
 ## &column
 
 ```
-&column
+&column : i                             source column
 ```
 
-Always fails: Icon 9.5 reserves it, and so does Gcon.
+&column fails: Icon 9.5 reserves it for the column of the source code, and so does Gcon.
 
 ```icon
 procedure main()
@@ -397,10 +397,10 @@ file &errout
 ## &eventcode
 
 ```
-&eventcode
+&eventcode : x                          event monitoring
 ```
 
-`&null`: with `&eventsource` and `&eventvalue`, a keyword of Icon's
+&eventcode is &null: with &eventsource and &eventvalue, a keyword of Icon's
 event monitoring, which neither Icon 9.5's iconx nor Gcon runs.
 
 ```icon
@@ -418,10 +418,10 @@ Output:
 ## &eventsource
 
 ```
-&eventsource
+&eventsource : x                        event monitoring
 ```
 
-`&null`, as [&eventcode](#eventcode).
+&eventsource and &eventvalue are &null, as [&eventcode](#eventcode).
 
 ```icon
 procedure main()
@@ -438,10 +438,10 @@ Output:
 ## &eventvalue
 
 ```
-&eventvalue
+&eventvalue : x                         event monitoring
 ```
 
-`&null`, as [&eventcode](#eventcode).
+&eventsource and &eventvalue are &null, as [&eventcode](#eventcode).
 
 ```icon
 procedure main()
@@ -997,10 +997,10 @@ hello
 ## &uset
 
 ```
-&uset
+&uset : u                               all characters
 ```
 
-The uset of every character: the ASCII characters, the 128 bytes from
+&uset is the uset of every character: the ASCII characters, the 128 bytes from
 0x80, and every Unicode code point but the surrogates. A Gcon addition,
 not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
 subject.
