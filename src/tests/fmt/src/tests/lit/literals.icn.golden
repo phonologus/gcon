@@ -1,6 +1,6 @@
 # gcon's literals, good and bad: the language server reports what
 # gcon build reports (src/tests/lsp.sh).
-link unicode
+link utf8
 
 procedure main()
    write("caf\u00e9", "\U01F600", "\x41\101\^A", '\u0100\U01F600', "\[e9]")

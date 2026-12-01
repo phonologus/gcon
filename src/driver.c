@@ -480,9 +480,12 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	Prog *prog = compile_program(f->prog, f->files, f->n, errs);
 	if (errs->n)
 		return NULL;
-	for (size_t i = 0; i < f->prog->nfiles; i++)
+	for (size_t i = 0; i < f->prog->nfiles; i++) {
+		if (f->prog->files[i]->utf8)
+			prog->utf8 = true;
 		if (f->prog->files[i]->unicode)
 			prog->unicode = true;
+	}
 	return prog;
 }
 

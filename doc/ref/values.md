@@ -356,7 +356,7 @@ Produces the name of the type of `x`: `"integer"`, `"real"`,
 type's name.
 
 ```icon
-link unicode
+link utf8
 
 record point(x, y)
 procedure main()

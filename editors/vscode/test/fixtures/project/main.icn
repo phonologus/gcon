@@ -1,4 +1,4 @@
-link unicode
+link utf8
 
 procedure main()
   local p

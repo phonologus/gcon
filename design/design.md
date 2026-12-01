@@ -764,8 +764,9 @@ Worked out in a discussion document (Sean's `notes/unicode.txt`, outside
 the repository) and decided as a whole. It supersedes the passages below
 that it contradicts, each marked; where they disagree, this section
 rules. **Status:** being implemented, step by step (done: the literals,
-`$'...'`, `$"..."` and `\[hex]`); the passages below describe the code as
-it stands until each step lands.
+`$'...'`, `$"..."` and `\[hex]`; `link utf8`, with `link unicode` its
+superset, `uclass` alone needing unicode); the passages below describe
+the code as it stands until each step lands.
 
 **Principles.**
 

@@ -1,7 +1,7 @@
 # \u and \U are not escapes: in a string or cset, as in Icon 9.5, they
 # are the letters u and U; Gcon writes a code point \[hex], in $"..." or
 # $'...'.
-link unicode
+link utf8
 
 procedure main()
    write("caf\u00e9")                # reported: "cafu00e9"

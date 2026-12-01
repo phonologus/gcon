@@ -1,2 +1,2 @@
-nounicode.icn:4: call of "uset", here an undeclared local, never assigned: run-time error 106 (Gcon's built-in uset needs link unicode)
+nounicode.icn:4: call of "uset", here an undeclared local, never assigned: run-time error 106 (Gcon's built-in uset needs link utf8)
 status 1

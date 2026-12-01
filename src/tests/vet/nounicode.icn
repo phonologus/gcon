@@ -1,5 +1,5 @@
-# Without link unicode a file is Icon 9.5's: uset, uchar, uord and
-# uvalid are ordinary identifiers, so an undeclared one is a local.
+# Without link utf8 or unicode a file is Icon 9.5's: uset, uchar, uord
+# and uvalid are ordinary identifiers, so an undeclared one is a local.
 procedure main()
    write(uset("abc"))                # reported: run-time error 106
    uord := 3                         # fine: a variable, as in 9.5

@@ -4,9 +4,9 @@ Gcon's language is Icon 9.5's. It differs in four places: an opt-in
 Unicode extension, graphics, a few corners of how a program runs, and
 the toolchain.
 
-## Unicode, by `link unicode`
+## Unicode, by `link utf8` and `link unicode`
 
-A file that says `link unicode` gets Gcon's Unicode support, for that
+A file that says `link utf8` gets Gcon's Unicode support, for that
 file alone ([Strings and Unicode](unicode.md)):
 
 - **usets**, sets of Unicode characters, written `$'...'`. A uset
@@ -15,14 +15,15 @@ file alone ([Strings and Unicode](unicode.md)):
 - **`$"..."` strings**, ordinary strings whose literal also takes
   `\[hex]`: `$"caf\[e9]"`.
 - **The keyword `&uset`**, every Unicode character.
-- **Five built-ins:** `uchar`, `uclass` (the Unicode character
-  classes), `uord`, `uset` and `uvalid`.
+- **Four built-ins:** `uchar`, `uord`, `uset` and `uvalid`; with `link
+  unicode`, which gives all of this too, a fifth, `uclass` (the Unicode
+  character classes).
 
 Without the link, a file is exactly 9.5's:
 
 - The five names are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
-- `$'...'` and `&uset` are errors, as they are in 9.5.
+- `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
 
 Strings and csets are 9.5's everywhere, with or without the link, their
 literals and images included: `"é"` is the letters `u00e9`,

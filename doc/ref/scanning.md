@@ -23,7 +23,7 @@ one whole UTF-8 character, and produces the position after it.
 string; 104 if `c` is not a cset.
 
 ```icon
-link unicode
+link utf8
 
 procedure main()
    write(any('ab', "banana"))

@@ -1,7 +1,7 @@
 # A cset and a uset never mix (run-time error 128), and are never
 # identical; uset(c) converts a cset. Findings where the kinds are
 # certain; none where they are not.
-link unicode
+link utf8
 
 procedure main(args)
    local c, u

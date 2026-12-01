@@ -44,7 +44,7 @@ suite("Icon (Gcon) extension", () => {
     // gcon vet: an error at run time, and (gcon.icon95) a Gcon addition
     assert.match(messages.join("\n"), /numeric comparison with "abc", which is not a number: run-time error 102/);
     assert.match(messages.join("\n"), /uchar: a Gcon built-in function, not in Icon 9\.5/);
-    assert.match(messages.join("\n"), /link unicode: a Gcon library module, not in Icon 9\.5/);
+    assert.match(messages.join("\n"), /link utf8: a Gcon library module, not in Icon 9\.5/);
   });
 
   test("hover shows the declaration and its comment", async () => {

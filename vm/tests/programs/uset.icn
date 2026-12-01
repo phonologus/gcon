@@ -2,7 +2,7 @@
 # output is recorded from gcon, not iconx; do not regenerate it with
 # tools/iconx/expect.sh. Positions are bytes; a uset makes the scanning
 # functions read UTF-8 characters.
-link unicode
+link utf8
 
 procedure main()
    local s, c, t, x

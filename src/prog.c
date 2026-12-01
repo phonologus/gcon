@@ -423,12 +423,14 @@ const char *encode(const Prog *p, const char *const *inkeys, const char *const *
 	Buf *out) {
 	Encoder e = {0};
 	const char *err;
-	/* the build information, and the program's own: "unicode" */
-	const char **infokeys = xcalloc(nin + 1, sizeof *infokeys), **infovals = xcalloc(nin + 1, sizeof *infovals);
+	/* the build information, and the program's own: "utf8", "unicode" */
+	const char **infokeys = xcalloc(nin + 2, sizeof *infokeys), **infovals = xcalloc(nin + 2, sizeof *infovals);
 	size_t ninfo = 0;
 	for (size_t i = 0; i < nin; i++)
-		if (strcmp(inkeys[i], "unicode"))
+		if (strcmp(inkeys[i], "unicode") && strcmp(inkeys[i], "utf8"))
 			infokeys[ninfo] = inkeys[i], infovals[ninfo++] = invals[i];
+	if (p->utf8)
+		infokeys[ninfo] = "utf8", infovals[ninfo++] = "1";
 	if (p->unicode)
 		infokeys[ninfo] = "unicode", infovals[ninfo++] = "1";
 	/* Number the builtins, record types and procedures in the order

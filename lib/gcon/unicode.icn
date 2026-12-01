@@ -2,27 +2,24 @@
 #
 #	File:     unicode.icn
 #
-#	Subject:  Gcon's Unicode support: usets and character classes
+#	Subject:  Gcon's Unicode support: utf8, and character classes
 #
 ############################################################################
 #
 #   link unicode gives a file Gcon's Unicode support, which Icon 9.5
-#   lacks, and only that file:
+#   lacks, and only that file: everything link utf8 gives (usets,
+#   $'...', $"...", &uset, uset, uchar, uord, uvalid), and what needs the
+#   Unicode Character Database:
 #
-#     the uset, a set of characters for UTF-8 text, written $'...', with
-#     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
-#     the string literal $"...", which takes \[hex] escapes too;
-#     the keyword &uset, every character;
-#     the built-in functions uset, uchar, uord and uvalid;
-#     and uclass(name), the uset of a Unicode general category ("L",
-#     "Lu", "Nd", ...) or script ("Latin", "Greek", "Han", ...), as
-#     Go's unicode package names them.
+#     uclass(name), the uset of a Unicode general category ("L", "Lu",
+#     "Nd", ...) or script ("Latin", "Greek", "Han", ...), as Go's
+#     unicode package names them.
 #
 #   Without the link a file is exactly Icon 9.5's: those names are
 #   ordinary identifiers, and $'...', $"..." and &uset are errors. Each
-#   file that uses them links unicode itself, as a Go file imports what
-#   it uses; linking it twice links it once. This file holds no procedures: the
-#   functions are gcon-vm's, and the link is what gives a file their
-#   names (gcon doc unicode).
+#   file that uses them links unicode (or, for utf8's alone, utf8)
+#   itself, as a Go file imports what it uses; linking it twice links it
+#   once. This file holds no procedures: the functions are gcon-vm's,
+#   and the link is what gives a file their names (gcon doc unicode).
 #
 ############################################################################

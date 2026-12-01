@@ -49,16 +49,17 @@ static void addglobal(Program *p, Token *t, SymKind k, SemaFile *f, Node *n) {
 	VPUSH(*vecat(&p->globals, text(f, t), t->len), newsym(text(f, t), t->len, k, f, t, n));
 }
 
-/* linksunicode reports whether a link declaration's file is gcon's
- * unicode module: unicode, "unicode" or a path ending in /unicode, with
- * or without .icn, as the linker finds it. */
-static bool linksunicode(SemaFile *f, Token *t) {
+/* linkedmodule reports which of gcon's modules, utf8 or unicode, a link
+ * declaration's file is: the name, as a string or not, or a path ending
+ * in /name, with or without .icn, as the linker finds it; NULL if
+ * neither. */
+static const char *linkedmodule(SemaFile *f, Token *t) {
 	const char *s = text(f, t);
 	size_t n = t->len;
 	if (t->kind == T_STRINGLIT && n >= 2)
 		s++, n -= 2;
 	else if (t->kind != T_IDENT)
-		return false;
+		return NULL;
 	if (n >= 4 && !memcmp(s + n - 4, ".icn", 4))
 		n -= 4;
 	for (size_t i = n; i-- > 0;)
@@ -66,7 +67,24 @@ static bool linksunicode(SemaFile *f, Token *t) {
 			s += i + 1, n -= i + 1;
 			break;
 		}
-	return n == 7 && !memcmp(s, "unicode", 7);
+	if (n == 7 && !memcmp(s, "unicode", 7))
+		return "unicode";
+	if (n == 4 && !memcmp(s, "utf8", 4))
+		return "utf8";
+	return NULL;
+}
+
+/* linkmodule records that f links module: unicode gives utf8's names too. */
+static void linkmodule(SemaFile *f, const char *module) {
+	if (!module)
+		return;
+	f->utf8 = true;
+	if (!strcmp(module, "unicode"))
+		f->unicode = true;
+}
+
+bool sema_links(const SemaFile *f, const char *module) {
+	return !module || (!strcmp(module, "unicode") ? f->unicode : f->utf8);
 }
 
 Program *sema_program(SemaFile **files, size_t n, bool complete) {
@@ -76,17 +94,21 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->complete = complete;
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* the unicode module itself, whose usets need no link */
+		/* gcon's modules themselves, whose names need no link */
 		const char *base = f->path ? strrchr(f->path, '/') : NULL;
 		base = base ? base + 1 : f->path;
-		f->unicode = base && !strcmp(base, "unicode.icn");
+		f->utf8 = f->unicode = false;
+		if (base && !strcmp(base, "unicode.icn"))
+			linkmodule(f, "unicode");
+		else if (base && !strcmp(base, "utf8.icn"))
+			linkmodule(f, "utf8");
 		for (size_t j = 0; j < f->syn->decls.n; j++) {
 			Node *d = f->syn->decls.v[j];
 			switch (d->kind) {
 			case N_LINK:
 				for (size_t k = 0; k < d->link.files.elems.n; k++)
-					if (d->link.files.elems.v[k] && linksunicode(f, d->link.files.elems.v[k]))
-						f->unicode = true;
+					if (d->link.files.elems.v[k])
+						linkmodule(f, linkedmodule(f, d->link.files.elems.v[k]));
 				break;
 			case N_GLOBAL:
 				for (size_t k = 0; k < d->global.names.elems.n; k++)
@@ -256,10 +278,10 @@ static void putlocal(Resolver *r, Symbol *s) {
 }
 
 /* global finds a global name as the resolver's file sees it: gcon's
- * Unicode built-ins only if the file links unicode. */
+ * built-ins only if the file links their module (utf8 or unicode). */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
-	if (s && s->kind == S_BUILTIN && s->builtin && s->builtin->gcon && !r->f->unicode)
+	if (s && s->kind == S_BUILTIN && s->builtin && !sema_links(r->f, builtin_module(s->builtin)))
 		return NULL;
 	return s;
 }
@@ -342,9 +364,9 @@ static void expr(Resolver *r, Node *x) {
 			const Keyword *k = builtin_keyword(text(r->f, t), t->len);
 			if (!k)
 				diag(r, t, SEV_ERROR, "invalid keyword");
-			else if (k->gcon && !r->f->unicode) {
+			else if (!sema_links(r->f, builtin_keymodule(k))) {
 				Buf b = {0};
-				bufprintf(&b, "\"&%s\": a Gcon keyword, which needs link unicode", k->name);
+				bufprintf(&b, "\"&%s\": a Gcon keyword, which needs link %s", k->name, builtin_keymodule(k));
 				Diagnostic d = {t->offset, t->offset + t->len, SEV_ERROR, b.b, NULL};
 				VPUSH(r->info->diags, d);
 			}
@@ -353,11 +375,11 @@ static void expr(Resolver *r, Node *x) {
 			continue;
 		}
 		case N_LITERAL:
-			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->unicode)
-				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link unicode");
-			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->unicode &&
+			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->utf8)
+				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link utf8");
+			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->utf8 &&
 			    text(r->f, n->literal.tok)[0] == '$')
-				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link unicode");
+				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link utf8");
 			continue;
 		case N_FIELD:
 			if (n->field.name) {

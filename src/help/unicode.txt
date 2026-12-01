@@ -2,9 +2,9 @@ Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are always in bytes.
 
-Unicode is one addition, the uset, in a file that says "link
-unicode" (without it, the file is exactly Icon 9.5's): a set of
-characters for UTF-8 text, drawn from the ASCII characters, the 128
+Unicode is one addition, the uset, in a file that says "link utf8" or
+"link unicode" (without either, the file is exactly Icon 9.5's): a set
+of characters for UTF-8 text, drawn from the ASCII characters, the 128
 bytes from \x80 and every Unicode code point.
 
 	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
@@ -25,8 +25,9 @@ uset(c) is the one conversion.
 	uord(s)     the code point of the one UTF-8 character s
 	uvalid(s)   s, if it is valid UTF-8
 
-Unicode character classes: uclass("L"), uclass("Nd") or
-uclass("Greek") is that general category or script as a uset.
+With "link unicode", which gives all of utf8's too, the Unicode
+character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
+that general category or script as a uset.
 
 In $'...' and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
 plain string or cset, as in 9.5, \[ is [ and \u the letter u. The

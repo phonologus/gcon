@@ -1897,7 +1897,10 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf k = {0};
-		bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->gcon ? "Gcon built-in function (link unicode)" : f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
+		if (f->gcon)
+			bufprintf(&k, "Gcon built-in function (link %s) \xc2\xb7 `gcon doc %s`", builtin_module(f), f->name);
+		else
+			bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
 		addpart(&parts, k.b);
 		return joinparts(&parts);
 	}
@@ -1913,7 +1916,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	}
 	Buf k = {0};
 	if (f->gcon)
-		bufputs(&k, "Gcon built-in function (link unicode) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufprintf(&k, "Gcon built-in function (link %s) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")", builtin_module(f));
 	else
 		bufprintf(&k, "%s \xc2\xb7 [Icon reference](%s)", f->graphics ? "Built-in graphics function" : "Built-in function",
 			functionurl(f));
@@ -1929,7 +1932,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf f = {0};
-		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link unicode)" : "Keyword", kn.b);
+		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link utf8)" : "Keyword", kn.b);
 		addpart(&parts, f.b);
 		return joinparts(&parts);
 	}
@@ -1952,7 +1955,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	}
 	Buf l = {0};
 	if (k->gcon)
-		bufputs(&l, "Gcon keyword (link unicode) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufputs(&l, "Gcon keyword (link utf8) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufprintf(&l, "Keyword \xc2\xb7 [Icon reference](%srefernce/keywlist.htm)", site_);
 	addpart(&parts, l.b);
@@ -2474,8 +2477,8 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 	size_t nf;
 	const BuiltinFunc *fs = builtin_functions(&nf);
 	for (size_t i = 0; i < nf; i++) {
-		if (fs[i].gcon && !(c->info && c->info->file->unicode))
-			continue; /* gcon's Unicode built-ins: names only with link unicode */
+		if (fs[i].gcon && !(c->info && sema_links(c->info->file, builtin_module(&fs[i]))))
+			continue; /* gcon's built-ins: names only with link utf8 or unicode */
 		Item it = {sdup(fs[i].name), sdup(fs[i].signature), capitalize(fs[i].summary), cat2("2", fs[i].name), 3};
 		ADDITEM(it);
 	}
@@ -2883,8 +2886,8 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 /* ---- semantic tokens */
 
 /* semantictokens marks Gcon's Unicode built-ins (uchar, uclass, uord,
- * uset, uvalid) where a file's names resolve to them, which is only with
- * link unicode: the tree-sitter and TextMate grammars cannot see the
+ * uset, uvalid, ...) where a file's names resolve to them, which is only with
+ * link utf8 or unicode: the tree-sitter and TextMate grammars cannot see the
  * link, so they leave the names plain and a file without it is coloured
  * as Icon 9.5 (design/design.md, "Csets and usets"). The legend is
  * "function" with "defaultLibrary". */

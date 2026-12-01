@@ -255,20 +255,30 @@ static void setadjust(Builtin *b) {
 		b->adjmode = AdjExact, b->adjn = k;
 }
 
-/* hidden reports whether the function name is one of gcon's Unicode
- * functions in a program built without link unicode (its info has no
- * "unicode"): there, as in Icon 9.5, no name made at run time (proc,
- * string invocation) finds it, and function() does not generate it. */
-static bool hidden(const char *name, size_t n) {
-	static const char *const unicode[] = {"uchar", "uclass", "uord", "uset", "uvalid"};
-	for (size_t i = 0; i < sizeof unicode / sizeof unicode[0]; i++)
-		if (strlen(unicode[i]) == n && !memcmp(unicode[i], name, n)) {
-			const Program *p = vm.prog;
-			for (int k = 0; k < p->ninfo; k++)
-				if (p->infokeys[k].n == 7 && !memcmp(p->infokeys[k].s, "unicode", 7))
-					return false;
+/* hasinfo reports whether the program's build information has key. */
+static bool hasinfo(const char *key) {
+	const Program *p = vm.prog;
+	size_t n = strlen(key);
+	for (int k = 0; k < p->ninfo; k++)
+		if ((size_t)p->infokeys[k].n == n && !memcmp(p->infokeys[k].s, key, n))
 			return true;
-		}
+	return false;
+}
+
+/* hidden reports whether the function name is one of gcon's functions
+ * of a module (utf8, or unicode, which gives utf8's too) that no file of
+ * the program links (its info has no "utf8" or "unicode"): there, as in
+ * Icon 9.5, no name made at run time (proc, string invocation) finds it,
+ * and function() does not generate it. */
+static bool hidden(const char *name, size_t n) {
+	static const char *const utf8[] = {"uchar", "uord", "uset", "uvalid"};
+	static const char *const unicode[] = {"uclass"};
+	for (size_t i = 0; i < sizeof utf8 / sizeof utf8[0]; i++)
+		if (strlen(utf8[i]) == n && !memcmp(utf8[i], name, n))
+			return !hasinfo("utf8") && !hasinfo("unicode");
+	for (size_t i = 0; i < sizeof unicode / sizeof unicode[0]; i++)
+		if (strlen(unicode[i]) == n && !memcmp(unicode[i], name, n))
+			return !hasinfo("unicode");
 	return false;
 }
 

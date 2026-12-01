@@ -39,4 +39,10 @@ const Predefined *builtin_predefined(const char *name, size_t n);
 const BuiltinFunc *builtin_functions(size_t *n);
 const Keyword *builtin_keywords(size_t *n);
 
+/* builtin_module and builtin_keymodule name the module of Gcon's library
+ * ("utf8" or "unicode") whose link makes a Gcon built-in a name in a
+ * file; NULL for Icon 9.5's. */
+const char *builtin_module(const BuiltinFunc *f);
+const char *builtin_keymodule(const Keyword *k);
+
 #endif

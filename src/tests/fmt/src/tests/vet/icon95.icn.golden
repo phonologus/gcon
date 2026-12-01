@@ -1,5 +1,5 @@
 # What is not Icon 9.5 (reported with -icon95 only).
-link unicode # gcon's own library
+link utf8 # gcon's own library
 procedure main()
    write($'\[e9]', "\x41")        # a uset's \[hex]; \x is 9.5's
    write('a..z')                  # fine: 9.5's cset of a, . and z

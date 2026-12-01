@@ -1040,7 +1040,7 @@ not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
 subject.
 
 ```icon
-link unicode
+link utf8
 
 procedure main()
    "é!" ? {

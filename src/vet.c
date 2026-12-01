@@ -507,7 +507,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		const char *what = g->kind == S_PROCEDURE ? "procedure" : g->kind == S_RECORD ? "record constructor"
 												 : "built-in function";
 		/* an undeclared name is a local only where the file does not
-		 * link unicode: Gcon's Unicode built-ins */
+		 * link the module of a Gcon built-in (utf8 or unicode) */
 		bool unicode = g->kind == S_BUILTIN && g->builtin && g->builtin->gcon;
 		if (u->sym->kind == S_IMPLICIT && !unicode)
 			continue;
@@ -515,7 +515,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			Buf b = {0};
 			if (u->sym->kind == S_IMPLICIT)
 				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
-					"(Gcon's built-in %s needs link unicode)", u->sym->name, u->sym->name);
+					"(Gcon's built-in %s needs link %s)", u->sym->name, u->sym->name, builtin_module(g->builtin));
 			else
 				bufprintf(&b, "call of %s \"%s\", which shadows the %s and is never assigned: run-time error 106",
 					sym_kind_name(u->sym->kind), u->sym->name, what);

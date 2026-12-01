@@ -6,11 +6,19 @@ counts bytes, so text, binary data and Latin-1 behave as under iconx.
 Positions, subscripts and `*s` are always in bytes.
 
 Unicode is kept to one addition, the **uset**, and everything
-Unicode-aware follows from it. A file has it when it says
-**`link unicode`**; without that, the file is exactly Icon 9.5's (the
-names `uset`, `uchar`, `uord`, `uvalid` and `uclass` are ordinary
-identifiers, and `$'...'` and `&uset` are errors). Each file that
-uses usets links unicode itself, as a Go file imports what it uses.
+Unicode-aware follows from it. It comes in two modules of Gcon's
+library, split as Go splits `unicode/utf8` from `unicode`:
+
+- **`link utf8`** gives a file whatever needs no Unicode tables: usets,
+  `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
+  `uord` and `uvalid`.
+- **`link unicode`** gives all of that too, and what needs the Unicode
+  Character Database: `uclass`, the character classes.
+
+Without either, the file is exactly Icon 9.5's (those names are
+ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
+Each file that uses them links the module itself, as a Go file imports
+what it uses.
 
 ## Usets
 
@@ -63,11 +71,12 @@ uset it is that byte, and `uord` gives U+FFFD.
 
 ## Character classes
 
-Unicode character classes are a built-in function, not
-language: `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is that
-general category or script as a uset, from the Unicode Character
-Database the root was built with (Unicode 17.0.0). The names are those
-of Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
+Unicode character classes, given by `link unicode`, are a built-in
+function, not language: `uclass("L")`, `uclass("Nd")` or
+`uclass("Greek")` is that general category or script as a uset, from
+the Unicode Character Database the root was built with (Unicode
+17.0.0). The names are those of Go's `unicode` package; [the
+reference](ref/uclass.md) lists them all.
 
 ## Literals
 
@@ -90,7 +99,7 @@ literals of its own, both marked by `$`.
   file, or made by `uchar`.
 
 ```icon
-link unicode
+link utf8
 
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9

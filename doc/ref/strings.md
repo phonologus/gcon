@@ -326,7 +326,7 @@ Produces `s` without the characters in `c` at its end. Given a uset,
 **Errors:** 103 if `s` is not a string; 104 if `c` is not a cset.
 
 ```icon
-link unicode
+link utf8
 
 procedure main()
    write("[", trim("abc   "), "]")
