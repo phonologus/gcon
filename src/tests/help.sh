@@ -92,7 +92,7 @@ usage() {
 	echo "Run 'gcon help $1' for details."
 }
 for misuse in "run" "dis" "dis a b" "build" "build -x f.icn" "build -o" "build a.icn b.icn" \
-	"vet" "vet -x f.icn" "fmt -x" "lsp -x" "lsp fetch-docs -x" "env x" "version x" "doc -x" "doc a b"; do
+	"vet" "vet -x f.icn" "fmt -x" "lsp -x" "env x" "version x" "doc -x" "doc a b"; do
 	set -- $misuse
 	usage "$1" >"$tmp/usage"
 	case "$misuse" in
@@ -101,7 +101,7 @@ for misuse in "run" "dis" "dis a b" "build" "build -x f.icn" "build -o" "build a
 	*) cp "$tmp/usage" "$tmp/want" ;;
 	esac
 	# lsp's own parser reports a bad flag by its usage alone
-	case "$misuse" in "lsp -x" | "lsp fetch-docs -x") cp "$tmp/usage" "$tmp/want" ;; esac
+	case "$misuse" in "lsp -x") cp "$tmp/usage" "$tmp/want" ;; esac
 	expect 2 /dev/null "$tmp/want" -- $misuse
 done
 printf "gcon nosuch: unknown command\nRun 'gcon help' for usage.\n" >"$tmp/want"

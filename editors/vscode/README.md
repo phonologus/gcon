@@ -24,13 +24,7 @@ extension is a fork of icontools' Icon extension, which runs icontools'
 
 Build Gcon and put its `bin` on your `PATH` (see the
 [quick start](https://github.com/phonologus/gcon#quick-start)), or set
-`gcon.path`. For full documentation of the built-in functions on hover
-(optional; the Icon website's documentation cannot be redistributed, so
-it is fetched to a local cache):
-
-```sh
-gcon lsp fetch-docs
-```
+`gcon.path`.
 
 ## Installing
 

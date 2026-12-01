@@ -360,10 +360,16 @@ The language server is ported (`src/lsp.c`, `gcon lsp`), from
 icontools' `iconls`, which was its oracle while it was ported but for
 what Gcon defines: files are found through Gcon's root (no ucode),
 diagnostics are icont's, and hovers and completions include Gcon's
-built-ins and keywords (marked as not in Icon 9.5). The Icon
-reference pages are not redistributable, so `gcon lsp fetch-docs`
-downloads them (with curl) to a local cache, as `iconls fetch-docs`
-does.
+built-ins and keywords (marked as not in Icon 9.5). Hovers show the
+reference's entries (`doc/ref`). **Decision (Sean, 2026-12-01):** the
+Icon books are in the public domain (their authors placed them there,
+as their copyright pages say), so the reference's entries for Icon
+9.5 are the text of *The Icon Programming Language*'s Appendix D (and
+its errors page Appendix G's), with "Icon 9.5:" and "Gcon:" notes where
+they differ; the graphics entries will be the graphics book's. `gcon lsp
+fetch-docs`, which downloaded the Arizona website's reference pages
+(not redistributable) to a local cache, as `iconls fetch-docs` did, is
+removed with `src/refdocs.c`.
 
 ### Graphics: a separate display server
 
@@ -2501,7 +2507,8 @@ case (Sean, 2026-11-27). As Go, two commands:
   and the graphics wire protocol (graphics/design/protocol.md moved
   there and becomes the reference; the design notes keep the history
   and link to it). `gcon lsp` hovers the same Markdown, so `fetch-docs`
-  becomes optional.
+  becomes optional (and, 2026-12-01, is removed: above, "The language
+  server").
 
 ### Delivery: one tree, more than one reader (2026-11-27)
 

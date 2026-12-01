@@ -23,7 +23,6 @@
 #include "help.h"
 #include "json.h"
 #include "lit.h"
-#include "refdocs.h"
 #include "vet.h"
 #include "sema.h"
 
@@ -765,8 +764,6 @@ typedef struct Server {
 	Workspace ws;
 	bool initialized, shutdown, utf8, hierarchical;
 	bool icon95; /* initializationOptions.icon95: vet for Icon 9.5 too */
-	const char *docsdir; /* reference pages, or NULL */
-	RefDocs *refdocs;
 	DocRef *docref; /* the reference in the root's doc/ref (gcon doc) */
 } Server;
 
@@ -1521,27 +1518,6 @@ static int serve(Server *s) {
 
 /* ------------------------------------------------------------------ */
 
-static const char *cachedir(void) {
-	const char *h = getenv("HOME");
-#if defined(__APPLE__)
-	if (!h || !*h)
-		return NULL;
-	Buf b = {0};
-	bufprintf(&b, "%s/Library/Caches/gcon/ref", h);
-	return b.b;
-#else
-	const char *x = getenv("XDG_CACHE_HOME");
-	Buf b = {0};
-	if (x && *x)
-		bufprintf(&b, "%s/gcon/ref", x);
-	else if (h && *h)
-		bufprintf(&b, "%s/.cache/gcon/ref", h);
-	else
-		return NULL;
-	return b.b;
-#endif
-}
-
 typedef VEC(char *) CharVec;
 
 /* ------------------------------------------------------------------ */
@@ -1870,23 +1846,6 @@ static char *joinparts(CharVec *parts) {
 	return b.b ? b.b : xstrndup("", 0);
 }
 
-static const char site_[] = "https://www2.cs.arizona.edu/icon/";
-
-static char *functionurl(const BuiltinFunc *f) {
-	Buf b = {0};
-	if (f->graphics) {
-		bufprintf(&b, "%sdocs/ipd281/gipd_a.htm#%s", site_, f->name);
-		return b.b;
-	}
-	char c = f->name[0];
-	if (c >= 'A' && c <= 'Z')
-		c = (char)(c - 'A' + 'a');
-	const char *page = c <= 'd' ? "funcad.htm" : c <= 'j' ? "funcej.htm" : c <= 'o' ? "funcko.htm"
-			   : c <= 'r' ? "funcpr.htm" : "funcsz.htm";
-	bufprintf(&b, "%srefernce/%s#%s", site_, page, f->name);
-	return b.b;
-}
-
 #include "gcondoc.inc"
 
 /* gcondoc returns the documentation of one of gcon's additions (a
@@ -1911,8 +1870,8 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 		addpart(&parts, k.b);
 		return joinparts(&parts);
 	}
-	const char *md = f->gcon ? gcondoc(f->name)
-		: s->refdocs ? strmap_get(&s->refdocs->functions, f->name, strlen(f->name)) : NULL;
+	/* no reference (a root without doc/ref): the catalogue's line */
+	const char *md = f->gcon ? gcondoc(f->name) : NULL;
 	if (md)
 		addpart(&parts, xstrndup(md, strlen(md)));
 	else {
@@ -1925,8 +1884,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	if (f->gcon)
 		bufprintf(&k, "Gcon built-in function (link %s) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")", builtin_module(f));
 	else
-		bufprintf(&k, "%s \xc2\xb7 [Icon reference](%s)", f->graphics ? "Built-in graphics function" : "Built-in function",
-			functionurl(f));
+		bufputs(&k, f->graphics ? "Built-in graphics function" : "Built-in function");
 	addpart(&parts, k.b);
 	return joinparts(&parts);
 }
@@ -1948,8 +1906,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 		Buf n = {0};
 		bufprintf(&n, "&%s", k->name);
 		md = gcondoc(n.b);
-	} else if (s->refdocs)
-		md = strmap_get(&s->refdocs->keywords, k->name, strlen(k->name));
+	}
 	if (md)
 		addpart(&parts, xstrndup(md, strlen(md)));
 	else {
@@ -1964,7 +1921,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (k->gcon)
 		bufputs(&l, "Gcon keyword (link utf8) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
-		bufprintf(&l, "Keyword \xc2\xb7 [Icon reference](%srefernce/keywlist.htm)", site_);
+		bufputs(&l, "Keyword");
 	addpart(&parts, l.b);
 	return joinparts(&parts);
 }
@@ -2970,28 +2927,8 @@ static bool lsp_feature(Server *s, const char *method, JVal *params, Buf *b, int
 	return true;
 }
 
-static int lsp_fetchdocs(const char *dir) { return refdocs_fetch(dir); }
-
 int lsp_main(int argc, char **argv) {
-	const char *logfile = NULL, *docs = NULL;
-	if (argc > 1 && !strcmp(argv[1], "fetch-docs")) {
-		const char *dir = cachedir();
-		for (int i = 2; i < argc; i++) {
-			if ((!strcmp(argv[i], "-dir") || !strcmp(argv[i], "--dir")) && i + 1 < argc)
-				dir = argv[++i];
-			else if (!strncmp(argv[i], "-dir=", 5))
-				dir = argv[i] + 5;
-			else if (help_isflag(argv[i]))
-				help_page("lsp");
-			else
-				help_usage("lsp");
-		}
-		if (!dir) {
-			fprintf(stderr, "gcon lsp: no cache directory; use -dir\n");
-			return 2;
-		}
-		return lsp_fetchdocs(dir);
-	}
+	const char *logfile = NULL;
 	for (int i = 1; i < argc; i++) {
 		const char *a = argv[i];
 		if (a[0] == '-' && a[1] == '-')
@@ -3000,10 +2937,6 @@ int lsp_main(int argc, char **argv) {
 			logfile = argv[++i];
 		else if (!strncmp(a, "-log=", 5))
 			logfile = a + 5;
-		else if (!strcmp(a, "-docs") && i + 1 < argc)
-			docs = argv[++i];
-		else if (!strncmp(a, "-docs=", 6))
-			docs = a + 6;
 		else if (!strcmp(a, "-stdio"))
 			; /* standard input and output are the only transport */
 		else if (!strcmp(a, "-version")) {
@@ -3020,8 +2953,6 @@ int lsp_main(int argc, char **argv) {
 		fprintf(stderr, "gcon lsp: open %s: %s\n", logfile, strerror(errno));
 		return 2;
 	}
-	s.docsdir = docs ? docs : cachedir();
-	s.refdocs = refdocs_load(s.docsdir);
 	s.ws.root = root_find().dir;
 	s.docref = docref_load(s.ws.root);
 	return serve(&s);

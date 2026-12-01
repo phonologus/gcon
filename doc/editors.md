@@ -7,13 +7,9 @@ extensions for Zed and VS Code are in the root's `editors` directory.
 Each one runs the `gcon` on your `PATH`, so [build Gcon](start.md)
 first.
 
-For full documentation of the built-in functions on hover, run this
-once; the Icon website's documentation cannot be redistributed, so it is
-fetched to a local cache:
-
-```sh
-gcon lsp fetch-docs
-```
+Hovers show the reference's entries (`gcon doc ref/index`), which come
+with Gcon: for Icon 9.5's built-ins, the text of *The Icon Programming
+Language*'s reference manual, in the public domain.
 
 The editor support is Icon 9.5's: in a file without `link unicode`, the
 diagnostics, completion and highlighting are exactly what Icon 9.5

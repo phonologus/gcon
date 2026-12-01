@@ -19,14 +19,6 @@ extension runs `gcon lsp`. Then install this extension: in Zed, run
 `zed: install dev extension` and choose this directory (`editors/zed`).
 Zed builds it, which needs Rust installed through rustup.
 
-For full documentation of the built-in functions on hover (optional;
-the Icon website's documentation cannot be redistributed, so it is
-fetched to a local cache):
-
-```sh
-gcon lsp fetch-docs
-```
-
 To format with `gcon fmt` when saving, turn on format-on-save for Icon
 in Zed's `settings.json` (Zed's default is off, and an extension cannot
 change that). `editor: format` works without it. Files with syntax

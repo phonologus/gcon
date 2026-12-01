@@ -9,8 +9,8 @@
 #   - Golden: features sessions on probes in the repository (listed
 #     below, each with its STEP; completion at every fifth position),
 #     whose replies are recorded in src/tests/lsp/PATH.golden (the
-#     repository's path written as ROOT); src/tests/lsp/docs.icn with
-#     the reference-page fixtures in src/tests/lsp/ref.
+#     repository's path written as ROOT); src/tests/lsp/docs.icn hovers
+#     the reference's entries (doc/ref).
 #   - For every .icn file of the corpus (the Icon tree beside the
 #     checkout, gcon's library and tests, ../icn): a basic session, and
 #     for every tenth file a features session (FULL=1: every file, and
@@ -48,17 +48,14 @@ GCONROOT=$here
 LC_ALL=C
 export GCONROOT LC_ALL
 unset IPATH LPATH
-mkdir "$tmp/nodocs"
 fail=0
 
-# Golden sessions: FILE STEP [DOCS].
+# Golden sessions: FILE STEP.
 gn=0 gfail=0
-while read -r rel step docs; do
+while read -r rel step; do
 	gn=$((gn + 1))
-	d=$tmp/nodocs
-	[ -n "$docs" ] && d=$here/$docs
 	LSPCOMPLETE=5 "$tmp/lspsession" features "$here/$rel" "$step" >"$tmp/g.sess"
-	"$tmp/gcon" lsp -docs "$d" <"$tmp/g.sess" 2>&1 | "$tmp/lspsession" split |
+	"$tmp/gcon" lsp <"$tmp/g.sess" 2>&1 | "$tmp/lspsession" split |
 		sed "s|$here|ROOT|g" >"$tmp/g.out"
 	want=$gold/$rel.golden
 	if [ "$update" ]; then
@@ -70,7 +67,7 @@ while read -r rel step docs; do
 		diff "$want" "$tmp/g.out" | cut -c1-300 | head -6
 	fi
 done <<'EOF'
-src/tests/lsp/docs.icn 1 src/tests/lsp/ref
+src/tests/lsp/docs.icn 1
 src/tests/lsp/usets.icn 2
 src/tests/lsp/plain.icn 2
 src/tests/lsp/libgate.icn 1
@@ -99,7 +96,7 @@ fail=$((fail + gfail))
 
 # check SESSION: run it, writing "ok N" (N requests answered) or a problem.
 check() {
-	"$tmp/gcon" lsp -docs "$tmp/nodocs" <"$1" 2>"$w.err" | "$tmp/lspsession" split >"$w.out"
+	"$tmp/gcon" lsp <"$1" 2>"$w.err" | "$tmp/lspsession" split >"$w.out"
 	s=$?
 	want=$(grep -o '"jsonrpc":"2.0","id":' "$1" | wc -l | tr -d ' ')
 	got=$(grep -c '^{"jsonrpc":"2.0","id":' "$w.out")
@@ -253,7 +250,7 @@ text=$(awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r
 	frame "{\"jsonrpc\":\"2.0\",\"id\":$((id + 1)),\"method\":\"shutdown\"}"
 	frame '{"jsonrpc":"2.0","method":"exit"}'
 } >"$tmp/edits.sess"
-GCONROOT=$here "$tmp/gcon" lsp -docs "$tmp/nodocs" <"$tmp/edits.sess" 2>"$tmp/edits.err" | "$tmp/lspsession" split >"$tmp/edits.out"
+GCONROOT=$here "$tmp/gcon" lsp <"$tmp/edits.sess" 2>"$tmp/edits.err" | "$tmp/lspsession" split >"$tmp/edits.out"
 st=$?
 want=$(grep -o '"jsonrpc":"2.0","id":' "$tmp/edits.sess" | wc -l | tr -d ' ')
 got=$(grep -c '^{"jsonrpc":"2.0","id":' "$tmp/edits.out")
