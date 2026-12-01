@@ -790,6 +790,16 @@ the code as it stands until each step lands.
   length-preserving: substrings share storage, strings are hashed as
   table keys and set members, and literals are constants. As Go mutates
   a `[]byte` and never a `string`, Gcon mutates a list (below).
+- **The Arizona Principle** (named by Carl Sturtivant on the Icon list,
+  2026-12-01): a working Icon 9.5 program's behaviour must not change
+  when a link is added at its top, to the greatest extent possible. It
+  is what makes strings bytes, and rules out a second, Unicode string
+  type, whose conversions and mixed operations would make Gcon Icon and
+  a "uIcon" at once. Gcon holds to it further than Carl asked: a
+  program's own declarations win over a library module's names, `_`
+  names are private, and nothing already written reads differently
+  (the `$`, below). Only a call of an undeclared name that a link
+  makes a built-in (`uend`, say) can change.
 
 **Two modules**, split by Go's rule that `unicode/utf8` has no tables:
 
@@ -823,7 +833,8 @@ the code as it stands until each step lands.
 - **The `$` stays, even under `link utf8`.** Reading `'...'` as a uset
   and `"..."` with `\[hex]` in a file that links utf8 was considered and
   rejected: adding a link must never change the meaning of lines already
-  written (in Go adding an import never does), and it would silently
+  written (the Arizona Principle, above; in Go adding an import never
+  does), and it would silently
   change `'é'` from two bytes to one code point, `'a..z'` from three
   members to a range, and `"\[ff]"` from `[ff]` to `ÿ`.
 - **Migration: a clean break in one release.** `u'...'`, `\u` and `\U`
