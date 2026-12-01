@@ -2464,7 +2464,10 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     for reach, not speed: `gcon doc`'s examples run in the browser with
     no server, and an Icon playground. Not Icon compiled to wasm
     (generators need stack switching). A native compiler or JIT is a
-    dead end (Sean). So is a JVM backend (considered 2026-11-29, against
+    dead end (Sean; confirmed 2026-12-01, when the gcon-jit experiment,
+    a copy-and-patch JIT twice as fast on arm64, was retired: Gcon stays
+    architecture agnostic, an interpreter in portable C, and takes from
+    such work only what is portable). So is a JVM backend (considered 2026-11-29, against
     Jcon): the compiler's translation is Jcon's and would carry over, but
     the runtime (about 17,000 of gcon-vm's 19,000 lines) would exist twice,
     co-expressions would need threads, a start would cost 40 ms, and only
