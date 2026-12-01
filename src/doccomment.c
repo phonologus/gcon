@@ -109,13 +109,25 @@ static bool synopsis(const char *s) {
 	return close && !strncmp(close, ") : ", 4);
 }
 
+/* textfield reports whether a field of kind is text, not a table: See
+ * also, and the graphics book's Values, Initial value and Link. */
+static bool textfield(char kind) { return kind != 'D' && kind != 'E'; }
+
+/* textlabel: a text field's label. */
+static const char *textlabel(char kind) {
+	return kind == 'V' ? "Values:" : kind == 'I' ? "Initial value:" : kind == 'L' ? "Link:" : "See also:";
+}
+
 /* schemlabel: the length of a schematic paragraph's label at s
- * ("Defaults: ", "Error: ", "See also: "), and its kind, or 0. */
+ * ("Defaults: ", "Error: ", "See also: ", "Initial value: "), and its
+ * kind, or 0. */
 static size_t schemlabel(const char *s, char *kind) {
 	static const struct {
 		const char *label;
 		char kind;
-	} labels[] = {{"Defaults:", 'D'}, {"Default:", 'D'}, {"Errors:", 'E'}, {"Error:", 'E'}, {"See also:", 'S'}};
+	} labels[] = {{"Defaults:", 'D'}, {"Default:", 'D'}, {"Errors:", 'E'}, {"Error:", 'E'}, {"See also:", 'S'},
+		/* the graphics book's */
+		{"Values:", 'V'}, {"Initial value:", 'I'}, {"Link:", 'L'}};
 	for (size_t i = 0; i < sizeof labels / sizeof labels[0]; i++) {
 		size_t n = strlen(labels[i].label);
 		if (!strncmp(s, labels[i].label, n) && (s[n] == ' ' || !s[n])) {
@@ -126,14 +138,14 @@ static size_t schemlabel(const char *s, char *kind) {
 	return 0;
 }
 
-/* schematic appends a Default, Error or See also paragraph (its text,
+/* schematic appends a Default, Error or text field's paragraph (its text,
  * the label gone) as the reference writes it: a table of the items its
  * semicolons separate, each the argument (or error number) and what
- * follows, or "**See also:**" and the text. */
+ * follows, or a text field's label in bold and the text. */
 static void schematic(Buf *b, char kind, const char *text) {
 	sep(b);
-	if (kind == 'S') {
-		bufputs(b, "**See also:** ");
+	if (textfield(kind)) {
+		bufprintf(b, "**%s** ", textlabel(kind));
 		esc(b, text, false);
 		bufputc(b, '\n');
 		return;
@@ -225,7 +237,7 @@ char *doccomment_md(char *const *lines, size_t n) {
 			bufputs(&para, s + vc);
 			size_t j = i + 1;
 			while (j < t.n && *t.v[j] && !schemlabel(t.v[j], &(char){0})) {
-				bool item = kind != 'S' && indent(t.v[j]) == vc && !(para.n && para.b[para.n - 1] == ';');
+				bool item = !textfield(kind) && indent(t.v[j]) == vc && !(para.n && para.b[para.n - 1] == ';');
 				bufputs(&para, item ? "; " : " ");
 				bufputs(&para, t.v[j] + indent(t.v[j]));
 				j++;
@@ -494,7 +506,7 @@ char *doccomment_firstword(const DocDecl *d) {
 enum { TagColumn = 40, TidyWidth = 72 };
 
 typedef struct Field {
-	char kind;      /* 'D', 'E', 'S' */
+	char kind;      /* 'D', 'E'; or a text field: 'S', 'V', 'I', 'L' (textfield) */
 	char **head;    /* D, E: each item's argument (or error number) */
 	char **rest;    /*        and its text */
 	size_t n;
@@ -510,12 +522,12 @@ static Field tidyfield(char *const *t, size_t i, size_t j, char kind) {
 	Buf b = {0};
 	bufputs(&b, t[i] + vc);
 	for (size_t k = i + 1; k < j; k++) {
-		bool item = kind != 'S' && indent(t[k]) == vc && !(b.n && b.b[b.n - 1] == ';');
+		bool item = !textfield(kind) && indent(t[k]) == vc && !(b.n && b.b[b.n - 1] == ';');
 		bufputs(&b, item ? "; " : " ");
 		bufputs(&b, t[k] + indent(t[k]));
 	}
 	char *s = b.b ? b.b : xstrndup("", 0);
-	if (kind == 'S') {
+	if (textfield(kind)) {
 		f.text = s;
 		return f;
 	}
@@ -596,8 +608,8 @@ static void wrapped(Lines *out, const char *prefix, const char *text, size_t wco
 
 
 static const char *fieldlabel(const Field *f) {
-	if (f->kind == 'S')
-		return "See also:";
+	if (textfield(f->kind))
+		return textlabel(f->kind);
 	if (f->kind == 'D')
 		return f->n > 1 ? "Defaults:" : "Default:";
 	return f->n > 1 ? "Errors:" : "Error:";
@@ -617,7 +629,7 @@ static void emitfields(Lines *out, Field *fs, size_t nf) {
 	VPUSH(*out, xstrndup("#", 1));
 	for (size_t k = 0; k < nf; k++) {
 		Field *f = &fs[k];
-		if (f->kind == 'S') {
+		if (textfield(f->kind)) {
 			Buf p = {0};
 			bufprintf(&p, "# %-*s ", (int)labw, fieldlabel(f));
 			wrapped(out, p.b, f->text, vc);

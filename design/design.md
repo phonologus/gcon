@@ -2738,7 +2738,8 @@ so there was nothing to open), and examples had no Run button, which a
    in place of the declaration, and have paragraphs beginning
    `Default:`/`Defaults:`, `Error:`/`Errors:` (items separated by
    semicolons, each an argument or error number and its text), shown
-   as the reference's tables, and `See also:`. Moving a procedure
+   as the reference's tables, and `See also:` (and the graphics
+   book's `Values:`, `Initial value:` and `Link:`), text. Moving a procedure
    between Gcon and C then changes nothing its reader sees either.
    `lib/gcon/utf8.icn`'s procedures use it; `doc/comments.md` shows it.
    `gcon fmt` lays such a comment out as the reference does

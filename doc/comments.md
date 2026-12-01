@@ -59,10 +59,12 @@ tag, is shown as the synopsis, in place of the procedure's heading;
 paragraphs that begin `Defaults:` or `Errors:` are shown as the
 reference's tables, their items separated by semicolons or one to a
 line, each an argument (or an error number) and what follows; and one
-that begins `See also:` is the entry's See also line. `gcon fmt` lays
-such a comment out as the reference does: the tag at the comment's
-column 40, one blank line between blocks, and the fields together with
-their values aligned, a Default's or Error's items one to a line:
+that begins `See also:` is the entry's See also line (and, as the
+graphics book has, `Values:`, `Initial value:` and `Link:` are fields
+of text too). `gcon fmt` lays such a comment out as the reference does:
+the tag at the comment's column 40, one blank line between blocks, and
+the fields together with their values aligned, a Default's or Error's
+items one to a line:
 
 ```icon
 # ucount(s, c) : i                        count characters

@@ -38,3 +38,15 @@ end
 procedure uplain(s)
    return s
 end
+
+# The graphics book's fields, Values, Initial value and Link, as well.
+
+# ushade(W, k) : W  set foreground for area filling
+# ushade(W, k) sets the foreground for filling.
+# Values: "light", "medium", "dark"
+# Initial value: "medium"
+# Link: graphics
+# See also: Fg() and Pattern()
+procedure ushade(W, k)
+   return W
+end

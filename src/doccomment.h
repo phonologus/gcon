@@ -21,7 +21,8 @@
  *   - a paragraph beginning "Default:" or "Defaults:", "Error:" or
  *     "Errors:" is a table of its items, which semicolons separate, each
  *     an argument (or error number) and what follows ("Defaults: i 1;
- *     s2 " ""); one beginning "See also:" is the See also line.
+ *     s2 " ""); one beginning "See also:", "Values:", "Initial value:" or
+ *     "Link:" (the graphics book's) is a line of that label and its text.
  *
  * The result is the documentation's Markdown (markdown.h), for gcon doc
  * and gcon lsp's hover.
