@@ -1,11 +1,13 @@
-# \u and \U are escapes only in a uset literal: in a string or cset, as
-# in Icon 9.5, they are the letters u and U.
+# \u and \U are not escapes: in a string or cset, as in Icon 9.5, they
+# are the letters u and U; Gcon writes a code point \[hex], in $"..." or
+# $'...'.
 link unicode
 
 procedure main()
    write("caf\u00e9")          # reported: "cafu00e9"
    write('\U01F600')           # reported: a cset
    write("\\u00e9", "\x41")    # fine: an escaped backslash; \x
-   write(u'caf\u00e9', "café") # fine: a uset; UTF-8 in the source
+   write($'caf\[e9]', "café")  # fine: a uset; UTF-8 in the source
+   write($"caf\[e9]", "\[e9]") # fine: Gcon's string; 9.5's "[e9]"
 end
 status 0

@@ -28,7 +28,7 @@ link unicode
 procedure main()
    write(any('ab', "banana"))
    write(any('xy', "banana") | "no")
-   "é!" ? write(tab(any(u'é')))
+   "é!" ? write(tab(any($'é')))
 end
 ```
 

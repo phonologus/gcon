@@ -1,7 +1,9 @@
-# Without link unicode, a uset literal and &uset are errors, as in
-# Icon 9.5; the language server reports what gcon build reports.
+# Without link unicode, a uset literal, a $"..." string and &uset are
+# errors, as in Icon 9.5; the language server reports what gcon build
+# reports.
 procedure main()
-   write(*u'abc')
+   write(*$'abc')
+   write($"abc")
    write(*&uset)
    write(*'abc')
 end

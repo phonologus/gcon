@@ -4913,6 +4913,14 @@
     "named": false
   },
   {
+    "type": "$\"",
+    "named": false
+  },
+  {
+    "type": "$'",
+    "named": false
+  },
+  {
     "type": "$(",
     "named": false
   },
@@ -5312,10 +5320,6 @@
   },
   {
     "type": "to",
-    "named": false
-  },
-  {
-    "type": "u'",
     "named": false
   },
   {

@@ -80,8 +80,8 @@ Produces `x` as a uset, a set of characters drawn from the ASCII
 characters, the 128 bytes from 0x80 and every Unicode code point. A
 string's characters are read as UTF-8 (a byte that is not part of valid
 UTF-8 is that byte); a cset converts exactly. Fails if `x` cannot be
-converted to a string. A uset literal is written `u'...'`, with ranges
-(`u'α..ω'`), and `~`, `++`, `--`, `**` and `*` work on usets as on
+converted to a string. A uset literal is written `$'...'`, with ranges
+(`$'α..ω'`), and `~`, `++`, `--`, `**` and `*` work on usets as on
 csets; a cset and a uset never mix (run-time error 128).
 
 ```icon
@@ -90,15 +90,15 @@ link unicode
 procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
-   write(image(uset('abc') ++ u'é'))
+   write(image(uset('abc') ++ $'é'))
 end
 ```
 
 Output:
 
 ```
-u'hloé' 4
-u'abcé'
+$'hloé' 4
+$'abcé'
 ```
 
 **See also:** [&uset](keywords.md#uset), [cset](values.md#cset).

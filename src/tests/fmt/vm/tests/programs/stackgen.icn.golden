@@ -1,0 +1,33 @@
+# Stack overflow (error 301) at the depth iconx reaches it: frames'
+# costs, as iconx's interpreter stack's, against the limit. "plain":
+# recursion; "gen": generators resumed below a deep caller first; "co"
+# (not a test: iconx itself crashes there) recursion in a co-expression.
+global n
+procedure deep(a, b, c)
+   local x, y
+   n +:= 1
+   if n % 5000 = 0 then write("depth ", n)
+   return deep(a, b, c)
+end
+procedure gen(k)
+   suspend k to k + 3
+end
+procedure deepgen(d)
+   local g
+   if d = 0 then {
+      every write("gen ", gen(1)) # resumed at depth
+      return
+   }
+   g := create gen(d)
+   @g
+   return deepgen(d - 1)
+end
+procedure main(args)
+   n := 0
+   case args[1] of {
+      "co":    { c := create deep(1, 2, 3); @c }
+      "gen":   { deepgen(2000); write("gen done"); deep(1, 2, 3) }
+      default: deep(1, 2, 3)
+   }
+end
+status 0

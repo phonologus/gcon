@@ -758,6 +758,150 @@ it reads characters: a second kind of cset, the **uset**, whose members
 are code points as well as bytes, and a few `u` functions. Strings stay
 bytes throughout, as in Go.
 
+### Decision (Sean, 2026-12-01): `utf8` and `unicode`
+
+Worked out in a discussion document (Sean's `notes/unicode.txt`, outside
+the repository) and decided as a whole. It supersedes the passages below
+that it contradicts, each marked; where they disagree, this section
+rules. **Status:** being implemented, step by step (done: the literals,
+`$'...'`, `$"..."` and `\[hex]`); the passages below describe the code as
+it stands until each step lands.
+
+**Principles.**
+
+- **Characters, not strings, are Unicode.** A string is bytes, always.
+  What reads a character as UTF-8 is an operation asked for where it is
+  written: a uset given to a scanning function, or a `u` function. There
+  is no Unicode string type.
+- **Go's philosophy**: no ambiguity, no hidden coercions, no
+  overloading; no indexing or counting by character built in.
+- **Strings stay immutable values.** No in-place mutation, even
+  length-preserving: substrings share storage, strings are hashed as
+  table keys and set members, and literals are constants. As Go mutates
+  a `[]byte` and never a `string`, Gcon mutates a list (below).
+
+**Two modules**, split by Go's rule that `unicode/utf8` has no tables:
+
+- **`link utf8`**: whatever needs no Unicode tables: the uset, `$'...'`,
+  `&uset`, `$"..."`, `uchar`, `uord`, `uvalid`, `uset`, `uend`,
+  `ustart`, `ufull`, `umember`, the UTF-8 paths of the scanning
+  functions, and the code-point-level string functions.
+- **`link unicode`**: whatever needs the Unicode Character Database:
+  `uclass`, case mapping (`uupper`, `ulower`). For the file that says
+  it, `link unicode` is a superset of `link utf8`.
+- Both are per file, as `link unicode` is today; without them a file is
+  exactly Icon 9.5.
+- **The VM's job is done at `utf8`.** `unicode` is a library written in
+  Gcon on `utf8`, generated from the UCD; it carries the tables, and
+  gcon-vm carries none.
+
+**Literals.**
+
+- **Usets are written `$'...'`**, replacing `u'...'`, which is an
+  identifier and a literal told apart only by whitespace (`u 'x'` and
+  `u'x'`). `$` already prefixes 9.5's digraphs (`$(`, `$<`).
+- **One escape for a code point, `\[hex]`**, replacing `\u` and `\U`:
+  `$'\[3b1]..\[3c9]'`. Hex only, for good: 1 to 6 digits, closed by `]`
+  (the closing bracket is what makes a variable width safe, where `\U`
+  needed a fixed one); a surrogate or a value above 10FFFF is a
+  compile-time error. No character names: a name needs the UCD, which
+  is `unicode`'s, not the lexer's.
+- **`$"..."`** is a string literal that also accepts `\[hex]`, yielding
+  the code point's UTF-8 bytes. It is an ordinary byte string. Plain
+  `"..."` and `'...'` stay exactly 9.5's: `"\[ff]"` is `[ff]`.
+- **The `$` stays, even under `link utf8`.** Reading `'...'` as a uset
+  and `"..."` with `\[hex]` in a file that links utf8 was considered and
+  rejected: adding a link must never change the meaning of lines already
+  written (in Go adding an import never does), and it would silently
+  change `'é'` from two bytes to one code point, `'a..z'` from three
+  members to a range, and `"\[ff]"` from `[ff]` to `ÿ`.
+- **Migration: a clean break in one release.** `u'...'`, `\u` and `\U`
+  are errors that name the new form; Gcon's own tree is converted in the
+  same commit; the release notes give each change with an example.
+  Files using only uset names link `utf8`.
+
+**Primitives.**
+
+- **One operation, a step over one character, in two directions** (Go's
+  `utf8.DecodeRune` and `DecodeLastRune`):
+  - `uend(s, i)`: the end of the character that begins at `i`;
+  - `ustart(s, i)`: the start of the character that ends at `i`.
+
+  O(1). Defaults as the scanning functions': `&subject` and `&pos`;
+  given `s`, `i` defaults to the end `s` is read from, 1 for `uend` and
+  0 for `ustart`. `uend` fails at the end of `s`, `ustart` at its start.
+  The whole space, in mirror image:
+
+  | | |
+  |---|---|
+  | first character | `s[1:uend(s)]` |
+  | last character | `s[ustart(s):0]` |
+  | step forward in a scan | `tab(uend())` |
+  | step back in a scan | `tab(ustart())` |
+
+  A position inside a character is read as Go reads it, the same both
+  ways: `uend` reads one invalid byte forward, `ustart` one back.
+  Neither snaps a position to a boundary. Both directions split any
+  text into the same characters, invalid bytes included, checked over
+  every byte string up to length 5.
+- **`ufull(s)`**: the position where a character cut off at the end of
+  `s` begins, or `*s + 1` if none is (Go's `utf8.FullRune`, asked of the
+  tail, the only place a block read can cut one). O(1). Lines need
+  nothing (a newline is never inside a UTF-8 sequence); blocks do:
+
+  ```
+  carry := ""
+  while b := carry || reads(f, 4096) do {
+      scan(b[1:k := ufull(b)])
+      carry := b[k:0]
+  }
+  scan(carry)
+  ```
+- **`umember(u, s)`**: `s` if `s` is one character (error 205
+  otherwise, as `uord`) and a member of the uset `u`, else failure. A
+  `u` function, not `member` extended: no overloading.
+- **The uset scanner is defined by them.** The building blocks are two,
+  a step and membership: `any(u, s, i)` is `uend(s, i)` when
+  `umember(u, s[i:uend(s, i)])` succeeds, and `many`, `upto`, `bal` and
+  `trim` likewise. 9.5's cset scanning has the same shape with a byte
+  step; a uset changes only the step. The built-ins stay in the VM,
+  being hot, and their Gcon definitions are their specification and the
+  reference for a differential test.
+- **Mutation is a list** of character substrings, with Icon's list
+  operations (`push`, `pop`, `put`, `pull`, `L[i] :=: L[j]`). No
+  helpers: both directions are one line, linear, and the first copies
+  no text.
+
+  ```
+  L := []; s ? while put(L, tab(uend()))
+  every (t := "") ||:= !L
+  ```
+
+**Library.**
+
+- `lib/gcon/utf8.icn`, in Gcon: `ureverse`, `uleft`, `uright`,
+  `ucenter`, `umap`, `udetab`, `uentab` (a character, and a column, is a
+  code point). Benchmarked; any that earns it becomes a built-in.
+- `lib/gcon/unicode.icn`, in Gcon, generated from the UCD by
+  `tools/unicode.sh`: `uclass`, `uupper`, `ulower` (simple one-to-one
+  case mappings, as Go's `unicode.ToUpper`: `ß` stays `ß`, lengths never
+  change). Each class is a uset constant; the tables travel only in
+  programs that link unicode, and gcon-vm drops `uclass.c`. It is
+  Gcon's proof that `utf8` is enough to build Unicode on.
+- Out: `ucount` (a column is a code point, but a count is not a
+  length), `ufold` (until asked for), normalization, graphemes, display
+  width.
+- **Gcon's own modules are gated as built-ins are** (`lib/gcon` only;
+  the IPL keeps 9.5's program-wide globals): their procedures and
+  globals are compiled under internal names no identifier can spell; a
+  name resolves to them only in a file that links the module (the
+  module's own files see each other); a declaration of the same name
+  anywhere in the program wins, as it hides a built-in; `proc` finds
+  them only if some file links the module. No records whose values
+  reach the program. So moving a function between Gcon and C changes
+  nothing a program sees. Closed: not a package system for users'
+  libraries.
+
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
 The first design (2026-11-25, "one representation, two units") gave
@@ -851,6 +995,10 @@ counted characters in text files and had to go back to 9.5's bytes
 
 - **Literals** are their bytes, exactly as icont reads them: a UTF-8
   character in the source is its bytes, and the escapes are 9.5's.
+  (Superseded 2026-12-01, above: a code point is `\[hex]`, in `$'...'`
+  and `$"..."` alone; `\u` and `\U` are no longer Gcon's escapes, and in
+  Gcon's literals are errors naming the new form. What follows is the
+  history.)
   **Decision (Sean, 2026-11-30): `\u` and `\U` are escapes only in a
   uset literal.** They were first escapes in every literal, but in 9.5
   `\u` is not an escape (icont reads `"\u00e9"` as the five characters
@@ -938,7 +1086,7 @@ substring cannot:
   `utf8.Valid`. Whether the character at `&pos` is valid is a
   scanner's question: `tab(any(&uset))` takes a whole sequence, or a
   single byte (which `uord` gives as U+FFFD).
-- `uset(x)`, `u'...'` and `&uset`, beside `cset(x)`, `'...'` and
+- `uset(x)`, `$'...'` and `&uset`, beside `cset(x)`, `'...'` and
   `&cset`.
 
 **Decided (Sean, 2026-11-27):**
@@ -1003,14 +1151,14 @@ literal is only the member `.`, so a 9.5 program's `image('a..z')` is
 `'.az'`, and Gcon must not change it. Csets and usets are now separate
 in their literals as in their values: a cset literal decodes exactly as
 a string does (icont's escapes alone, above), and a range is
-written as a uset, `u'a..zA..Z_'`, with `uset(c)` the one conversion
+written as a uset, `$'a..zA..Z_'`, with `uset(c)` the one conversion
 from a cset. Before the change none of the 1,655 cset literals in the
 reference tree and `icn/` contained `..`, nor did Gcon's own library.
 
-**Ranges** in a uset literal use Pascal's `..`: `u'a..zA..Z_'`,
-`u'\x00..\x1f'`, `u'α..ω'`. A range is inclusive. An unescaped `..`
+**Ranges** in a uset literal use Pascal's `..`: `$'a..zA..Z_'`,
+`$'\x00..\x1f'`, `$'α..ω'`. A range is inclusive. An unescaped `..`
 must have a member on each side; a `.` endpoint is written `\.`, so
-`u'\...z'` is the range from `.` to `z`. A `..` at either end of a
+`$'\...z'` is the range from `.` to `z`. A `..` at either end of a
 literal, three unescaped dots, or a descending range is a compile-time
 error.
 
@@ -1022,7 +1170,7 @@ compile-time errors ("a uset literal, which needs link unicode").
 `link unicode` links `lib/gcon/unicode.icn`, which holds no procedures
 (its header is the documentation), and gives the file
 that says it the five names, `&uset` and
-`u'...'`. That file alone:
+`$'...'`. That file alone:
 each file that uses usets links unicode itself, as a Go file imports
 the packages it uses, so that `gcon build`, `gcon vet` and the
 language server, which sees a file and what it links, always agree
@@ -1033,7 +1181,7 @@ needs no link. At run time, `proc` and string invocation find the five
 functions only in a program some file of which links unicode (its
 build information says `unicode`), so `proc("uset")` fails elsewhere,
 as under iconx. The syntax stays in the lexer and parser everywhere:
-`u'...'` and `&uset` are errors in 9.5 too, so gating them lexically
+`$'...'` and `&uset` are errors in 9.5 too, so gating them lexically
 would buy nothing, and a tree that depends on a `link` (which may
 follow the literal) would split the formatter, tree-sitter and the
 language server. The scanning functions already test a cset or uset
@@ -1046,7 +1194,7 @@ entries): a grammar cannot see a file's `link unicode`, and a 9.5
 program may declare its own `uset`. `gcon lsp` marks the five, where a
 file's names resolve to them, as semantic tokens ("function",
 "defaultLibrary"), which an editor lays over the grammar's colours.
-The uset literal's colours stay in the grammars, since `u'...'` is an
+The uset literal's colours stay in the grammars, since `$'...'` is an
 error in 9.5 anyway. So a file without `link unicode` is coloured, as
 it is checked, exactly as Icon 9.5; the editor support serves Arizona
 Icon's programmers too, which retired icontools (above, "Editor support
@@ -1059,7 +1207,7 @@ is forked into Gcon").
 - the non-ASCII **code points**: 0x80–0x10FFFF less the 2,048 surrogates.
 
 That makes 1,112,192 characters. The byte 0xE9 and the code point U+00E9
-are different members: `u'\xe9é'` has two. A cset's members are a part
+are different members: `$'\xe9é'` has two. A cset's members are a part
 of this universe (ASCII and the bytes), so `uset(c)` has exactly the
 members of `c`.
 
@@ -1077,14 +1225,14 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   `===` and `~===` compare any two values, so this fails rather than
   raising an error, and `gcon vet` reports it. `sort` orders usets after
   csets.
-- **Literals** `u'...'`: a UTF-8 character in the source is a code point
-  member, `\u`/`\U` a code point, `\x80`–`\xff` a byte; invalid source
+- **Literals** `$'...'`: a UTF-8 character in the source is a code point
+  member, `\[hex]` a code point, `\x80`–`\xff` a byte; invalid source
   bytes are byte members. Ranges (above) have both ends code
   points (a range spanning the surrogates skips them) or both bytes
-  (`u'\x80..\xff'`), ASCII counting as either; a mixed range is a
-  compile-time error. `u'` is free syntax: in 9.5 an identifier directly
-  followed by a literal is a syntax error, and `u'` never occurs as a
-  prefix in the corpus.
+  (`$'\x80..\xff'`), ASCII counting as either; a mixed range is a
+  compile-time error. `$'` is free syntax: in 9.5 `$` before a quote is
+  a syntax error (`u'...'`, the first spelling, is now an error that
+  names the new one).
 - **Algebra.** Complement is over the whole universe. `++`, `--` and
   `**` of two usets give a uset (a string operand is converted); of a
   uset and a cset, error 128. So usets form a Boolean algebra:
@@ -1105,7 +1253,7 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   continuation byte, so it cannot fuse with them
   (`experiments/csetorder` checks this). `string(u)` is that string,
   `!u` generates the members in order, and `*u` counts them.
-- **Keywords.** `&uset` is the whole universe, `~u''`. The predefined
+- **Keywords.** `&uset` is the whole universe, `~$''`. The predefined
   csets (`&cset`, `&ascii`, `&letters`, ...) stay csets.
 - **Matching.** With a uset, the scanning functions read the subject's
   characters as UTF-8. A character is a code point or an invalid byte
@@ -1125,7 +1273,7 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   It does not follow variables. The check is always on, not only with
   `-icon95` (`src/tests/vet/setmix.icn`).
 - **Representation.** The canonical string is the meaning, not the
-  storage: `~u'a'` would be about 4 MB as a string. Storage is a 256-bit
+  storage: `~$'a'` would be about 4 MB as a string. Storage is a 256-bit
   set for ASCII and the bytes, and a sorted list of code-point ranges.
   The string is built only when asked for.
 - **Unicode classes are a function, not language (Sean, 2026-11-27).**
@@ -1186,13 +1334,13 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   so no image shows a character by accident. A cset whose members are
   those of a predefined cset images as its name, as iconx's `csname`
   does.
-- **Usets** image as `u'...'`, read by the uset literal's rule: `&uset`
+- **Usets** image as `$'...'`, read by the uset literal's rule: `&uset`
   by name; otherwise every member when there are at most 256 (a
-  printable code point as itself, others as `\u` or `\U` escapes),
+  printable code point as itself, others as `\[hex]` escapes),
   else with
   ranges, code-point ranges first, then byte ranges, runs of 4 or more
   written `x..y`, and a `.` at either end of a range written `\.`. For
-  example, `image(~u'a')` is `` u'\x00..`b..\U10ffff\x80..\xff' ``.
+  example, `image(~$'a')` is `` $'\x00..`b..\[10ffff]\x80..\xff' ``.
 
 ### Compatibility
 
@@ -1205,7 +1353,7 @@ convert to whichever is wanted, as they convert to csets in 9.5.
   `!s`, `ord`, `map`, `reverse`, the padding widths and cset matching
   read bytes; `'é'` is two byte members; `runes`, `bytes` and `&uset`
   are gone. The fix is to say UTF-8 where it is meant: a uset in the
-  scanning function (`u'...'`, `uset(s)`), and `uord` and `uchar` for
+  scanning function (`$'...'`, `uset(s)`), and `uord` and `uchar` for
   code points. A breaking change is a minor version in v0.x, by Go's
   rules.
 

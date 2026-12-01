@@ -1,10 +1,10 @@
 # tree-sitter-gcon
 
 A [tree-sitter](https://tree-sitter.github.io/) grammar for Icon as Gcon
-reads it: Icon 9.5, with Gcon's one lexical addition, the uset literal
-(`u'...'`, a `uset` node: a cset's parts, the escapes `\uXXXX` and
-`\UXXXXXX`, and ranges, `u'a..z'`; strings and csets are 9.5's). The
-editors' extensions in `../zed` use it.
+reads it: Icon 9.5, with Gcon's two lexical additions, the uset literal
+(`$'...'`, a `uset` node: a cset's parts, `\[hex]` escapes and ranges,
+`$'a..z'`) and the string `$"..."`, which takes `\[hex]` too; plain strings
+and csets are 9.5's. The editors' extensions in `../zed` use it.
 
 It is a fork of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-icon)
 (at 6070fd3), which follows the yacc grammar of the Icon translator

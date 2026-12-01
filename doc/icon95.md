@@ -9,10 +9,11 @@ the toolchain.
 A file that says `link unicode` gets Gcon's Unicode support, for that
 file alone ([Strings and Unicode](unicode.md)):
 
-- **usets**, sets of Unicode characters, written `u'...'`. A uset
-  literal may hold ranges, `u'a..z'`, and code points as
-  `\uxxxx` and `\Uxxxxxx`, exactly 4 and exactly 6 hex digits:
-  `u'caf\u00e9\U01f600'`.
+- **usets**, sets of Unicode characters, written `$'...'`. A uset
+  literal may hold ranges, `$'a..z'`, and code points as `\[hex]`:
+  `$'caf\[e9]\[1f600]'`.
+- **`$"..."` strings**, ordinary strings whose literal also takes
+  `\[hex]`: `$"caf\[e9]"`.
 - **The keyword `&uset`**, every Unicode character.
 - **Five built-ins:** `uchar`, `uclass` (the Unicode character
   classes), `uord`, `uset` and `uvalid`.
@@ -21,7 +22,7 @@ Without the link, a file is exactly 9.5's:
 
 - The five names are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
-- `u'...'` and `&uset` are errors, as they are in 9.5.
+- `$'...'` and `&uset` are errors, as they are in 9.5.
 
 Strings and csets are 9.5's everywhere, with or without the link, their
 literals and images included: `"é"` is the letters `u00e9`,

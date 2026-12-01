@@ -9,14 +9,14 @@ Unicode is kept to one addition, the **uset**, and everything
 Unicode-aware follows from it. A file has it when it says
 **`link unicode`**; without that, the file is exactly Icon 9.5's (the
 names `uset`, `uchar`, `uord`, `uvalid` and `uclass` are ordinary
-identifiers, and `u'...'` and `&uset` are errors). Each file that
+identifiers, and `$'...'` and `&uset` are errors). Each file that
 uses usets links unicode itself, as a Go file imports what it uses.
 
 ## Usets
 
 - **A uset** is a set of characters for UTF-8 text: the ASCII
   characters, the 128 bytes from `\x80`, and every Unicode code point.
-  It is written `u'...'`, with ranges (`u'é'`, `u'α..ω'`, `u'a..zA..Z_'`);
+  It is written `$'...'`, with ranges (`$'é'`, `$'α..ω'`, `$'a..zA..Z_'`);
   `uset(x)` converts a string (read as UTF-8) or a cset, and `&uset` is
   every character.
 - **Scanning with a uset reads UTF-8.** Given a uset, `any`, `many`,
@@ -71,31 +71,33 @@ of Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
 
 ## Literals
 
-Strings and csets are written exactly as in 9.5; what Gcon adds is in
-the uset literal alone.
+Strings and csets are written exactly as in 9.5; what Gcon adds are two
+literals of its own, both marked by `$`.
 
-- **Ranges** with Pascal's `..`: `u'a..zA..Z_'`, `u'α..ω'`. In a cset,
-  as in 9.5, `..` is only the member `.`: `'a..z'` is the three members
-  `.`, `a` and `z`. `uset(c)` converts a cset to a uset.
-- **`\uxxxx` and `\Uxxxxxx` escapes** give a code point, in exactly
-  4 and exactly 6 hex digits: `u'caf\u00e9'` is `u'café'`. The
-  count is fixed, so that what follows is never read as part of the
-  escape, and 6 digits reach any code point: `u'\U0001f600'` is
-  U+01F6 and the member `0`, not U+1F600. Fewer digits are a
-  compile-time error. In a string or cset, as in 9.5, `\u` is the
-  letter `u` (`gcon vet` warns of it): a string holds a character as its
-  UTF-8 bytes, written as themselves in a UTF-8 source file, or made by
-  `uchar`.
+- **Uset literals**, `$'...'`, with **ranges** in Pascal's `..`:
+  `$'a..zA..Z_'`, `$'α..ω'`. In a cset, as in 9.5, `..` is only the
+  member `.`: `'a..z'` is the three members `.`, `a` and `z`. `uset(c)`
+  converts a cset to a uset.
+- **`\[hex]` escapes** give a code point, in 1 to 6 hex digits closed
+  by `]`: `$'caf\[e9]'` is `$'café'`, and `$'\[1f600]'` is 😀. A
+  surrogate or a value above `10ffff` is a compile-time error.
+- **`$"..."` strings** are ordinary strings, of bytes, whose literal
+  also takes `\[hex]`, giving the code point's UTF-8 bytes:
+  `$"caf\[e9]"` is the same five bytes as `"café"`.
+- In a plain string or cset, as in 9.5, `\[` is the character `[` and
+  `\u` the letter `u` (`gcon vet` warns of `\u`): a plain string holds a
+  character as its UTF-8 bytes, written as themselves in a UTF-8 source
+  file, or made by `uchar`.
 
 ```icon
 link unicode
 
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9
-   s := "caf" || uchar(16re9)
+   s := $"caf\[e9]"
    write(s, ", ", *s, " bytes")
    if s == "café" then write("the same bytes as \"café\"")
-   write(image(u'a..f\u00e9\U01f600'))
+   write(image($'a..f\[e9]\[1f600]'))
 end
 ```
 
@@ -105,7 +107,7 @@ Output:
 cafu00e9
 café, 5 bytes
 the same bytes as "café"
-u'abcdefé😀'
+$'abcdefé😀'
 ```
 
 ## image
@@ -113,5 +115,5 @@ u'abcdefé😀'
 **`image`** of a string or cset is exactly 9.5's: a literal of its
 bytes, so `image("café")` is `"caf\xc3\xa9"`, as under iconx. A string
 is bytes, whatever they encode. A uset's members are characters, so its
-image shows a printable code point as itself: `image(u'café')` is
-`u'acfé'`.
+image shows a printable code point as itself: `image($'café')` is
+`$'acfé'`.

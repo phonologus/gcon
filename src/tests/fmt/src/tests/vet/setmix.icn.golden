@@ -5,18 +5,18 @@ link unicode
 
 procedure main(args)
    local c, u
-   write(u'é' ++ 'a')              # mixed
+   write($'é' ++ 'a')              # mixed
    write(&letters -- &uset)        # mixed
-   write(~u'a' ** cset("b"))       # mixed
-   write((u'a' ++ "b") ++ &digits) # mixed: a string takes the other's kind
+   write(~$'a' ** cset("b"))       # mixed
+   write(($'a' ++ "b") ++ &digits) # mixed: a string takes the other's kind
    c := 'abc'
-   c ++:= u'd'                     # not found: c's kind is not certain
-   write(u'a' === 'a')             # never identical
-   write(cset(u'é'))               # cset of a uset
-   write(bal(u'a', '(', ')', "a")) # bal mixed
-   write(uset(&letters) ++ u'é')   # fine: converted
-   write(u'a' ++ "b", 'a' ++ "b")  # fine: strings convert
+   c ++:= $'d'                     # not found: c's kind is not certain
+   write($'a' === 'a')             # never identical
+   write(cset($'é'))               # cset of a uset
+   write(bal($'a', '(', ')', "a")) # bal mixed
+   write(uset(&letters) ++ $'é')   # fine: converted
+   write($'a' ++ "b", 'a' ++ "b")  # fine: strings convert
    u := args[1]
-   write(u ++ 'a', c ++ u'b') # fine as far as vet knows
+   write(u ++ 'a', c ++ $'b') # fine as far as vet knows
 end
 status 0

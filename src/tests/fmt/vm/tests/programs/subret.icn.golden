@@ -1,0 +1,28 @@
+# A procedure returning a substring of its own local: the frame must
+# survive (recycle's check), or the substring's variable is reused.
+procedure part(n)
+   local s
+   s := "abcdefghij" || n
+   return s[2:5]
+end
+procedure other(a, b)
+   local x, y
+   x := a * 2
+   y := b * 3
+   return x + y
+end
+procedure main()
+   local r, i, t
+   t := 0
+   every i := 1 to 3000 do {
+      r := part(i)
+      t +:= other(i, i)
+      if r ~== "bcd" then stop("wrong: ", image(r))
+      r := "XY" # assigns through the substring? no: r is a variable of main
+   }
+   r := part(7)
+   other(1, 2)
+   r[1] := "Q" # assign into the returned substring's string
+   write(image(r), " ", t)
+end
+status 0

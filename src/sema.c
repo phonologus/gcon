@@ -355,6 +355,9 @@ static void expr(Resolver *r, Node *x) {
 		case N_LITERAL:
 			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->unicode)
 				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link unicode");
+			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->unicode &&
+			    text(r->f, n->literal.tok)[0] == '$')
+				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link unicode");
 			continue;
 		case N_FIELD:
 			if (n->field.name) {

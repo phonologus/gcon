@@ -15,18 +15,18 @@ const builtins = [...table.matchAll(/^\t\{"([A-Za-z0-9]+)", .*, (true|false)\},/
   .filter((m) => m[2] === "false").map((m) => m[1]);
 if (builtins.length < 100) throw new Error("built-in functions not found in catalogue");
 
-// Icon 9.5's escapes, in every literal: in a string or cset, \u and \U are
-// the letters.
+// Icon 9.5's escapes, in every literal: in a plain string or cset, \[ is
+// the character [.
 const escapes = {
   name: "constant.character.escape.icon",
   match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|.)",
 };
 
-// A uset literal's: also gcon's \u with exactly four hex digits and \U with
-// exactly six.
-const usetEscapes = {
+// Gcon's literals, $'...' and $"...": also \[hex], 1 to 6 hex digits closed
+// by ].
+const gconEscapes = {
   name: "constant.character.escape.icon",
-  match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{6}|.)",
+  match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|\\[[0-9A-Fa-f]{1,6}\\]|.)",
 };
 
 // gcon's uset ranges, a..z (an escape comes first, so "\." is not one).
@@ -84,10 +84,10 @@ const grammar = {
     expression: {
       patterns: [
         { include: "#comment" },
+        // gcon's string and uset literals, $"..." and $'...', before 9.5's
+        { ...literal('"', "string.quoted.double.icon", [], gconEscapes), begin: "\\$\"" },
         literal('"', "string.quoted.double.icon"),
-        // gcon's uset literal, u'...': before the cset literal, and so
-        // before u is taken as an identifier.
-        { ...literal("'", "string.quoted.single.uset.icon", [range], usetEscapes), begin: "\\bu'" },
+        { ...literal("'", "string.quoted.single.uset.icon", [range], gconEscapes), begin: "\\$'" },
         literal("'", "string.quoted.single.cset.icon"),
         {
           name: "keyword.control.icon",

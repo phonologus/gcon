@@ -69,10 +69,15 @@ Confirmed against icont's own lexer on the whole corpus (see
   - Otherwise an unescaped newline ends the literal with "unclosed quote".
   - A newline inside a continued literal does not count for semicolon
     insertion.
-  - Gcon's uset literal, `u'...'`, is one token: an identifier that is
-    exactly `u` directly followed by `'` begins it (in 9.5 an
-    identifier followed by a literal is a syntax error), and the rest is
-    read as a cset literal. `u 'x'` (with a blank) is `u` then a cset.
+  - Gcon's literals, the uset `$'...'` and the string `$"..."`, are
+    one token each: `$` directly followed by a quote begins it (in 9.5
+    `$` before a quote is a syntax error, and ipp's `isdirective` lets
+    `$'` and `$"` through at a line's start, `$` then punctuation), and
+    the rest is read as a cset or string literal. `\[hex]` is an escape
+    in them alone (2026-12-01, design.md "`utf8` and `unicode`").
+  - The old uset literal, `u` directly followed by `'`, is still one
+    token, so that its decoding can report "u'...' is now written
+    $'...'"; `u 'x'` (with a blank) is `u` then a cset.
 - **Invalid characters** are skipped by icont without resetting the
   semicolon-insertion state; we emit ILLEGAL tokens with the same
   behaviour. An implicit semicolon is placed immediately before the

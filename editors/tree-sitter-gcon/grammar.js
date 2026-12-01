@@ -7,9 +7,10 @@
  * scanner (src/scanner.c) implements Icon's semicolon insertion.
  *
  * Forked from tree-sitter-icon (github.com/phonologus/tree-sitter-icon,
- * at 6070fd3). gcon's syntax is Icon 9.5's, with one lexical addition
+ * at 6070fd3). gcon's syntax is Icon 9.5's, with two lexical additions
  * (gcon's design/design.md, "Strings and Unicode"): the uset literal
- * u'...', with its escapes \uXXXX and \UXXXXXX and ranges a..z. So that
+ * $'...', with its escapes \[hex] and ranges a..z, and the string
+ * $"...", which takes \[hex] too. So that
  * editors can show them, a string, cset or uset is not one token here,
  * as a string or cset is in tree-sitter-icon: its escapes are
  * escape_sequence nodes, and a uset's ".." is a token of its own.
@@ -326,10 +327,19 @@ module.exports = grammar({
     // A literal's parts are immediate tokens, so that no extras (blanks,
     // comments) are skipped inside it. "_" as the last non-blank on a line
     // continues the literal at the first non-blank of the next line.
-    string: $ => seq(
-      '"',
-      repeat(choice($._string_text, $.escape_sequence)),
-      token.immediate('"'),
+    // A string: 9.5's "...", or gcon's $"...", which also takes \[hex].
+    string: $ => choice(
+      seq(
+        '"',
+        repeat(choice($._string_text, $.escape_sequence)),
+        token.immediate('"'),
+      ),
+      seq(
+        token(prec(2, '$"')),
+        repeat(choice($._string_text, $.escape_sequence,
+          alias($._code_point_escape, $.escape_sequence))),
+        token.immediate('"'),
+      ),
     ),
 
     _string_text: $ => token.immediate(prec(1,
@@ -342,13 +352,13 @@ module.exports = grammar({
       token.immediate("'"),
     ),
 
-    // gcon's uset literal, u'...' ("u'" one token, so that u is not an
-    // identifier there): a lone "." is text and ".." a range (a..z);
+    // gcon's uset literal, $'...' ("$'" one token, as $"): a lone "."
+    // is text and ".." a range (a..z);
     // "\." is the escape for a "." at either end of a range.
     uset: $ => seq(
-      token(prec(2, "u'")),
+      token(prec(2, "$'")),
       repeat(choice($._uset_text, $.escape_sequence,
-        alias($._unicode_escape, $.escape_sequence), $.range_operator)),
+        alias($._code_point_escape, $.escape_sequence), $.range_operator)),
       token.immediate("'"),
     ),
 
@@ -365,7 +375,7 @@ module.exports = grammar({
     // A backslash escapes any character (including a newline); "\^c"
     // takes one more. The longest form is taken: \x with up to two hex
     // digits, up to three octal digits. These are Icon 9.5's, in every
-    // literal: in a string or cset \u and \U are the letters.
+    // literal: in a plain string or cset \[ is [.
     escape_sequence: $ => token.immediate(prec(2, choice(
       /\\x[0-9A-Fa-f]{1,2}/,
       /\\[0-7]{1,3}/,
@@ -373,12 +383,10 @@ module.exports = grammar({
       /\\[\s\S]/,
     ))),
 
-    // gcon's \u with exactly four hex digits and \U with exactly six, in
-    // a uset literal alone (an escape_sequence there, the longer match).
-    _unicode_escape: $ => token.immediate(prec(2, choice(
-      /\\u[0-9A-Fa-f]{4}/,
-      /\\U[0-9A-Fa-f]{6}/,
-    ))),
+    // gcon's \[hex], 1 to 6 hex digits closed by ], in $'...' and $"..."
+    // alone (an escape_sequence there, the longer match).
+    _code_point_escape: $ => token.immediate(prec(2,
+      /\\\[[0-9A-Fa-f]{1,6}\]/)),
 
     comment: $ => token(seq('#', /.*/)),
 

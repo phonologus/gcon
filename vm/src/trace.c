@@ -184,7 +184,7 @@ void outimage(Buf *b, Value v, int noimage) {
 			bufadd(&m, s.s, (size_t)s.n);
 		Buf q = {0};
 		quoteuset(&q, m.b, m.n, false, '\'');
-		bufputc(b, 'u');
+		bufputc(b, '$');
 		bufadd(b, q.b, q.n - 1);
 		bufputs(b, "...'");
 		free(m.b);

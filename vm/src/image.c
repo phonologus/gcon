@@ -99,7 +99,7 @@ void quote(Buf *b, const char *s, size_t n, char q) {
 /* quoteuset writes the members of a uset, s their UTF-8, between q
  * quotes: bytes as iconx escapes them, except that (unless bytes is
  * set: s holds only byte members) a valid UTF-8 sequence is a code
- * point member, written as itself if printable and as a \u or \U
+ * point member, written as itself if printable and as a \[hex]
  * escape if not, as a uset literal reads it back. */
 void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q) {
 	const uint8_t *p = (const uint8_t *)s;
@@ -117,10 +117,8 @@ void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q) {
 			quotebyte(b, c, q);
 		else if (isprint_rune(r))
 			bufadd(b, p + i, (size_t)w);
-		else if (r < 0x10000)
-			bufprintf(b, "\\u%04x", r);
 		else
-			bufprintf(b, "\\U%06x", r);
+			bufprintf(b, "\\[%x]", r);
 		i += (size_t)w;
 	}
 	bufputc(b, q);
@@ -284,7 +282,7 @@ void imageuset(Buf *b, const Uset *c) {
 		bufputs(b, "&uset");
 		return;
 	}
-	bufputc(b, 'u');
+	bufputc(b, '$');
 	if (usetsize(c) <= 256) {
 		Buf t = {0};
 		bool bytes = usetstring(&t, c);

@@ -336,30 +336,35 @@ static void visit(void *ctx, Node *n) {
 	}
 }
 
-/* literals95 reports gcon's literal syntax: uset literals. */
+/* literals95 reports gcon's literal syntax: uset literals and $"..."
+ * strings. */
 static void literals95(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
-		if (!t->implicit && t->kind == T_USETLIT)
+		if (t->implicit)
+			continue;
+		if (t->kind == T_USETLIT)
 			report(v, t, xstrndup("uset literal: not in Icon 9.5", 29));
+		else if (t->kind == T_STRINGLIT && ttext(v, t)[0] == '$')
+			report(v, t, xstrndup("$\"...\" string: not in Icon 9.5", 30));
 	}
 }
 
 /* uescapes reports \u or \U in a string or cset literal: as in 9.5, it
- * is the letter, not an escape (a uset's alone), so "café" is
- * likely meant otherwise. */
+ * is the letter, not an escape, so "café" is likely meant as Go's
+ * (Gcon writes a code point \[hex], in $"..." or $'...'). */
 static void uescapes(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
-		if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT))
+		if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT) || ttext(v, t)[0] == '$')
 			continue;
 		const char *s = ttext(v, t);
 		for (size_t j = 1; j + 1 < t->len; j++) {
 			if (s[j] == '\\') {
 				if (s[j + 1] == 'u' || s[j + 1] == 'U') {
 					Buf m = {0};
-					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: only a uset literal has \\%c escapes",
-						s[j + 1], t->kind == T_STRINGLIT ? "string" : "cset", s[j + 1], s[j + 1]);
+					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: a code point is written \\[hex], in $\"...\" or $'...'",
+						s[j + 1], t->kind == T_STRINGLIT ? "string" : "cset", s[j + 1]);
 					report(v, t, m.b);
 					break;
 				}

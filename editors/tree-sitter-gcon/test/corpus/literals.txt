@@ -5,7 +5,9 @@ Escapes in strings: Icon 9.5's (\u is the letter u)
 procedure main()
    s := "a\nb\x41\101\^c\"\\"
    t := "caf\u00e9 \U01F600"
-   v := u'caf\u00e9\U01F600'
+   v := $'caf\[e9]\[1F600]'
+   w := $"caf\[e9]"
+   x := "caf\[e9]"
    u := "no # comment here"
 end
 
@@ -33,6 +35,14 @@ end
       left: (identifier)
       right: (uset
         (escape_sequence)
+        (escape_sequence)))
+    (assignment_expression
+      left: (identifier)
+      right: (string
+        (escape_sequence)))
+    (assignment_expression
+      left: (identifier)
+      right: (string
         (escape_sequence)))
     (assignment_expression
       left: (identifier)
@@ -80,9 +90,9 @@ Uset ranges, a lone dot and an escaped dot
 ================================================================================
 
 procedure main()
-   c := u'a..zA..Z_'
-   e := u'a.b'
-   f := u'\...z'
+   c := $'a..zA..Z_'
+   e := $'a.b'
+   f := $'\...z'
 end
 
 --------------------------------------------------------------------------------
@@ -139,9 +149,9 @@ Uset literals
 ================================================================================
 
 procedure main()
-   u := u'aé\x80..\xff'
-   x := u ++ u'α..ω'
-   write(u, u'')
+   u := $'aé\x80..\xff'
+   x := u ++ $'α..ω'
+   write(u, $'')
 end
 
 --------------------------------------------------------------------------------

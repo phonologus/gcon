@@ -1,7 +1,7 @@
-uset 3 u'aé世' '\xa9\xc3'
-&uset 1112192 u'\x00..`b..\U10ffff\x80..\xff'
-u'αβγδεζηθικλμνξοπρςστυφχψω' 25 u'abcde\x80\x81\x82\x83'
-u'' 0 u'é\xe9' 2
+uset 3 $'aé世' '\xa9\xc3'
+&uset 1112192 $'\x00..`b..\[10ffff]\x80..\xff'
+$'αβγδεζηθικλμνξοπρςστυφχψω' 25 $'abcde\x80\x81\x82\x83'
+$'' 0 $'é\xe9' 2
 16 17
 15 16
 15 16
@@ -16,11 +16,11 @@ u'' 0 u'é\xe9' 2
 1 2 5 
 "abc" "ab" "ab\xc3\xa9" "ab\xc3"
 233 19990 65533 97 "\xe4\xb8\x96"
-u'abcdexyz' uset u'αγ' u'β' u'é'
-u'hloé' u'\xa9\xc3' u'abcdef' "a\xc3\xa9" differ
+$'abcdexyz' uset $'αγ' $'β' $'é'
+$'hloé' $'\xa9\xc3' $'abcdef' "a\xc3\xa9" differ
 "a" "z" "\xc3\xa9" "\xe9" 
-"x" 'a' u'a' u'b' u'é' 
-'\xa9\xc3'=1 u'é'=2 
+"x" 'a' $'a' $'b' $'é' 
+'\xa9\xc3'=1 $'é'=2 
 "\xc3\xa9" fails
 same 256
 128 128 128 128 128 128 128 ok ok 128 ok 128 fails 127 differ 

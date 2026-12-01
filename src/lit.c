@@ -95,9 +95,11 @@ static void add1(Pieces *ps, int c, bool e) {
 	add(ps, &b, 1, e);
 }
 
-/* decode decodes a string, cset or uset literal token into pieces; \u
- * and \U are escapes only in a uset (uni): in a string or cset, as in
- * 9.5, "\u" is the letter u. */
+/* decode decodes a string, cset or uset literal token (from its opening
+ * quote: a $ is the caller's) into pieces. \[hex] is an escape only in
+ * Gcon's literals, $'...' and $"..." (uni); in a string or cset, as in
+ * 9.5, "\[" is the character [. In Gcon's literals the old \u and \U
+ * escapes are errors that name the new form. */
 static LitError *decode(const char *tok, size_t tn, bool uni, Pieces *out) {
 	if (tn < 2 || (tok[0] != '"' && tok[0] != '\'') || tok[tn - 1] != tok[0]) {
 		return errtok("malformed literal ", tok, tn);
@@ -146,29 +148,39 @@ static LitError *decode(const char *tok, size_t tn, bool uni, Pieces *out) {
 			} else if (e == '^' && i < n) {
 				add1(&ps, src[i] & 037, true);
 				i++;
-			} else if (uni && (e == 'u' || e == 'U')) {
-				int min = 4, max = 4, d;
-				if (e == 'U')
-					min = max = 6; /* a fixed width: what follows is never part of it */
+			} else if (uni && e == '[') {
+				/* \[hex]: a code point, 1 to 6 hex digits closed by ] */
 				int32_t v = 0;
-				int k = 0;
-				while (k < max && i < n) {
-					if (!hexVal(src[i], &d))
-						break;
+				int k = 0, d;
+				while (k < 6 && i < n && hexVal(src[i], &d)) {
 					v = v << 4 | d;
 					i++;
 					k++;
 				}
-				if (k < min) {
+				if (k == 0 || i >= n || src[i] != ']') {
 					free(ps.v);
-					return errorf("\\%c escape needs %d hex digits", e, min);
+					return errorf("\\[ escape needs 1 to 6 hex digits and a closing ]");
 				}
+				i++;
 				if (v > MaxRune || (0xD800 <= v && v <= 0xDFFF)) {
 					free(ps.v);
 					return errorf("invalid code point U+%X", (unsigned)v);
 				}
 				uint8_t b[4];
 				add(&ps, b, (size_t)utf8encode(b, v), true);
+			} else if (uni && (e == 'u' || e == 'U')) {
+				/* Gcon's old escapes: name the new form */
+				int32_t v = 0;
+				int k = 0, d;
+				while (k < (e == 'u' ? 4 : 6) && i < n && hexVal(src[i], &d)) {
+					v = v << 4 | d;
+					i++;
+					k++;
+				}
+				free(ps.v);
+				if (k == 0)
+					return errorf("\\%c is no longer an escape: a code point is written \\[hex]", e);
+				return errorf("\\%c%.*s is now written \\[%x]", e, k, (const char *)src + i - k, (unsigned)v);
 			} else {
 				int x = esc(e);
 				if (x >= 0)
@@ -205,7 +217,8 @@ static LitError *decode(const char *tok, size_t tn, bool uni, Pieces *out) {
 
 LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn) {
 	Pieces ps;
-	LitError *err = decode(tok, n, false, &ps);
+	bool uni = n > 0 && tok[0] == '$'; /* $"...": \[hex] escapes */
+	LitError *err = decode(tok + uni, n - uni, uni, &ps);
 	if (err)
 		return err;
 	Buf b = {0};
@@ -219,7 +232,7 @@ LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn) {
 }
 
 /* A uset literal's piece: a code point (several bytes: raw UTF-8, or a
- * \u or \U escape from 0x80) or a single byte (ASCII, or a byte from
+ * \[hex] escape from 0x80) or a single byte (ASCII, or a byte from
  * 0x80). */
 static void upiece(Piece p, int32_t *v, bool *cp) {
 	*cp = p.n > 1;
@@ -233,7 +246,9 @@ static void upiece(Piece p, int32_t *v, bool *cp) {
 static void ubit(LitUset *u, int b) { u->bits[b >> 6] |= (uint64_t)1 << (b & 63); }
 
 LitError *lit_uset(const char *tok, size_t n, LitUset *out) {
-	if (n < 3 || tok[0] != 'u')
+	if (n >= 3 && tok[0] == 'u')
+		return errorf("u'...' is now written $'...'");
+	if (n < 3 || tok[0] != '$')
 		return errtok("malformed literal ", tok, n);
 	Pieces ps;
 	LitError *err = decode(tok + 1, n - 1, true, &ps);

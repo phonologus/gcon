@@ -331,7 +331,7 @@ link unicode
 procedure main()
    write("[", trim("abc   "), "]")
    write("[", trim("12.5000", '0'), "]")
-   write("[", trim("café", u'é'), "]")
+   write("[", trim("café", $'é'), "]")
 end
 ```
 

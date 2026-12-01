@@ -14,7 +14,7 @@ procedure main()
    write()
    # a major category is the union of its subcategories
    write(L === uclass("Lu") ++ uclass("Ll") ++ uclass("Lt") ++ uclass("Lm") ++ uclass("Lo") & "union")
-   write(uclass("Lu") ** uclass("Ll") === u'' & "disjoint")
+   write(uclass("Lu") ** uclass("Ll") === $'' & "disjoint")
    write(uclass("L") === uclass("L") & "same")
    # words of any script
    s := "Ωmega 42 straße, 世界 ok; ٣ dígitos"

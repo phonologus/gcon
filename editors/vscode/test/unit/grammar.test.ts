@@ -77,24 +77,25 @@ suite("TextMate grammar", () => {
 
   test("gcon's uset literal", async () => {
     const g = await loadGrammar();
-    const s = scopes(g, `   x := u'a..z' ++ uset(c)`);
-    assert.strictEqual(s.get("u'"), "string.quoted.single.uset.icon");
+    const s = scopes(g, `   x := $'a..z' ++ uset(c)`);
+    assert.strictEqual(s.get("$'"), "string.quoted.single.uset.icon");
     assert.strictEqual(s.get(".."), "keyword.operator.range.icon");
     assert.strictEqual(s.get("uset"), "entity.name.function.call.icon");
   });
 
-  test("gcon's additions: a uset's \\u and \\U escapes and ranges; its built-ins plain", async () => {
+  test("gcon's additions: \\[hex] escapes in $'...' and $\"...\", ranges; its built-ins plain", async () => {
     const g = await loadGrammar();
     const bs = "\\";
-    const u = bs + "u00e9", U = bs + "U01F600";
-    const s = scopes(g, `   write(uvalid("x"), uchar(233), u'caf${u}', u'a..z', u'${U}', u'${bs}...z')`);
+    const e = bs + "[e9]", E = bs + "[1F600]", s8 = bs + "[1f923]";
+    const s = scopes(g, `   write(uvalid("x"), uchar(233), $'caf${e}', $'a..z', $'${E}', $'${bs}...z', $"x${s8}")`);
     // Gcon's built-ins are names only with link unicode, which a grammar
     // cannot see: plain calls here (gcon lsp's semantic tokens mark them)
     const want: [string, string][] = [
       ["uvalid", "entity.name.function.call.icon"],
       ["uchar", "entity.name.function.call.icon"],
-      [u, "constant.character.escape.icon"],
-      [U, "constant.character.escape.icon"],
+      [e, "constant.character.escape.icon"],
+      [E, "constant.character.escape.icon"],
+      [s8, "constant.character.escape.icon"],
       ["..", "keyword.operator.range.icon"],
       [bs + ".", "constant.character.escape.icon"],
     ];
@@ -103,13 +104,15 @@ suite("TextMate grammar", () => {
     }
   });
 
-  test("in a string or cset, \\u is 9.5's: the letter u", async () => {
+  test("in a plain string or cset, \\u and \\[ are 9.5's: the letter u, the character [", async () => {
     const g = await loadGrammar();
     const bs = "\\";
-    const s = scopes(g, `   write("caf${bs}u00e9", '${bs}U01F600')`);
+    const s = scopes(g, `   write("caf${bs}u00e9", '${bs}U01F600', "${bs}[e9]")`);
     assert.strictEqual(s.get(bs + "u"), "constant.character.escape.icon");
     assert.strictEqual(s.get(bs + "U"), "constant.character.escape.icon");
     assert.strictEqual(s.get(bs + "u00e9"), undefined);
+    assert.strictEqual(s.get(bs + "["), "constant.character.escape.icon");
+    assert.strictEqual(s.get(bs + "[e9]"), undefined);
   });
 
   test("a cset's dots are 9.5's: no range", async () => {

@@ -3,6 +3,7 @@ gcon:lib/ipl/gprocs/viface.icn
 gcon:lib/ipl/incl/lshade.icn
 gcon:src/tests/lex.icn
 gcon:src/tests/lex2.icn
+gcon:src/tests/lit/literals.icn
 gcon:src/tests/parse.icn
 gcon:src/tests/pp/cond.icn
 gcon:src/tests/pp/errors.icn

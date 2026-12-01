@@ -7,7 +7,8 @@ unicode" (without it, the file is exactly Icon 9.5's): a set of
 characters for UTF-8 text, drawn from the ASCII characters, the 128
 bytes from \x80 and every Unicode code point.
 
-	u'...'      a uset literal, with ranges and \u: u'α..ω\u00e9'
+	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
+	$"..."      a string whose literal also takes \[hex]: $"caf\[e9]"
 	&uset       every character
 	uset(x)     a string (read as UTF-8) or a cset, as a uset
 
@@ -27,10 +28,10 @@ uset(c) is the one conversion.
 Unicode character classes: uclass("L"), uclass("Nd") or
 uclass("Greek") is that general category or script as a uset.
 
-In a uset literal, \uXXXX and \UXXXXXX (exactly 4 and exactly 6 hex
-digits) are a code point; in a string or cset, as in 9.5,
-\u is the letter u. image of a string is 9.5's, its bytes:
-image("café") is "caf\xc3\xa9"; a uset's image shows its printable
-code points as themselves.
+In $'...' and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
+plain string or cset, as in 9.5, \[ is [ and \u the letter u. The
+image of a string is 9.5's, its bytes: image("café") is
+"caf\xc3\xa9"; a uset's image shows its printable code points as
+themselves.
 
 See also: gcon help icon95, gcon doc unicode.

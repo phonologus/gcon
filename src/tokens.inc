@@ -11,7 +11,7 @@ enum TokKind {
 	T_REALLIT,
 	T_STRINGLIT,
 	T_CSETLIT,
-	T_USETLIT, /* gcon: u'...' */
+	T_USETLIT, /* gcon: $'...' */
 	T_keywordBeg,
 	T_BREAK,
 	T_BY,
