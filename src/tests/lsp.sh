@@ -73,6 +73,7 @@ done <<'EOF'
 src/tests/lsp/docs.icn 1 src/tests/lsp/ref
 src/tests/lsp/usets.icn 2
 src/tests/lsp/plain.icn 2
+src/tests/lsp/libgate.icn 1
 src/tests/lit/literals.icn 3
 src/tests/sema/builtins.icn 4
 src/tests/sema/keywords.icn 3

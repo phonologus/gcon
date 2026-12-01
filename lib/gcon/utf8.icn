@@ -2,7 +2,7 @@
 #
 #	File:     utf8.icn
 #
-#	Subject:  Gcon's UTF-8 support: usets
+#	Subject:  Gcon's UTF-8 support: usets, and strings by character
 #
 ############################################################################
 #
@@ -17,17 +17,208 @@
 #     the built-in functions uset, uchar, uord and uvalid, and the step
 #     over one character, uend(s, i) forwards and ustart(s, i) back,
 #     ufull(s), where a character cut off at the end of s begins, and
-#     umember(u, s), whether the one character s is in the uset u.
+#     umember(u, s), whether the one character s is in the uset u;
+#     and the procedures below, Icon 9.5's string functions by
+#     character: ureverse, uleft, uright, ucenter, umap, udetab and
+#     uentab.
 #
-#   Given a uset, the scanning functions any, many, upto, bal and trim
-#   step over whole UTF-8 characters. Strings stay bytes: positions,
-#   subscripts and *s are always in bytes.
+#   A character is a code point, or a byte that is not part of valid
+#   UTF-8 (as Go reads it), and so is a column: combining marks and wide
+#   characters are not told apart. Given a uset, the scanning functions
+#   any, many, upto, bal and trim step over whole characters. Strings
+#   stay bytes: positions, subscripts and *s are always in bytes.
 #
 #   Without the link a file is exactly Icon 9.5's: those names are
 #   ordinary identifiers, and $'...', $"..." and &uset are errors. Each
 #   file that uses them links utf8 itself, as a Go file imports what it
 #   uses; linking it twice links it once. link unicode gives all of this
-#   too. This file holds no procedures: the functions are gcon-vm's,
-#   and the link is what gives a file their names (gcon doc unicode).
+#   too. The built-ins are gcon-vm's; the procedures are Gcon's, written
+#   on them, and are names only in the files that link utf8 (gcon doc
+#   unicode).
 #
 ############################################################################
+
+# ureverse produces s with its characters in reverse order.
+procedure ureverse(s)
+   local r
+   s := string(s) | runerr(103, s)
+   r := ""
+   s ? {
+      tab(0)
+      while r ||:= tab(ustart())
+   }
+   return r
+end
+
+# uleft produces a string of i characters (default 1) with s1 at the
+# left, cut on the right or padded there with copies of s2 (default " "),
+# placed from the right end, as left places bytes.
+procedure uleft(s1, i, s2)
+   local a, p, r, k, j
+   a := _chars(_string(s1))
+   i := _width(i)
+   p := _pad(s2)
+   if i <= *a then return _join(a[1+:i])
+   r := list(i)
+   k := i
+   while k > 0 do
+      every j := *p to 1 by -1 do {
+         if k < 1 then break
+         r[k] := p[j]
+         k -:= 1
+      }
+   every j := 1 to *a do r[j] := a[j]
+   return _join(r)
+end
+
+# uright produces a string of i characters (default 1) with s1 at the
+# right, cut on the left or padded there with copies of s2 (default " "),
+# placed from the left end, as right places bytes.
+procedure uright(s1, i, s2)
+   local a, p, r, k, j
+   a := _chars(_string(s1))
+   i := _width(i)
+   p := _pad(s2)
+   if i <= *a then return _join(a[*a - i + 1+:i])
+   r := list(i)
+   k := 1
+   while k <= i do
+      every j := 1 to *p do {
+         if k > i then break
+         r[k] := p[j]
+         k +:= 1
+      }
+   every j := 1 to *a do r[i - *a + j] := a[j]
+   return _join(r)
+end
+
+# ucenter produces a string of i characters (default 1) with s1 in the
+# middle, cut at both ends or padded there with copies of s2 (default
+# " "), as center places bytes.
+procedure ucenter(s1, i, s2)
+   local a, p, r, k, j, h, o
+   a := _chars(_string(s1))
+   i := _width(i)
+   p := _pad(s2)
+   if i <= *a then return _join(a[(*a - i + 1) / 2 + 1+:i])
+   r := list(i)
+   h := i / 2
+   # the right half from its right end, the left half from its left
+   k := i
+   while k > h do
+      every j := *p to 1 by -1 do {
+         if k <= h then break
+         r[k] := p[j]
+         k -:= 1
+      }
+   k := 1
+   while k <= h do
+      every j := 1 to *p do {
+         if k > h then break
+         r[k] := p[j]
+         k +:= 1
+      }
+   o := h - *a / 2 - (if i % 2 = 0 & *a % 2 = 1 then 1 else 0)
+   every j := 1 to *a do r[o + j] := a[j]
+   return _join(r)
+end
+
+# umap produces s1 with each character that is in s2 replaced by the
+# character at the same place in s3, as map replaces bytes; s2 and s3
+# default to &ucase and &lcase, and must have as many characters as
+# each other (run-time error 208). A character s2 holds more than once
+# maps as its last.
+procedure umap(s1, s2, s3)
+   local t, a, b, r, c, k
+   s1 := _string(s1)
+   /s2 := &ucase
+   /s3 := &lcase
+   a := _chars(_string(s2))
+   b := _chars(_string(s3))
+   if *a ~= *b then runerr(208)
+   t := table()
+   every k := 1 to *a do t[a[k]] := b[k]
+   r := ""
+   s1 ? while c := tab(uend()) do r ||:= (\t[c] | c)
+   return r
+end
+
+# udetab produces s with its tabs replaced by spaces, the tab stops at
+# i1, i2, ... (default 9, 17, 25, ...), as detab does, but counting a
+# column a character.
+procedure udetab(s, stops[])
+   return _tabs(s, stops, detab)
+end
+
+# uentab produces s with runs of spaces replaced by tabs where they
+# reach the tab stops i1, i2, ... (default 9, 17, 25, ...), as entab
+# does, but counting a column a character.
+procedure uentab(s, stops[])
+   return _tabs(s, stops, entab)
+end
+
+# _tabs applies detab or entab (f) to s by character: each character
+# from 0x80 stands in as one printable byte, and is put back after, as
+# f keeps the characters other than blanks, in their order.
+procedure _tabs(s, stops, f)
+   local t, marks, c, r, u, k
+   s := _string(s)
+   t := ""
+   marks := []
+   s ? while c := tab(uend()) do {
+      if any(' \t', c) then t ||:= c
+      else if c << "\x80" then {
+         t ||:= c
+         put(marks, &null)
+      }
+      else {
+         t ||:= "x"
+         put(marks, c)
+      }
+   }
+   r := f ! ([t] ||| stops)
+   u := ""
+   k := 0
+   every c := !r do
+      if any(' \t', c) then u ||:= c
+      else u ||:= (\marks[k +:= 1] | c)
+   return u
+end
+
+# _string converts x to a string, as the string functions do.
+procedure _string(x)
+   return string(x) | runerr(103, x)
+end
+
+# _width converts a field width, default 1, as left does.
+procedure _width(i)
+   /i := 1
+   i := integer(i) | runerr(101, i)
+   if i < 0 then runerr(205, i)
+   return i
+end
+
+# _pad gives the characters of a padding string, default " ", as left
+# takes it: an empty one is " ".
+procedure _pad(s)
+   /s := " "
+   s := _string(s)
+   if *s = 0 then s := " "
+   return _chars(s)
+end
+
+# _chars gives the characters of s, as a list of its substrings.
+procedure _chars(s)
+   local L
+   L := []
+   s ? while put(L, tab(uend()))
+   return L
+end
+
+# _join concatenates the strings in L.
+procedure _join(L)
+   local s
+   s := ""
+   every s ||:= !L
+   return s
+end

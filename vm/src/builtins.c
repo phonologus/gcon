@@ -289,20 +289,46 @@ static Builtin *findname(const char *name, size_t n) {
 	return f && !hidden(name, n) ? f : NULL;
 }
 
-/* strproc returns the procedure, function, record constructor or
- * operator that name denotes with nargs arguments, or NONE. */
-Value strproc(String name, int nargs) {
-	if (name.n == 0)
-		return NONE;
+/* globalproc finds the procedure, function or record constructor the
+ * program's global name is, if string invocation may reach it: NONE if
+ * there is no such global, or it holds another value. With modular, it
+ * is a procedure of a module of Gcon's library, compiled as module.name
+ * for any module (the program holds a module only if some file links
+ * it), but for a private one, whose name begins with _. */
+static Value globalproc(const char *name, size_t n, bool modular, bool *found) {
 	Program *p = vm.prog;
+	*found = false;
 	for (int i = 0; i < p->nglobals; i++) {
 		Str g = p->globalnames[i];
-		if ((int64_t)g.n == name.n && !memcmp(g.s, name.s, g.n) && (!p->invocable || p->invocable[i])) {
+		bool match = modular ? name[0] != '_' && g.n > n + 1 && g.s[g.n - n - 1] == '.' && !memcmp(g.s + g.n - n, name, n) &&
+					       !memchr(g.s, ' ', g.n)
+				     : g.n == n && !memcmp(g.s, name, n);
+		if (match && (!p->invocable || p->invocable[i])) {
+			*found = true;
 			int k = VKIND(vm.globals[i]);
 			if (k == KProc || k == KBuiltin || k == KRecordType)
 				return vm.globals[i];
 			return NONE;
 		}
+	}
+	return NONE;
+}
+
+/* strproc returns the procedure, function, record constructor or
+ * operator that name denotes with nargs arguments, or NONE: a global of
+ * the program's own; then a procedure of a module of Gcon's library
+ * (compiled as module.name, which is never named so directly); then a
+ * built-in. */
+Value strproc(String name, int nargs) {
+	if (name.n == 0)
+		return NONE;
+	bool found;
+	if (!memchr(name.s, '.', (size_t)name.n)) {
+		Value v = globalproc(name.s, (size_t)name.n, false, &found);
+		if (!found)
+			v = globalproc(name.s, (size_t)name.n, true, &found);
+		if (found)
+			return v;
 	}
 	char c = name.s[0];
 	if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
@@ -491,11 +517,14 @@ FN(f_variable) {
 				return true;
 			}
 		}
+		/* a static is the global "proc name"; a library module's
+		 * procedure's is "module.proc name" */
 		Str pn = f->proc->name;
 		for (int i = 0; i < p->nglobals; i++) {
 			Str g = p->globalnames[i];
-			if (g.n == pn.n + 1 + (size_t)s.n && !memcmp(g.s, pn.s, pn.n) && g.s[pn.n] == ' ' &&
-			    !memcmp(g.s + pn.n + 1, s.s, (size_t)s.n)) {
+			size_t k = g.n - 1 - (size_t)s.n; /* the length of g's proc */
+			if (g.n > pn.n + (size_t)s.n && g.s[k] == ' ' && !memcmp(g.s + k + 1, s.s, (size_t)s.n) &&
+			    !memcmp(g.s + k - pn.n, pn.s, pn.n) && (k == pn.n || g.s[k - pn.n - 1] == '.')) {
 				*out = ptrval(KRef, &vm.globals[i]);
 				return true;
 			}

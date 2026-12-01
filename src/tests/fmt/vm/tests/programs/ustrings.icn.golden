@@ -1,0 +1,126 @@
+# utf8.icn's string functions by character, checked against Icon 9.5's
+# by bytes: each is 9.5's function applied to the same text with every
+# character renamed to a byte of its own, and the result renamed back.
+# So on ASCII they are 9.5's exactly. Also: their names are utf8's,
+# hidden by a program's own declaration, and its private helpers are not
+# names here (lib/gcon gating, design.md "utf8 and unicode").
+link utf8
+
+global pool
+
+procedure main()
+   local words, pads, s1, s2, s3, i, n
+   pool := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&*+=?@"
+   words := ["", "a", "abc", "héllo", "αβγδε", "日本語", "a😀b", "x\xffy",
+      "naïve café"]
+   pads := [&null, "", "-", "12", "αβ", "😀x", "\xe2"]
+   n := 0
+   every s1 := !words & i := 0 to 12 & s2 := !pads do {
+      same("uleft", uleft(s1, i, s2), left, s1, i, s2)
+      same("uright", uright(s1, i, s2), right, s1, i, s2)
+      same("ucenter", ucenter(s1, i, s2), center, s1, i, s2)
+      n +:= 3
+   }
+   every s1 := !words do {
+      same("ureverse", ureverse(s1), reverse, s1)
+      n +:= 1
+   }
+   every s1 := !words & s2 := "aé" | "αβγ" | "日本語" | "aa" & s3 := "XY" | "123" | "ωψχ" do {
+      if count(s2) = count(s3) then {
+         same("umap", umap(s1, s2, s3), map, s1, s2, s3)
+         n +:= 1
+      }
+   }
+   every s1 := !["\taé\tb", "é\t\t日本\tx", "αβ  γ        δ", "a😀    \tb\n\té", "  é   x"] do {
+      tabs("udetab", udetab(s1), detab, s1)
+      tabs("udetab", udetab(s1, 4), detab, s1, 4)
+      tabs("udetab", udetab(s1, 3, 7), detab, s1, 3, 7)
+      tabs("uentab", uentab(s1), entab, s1)
+      tabs("uentab", uentab(s1, 4), entab, s1, 4)
+      tabs("uentab", uentab(s1, 3, 7), entab, s1, 3, 7)
+      n +:= 6
+   }
+   write(n, " results as 9.5's")
+   write(uleft("αβ", 5, "·"), "|", uright("日本", 4), "|", ucenter("é", 5, "*"), "|")
+   write(umap("Straße", "ß", "s"), " ", ureverse("naïve"))
+   write(_join([]))
+   write(image(_chars), " ", image(proc("_chars")) | "no _chars")
+end
+
+# same checks that a u-function's result r is f applied to the
+# arguments with their characters renamed to bytes, renamed back.
+procedure same(name, r, f, args[])
+   local t, back, want
+   t := table()
+   back := table()
+   every rename(t, back, !args)
+   want := unrename(back, f ! map_args(t, args))
+   if r ~== want then
+      stop("FAIL ", name, image(args), ": ", image(r), " not ", image(want))
+end
+
+# tabs is same, renaming only characters from 0x80, to bytes not in
+# the text, so that blanks, newlines and the rest stay themselves.
+procedure tabs(name, r, f, args[])
+   local t, back, want, c, k
+   t := table()
+   back := table()
+   k := 0
+   args[1] ? while c := tab(uend()) do
+      if not (c << "\x80") & /t[c] then {
+         while upto(pool[k +:= 1], args[1])
+         t[c] := pool[k]
+         back[pool[k]] := c
+      }
+   want := unrename(back, f ! map_args(t, args))
+   if r ~== want then
+      stop("FAIL ", name, image(args), ": ", image(r), " not ", image(want))
+end
+
+# rename gives each new character of a string argument a byte of pool.
+procedure rename(t, back, x)
+   local c
+   if type(x) == "string" then
+      x ? while c := tab(uend()) do
+         if /t[c] then {
+            t[c] := pool[*t + 1]
+            back[t[c]] := c
+         }
+end
+
+# map_args renames the string arguments' characters by t.
+procedure map_args(t, args)
+   local a, x, r, c
+   a := []
+   every x := !args do {
+      if type(x) == "string" then {
+         r := ""
+         x ? while c := tab(uend()) do r ||:= (\t[c] | c)
+         put(a, r)
+      }
+      else put(a, x)
+   }
+   return a
+end
+
+# unrename puts back the characters that back renamed.
+procedure unrename(back, s)
+   local r, c
+   r := ""
+   every c := !s do r ||:= (\back[c] | c)
+   return r
+end
+
+# count counts the characters of s.
+procedure count(s)
+   local n
+   n := 0
+   s ? while tab(uend()) do n +:= 1
+   return n
+end
+
+# The program's own _join, as utf8 has a private one: each sees its own.
+procedure _join(L)
+   return "the program's _join"
+end
+status 0

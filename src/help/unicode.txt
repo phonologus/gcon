@@ -29,6 +29,11 @@ uset(c) is the one conversion.
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
 	umember(u,s) s, if the one character s is a member of the uset u
 
+Icon's string functions by character, written in Gcon (gcon doc
+lib/gcon/utf8.icn): ureverse, uleft, uright, ucenter, umap, udetab and
+uentab, each its 9.5 counterpart with a character, and a column, for a
+byte.
+
 With "link unicode", which gives all of utf8's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
 that general category or script as a uset.

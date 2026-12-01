@@ -766,7 +766,8 @@ that it contradicts, each marked; where they disagree, this section
 rules. **Status:** being implemented, step by step (done: the literals,
 `$'...'`, `$"..."` and `\[hex]`; `link utf8`, with `link unicode` its
 superset, `uclass` alone needing unicode; `uend`, `ustart`, `ufull`,
-`umember`, with `vm/tests/programs/ustep.icn`); the passages below describe
+`umember`, with `vm/tests/programs/ustep.icn`; `lib/gcon` gated as built-ins,
+and `utf8.icn`'s string functions in Gcon); the passages below describe
 the code as it stands until each step lands.
 
 **Principles.**
@@ -907,6 +908,32 @@ the code as it stands until each step lands.
   reach the program. So moving a function between Gcon and C changes
   nothing a program sees. Closed: not a package system for users'
   libraries.
+
+  **Implemented (2026-12-01).** A file is a module when its absolute
+  path is directly in the root's `lib/gcon` (`sema_modulename`, set by
+  the driver and the language server); its name is the base name. In
+  sema a module's procedures and globals live apart
+  (`Program.modglobals`), and resolution is: in a module's own file, its
+  modules' names first, so that a program cannot reach inside it;
+  elsewhere the program's own declarations, then the names of the
+  modules the file links (`link utf8` and `link unicode` as before,
+  `link NAME` for any other module), then the built-ins. The compiler
+  names them `module.name` (`sema_globalname`), and their statics
+  `module.name x`. gcon-vm's string invocation tries the program's own
+  name, then any `module.name` (a module is in a program only if some
+  file links it); a name containing `.` is never looked up directly.
+  `invocable "name"` keeps a module's procedure of that name too.
+  - **Private names (Sean's convention, from Go).** A module's name that
+    begins with `_` is its own: no linking file sees it, string
+    invocation does not find it, and `gcon doc file.icn` leaves it out
+    unless asked for by name. So `utf8.icn`'s helpers (`_chars`,
+    `_join`, ...) never collide with a program's.
+  - **Records** in a module are an error ("a record in a module of
+    Gcon's library").
+  - Tests: `vm/tests/programs/ustrings.icn` (a program's own private
+    `_join` beside `utf8.icn`'s), `ushadow.icn` (a program's own
+    `ucenter` wins, string invocation of either),
+    `src/tests/lsp/libgate.icn` (hover, definition, completion).
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 

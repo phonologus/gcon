@@ -206,6 +206,7 @@ typedef struct Doc {
 	File *file;
 	Mapper m;
 	SemaFile sf;
+	bool modset; /* sf.module is set (sema_modulename) */
 	/* sf.macros: checked in workspace generation macrogen - 1 (0: never
 	 * made), from the files in incs, owning macroheap's definitions */
 	unsigned long macrogen;
@@ -675,7 +676,13 @@ static Program *program(Workspace *w, Doc *d, DocVec *order) {
 	SemaFile **files = xcalloc(order->n + 1, sizeof *files);
 	for (size_t i = 0; i < order->n; i++) {
 		macros(w, order->v[i]);
-		files[i] = &order->v[i]->sf;
+		Doc *x = order->v[i];
+		if (!x->modset && w->root && x->path[0]) {
+			/* a module of Gcon's library: its names are apart */
+			x->sf.module = sema_modulename(pathjoin(w->root, "lib/gcon/"), x->path);
+			x->modset = true;
+		}
+		files[i] = &x->sf;
 	}
 	return sema_program(files, order->n, complete);
 }
@@ -2470,6 +2477,25 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 			Buf det = {0};
 			bufprintf(&det, "record %s%s", names.v[i], toklist(docof(sym->file), &sym->node->record.fields));
 			it.kind = 22, it.detail = det.b;
+		} else
+			it.detail = sdup("global");
+		ADDITEM(it);
+	}
+	/* the procedures and globals of the library modules the file links,
+	 * where the program has no name of its own */
+	CharVec mnames = {0};
+	NameCtx mc = {&mnames};
+	strmap_each(&c->prog->modglobals, collectkey, &mc);
+	for (size_t i = 0; c->info && i < mnames.n; i++) {
+		const char *nm = mnames.v[i];
+		Symbol *sym = sema_modglobal(c->prog, c->info->file, nm, strlen(nm));
+		if (!sym || strmap_get(&c->prog->globals, nm, strlen(nm)))
+			continue;
+		Item it = {sdup(nm), NULL, NULL, cat2("1", nm), 6};
+		if (sym->kind == S_PROCEDURE) {
+			char *sig = procsignature(docof(sym->file), sym->node);
+			it.kind = 3, it.detail = cat2("procedure ", sig);
+			free(sig);
 		} else
 			it.detail = sdup("global");
 		ADDITEM(it);

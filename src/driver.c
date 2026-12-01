@@ -445,6 +445,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 		files[i]->path = units.v[i]->name;
 		files[i]->syn = units.v[i]->file;
 		files[i]->preprocessed = true;
+		files[i]->module = sema_modulename(gconlib, pathabs(units.v[i]->path));
 	}
 	sema_graphics(!c->nographics);
 	Program *p = sema_program(files, units.n, true);

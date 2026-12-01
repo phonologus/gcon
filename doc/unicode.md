@@ -135,6 +135,36 @@ character cut off at the end of a block begins (or `*s + 1`): the bytes
 from there are carried to the next block. Lines need nothing, since a
 newline is never inside a UTF-8 sequence.
 
+## String functions by character
+
+`link utf8` also gives Icon's string functions that place or rearrange
+characters, by character: `ureverse`, `uleft`, `uright`, `ucenter`,
+`umap`, `udetab` and `uentab`. Each is its 9.5 counterpart with a
+character, not a byte, as the unit, and a column a character (Go's
+`fmt` pads so too): combining marks and wide characters are not told
+apart. They are written in Gcon, on the step and usets
+(`gcon doc lib/gcon/utf8.icn`); a program's own declaration of one of
+their names wins, as a declaration hides a built-in.
+
+```icon
+link utf8
+
+procedure main()
+   every s := "café" | "日本" | "naïve" do
+      write("[", uleft(s, 6, "."), "] [", uright(s, 6), "] [", ureverse(s), "]")
+   write(umap("Grüße", "üß", "us"))
+end
+```
+
+Output:
+
+```
+[café..] [  café] [éfac]
+[日本....] [    日本] [本日]
+[naïve.] [ naïve] [evïan]
+Gruse
+```
+
 ## Character classes
 
 Unicode character classes, given by `link unicode`, are a built-in

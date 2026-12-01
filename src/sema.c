@@ -46,14 +46,20 @@ static SymVec *vecat(StrMap *m, const char *name, size_t n) {
 static void addglobal(Program *p, Token *t, SymKind k, SemaFile *f, Node *n) {
 	if (!t || t->kind != T_IDENT)
 		return;
-	VPUSH(*vecat(&p->globals, text(f, t), t->len), newsym(text(f, t), t->len, k, f, t, n));
+	Symbol *s = newsym(text(f, t), t->len, k, f, t, n);
+	/* a library module's procedures and globals apart (its records are
+	 * an error: their values would carry its names into the program) */
+	if (f->module && k != S_RECORD) {
+		s->module = f->module;
+		VPUSH(*vecat(&p->modglobals, text(f, t), t->len), s);
+	} else
+		VPUSH(*vecat(&p->globals, text(f, t), t->len), s);
 }
 
-/* linkedmodule reports which of gcon's modules, utf8 or unicode, a link
- * declaration's file is: the name, as a string or not, or a path ending
- * in /name, with or without .icn, as the linker finds it; NULL if
- * neither. */
-static const char *linkedmodule(SemaFile *f, Token *t) {
+/* linkedname gives the base name of a link declaration's file: the
+ * name, as a string or not, or a path ending in /name, less any .icn,
+ * as the linker finds it; NULL for a malformed one. */
+static char *linkedname(SemaFile *f, Token *t) {
 	const char *s = text(f, t);
 	size_t n = t->len;
 	if (t->kind == T_STRINGLIT && n >= 2)
@@ -67,24 +73,57 @@ static const char *linkedmodule(SemaFile *f, Token *t) {
 			s += i + 1, n -= i + 1;
 			break;
 		}
-	if (n == 7 && !memcmp(s, "unicode", 7))
-		return "unicode";
-	if (n == 4 && !memcmp(s, "utf8", 4))
-		return "utf8";
-	return NULL;
+	return xstrndup(s, n);
 }
 
-/* linkmodule records that f links module: unicode gives utf8's names too. */
-static void linkmodule(SemaFile *f, const char *module) {
-	if (!module)
+/* linkmodule records that f links the file name: utf8 and unicode give
+ * their built-ins and syntax, and unicode gives utf8's too. */
+static void linkmodule(SemaFile *f, const char *name) {
+	if (!name)
 		return;
-	f->utf8 = true;
-	if (!strcmp(module, "unicode"))
-		f->unicode = true;
+	VPUSH(f->linknames, xstrndup(name, strlen(name)));
+	if (!strcmp(name, "utf8"))
+		f->utf8 = true;
+	if (!strcmp(name, "unicode"))
+		f->utf8 = f->unicode = true;
 }
 
 bool sema_links(const SemaFile *f, const char *module) {
-	return !module || (!strcmp(module, "unicode") ? f->unicode : f->utf8);
+	if (!module)
+		return true;
+	if (!strcmp(module, "utf8"))
+		return f->utf8;
+	if (!strcmp(module, "unicode"))
+		return f->unicode;
+	if (f->module && !strcmp(f->module, module))
+		return true;
+	for (size_t i = 0; i < f->linknames.n; i++)
+		if (!strcmp(f->linknames.v[i], module))
+			return true;
+	return false;
+}
+
+const char *sema_modulename(const char *libdir, const char *abspath) {
+	size_t n = libdir ? strlen(libdir) : 0;
+	if (!n || strncmp(abspath, libdir, n))
+		return NULL;
+	if (libdir[n - 1] != '/' && abspath[n++] != '/')
+		return NULL;
+	if (strchr(abspath + n, '/'))
+		return NULL;
+	const char *base = abspath + n;
+	size_t bn = strlen(base);
+	if (bn > 4 && !strcmp(base + bn - 4, ".icn"))
+		bn -= 4;
+	return xstrndup(base, bn);
+}
+
+const char *sema_globalname(const Symbol *s) {
+	if (!s->module)
+		return s->name;
+	Buf b = {0};
+	bufprintf(&b, "%s.%s", s->module, s->name);
+	return b.b;
 }
 
 Program *sema_program(SemaFile **files, size_t n, bool complete) {
@@ -94,21 +133,24 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->complete = complete;
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* gcon's modules themselves, whose names need no link */
-		const char *base = f->path ? strrchr(f->path, '/') : NULL;
-		base = base ? base + 1 : f->path;
+		/* a module of Gcon's library sees its own names, and utf8 and
+		 * unicode their own built-ins and syntax */
 		f->utf8 = f->unicode = false;
-		if (base && !strcmp(base, "unicode.icn"))
-			linkmodule(f, "unicode");
-		else if (base && !strcmp(base, "utf8.icn"))
-			linkmodule(f, "utf8");
+		for (size_t k = 0; k < f->linknames.n; k++)
+			free((char *)f->linknames.v[k]);
+		f->linknames.n = 0;
+		if (f->module)
+			linkmodule(f, f->module);
 		for (size_t j = 0; j < f->syn->decls.n; j++) {
 			Node *d = f->syn->decls.v[j];
 			switch (d->kind) {
 			case N_LINK:
 				for (size_t k = 0; k < d->link.files.elems.n; k++)
-					if (d->link.files.elems.v[k])
-						linkmodule(f, linkedmodule(f, d->link.files.elems.v[k]));
+					if (d->link.files.elems.v[k]) {
+						char *name = linkedname(f, d->link.files.elems.v[k]);
+						linkmodule(f, name);
+						free(name);
+					}
 				break;
 			case N_GLOBAL:
 				for (size_t k = 0; k < d->global.names.elems.n; k++)
@@ -208,7 +250,9 @@ static Symbol *usedby(Resolver *r, Token *t) { return r->info->uses[tokindex(r->
 static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 	if (!t || t->kind != T_IDENT)
 		return;
-	SymVec *syms = strmap_get(&r->p->globals, text(r->f, t), t->len);
+	/* a library module's procedures and globals are apart (addglobal) */
+	StrMap *m = r->f->module && k != S_RECORD ? &r->p->modglobals : &r->p->globals;
+	SymVec *syms = strmap_get(m, text(r->f, t), t->len);
 	Symbol *mine = NULL;
 	for (size_t i = 0; syms && i < syms->n; i++)
 		if (syms->v[i]->decl == t)
@@ -277,11 +321,34 @@ static void putlocal(Resolver *r, Symbol *s) {
 	VPUSH(r->locals->syms, s);
 }
 
-/* global finds a global name as the resolver's file sees it: gcon's
- * built-ins only if the file links their module (utf8 or unicode). */
+Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n) {
+	SymVec *syms = strmap_get(&p->modglobals, name, n);
+	for (size_t i = 0; syms && i < syms->n; i++) {
+		Symbol *s = syms->v[i];
+		bool own = f->module && !strcmp(f->module, s->module);
+		/* a name beginning with _ is the module's own, private */
+		if (own || (name[0] != '_' && sema_links(f, s->module)))
+			return s;
+	}
+	return NULL;
+}
+
+/* global finds a global name as the resolver's file sees it: the
+ * program's own declarations first, as a declaration hides a built-in;
+ * then the procedures and globals of the library modules the file links;
+ * then the built-ins, gcon's only if the file links their module (utf8
+ * or unicode). In a module's own file its modules' names come first, so
+ * that a program cannot reach inside it. */
 static Symbol *global(Resolver *r, Token *t) {
+	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
+	if (m && r->f->module)
+		return m;
 	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
-	if (s && s->kind == S_BUILTIN && s->builtin && !sema_links(r->f, builtin_module(s->builtin)))
+	if (s && s->kind != S_BUILTIN)
+		return s;
+	if (m)
+		return m;
+	if (s && s->builtin && !sema_links(r->f, builtin_module(s->builtin)))
 		return NULL;
 	return s;
 }
@@ -416,6 +483,9 @@ static void decl(Resolver *r, Node *d) {
 			globaldeclname(r, d->global.names.elems.v[i], S_GLOBAL);
 		break;
 	case N_RECORD: {
+		if (r->f->module && d->record.name)
+			diag(r, d->record.name, SEV_ERROR,
+				"a record in a module of Gcon's library, whose values would carry its names into the program");
 		globaldeclname(r, d->record.name, S_RECORD);
 		StrMap seen = {0};
 		for (size_t i = 0; i < d->record.fields.elems.n; i++) {
@@ -544,6 +614,8 @@ void sema_free_program(Program *p) {
 	strmap_free(&p->globals);
 	strmap_each(&p->fields, freesyms, NULL);
 	strmap_free(&p->fields);
+	strmap_each(&p->modglobals, freesyms, NULL);
+	strmap_free(&p->modglobals);
 	free(p);
 }
 

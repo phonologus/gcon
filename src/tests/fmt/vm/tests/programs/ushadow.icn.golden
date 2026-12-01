@@ -1,0 +1,21 @@
+# A program's own declaration of a name a linked module of Gcon's
+# library also declares wins, everywhere in the program, as a
+# declaration hides a built-in; the module's own code still calls its
+# own (lib/gcon gating, design.md "utf8 and unicode"). String
+# invocation finds the program's, and a module's procedure only where
+# the program has none of its name.
+link utf8
+invocable "uright"
+
+procedure main()
+   write(ucenter("é", 5))
+   write(uleft("é", 3, "·"), "|")
+   write(image(proc("ucenter")), " ", proc("ucenter")("x"))
+   write(image(proc("uright")), " ", proc("uright")("é", 3), "|")
+   write(image(proc("utf8.uright")) | "no utf8.uright")
+end
+
+procedure ucenter(s, i)
+   return "the program's ucenter: " || s
+end
+status 0
