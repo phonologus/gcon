@@ -84,4 +84,12 @@ void doccomment_lint(const DocDecl *d, DocNamed *named, void *ctx, DocWarnings *
  * a space follows it ("total adds ..."), or NULL. */
 char *doccomment_firstword(const DocDecl *d);
 
+/* doccomment_tidy is gcon fmt's tidying of a doc comment in the
+ * reference's schematic (its first line a synopsis): its n lines as
+ * written ("# text") rewritten, the tag at column 40, one blank line
+ * between blocks, the fields together, their values aligned and a
+ * Default's or Error's items one to a line; NULL if it is not in the
+ * schematic (or holds what gcon fmt must keep as it is). */
+char **doccomment_tidy(char *const *lines, size_t n, size_t *outn);
+
 #endif

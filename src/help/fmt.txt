@@ -2,7 +2,9 @@ usage: gcon fmt [-l] [-w] [-d] [path ...]
 
 Fmt formats Icon source in Gcon's one layout, as gofmt formats Go: there
 are no style options. It reformats layout only: the tokens, comments and
-meaning of the program are unchanged.
+meaning of the program are unchanged. A procedure's doc comment written
+as the reference writes an entry (gcon doc comments) is laid out as
+the reference does.
 
 Each path is a file or a directory; a directory's .icn files are
 formatted, in lexical order, at any depth. With no path, fmt formats

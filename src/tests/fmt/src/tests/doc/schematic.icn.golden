@@ -1,0 +1,46 @@
+# Doc comments in the reference's schematic, as gcon fmt tidies them
+# (src/tests/fmt.sh records them in its golden file): the tag at
+# column 40, one blank line between blocks, the fields together,
+# their values aligned, a Default's or Error's items one to a line,
+# and long ones wrapped.
+
+# ucount(s, c) : i                        count characters
+#
+# ucount(s, c) produces the number of characters of s that are in c.
+#
+# It reads s as UTF-8:
+#
+#    ucount("naïve", $'aeiouï')
+#
+# is 3.
+#
+# Default:  c &uset
+# Errors:   103 s not string
+#           127 c not uset
+#           205 a very long and winding description of an error that
+#               goes on and on past the edge
+# See also: uend(), ustart(), umember(), and a great many other
+#           functions that one might want to read about
+procedure ucount(s, c)
+   return 0
+end
+
+# uwidth(s, i1, i2) : i3                  already tidy, laid out
+#
+# uwidth(s, i1, i2) produces a width.
+#
+# Defaults: i1 1
+#           i2 0
+# Errors:   101 i1 or i2 not integer
+#           103 s not string
+# See also: uend()
+procedure uwidth(s, i1, i2)
+   return 0
+end
+
+# A doc comment not in the schematic is left as it is:
+# uplain(s) : s   is only text here.
+procedure uplain(s)
+   return s
+end
+status 0

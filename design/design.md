@@ -2741,6 +2741,13 @@ so there was nothing to open), and examples had no Run button, which a
    as the reference's tables, and `See also:`. Moving a procedure
    between Gcon and C then changes nothing its reader sees either.
    `lib/gcon/utf8.icn`'s procedures use it; `doc/comments.md` shows it.
+   `gcon fmt` lays such a comment out as the reference does
+   (`doccomment_tidy`, Sean): the tag at the text's column 40, one blank
+   line between blocks, the fields together with their values aligned,
+   a Default's or Error's items one to a line (the reader takes a line
+   indented to the value column as the next item, one indented further
+   as the item's text continued) and long ones wrapped at 72; prose is
+   not reflowed. `src/tests/doc/schematic.icn` is its probe.
 
 Decided (Sean, 2026-11-27): the internal notes are in `design/` (and
 `vm/design/`, `graphics/design/`), so that `doc/` is only what ships.

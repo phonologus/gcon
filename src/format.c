@@ -13,6 +13,8 @@
 #endif
 #include "format.h"
 
+#include "doccomment.h"
+
 #include "help.h"
 #include "syntax.h"
 
@@ -182,6 +184,40 @@ static bool padded(Printer *p, Token *t) {
 	return false;
 }
 
+/* doccomment finds the doc comment of the procedure whose first token
+ * is t: the comment lines in column 0 directly above it, trivia
+ * [*first, *last] of its leading trivia, and gives their tidied lines
+ * (doccomment_tidy) if they are in the reference's schematic, else
+ * NULL. */
+static char **doccomment(Printer *p, Token *t, size_t *first, size_t *last, size_t *n) {
+	size_t i = t->nlead;
+	/* the newline ending the last comment line, then the comment */
+	if (i < 2 || t->lead[i - 1].kind != TV_NEWLINE || t->lead[i - 2].kind != TV_COMMENT)
+		return NULL;
+	size_t l = i - 2, f = l;
+	while (f >= 2 && t->lead[f - 1].kind == TV_NEWLINE && t->lead[f - 2].kind == TV_COMMENT)
+		f -= 2;
+	/* each in column 0: a newline (or the file's start) before it */
+	if (f > 0 && t->lead[f - 1].kind != TV_NEWLINE)
+		return NULL;
+	if (f == 0 && p->prev)
+		return NULL;
+	VEC(char *) lines = {0};
+	for (size_t k = f; k <= l; k += 2) {
+		const char *s = p->f->src + t->lead[k].offset;
+		size_t sn = t->lead[k].len;
+		while (sn > 0 && (s[sn - 1] == ' ' || s[sn - 1] == '\t' || s[sn - 1] == '\r'))
+			sn--;
+		VPUSH(lines, xstrndup(s, sn));
+	}
+	char **out = doccomment_tidy(lines.v, lines.n, n);
+	for (size_t k = 0; k < lines.n; k++)
+		free(lines.v[k]);
+	free(lines.v);
+	*first = f, *last = l;
+	return out;
+}
+
 static void emit(Printer *p, Token *t, Place o) {
 	if (t->implicit)
 		return;
@@ -190,8 +226,27 @@ static void emit(Printer *p, Token *t, Place o) {
 	int nl = 0; /* newlines pending */
 	bool commented = false;
 	bool col0 = p->prev == NULL; /* at column 0 of a source line */
+	/* a procedure's doc comment in the reference's schematic: trivia
+	 * [dfirst, dlast], replaced by its tidied lines (doccomment.h) */
+	size_t dfirst = (size_t)-1, dlast = 0, ndoc = 0;
+	char **doc = NULL;
+	if (t->kind == T_PROCEDURE)
+		doc = doccomment(p, t, &dfirst, &dlast, &ndoc);
 	for (size_t i = 0; i < t->nlead; i++) {
 		Trivia *tr = &t->lead[i];
+		if (doc && i == dfirst) {
+			newlines(p, nl);
+			for (size_t k = 0; k < ndoc; k++) {
+				if (k)
+					newlines(p, 1);
+				emitstr(p, doc[k], strlen(doc[k]));
+			}
+			i = dlast;
+			nl = 0;
+			col0 = false;
+			commented = true;
+			continue;
+		}
 		switch (tr->kind) {
 		case TV_SPACE:
 			col0 = false;

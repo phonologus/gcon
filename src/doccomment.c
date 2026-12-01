@@ -216,11 +216,17 @@ char *doccomment_md(char *const *lines, size_t n) {
 		char kind;
 		size_t lab;
 		if (st != Para && indent(s) == 0 && (lab = schemlabel(s, &kind))) {
+			/* items: separated by semicolons, or one to a line, a line
+			 * indented to the value's column beginning the next (as
+			 * gcon fmt lays them out); one indented further continues
+			 * an item's text */
+			size_t vc = lab + indent(s + lab);
 			Buf para = {0};
-			bufputs(&para, s + lab);
+			bufputs(&para, s + vc);
 			size_t j = i + 1;
 			while (j < t.n && *t.v[j] && !schemlabel(t.v[j], &(char){0})) {
-				bufputc(&para, ' ');
+				bool item = kind != 'S' && indent(t.v[j]) == vc && !(para.n && para.b[para.n - 1] == ';');
+				bufputs(&para, item ? "; " : " ");
 				bufputs(&para, t.v[j] + indent(t.v[j]));
 				j++;
 			}
@@ -481,4 +487,228 @@ char *doccomment_firstword(const DocDecl *d) {
 		return n && !(s[0] >= '0' && s[0] <= '9') && s[n] == ' ' ? xstrndup(s, n) : NULL;
 	}
 	return NULL;
+}
+
+/* ---- gcon fmt: a doc comment in the reference's schematic, tidied */
+
+enum { TagColumn = 40, TidyWidth = 72 };
+
+typedef struct Field {
+	char kind;      /* 'D', 'E', 'S' */
+	char **head;    /* D, E: each item's argument (or error number) */
+	char **rest;    /*        and its text */
+	size_t n;
+	char *text;     /* S */
+} Field;
+
+/* tidyfield reads a field paragraph, lines [i, j) of t (the first
+ * holding the label), as doccomment_md reads it. */
+static Field tidyfield(char *const *t, size_t i, size_t j, char kind) {
+	Field f = {.kind = kind};
+	size_t lab = schemlabel(t[i], &(char){0});
+	size_t vc = lab + indent(t[i] + lab);
+	Buf b = {0};
+	bufputs(&b, t[i] + vc);
+	for (size_t k = i + 1; k < j; k++) {
+		bool item = kind != 'S' && indent(t[k]) == vc && !(b.n && b.b[b.n - 1] == ';');
+		bufputs(&b, item ? "; " : " ");
+		bufputs(&b, t[k] + indent(t[k]));
+	}
+	char *s = b.b ? b.b : xstrndup("", 0);
+	if (kind == 'S') {
+		f.text = s;
+		return f;
+	}
+	VEC(char *) hv = {0};
+	VEC(char *) rv = {0};
+	for (char *p = s; *p;) {
+		char *e = strchr(p, ';');
+		if (!e)
+			e = p + strlen(p);
+		while (p < e && *p == ' ')
+			p++;
+		char *q = p;
+		while (q < e && *q != ' ')
+			q++;
+		char *r = q;
+		while (r < e && *r == ' ')
+			r++;
+		size_t rn = (size_t)(e - r);
+		while (rn && r[rn - 1] == ' ')
+			rn--;
+		if (q > p) {
+			/* a Default's argument may be several: "x, y" */
+			if (kind == 'D')
+				while (q > p && q[-1] == ',' && r < e) {
+					q = r;
+					while (q < e && *q != ' ')
+						q++;
+					r = q;
+					while (r < e && *r == ' ')
+						r++;
+					rn = (size_t)(e - r);
+					while (rn && r[rn - 1] == ' ')
+						rn--;
+				}
+			VPUSH(hv, xstrndup(p, (size_t)(q - p)));
+			VPUSH(rv, xstrndup(r, rn));
+		}
+		p = *e ? e + 1 : e;
+	}
+	free(s);
+	f.head = hv.v, f.rest = rv.v, f.n = hv.n;
+	return f;
+}
+
+typedef VEC(char *) Lines;
+
+/* wrapped appends text after prefix (which ends where the text begins),
+ * wrapping it at TidyWidth onto lines indented to wcol. */
+static void wrapped(Lines *out, const char *prefix, const char *text, size_t wcol) {
+	Buf b = {0};
+	bufputs(&b, prefix);
+	int first = 1; /* the prefix ends where the text begins */
+	const char *p = text;
+	while (*p) {
+		while (*p == ' ')
+			p++;
+		const char *e = p;
+		while (*e && *e != ' ')
+			e++;
+		if (!*p)
+			break;
+		if (!first && b.n + 1 + (size_t)(e - p) > TidyWidth) {
+			VPUSH(*out, b.b);
+			b = (Buf){0};
+			bufputs(&b, "#");
+			for (size_t k = 1; k < wcol; k++)
+				bufputc(&b, ' ');
+			first = 1;
+		}
+		if (!first)
+			bufputc(&b, ' ');
+		bufadd(&b, p, (size_t)(e - p));
+		first = 0;
+		p = e;
+	}
+	VPUSH(*out, b.b ? b.b : xstrndup("#", 1));
+}
+
+
+static const char *fieldlabel(const Field *f) {
+	if (f->kind == 'S')
+		return "See also:";
+	if (f->kind == 'D')
+		return f->n > 1 ? "Defaults:" : "Default:";
+	return f->n > 1 ? "Errors:" : "Error:";
+}
+
+/* emitfields appends fields, after a blank line: their values aligned
+ * after the longest label, and each Default or Error item on its own
+ * line, its argument (or number) padded to the widest. */
+static void emitfields(Lines *out, Field *fs, size_t nf) {
+	if (!nf)
+		return;
+	size_t labw = 0;
+	for (size_t k = 0; k < nf; k++)
+		if (strlen(fieldlabel(&fs[k])) > labw)
+			labw = strlen(fieldlabel(&fs[k]));
+	size_t vc = 2 + labw + 1; /* "# ", the label, a space */
+	VPUSH(*out, xstrndup("#", 1));
+	for (size_t k = 0; k < nf; k++) {
+		Field *f = &fs[k];
+		if (f->kind == 'S') {
+			Buf p = {0};
+			bufprintf(&p, "# %-*s ", (int)labw, fieldlabel(f));
+			wrapped(out, p.b, f->text, vc);
+			continue;
+		}
+		size_t hw = 0;
+		for (size_t m = 0; m < f->n; m++)
+			if (strlen(f->head[m]) > hw)
+				hw = strlen(f->head[m]);
+		for (size_t m = 0; m < f->n; m++) {
+			Buf p = {0};
+			if (m == 0)
+				bufprintf(&p, "# %-*s %-*s ", (int)labw, fieldlabel(f), (int)hw, f->head[m]);
+			else
+				bufprintf(&p, "#%*s%-*s ", (int)(vc - 1), "", (int)hw, f->head[m]);
+			wrapped(out, p.b, f->rest[m], vc + hw + 1);
+		}
+	}
+}
+
+char **doccomment_tidy(char *const *lines, size_t n, size_t *outn) {
+	Lines t = {0};
+	for (size_t i = 0; i < n; i++) {
+		char *s = text(lines[i]);
+		if (!s || lines[i][0] != '#' || lines[i][1] == ':')
+			return NULL; /* a rule, or not a plain comment: left as it is */
+		VPUSH(t, s);
+	}
+	size_t base = (size_t)-1;
+	for (size_t i = 0; i < t.n; i++)
+		if (t.v[i][0] && indent(t.v[i]) < base)
+			base = indent(t.v[i]);
+	if (base == (size_t)-1)
+		return NULL;
+	for (size_t i = 0; i < t.n; i++)
+		t.v[i] = t.v[i][0] ? t.v[i] + base : t.v[i];
+	size_t i = 0;
+	while (i < t.n && !*t.v[i])
+		i++;
+	if (i == t.n || !synopsis(t.v[i]))
+		return NULL;
+
+	Lines out = {0};
+	/* the synopsis, its tag (after two or more spaces) at TagColumn */
+	const char *s = t.v[i], *c = strstr(s, ") : ");
+	const char *tag = c ? strstr(c, "  ") : NULL;
+	size_t sn = tag ? (size_t)(tag - s) : strlen(s);
+	Buf b = {0};
+	bufputs(&b, "# ");
+	bufadd(&b, s, sn);
+	if (tag) {
+		while (*tag == ' ')
+			tag++;
+		do
+			bufputc(&b, ' ');
+		while (b.n < 2 + TagColumn || b.b[b.n - 2] != ' ');
+		bufputs(&b, tag);
+	}
+	VPUSH(out, b.b);
+	i++;
+	/* the rest, block by block: paragraphs and code as they are, one
+	 * blank line between blocks; consecutive fields as one block */
+	VEC(Field) fields = {0};
+	while (i < t.n) {
+		if (!*t.v[i]) {
+			i++;
+			continue;
+		}
+		char kind;
+		size_t j = i + 1;
+		if (indent(t.v[i]) == 0 && schemlabel(t.v[i], &kind)) {
+			while (j < t.n && *t.v[j] && !schemlabel(t.v[j], &(char){0}))
+				j++;
+			VPUSH(fields, tidyfield(t.v, i, j, kind));
+			i = j;
+			continue;
+		}
+		emitfields(&out, fields.v, fields.n);
+		fields.n = 0;
+		while (j < t.n && *t.v[j] && !(indent(t.v[j]) == 0 && schemlabel(t.v[j], &(char){0})))
+			j++;
+		VPUSH(out, xstrndup("#", 1));
+		for (size_t k = i; k < j; k++) {
+			Buf l = {0};
+			bufputs(&l, "# ");
+			bufputs(&l, t.v[k]);
+			VPUSH(out, l.b);
+		}
+		i = j;
+	}
+	emitfields(&out, fields.v, fields.n);
+	*outn = out.n;
+	return out.v;
 }

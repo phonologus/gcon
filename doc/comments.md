@@ -57,17 +57,21 @@ reference manual. A first line that is a synopsis, the call, a colon
 and its result's type (in the reference's letters), and perhaps a short
 tag, is shown as the synopsis, in place of the procedure's heading;
 paragraphs that begin `Defaults:` or `Errors:` are shown as the
-reference's tables, their items separated by semicolons, each an
-argument (or an error number) and what follows; and one that begins
-`See also:` is the entry's See also line:
+reference's tables, their items separated by semicolons or one to a
+line, each an argument (or an error number) and what follows; and one
+that begins `See also:` is the entry's See also line. `gcon fmt` lays
+such a comment out as the reference does: the tag at the comment's
+column 40, one blank line between blocks, and the fields together with
+their values aligned, a Default's or Error's items one to a line:
 
 ```icon
 # ucount(s, c) : i                        count characters
 #
 # ucount(s, c) produces the number of characters of s that are in c.
 #
-# Default: c &uset
-# Errors: 103 s not string; 127 c not uset
+# Default:  c &uset
+# Errors:   103 s not string
+#           127 c not uset
 # See also: uend()
 procedure ucount(s, c)
 ```
