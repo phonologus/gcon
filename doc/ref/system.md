@@ -6,17 +6,29 @@ the keyboard and the collector.
 ## collect
 
 ```
-collect(i1, i2)
+collect(i1, i2) : n                     perform garbage collection
 ```
 
-Runs the garbage collector and produces `&null`. Gcon has one heap, so
-the region `i1` and the amount `i2` that Icon 9.5 asks for make no
-difference, beyond their checks.
+collect(i1, i2) causes a garbage collection in region i1, requesting i2 bytes of space in that region. It fails if the requested space is not available. The regions are identified as follows:
 
-**Defaults:** `i1` 0; `i2` 0.
+| i1 | region |
+|---|---|
+| 1 | static |
+| 2 | string |
+| 3 | block |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 205 if either is
-out of range.
+If i1 is 0, a collection is done, but no region is identified and i2 has no effect. The value of i2 is ignored for the static region.
+
+| Defaults | |
+|---|---|
+| `i1` | 0 |
+| `i2` | 0 |
+
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 205 | i1 not between 0 and 3 inclusive or i2 \< 0. |
+**Gcon:** Gcon has one heap, so the region `i1` and the amount `i2` make no difference, beyond their checks.
 
 ```icon
 procedure main()
@@ -36,12 +48,14 @@ collected
 ## delay
 
 ```
-delay(i)
+delay(i) : n                            delay execution
 ```
 
-Waits `i` milliseconds, then produces `&null`.
+delay() delays program execution i milliseconds.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 procedure main()
@@ -60,17 +74,22 @@ waited
 ## display
 
 ```
-display(i, f)
+display(i, f) : n                       display variables
 ```
 
-Writes to the file `f` the local variables of the `i` most recent
-procedure calls, newest first, then the global variables, with their
-values; produces `&null`.
+display(i, f) writes the image of the current co-expression and the values of the local variables in the current procedure call. If i is greater than 0, the local variables in the i preceding procedure calls are displayed as well. After all local variables are displayed, the values of global variables are displayed. Output is written to f.
 
-**Defaults:** `i` `&level` (every call); `f` `&errout`.
+| Defaults | |
+|---|---|
+| `i` | &level |
+| `f` | &errout |
 
-**Errors:** 101 if `i` is not an integer; 105 if `f` is not a file; 205
-if `i` is negative; 213 if `f` is not open for writing.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 105 | f not file |
+| 205 | i \< 0 |
+| 213 | f not open for writing |
 
 ```icon
 global count
@@ -106,12 +125,10 @@ global identifiers:
 ## errorclear
 
 ```
-errorclear()
+errorclear() : n                        clear error indication
 ```
 
-Clears the record of the last error converted to failure, so that
-`&errornumber`, `&errortext` and `&errorvalue` fail again; produces
-`&null`.
+errorclear() clears the indications of the last error.
 
 ```icon
 procedure main()
@@ -129,20 +146,23 @@ Output:
 cleared
 ```
 
-**See also:** [&error](keywords.md#error), [&errornumber](keywords.md#errornumber).
+**See also:** [&error](keywords.md#error)
 
 ## exit
 
 ```
-exit(i)
+exit(i)                                 exit program
 ```
 
-Ends the program with the exit status `i`, after writing out what is
-buffered for its files.
+exit(i) terminates program execution with exit status i.
 
-**Defaults:** `i` 0.
+| Default | |
+|---|---|
+| `i` | normal exit (machine dependent) |
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 procedure main()
@@ -158,17 +178,15 @@ Output:
 done
 ```
 
-**See also:** [stop](#stop).
+**See also:** [stop()](#stop)
 
 ## getch
 
 ```
-getch()
+getch() : s                             get character
 ```
 
-Reads one byte from the keyboard (standard input), without echoing it
-and without waiting for a newline when standard input is a terminal,
-and produces it as a one-byte string; fails at the end of the input.
+getch() waits until a character has been entered from the keyboard and then produces the corresponding one-character string. The character is not displayed. The function fails on an end of file.
 
 ```icon
 procedure main()
@@ -182,15 +200,15 @@ Output:
 no input
 ```
 
-**See also:** [getche](#getche), [kbhit](#kbhit).
+**See also:** [getche()](#getche) and [kbhit()](#kbhit)
 
 ## getche
 
 ```
-getche()
+getche() : s                            get and echo character
 ```
 
-Reads one byte from the keyboard as [getch](#getch) does, but echoes it.
+getche() waits until a character has been entered from the keyboard and then produces the corresponding one-character string. The character is displayed. The function fails on an end of file.
 
 ```icon
 procedure main()
@@ -204,18 +222,19 @@ Output:
 no input
 ```
 
-**See also:** [getch](#getch).
+**See also:** [getch()](#getch) and [kbhit()](#kbhit)
 
 ## getenv
 
 ```
-getenv(s)
+getenv(s1) : s2                         get value of environment variable
 ```
 
-Produces the value of the environment variable `s`; fails if it is not
-set.
+getenv(s1) produces the value of the environment variable s1, but fails if s1 is not set.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s1 not string |
 
 ```icon
 procedure main()
@@ -232,11 +251,10 @@ not set
 ## kbhit
 
 ```
-kbhit()
+kbhit() : n                             check for keyboard character
 ```
 
-Produces `&null` if a byte is waiting to be read from the keyboard
-(standard input); fails otherwise.
+kbhit() succeeds if a character is available for getch() or getche() but fails otherwise.
 
 ```icon
 procedure main()
@@ -250,20 +268,22 @@ end
 Whether a key is waiting depends on how the program is run (at the end of
 redirected input, `kbhit` succeeds), so this example is not run.
 
-**See also:** [getch](#getch).
+**See also:** [getch()](#getch) and [getche()](#getche)
 
 ## loadfunc
 
 ```
-loadfunc(s1, s2)
+loadfunc(s1, s2) : p                    load external function
 ```
 
-Loads the C function `s2` from the shared library `s1` and produces it
-as a function. [C functions](../internals/loadfunc.md) describes the
-interface; `link cfunc` declares the IPL's C functions.
+loadfunc(s1, s2) loads the function named s2 from the library file s1 and produces a procedure for it. s2 must be a C or compatible function that provides a particular interface expected by loadfunc().
 
-**Errors:** 103 if `s1` or `s2` is not a string; 216 if the library or
-the function cannot be found (with the loader's message on `&errout`).
+| Errors | |
+|---|---|
+| 216 | function not found |
+| 103 | s1 or s2 not string |
+
+**Icon 9.5:** external code incorporated by loadfunc() can create and return to Icon code opaque values that can be stored and passed on subsequent calls. [C functions](../internals/loadfunc.md) describes the interface, as Gcon gives it; `link cfunc` declares the IPL's C functions.
 
 ```icon
 procedure main()
@@ -277,14 +297,14 @@ This example is only translated: the library is yours to supply.
 ## runerr
 
 ```
-runerr(i, x)
+runerr(i, x)                            terminate with run-time error
 ```
 
-Raises run-time error `i`, with `x` as the offending value if it is
-given. An error number of Icon's has its usual message; any other has
-none.
+runerr(i, x) terminates program execution with error i and offending value x.
 
-**Errors:** 101 if `i` is not an integer; 205 if it is not positive.
+| Default | |
+|---|---|
+| `x` | no offending value |
 
 ```icon
 procedure main()
@@ -304,15 +324,19 @@ Output:
 ## stop
 
 ```
-stop(x1, x2, ...)
+stop(x1, x2, ..., xn)                   stop execution
 ```
 
-Writes its arguments as [write](files.md#write) does, but to `&errout`
-unless a file argument says otherwise, and ends the program with exit
-status 1.
+stop(x1, x2, ..., xn) terminates program execution with an error exit status after writing strings x1, x2, ..., xn. If xi is a file, subsequent output is to xi. Initial output is to standard error output.
 
-**Errors:** 109 if an argument is neither a string nor a file; 213 if a
-file is not open for writing.
+| Default | |
+|---|---|
+| `xi` | "" (empty string) |
+
+| Errors | |
+|---|---|
+| 109 | xi not string or file |
+| 213 | xi file not open for writing |
 
 ```icon
 procedure main()
@@ -326,19 +350,19 @@ Output:
 giving up: 42
 ```
 
-**See also:** [exit](#exit).
+**See also:** [exit()](#exit) and [write()](files.md#write)
 
 ## system
 
 ```
-system(s)
+system(s) : i                           call system function
 ```
 
-Runs the command `s` with `sh`, waits for it, and produces its status as
-the C library's `system` reports it: the exit code times 256, so 0 for
-success.
+system(s) calls the C library function system to execute s and produces the resulting integer exit status.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 procedure main()
@@ -353,3 +377,4 @@ Output:
 ```
 
 **See also:** [open](files.md#open) (mode `p`).
+

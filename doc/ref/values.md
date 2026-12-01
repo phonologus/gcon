@@ -6,16 +6,16 @@ is, and the procedures and variables of a running program.
 ## args
 
 ```
-args(x)
+args(p) : i                             get number of procedure arguments
 ```
 
-Produces the number of parameters of the procedure, function or record
-constructor `x`. A procedure whose last parameter collects the rest
-(`p(a, b[])`) gives minus its number of parameters; a built-in function
-that takes any number of arguments gives -1.
+args(p) produces the number of arguments for procedure p. For procedures with a variable number of arguments, the value returned is the negative of the number of formal parameters.
 
-**Errors:** 106 if `x` is not a procedure, function or record
-constructor.
+| Error | |
+|---|---|
+| 106 | p not procedure |
+
+**Icon 9.5:** for a built-in function with a variable number of arguments, such as `write`, `args` produces -1.
 
 ```icon
 record point(x, y)
@@ -34,18 +34,15 @@ Output:
 2 -2 3 -1 2
 ```
 
-**See also:** [proc](#proc).
+**See also:** [proc()](#proc)
 
 ## copy
 
 ```
-copy(x)
+copy(x1) : x2                           copy value
 ```
 
-Produces a copy of `x` if it is a structure (a list, table, set or
-record), and `x` itself otherwise. The copy is of one level: its
-elements are the same values as the original's, so a structure inside
-it is shared, not copied. A copied table keeps the original's default.
+copy(x1) produces a copy of x1 if x1 is a structure; otherwise it produces x1.
 
 ```icon
 procedure main()
@@ -68,12 +65,12 @@ Output:
 ## cset
 
 ```
-cset(x)
+cset(x) : c                             convert to cset
 ```
 
-Produces `x` converted to a cset: the set of the bytes of `x` as a
-string. Fails if `x` cannot be converted to a string (a number can).
-[uset](unicode.md#uset) reads a string's characters as UTF-8 instead.
+cset(x) produces a cset resulting from converting x, but fails if the conversion is not possible.
+
+**Gcon:** a uset given to `cset` is run-time error 128; [uset](unicode.md#uset) reads a string's characters as UTF-8 instead.
 
 ```icon
 procedure main()
@@ -96,11 +93,10 @@ no
 ## function
 
 ```
-function()
+function() : s1, s2, ..., sn            generate function names
 ```
 
-Generates the names of the built-in functions, in sorted order (those
-beginning with a capital, the graphics functions, first).
+function() generates the names of the Icon (built-in) functions.
 
 ```icon
 procedure main()
@@ -120,16 +116,12 @@ Active Alert Bg
 ## image
 
 ```
-image(x)
+image(x) : s                            produce string image
 ```
 
-Produces a string that shows `x`: for a string or cset, a literal that
-would produce it, exactly as Icon 9.5's (with escapes for bytes that
-are not printable ASCII: `image("café")` is `"caf\xc3\xa9"`); for a number, its usual
-form; for a structure, its type, serial number and size
-(`list_1(3)`); for a procedure, function or record constructor, what it
-is and its name; for a keyword value such as `&null` or `&output`, the
-keyword.
+image(x) produces the string image for x.
+
+**Gcon:** a string's image is exactly Icon 9.5's, its bytes: `image("café")` is `"caf\xc3\xa9"`. A uset's image is a `$'...'` literal.
 
 ```icon
 record point(x, y)
@@ -153,12 +145,10 @@ function write procedure main 1e+20
 ## integer
 
 ```
-integer(x)
+integer(x) : i                          convert to integer
 ```
 
-Produces `x` converted to an integer; fails if it cannot be. A string
-may be an integer literal, with a radix (`"16r1F"`) and surrounding
-spaces; a real, or a string that is one, is truncated toward zero.
+integer(x) produces the integer resulting from converting x, but fails if the conversion is not possible.
 
 ```icon
 procedure main()
@@ -174,19 +164,19 @@ Output:
 no
 ```
 
-**See also:** [numeric](#numeric), [real](#real).
+**See also:** [numeric()](#numeric) and [real()](#real)
 
 ## name
 
 ```
-name(v)
+name(v) : s                             produce name
 ```
 
-Produces the name of the variable `v`: an identifier, a keyword
-(`"&pos"`), a field with its record type (`"point.x"`), or a subscripted
-name (`"L[1]"`).
+name(v) produces the name of the variable v. If v is an identifier or a keyword that is a variable, the name of the identifier or keyword is produced. If v is a record field reference, the record type and field name are produced with a separating period. If v is a string, the name of the string and the subscript range are shown. If v is a subscripted list or table, the type name followed by the subscripting expression is produced.
 
-**Errors:** 111 if `v` is not a variable.
+| Error | |
+|---|---|
+| 111 | v not a variable |
 
 ```icon
 record point(x, y)
@@ -204,16 +194,15 @@ Output:
 total point.x L[1] &pos
 ```
 
-**See also:** [variable](#variable).
+**See also:** [variable()](#variable)
 
 ## numeric
 
 ```
-numeric(x)
+numeric(x) : N                          convert to numeric
 ```
 
-Produces `x` converted to a number, an integer if it can be one and a
-real otherwise; fails if it cannot be converted.
+numeric(x) produces an integer or real number resulting from converting x, but fails if the conversion is not possible.
 
 ```icon
 procedure main()
@@ -229,25 +218,26 @@ Output:
 no
 ```
 
-**See also:** [integer](#integer), [real](#real).
+**See also:** [integer()](#integer) and [real()](#real)
 
 ## proc
 
 ```
-proc(x, i)
+proc(s, i) : p                          convert to procedure
 ```
 
-Produces the procedure, function or record constructor `x` names.
-If `x` is one already, `x` itself; if it is a string, the procedure,
-built-in function or record constructor of that name. With `i` 1, 2 or
-3, a string names an operator with that many operands (`proc("-", 1)`
-is negation, and `proc("...", 3)` is `i to j by k`); with `i` 0, the
-built-in function of that name, even where a procedure of the same name
-hides it. Fails if there is none.
+proc(s, i) produces the procedure, function, or operator corresponding to s, but fails if s is not the name of one. If s is the string name of an operator, i specifies the number of arguments: 1 for unary (prefix), 2 for binary (infix), and 3 for ternary. proc(s, 0) produces the built-in function named s even if the global identifier having that name has been assigned another value. proc(s, 0) fails if s is not the name of a function.
 
-**Defaults:** `i` 1.
+The first argument of proc() may be a procedure, function, or operator, in which case proc() simply returns the first argument.
 
-**Errors:** 101 if `i` is not an integer; 205 if it is not from 0 to 3.
+| Default | |
+|---|---|
+| `i` | 1 |
+
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 205 | i not 0, 1, 2, or 3 |
 
 ```icon
 procedure main()
@@ -265,15 +255,15 @@ function left function - function ...
 no
 ```
 
-**See also:** [args](#args), [function](#function).
+**See also:** [args()](#args)
 
 ## real
 
 ```
-real(x)
+real(x) : r                             convert to real
 ```
 
-Produces `x` converted to a real number; fails if it cannot be.
+real(x) produces a real number resulting from converting x, but fails if the conversion is not possible.
 
 ```icon
 procedure main()
@@ -289,17 +279,15 @@ Output:
 no
 ```
 
-**See also:** [integer](#integer), [numeric](#numeric).
+**See also:** [integer()](#integer) and [numeric()](#numeric)
 
 ## serial
 
 ```
-serial(x)
+serial(x) : i                           produce serial number
 ```
 
-Produces the serial number of the structure, co-expression or window
-`x`: the values of each type are numbered from 1 as they are made.
-Fails for any other value.
+serial(x) produces the serial number of x if it is a type that has one but fails otherwise.
 
 ```icon
 procedure main()
@@ -321,11 +309,10 @@ no
 ## string
 
 ```
-string(x)
+string(x) : s                           convert to string
 ```
 
-Produces `x` converted to a string: a number in its usual form, a cset
-as its characters in order. Fails if it cannot be converted.
+string(x) produces a string resulting from converting x, but fails if the conversion is not possible.
 
 ```icon
 procedure main()
@@ -346,14 +333,12 @@ no
 ## type
 
 ```
-type(x)
+type(x) : s                             produce type name
 ```
 
-Produces the name of the type of `x`: `"integer"`, `"real"`,
-`"string"`, `"cset"`, `"uset"`, `"null"`, `"list"`, `"table"`, `"set"`,
-`"procedure"` (also for functions and record constructors),
-`"co-expression"`, `"file"`, `"window"`, or for a record its record
-type's name.
+type(x) produces a string corresponding to the type of x.
+
+**Gcon:** a uset's type is `"uset"`.
 
 ```icon
 link utf8
@@ -376,13 +361,14 @@ integer real string cset uset null list point procedure
 ## variable
 
 ```
-variable(s)
+variable(s) : v                         produce variable
 ```
 
-Produces the variable named `s`: a local of the procedure that calls
-`variable`, a global, or a keyword. Fails if there is no such variable.
+Produces the variable for the identifier or keyword named s, but it fails if there is no such variable. Local identifiers override global identifiers.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 global total
@@ -403,4 +389,5 @@ Output:
 no
 ```
 
-**See also:** [name](#name).
+**See also:** [name()](#name)
+

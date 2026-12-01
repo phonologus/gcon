@@ -7,12 +7,14 @@ are in radians.
 ## abs
 
 ```
-abs(n)
+abs(N1) : N2                            compute absolute value
 ```
 
-Produces the absolute value of the number `n`, of the same type.
+abs(N1) produces the absolute value of N1.
 
-**Errors:** 102 if `n` is not a number.
+| Error | |
+|---|---|
+| 102 | N1 not numeric |
 
 ```icon
 procedure main()
@@ -29,12 +31,15 @@ Output:
 ## acos
 
 ```
-acos(r)
+acos(r1) : r2                           compute arc cosine
 ```
 
-Produces the angle, from 0 to pi, whose cosine is `r`.
+acos(r1) produces the arc cosine of r1 in the range of 0 to π for r1 in the range of -1 to 1.
 
-**Errors:** 102 if `r` is not a number; 205 if it is not from -1 to 1.
+| Errors | |
+|---|---|
+| 102 | r1 not real |
+| 205 | \|r1\| greater than 1 |
 
 ```icon
 procedure main()
@@ -48,17 +53,20 @@ Output:
 0.0 3.141592654
 ```
 
-**See also:** [cos](#cos).
+**See also:** [cos()](#cos)
 
 ## asin
 
 ```
-asin(r)
+asin(r1) : r2                           compute arc sine
 ```
 
-Produces the angle, from -pi/2 to pi/2, whose sine is `r`.
+asin(r1) produces the arc sine of r1 in the range of -π/2 to π/2 for r1 in the range -1 to 1.
 
-**Errors:** 102 if `r` is not a number; 205 if it is not from -1 to 1.
+| Errors | |
+|---|---|
+| 102 | r1 not real |
+| 205 | \|r1\| greater than 1 |
 
 ```icon
 procedure main()
@@ -72,21 +80,23 @@ Output:
 1.570796327
 ```
 
-**See also:** [sin](#sin).
+**See also:** [sin()](#sin)
 
 ## atan
 
 ```
-atan(r1, r2)
+atan(r1, r2) : r3                       compute arc tangent
 ```
 
-Produces the angle whose tangent is `r1`, from -pi/2 to pi/2; given
-`r2`, the angle of the point (`r2`, `r1`) from the x axis, from -pi to
-pi, so that the quadrant is right.
+atan(r1, r2) produces the arc tangent of r1 / r2 in the range of -π to π with the sign of r1.
 
-**Defaults:** `r2` 1.0.
+| Default | |
+|---|---|
+| `r2` | 1.0 |
 
-**Errors:** 102 if `r1` or `r2` is not a number.
+| Error | |
+|---|---|
+| 102 | r1 or r2 not real |
 
 ```icon
 procedure main()
@@ -100,17 +110,19 @@ Output:
 0.7853981634 2.35619449 3.141592654
 ```
 
-**See also:** [tan](#tan).
+**See also:** [tan()](#tan)
 
 ## cos
 
 ```
-cos(r)
+cos(r1) : r2                            compute cosine
 ```
 
-Produces the cosine of the angle `r`.
+cos(r1) produces the cosine of r1 in radians.
 
-**Errors:** 102 if `r` is not a number.
+| Error | |
+|---|---|
+| 102 | r1 not real |
 
 ```icon
 procedure main()
@@ -124,17 +136,19 @@ Output:
 1.0 -1.0
 ```
 
-**See also:** [acos](#acos), [sin](#sin).
+**See also:** [cos()](#cos)
 
 ## dtor
 
 ```
-dtor(r)
+dtor(r1) : r2                           convert degrees to radians
 ```
 
-Produces the angle `r` degrees, in radians.
+dtor(r1) produces the radian equivalent of r1 given in degrees.
 
-**Errors:** 102 if `r` is not a number.
+| Error | |
+|---|---|
+| 102 | r1 not real |
 
 ```icon
 procedure main()
@@ -148,17 +162,20 @@ Output:
 3.141592654 1.0
 ```
 
-**See also:** [rtod](#rtod).
+**See also:** [rtod()](#rtod)
 
 ## exp
 
 ```
-exp(r)
+exp(r1) : r2                            compute exponential
 ```
 
-Produces e raised to the power `r`.
+exp(r1) produces e raised to the power r1.
 
-**Errors:** 102 if `r` is not a number.
+| Errors | |
+|---|---|
+| 102 | r1 not real |
+| 204 | overflow |
 
 ```icon
 procedure main()
@@ -172,18 +189,19 @@ Output:
 2.718281828 1.0
 ```
 
-**See also:** [log](#log).
+**See also:** [log()](#log) and N1 ^ N2
 
 ## iand
 
 ```
-iand(i1, i2)
+iand(i1, i2) : i3                       compute bitwise and
 ```
 
-Produces the bitwise and of `i1` and `i2`, as two's complement integers
-of any size.
+iand(i1, i2) produces an integer consisting of the bitwise and of i1 and i2.
 
-**Errors:** 101 if `i1` or `i2` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 or i2 not integer |
 
 ```icon
 procedure main()
@@ -197,17 +215,19 @@ Output:
 8 255
 ```
 
-**See also:** [ior](#ior), [ixor](#ixor), [icom](#icom).
+**See also:** [icom()](#icom), [ior()](#ior), [ishift()](#ishift), and [ixor()](#ixor)
 
 ## icom
 
 ```
-icom(i)
+icom(i1) : i2                           compute bitwise complement
 ```
 
-Produces the bitwise complement of `i`: `-i - 1`.
+icom(i1) produces the bitwise complement of i1.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 not integer |
 
 ```icon
 procedure main()
@@ -221,17 +241,19 @@ Output:
 -1 -6
 ```
 
-**See also:** [iand](#iand).
+**See also:** [iand()](#iand), [ior()](#ior), [ishift()](#ishift), and [ixor()](#ixor)
 
 ## ior
 
 ```
-ior(i1, i2)
+ior(i1, i2) : i3                        compute bitwise inclusive or
 ```
 
-Produces the bitwise inclusive or of `i1` and `i2`.
+ior(i1, i2) produces the bitwise inclusive or of i1 and i2.
 
-**Errors:** 101 if `i1` or `i2` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 or i2 not integer |
 
 ```icon
 procedure main()
@@ -245,19 +267,19 @@ Output:
 14
 ```
 
-**See also:** [iand](#iand), [ixor](#ixor).
+**See also:** [iand()](#iand), [icom()](#icom), [ishift()](#ishift), and [ixor()](#ixor)
 
 ## ishift
 
 ```
-ishift(i, j)
+ishift(i1, i2) : i3                     shift bits
 ```
 
-Produces `i` shifted `j` bits: left if `j` is positive, right if it is
-negative. A right shift keeps the sign, so it divides and rounds down.
+ishift(i1, i2) produces the result of shifting the bits in i1 by i2 positions. Positive values of i2 shift to the left with zero fill; negative values shift to the right with sign extension. Vacated bit positions are zero-filled.
 
-**Errors:** 101 if `i` or `j` is not an integer, or `j` is a large one;
-307 if the result is too large for memory.
+| Error | |
+|---|---|
+| 101 | i1 or i2 not integer |
 
 ```icon
 procedure main()
@@ -271,17 +293,19 @@ Output:
 16 4 -4 1180591620717411303424
 ```
 
-**See also:** [iand](#iand).
+**See also:** [iand()](#iand), [icom()](#icom), [ior()](#ior), and [ixor()](#ixor)
 
 ## ixor
 
 ```
-ixor(i1, i2)
+ixor(i1, i2) : i3                       compute bitwise exclusive or
 ```
 
-Produces the bitwise exclusive or of `i1` and `i2`.
+ixor(i1, i2) produces the bitwise exclusive or of i1 and i2.
 
-**Errors:** 101 if `i1` or `i2` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 or i2 not integer |
 
 ```icon
 procedure main()
@@ -295,20 +319,24 @@ Output:
 6
 ```
 
-**See also:** [iand](#iand), [ior](#ior).
+**See also:** [iand()](#iand), [icom()](#icom), [ior()](#ior), and [ishift()](#ishift)
 
 ## log
 
 ```
-log(r1, r2)
+log(r1, r2) : r3                        compute logarithm
 ```
 
-Produces the logarithm of `r1` to the base `r2`.
+log(r1, r2) produces the logarithm of r1 to the base r2.
 
-**Defaults:** `r2` e, the natural logarithm.
+| Default | |
+|---|---|
+| `r2` | e |
 
-**Errors:** 102 if `r1` or `r2` is not a number; 205 if `r1` is not
-positive, or `r2` is not positive or is 1.
+| Errors | |
+|---|---|
+| 102 | r1 or r2 not real |
+| 205 | r1 \<= 0 or r2 \<= 1 |
 
 ```icon
 procedure main()
@@ -322,17 +350,19 @@ Output:
 1.0 3.0 2.0
 ```
 
-**See also:** [exp](#exp).
+**See also:** [exp()](#exp)
 
 ## rtod
 
 ```
-rtod(r)
+rtod(r1) : r2                           convert radians to degrees
 ```
 
-Produces the angle `r` radians, in degrees.
+rtod(r1) produces the degree equivalent of r1 given in radians.
 
-**Errors:** 102 if `r` is not a number.
+| Error | |
+|---|---|
+| 102 | r1 not real |
 
 ```icon
 procedure main()
@@ -346,19 +376,25 @@ Output:
 180.0
 ```
 
-**See also:** [dtor](#dtor).
+**See also:** [dtor()](#dtor)
 
 ## seq
 
 ```
-seq(i, j)
+seq(i1, i2) : i3, i4, ...               generate sequence of integers
 ```
 
-Generates `i`, `i + j`, `i + 2 * j`, ... without end.
+seq(i1, i2) generates an endless sequence of integers starting at i1 with increments of i2.
 
-**Defaults:** `i` 1; `j` 1.
+| Defaults | |
+|---|---|
+| `i1` | 1 |
+| `i2` | 1 |
 
-**Errors:** 101 if `i` or `j` is not an integer; 211 if `j` is 0.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 211 | i2 = 0 |
 
 ```icon
 procedure main()
@@ -374,17 +410,19 @@ Output:
 1 2 3 10 7 4 1 
 ```
 
-**See also:** the operator `i to j by k`.
+**See also:** i1 to i2 by i3
 
 ## sin
 
 ```
-sin(r)
+sin(r1) : r2                            compute sine
 ```
 
-Produces the sine of the angle `r`.
+sin(r1) produces the sine of r1 given in radians.
 
-**Errors:** 102 if `r` is not a number.
+| Error | |
+|---|---|
+| 102 | r1 not real |
 
 ```icon
 procedure main()
@@ -398,17 +436,20 @@ Output:
 1.0 0.0
 ```
 
-**See also:** [asin](#asin), [cos](#cos).
+**See also:** [asin()](#asin)
 
 ## sqrt
 
 ```
-sqrt(r)
+sqrt(r1) : r2                           compute square root
 ```
 
-Produces the square root of `r`, a real.
+sqrt(r1) produces the square root of r1.
 
-**Errors:** 102 if `r` is not a number; 205 if it is negative.
+| Errors | |
+|---|---|
+| 102 | r1 not real |
+| 205 | r1 \< 0 |
 
 ```icon
 procedure main()
@@ -422,15 +463,20 @@ Output:
 4.0 1.414213562
 ```
 
+**See also:** N1 ^ N2
+
 ## tan
 
 ```
-tan(r)
+tan(r1) : r2                            compute tangent
 ```
 
-Produces the tangent of the angle `r`.
+tan(r1) produces the tangent of r1 given in radians.
 
-**Errors:** 102 if `r` is not a number.
+| Errors | |
+|---|---|
+| 102 | r1 not real |
+| 204 | r1 a singular point of tangent |
 
 ```icon
 procedure main()
@@ -444,4 +490,5 @@ Output:
 0.0 1.0
 ```
 
-**See also:** [atan](#atan).
+**See also:** [atan()](#atan)
+

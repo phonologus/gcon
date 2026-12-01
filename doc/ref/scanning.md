@@ -9,18 +9,24 @@ look at the rest of the subject.
 ## any
 
 ```
-any(c, s, i1, i2)
+any(c, s, i1, i2) : i3                  locate initial character
 ```
 
-Produces `i1 + 1` if the character at `i1` in `s[i1:i2]` is in `c`;
-fails otherwise, and if the range is empty. Given a uset, `any` takes
-one whole UTF-8 character, and produces the position after it.
+any(c, s, i1, i2) succeeds and produces the position of the first character in s\[i1:i2] if that character is in c; otherwise it fails.
 
-**Defaults:** `s` `&subject`; `i1` `&pos` if `s` is defaulted, else 1;
-`i2` 0.
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s` is not a
-string; 104 if `c` is not a cset.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s not string |
+| 104 | c not cset |
+
+**Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it.
 
 ```icon
 link utf8
@@ -40,26 +46,32 @@ no
 é
 ```
 
-**See also:** [many](#many), [tab](#tab), [upto](#upto).
+**See also:** [many()](#many) and [match()](#match)
 
 ## bal
 
 ```
-bal(c1, c2, c3, s, i1, i2)
+bal(c1, c2, c3, s, i1, i2) : i3, i4, ..., in  locate balanced characters
 ```
 
-Generates the positions in `s[i1:i2]` of the characters in `c1` that are
-balanced: where, in the part of the range before them, characters in
-`c2` and `c3` (opening and closing) pair up, and no closing character
-came first. Fails if there are none. A position where the count goes
-negative ends the search.
+bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s preceding a character of c1 in s\[i1:i2] that is balanced with respect to characters in c2 and c3, but fails if there is no such position.
 
-**Defaults:** `c1` `&cset` (every position that is balanced); `c2`
-`'('`; `c3` `')'`; `s` `&subject`; `i1` `&pos` if `s` is defaulted, else
-1; `i2` 0.
+| Defaults | |
+|---|---|
+| `c1` | &cset |
+| `c2` | '(' |
+| `c3` | ')' |
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s` is not a
-string; 104 if `c1`, `c2` or `c3` is not a cset.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s not string |
+| 104 | c1, c2, or c3 not cset |
+
+**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`.
 
 ```icon
 procedure main()
@@ -76,22 +88,26 @@ Output:
 f(x, g(y, z))
 ```
 
-**See also:** [upto](#upto).
+**See also:** [find()](#find) and [upto()](#upto)
 
 ## find
 
 ```
-find(s1, s2, i1, i2)
+find(s1, s2, i1, i2) : i3, i4, ..., in  find string
 ```
 
-Generates the positions in `s2[i1:i2]` at which `s1` begins, from left
-to right; fails if there are none.
+find(s1, s2, i1, i2) generates the sequence of integer positions in s2 at which s1 occurs as a substring in s2\[i1:i2], but fails if there is no such position.
 
-**Defaults:** `s2` `&subject`; `i1` `&pos` if `s2` is defaulted, else 1;
-`i2` 0.
+| Defaults | |
+|---|---|
+| `s2` | &subject |
+| `i1` | &pos if s2 is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s1` or `s2`
-is not a string.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s1 or s2 not string |
 
 ```icon
 procedure main()
@@ -112,23 +128,29 @@ Output:
 4 6 
 ```
 
-**See also:** [match](#match), [upto](#upto).
+**See also:** [bal()](#bal), [match()](#match), and [upto()](#upto)
 
 ## many
 
 ```
-many(c, s, i1, i2)
+many(c, s, i1, i2) : i3                 locate many characters
 ```
 
-Produces the position after the longest run of characters in `c` that
-starts at `i1` in `s[i1:i2]`; fails if the character at `i1` is not in
-`c`. Given a uset, `many` steps over whole UTF-8 characters.
+many(c, s, i1, i2) succeeds and produces the position in s after the longest initial sequence of characters in c within s\[i1:i2]. It fails if s\[i1] is not in c.
 
-**Defaults:** `s` `&subject`; `i1` `&pos` if `s` is defaulted, else 1;
-`i2` 0.
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s` is not a
-string; 104 if `c` is not a cset.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s not string |
+| 104 | c not cset |
+
+**Gcon:** given a uset, `many` steps over whole UTF-8 characters.
 
 ```icon
 procedure main()
@@ -144,22 +166,26 @@ Output:
 hello
 ```
 
-**See also:** [tab](#tab), [upto](#upto).
+**See also:** [any()](#any) and [match()](#match)
 
 ## match
 
 ```
-match(s1, s2, i1, i2)
+match(s1, s2, i1, i2) : i3              match initial string
 ```
 
-Produces the position after `s1` if `s2[i1:i2]` begins with `s1`; fails
-otherwise.
+match(s1, s2, i1, i2) produces the position beyond the initial substring of s2\[i1:i2], if any, that is equal to s1; otherwise it fails.
 
-**Defaults:** `s2` `&subject`; `i1` `&pos` if `s2` is defaulted, else 1;
-`i2` 0.
+| Defaults | |
+|---|---|
+| `s2` | &subject |
+| `i1` | &pos if s2 is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s1` or `s2`
-is not a string.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s1 or s2 not string |
 
 ```icon
 procedure main()
@@ -175,20 +201,19 @@ Output:
 no match
 ```
 
-**See also:** [find](#find), [tab](#tab).
+**See also:** =s, [any()](#any), and [many()](#many)
 
 ## move
 
 ```
-move(i)
+move(i) : s                             move scanning position
 ```
 
-Moves `&pos` by `i` characters and produces the part of `&subject` it
-moved over; fails, leaving `&pos` as it was, if that would go outside
-the subject. If the expression it is in fails afterwards, `&pos` is
-restored.
+move(i) produces &subject\[&pos:&pos + i] and assigns &pos + i to &pos, but fails if i is out of range. move(i) reverses the assignment to &pos if it is resumed.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 procedure main()
@@ -210,19 +235,19 @@ too far
 2
 ```
 
-**See also:** [tab](#tab).
+**See also:** [tab()](#tab)
 
 ## pos
 
 ```
-pos(i)
+pos(i1) : i2                            test scanning position
 ```
 
-Produces `&pos` if it is position `i` of `&subject` (0 and negative
-positions counting from the end); fails otherwise. `pos(0)` succeeds at
-the end of the subject.
+pos(i1) produces &pos if i1 or its positive equivalent is equal to &pos, but fails otherwise.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 not integer |
 
 ```icon
 procedure main()
@@ -243,19 +268,19 @@ not at the end
 6
 ```
 
-**See also:** [&pos](keywords.md#pos), [tab](#tab).
+**See also:** [&pos](keywords.md#pos) and [&subject](keywords.md#subject)
 
 ## tab
 
 ```
-tab(i)
+tab(i) : s                              set scanning position
 ```
 
-Sets `&pos` to `i` and produces the part of `&subject` between the old
-and the new position; fails if `i` is not a position in the subject. If
-the expression it is in fails afterwards, `&pos` is restored.
+tab(i) produces &subject\[&pos:i] and assigns i to &pos, but fails if i is out of range. It reverses the assignment to &pos if it is resumed.
 
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 procedure main()
@@ -274,23 +299,29 @@ hello
 world
 ```
 
-**See also:** [move](#move), [many](#many), [upto](#upto).
+**See also:** [move()](#move)
 
 ## upto
 
 ```
-upto(c, s, i1, i2)
+upto(c, s, i1, i2) : i3, i4, ... in     locate characters
 ```
 
-Generates the positions in `s[i1:i2]` of the characters that are in
-`c`, from left to right; fails if there are none. Given a uset, `upto`
-reads whole UTF-8 characters.
+upto(c, s, i1, i2) generates the sequence of integer positions in s preceding a character of c in s\[i1:i2]. It fails if there is no such position.
 
-**Defaults:** `s` `&subject`; `i1` `&pos` if `s` is defaulted, else 1;
-`i2` 0.
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+| `i2` | 0 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer; 103 if `s` is not a
-string; 104 if `c` is not a cset.
+| Errors | |
+|---|---|
+| 101 | i1 or i2 not integer |
+| 103 | s not string |
+| 104 | c not cset |
+
+**Gcon:** given a uset, `upto` reads whole UTF-8 characters.
 
 ```icon
 procedure main()
@@ -305,4 +336,5 @@ Output:
 1 3 5 7 8 
 ```
 
-**See also:** [find](#find), [many](#many), [tab](#tab).
+**See also:** [bal()](#bal) and [find()](#find)
+

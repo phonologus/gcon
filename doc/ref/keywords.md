@@ -8,13 +8,12 @@ assigned to.
 ## &allocated
 
 ```
-&allocated
+&allocated : i1, i2, i3, i4             cumulative allocation
 ```
 
-Generates four integers: the bytes allocated since the program started,
-in all, in the static region, for strings, and for other blocks. Gcon has
-one heap, so the static count is 0 and the total is the sum of the last
-two.
+&allocated generates the total amount of space, in bytes, allocated since the beginning of program execution. The first value is the total for all regions, followed by the totals for the static, string, and block regions, respectively. The space allocated in the static region is always given as zero. Note: &allocated gives the cumulative allocation; &storage gives the current allocation; that is, the amount that has not been freed by garbage collection.
+
+**Gcon:** Gcon has one heap, so the static count is 0 and the total is the sum of the string and block counts.
 
 ```icon
 procedure main()
@@ -35,10 +34,10 @@ Output:
 ## &ascii
 
 ```
-&ascii
+&ascii : c                              ASCII characters
 ```
 
-The cset of the 128 ASCII characters.
+The value of &ascii is a cset consisting of the 128 ASCII characters.
 
 ```icon
 procedure main()
@@ -57,10 +56,10 @@ Output:
 ## &clock
 
 ```
-&clock
+&clock : s                              time of day
 ```
 
-The time of day, as a string `"hh:mm:ss"` (24-hour).
+The value of &clock is a string consisting of the current time of day, as in "19:21:00".
 
 ```icon
 procedure main()
@@ -79,13 +78,12 @@ Output:
 ## &collections
 
 ```
-&collections
+&collections : i1, i2, i3, i4           garbage collections
 ```
 
-Generates four integers: the number of garbage collections since the
-program started, in all, then (as Icon 9.5 counts them by region) of the
-static, string and block regions; in Gcon, which has one heap, the last
-three are 0.
+&collections generates the total number of garbage collections followed by the numbers caused by allocation in the static, string, and block regions, respectively.
+
+**Gcon:** Gcon has one heap, so the counts for the static, string and block regions are 0.
 
 ```icon
 procedure main()
@@ -129,10 +127,10 @@ no column
 ## &cset
 
 ```
-&cset
+&cset : c                               all characters
 ```
 
-The cset of all 256 byte values.
+The value of &cset is a cset consisting of all 256 characters.
 
 ```icon
 procedure main()
@@ -151,10 +149,10 @@ Output:
 ## &current
 
 ```
-&current
+&current : C                            current co-expression
 ```
 
-The co-expression that is running; `&main` until another is activated.
+The value of &current is the currently active co-expression.
 
 ```icon
 procedure main()
@@ -176,10 +174,10 @@ main again
 ## &date
 
 ```
-&date
+&date : s                               date
 ```
 
-Today's date, as a string `"yyyy/mm/dd"`.
+The value of &date is the current date, as in "1996/10/15".
 
 ```icon
 procedure main()
@@ -198,10 +196,10 @@ Output:
 ## &dateline
 
 ```
-&dateline
+&dateline : s                           date and time of day
 ```
 
-The date and time in words, as `"Friday, November 27, 2026  5:56 pm"`.
+The value of &dateline is the current date and time of day, as in "Tuesday, October 15, 1996 7:21 p.m.".
 
 ```icon
 procedure main()
@@ -220,10 +218,10 @@ day, month day, year  time
 ## &digits
 
 ```
-&digits
+&digits : c                             digits
 ```
 
-The cset of the ten digits, `'0123456789'`.
+The value of &digits is a cset containing the ten digits.
 
 ```icon
 procedure main()
@@ -240,12 +238,10 @@ Output:
 ## &dump
 
 ```
-&dump
+&dump : i                               termination dump
 ```
 
-If it is not 0 when the program ends (normally or by an error),
-[display](system.md#display) writes the variables of every procedure
-call and the globals to `&errout`. 0 at first.
+If the value of &dump is nonzero when program execution terminates, a dump in the style of display() is provided.
 
 ```icon
 procedure main()
@@ -261,10 +257,10 @@ This example is only translated: the dump goes to `&errout` at the end.
 ## &e
 
 ```
-&e
+&e : r                                  base of natural logarithms
 ```
 
-The base of the natural logarithms, 2.718281828...
+The value of &e is the base of the natural logarithms, 2.71828... .
 
 ```icon
 procedure main()
@@ -281,14 +277,10 @@ Output:
 ## &error
 
 ```
-&error
+&error : i                              control error conversion
 ```
 
-Whether run-time errors are converted to failure: while it is not 0, an
-error that can be makes the expression fail instead of ending the
-program, and records it in `&errornumber`, `&errortext` and
-`&errorvalue`. A positive value counts down by one with each conversion;
-a negative one converts every error. 0 at first.
+If the value of &error is nonzero, a run-time error is converted to expression failure and &error is decremented. &error is zero initially. &error is a variable.
 
 ```icon
 procedure main()
@@ -308,11 +300,10 @@ converted: 102, 0 left
 ## &errornumber
 
 ```
-&errornumber
+&errornumber : i                        number of last error
 ```
 
-The number of the last run-time error converted to failure; fails if
-there has been none (or after [errorclear](system.md#errorclear)).
+The value of &errornumber is the number of the last error converted to failure. &errornumber fails if no error has occurred.
 
 ```icon
 procedure main()
@@ -336,11 +327,10 @@ no error yet
 ## &errortext
 
 ```
-&errortext
+&errortext : s                          description of last error
 ```
 
-The message of the last run-time error converted to failure; fails if
-there has been none.
+The value of &errortext is the error message corresponding to the last error converted to failure. &errortext fails if no error has occurred.
 
 ```icon
 procedure main()
@@ -361,11 +351,10 @@ numeric expected
 ## &errorvalue
 
 ```
-&errorvalue
+&errorvalue : x                         value causing last error
 ```
 
-The offending value of the last run-time error converted to failure;
-fails if there has been none, or if the error had no value.
+The value of &errorvalue is the value that caused the last error converted to failure. &errorvalue fails if no error has occurred or no specific value caused the error.
 
 ```icon
 procedure main()
@@ -386,10 +375,10 @@ Output:
 ## &errout
 
 ```
-&errout
+&errout : f                             standard error output
 ```
 
-The standard error file.
+The value of &errout is the standard error output file.
 
 ```icon
 procedure main()
@@ -469,10 +458,10 @@ Output:
 ## &fail
 
 ```
-&fail
+&fail                                   failure
 ```
 
-Fails: an expression that produces nothing.
+&fail produces no result.
 
 ```icon
 procedure main()
@@ -489,16 +478,12 @@ failed
 ## &features
 
 ```
-&features
+&features : s1, s2, ..., sn             implementation features
 ```
 
-Generates the names of the features this Gcon has, with iconx's names:
-`"UNIX"`, `"ASCII"`, `"co-expressions"`, `"dynamic loading"`,
-`"environment variables"`, `"external values"`, `"keyboard functions"`,
-`"large integers"`, `"pipes"`, `"system function"`, `"graphics"` and
-`"Gcon graphics"` (in place of `"X Windows"`), and `"Macintosh"` on
-macOS. Each has a predefined preprocessor symbol (`_UNIX`, `_GRAPHICS`,
-`_GCON_GRAPHICS`, ...).
+The value of &features generates strings identifying the features of the executing version of Icon.
+
+**Gcon:** the names are iconx's: `"UNIX"`, `"ASCII"`, `"co-expressions"`, `"dynamic loading"`, `"environment variables"`, `"external values"`, `"keyboard functions"`, `"large integers"`, `"pipes"`, `"system function"`, `"graphics"` and `"Gcon graphics"` (in place of `"X Windows"`), and `"Macintosh"` on macOS. Each has a predefined preprocessor symbol (`_UNIX`, `_GRAPHICS`, `_GCON_GRAPHICS`, ...).
 
 ```icon
 procedure main()
@@ -517,10 +502,10 @@ no X
 ## &file
 
 ```
-&file
+&file : s                               source file
 ```
 
-The name of the source file of the code that is running.
+The value of &file is the name of the file from which the current program line was compiled.
 
 ```icon
 procedure main()
@@ -539,10 +524,10 @@ Output:
 ## &host
 
 ```
-&host
+&host : s                               host system
 ```
 
-The name of the computer the program runs on.
+The value of &host is a string that identifies the host system on which Icon is running.
 
 ```icon
 procedure main()
@@ -559,11 +544,10 @@ string named
 ## &input
 
 ```
-&input
+&input : f                              standard input
 ```
 
-The standard input file, which [read](files.md#read) and
-[reads](files.md#reads) use by default.
+The value of &input is the standard input file.
 
 ```icon
 procedure main()
@@ -582,10 +566,10 @@ no input
 ## &lcase
 
 ```
-&lcase
+&lcase : c                              lowercase letters
 ```
 
-The cset of the 26 lower-case letters.
+The value of &lcase is a cset consisting of the 26 lowercase letters.
 
 ```icon
 procedure main()
@@ -604,10 +588,10 @@ Output:
 ## &letters
 
 ```
-&letters
+&letters : c                            letters
 ```
 
-The cset of the 52 letters, upper and lower case.
+The value of &letters is a cset consisting of the 52 upper- and lowercase letters.
 
 ```icon
 procedure main()
@@ -624,11 +608,10 @@ Output:
 ## &level
 
 ```
-&level
+&level : i                              procedure level
 ```
 
-The depth of procedure calls: 1 in `main`, 2 in a procedure `main`
-calls, and so on.
+The value of &level is the level of the current procedure call.
 
 ```icon
 procedure f()
@@ -648,10 +631,10 @@ Output:
 ## &line
 
 ```
-&line
+&line : i                               source line number
 ```
 
-The number of the source line of the code that is running.
+The value of &line is the number of the source-program line in which it appears.
 
 ```icon
 procedure main()
@@ -670,11 +653,10 @@ Output:
 ## &main
 
 ```
-&main
+&main : C                               main co-expression
 ```
 
-The co-expression of the main program, which starts the program and
-runs `main`.
+The value of &main is the co-expression for the main procedure.
 
 ```icon
 procedure main()
@@ -693,10 +675,10 @@ co-expression_1(1)
 ## &null
 
 ```
-&null
+&null : n                               null value
 ```
 
-The null value, the value of a variable never assigned.
+The value of &null is the null value.
 
 ```icon
 procedure main()
@@ -714,11 +696,10 @@ null
 ## &output
 
 ```
-&output
+&output : f                             standard output
 ```
 
-The standard output file, which [write](files.md#write) uses by
-default.
+The value of &output is the standard output file.
 
 ```icon
 procedure main()
@@ -737,10 +718,10 @@ to standard output
 ## &phi
 
 ```
-&phi
+&phi : r                                golden ratio
 ```
 
-The golden ratio, 1.618033989...
+The value of &phi is the golden ratio, 1.61803... .
 
 ```icon
 procedure main()
@@ -757,10 +738,10 @@ Output:
 ## &pi
 
 ```
-&pi
+&pi : r                                 ratio of circumference to diameter of a circle
 ```
 
-The ratio of a circle's circumference to its diameter, 3.141592654...
+The value of &pi is the ratio of the circumference of a circle to its diameter, 3.14159... .
 
 ```icon
 procedure main()
@@ -777,16 +758,10 @@ Output:
 ## &pos
 
 ```
-&pos
+&pos : i                                scanning position
 ```
 
-The position of string scanning in `&subject`, an integer from 1 to
-`*&subject + 1`. Assigning a position to it moves there (0 and negative
-positions count from the end, and it holds the position from the start);
-assigning one outside the subject fails. Scanning (`s ? e`) sets it to
-1, and assigning to `&subject` does too.
-
-**Errors:** 101 if the value assigned is not an integer.
+The value of &pos is the position of scanning in &subject. The scanning position may be changed by assignment to &pos. Such an assignment fails if it would be out of range of &subject. &pos is a variable.
 
 ```icon
 procedure main()
@@ -809,12 +784,12 @@ outside
 ## &progname
 
 ```
-&progname
+&progname : s                           program name
 ```
 
-The name of the program: as it was run for a built program, or for
-`gcon run prog.icn`, what the built program would be called
-(`./prog`). It can be assigned to.
+The value of &progname is the file name of the executing program. A string value can be assigned to &progname to replace its initial value.
+
+**Gcon:** for `gcon run prog.icn`, it is what the built program would be called (`./prog`).
 
 ```icon
 procedure main()
@@ -832,12 +807,12 @@ renamed
 ## &random
 
 ```
-&random
+&random : i                             random seed
 ```
 
-The seed of the random numbers that `?` produces: each use moves it on.
-Assigning to it starts a repeatable sequence; the same seed gives
-iconx's sequence. 0 at first.
+The value of &random is the seed for the pseudorandom sequence. The seed may be changed by assignment to &random. &random is zero initially. &random is a variable.
+
+**Gcon:** the same seed gives iconx's sequence; it is 0 at first.
 
 ```icon
 procedure main()
@@ -858,12 +833,12 @@ Output:
 ## &regions
 
 ```
-&regions
+&regions : i1, i2, i3                   storage regions
 ```
 
-Generates three integers, the sizes of iconx's static, string and block
-regions. Gcon has one heap that grows as it needs to, so these are
-iconx's initial sizes: 0, 500000 and 500000.
+&region generates the current sizes of the static, string, and block regions, respectively. The size of the static region may not be meaningful.
+
+**Gcon:** Gcon has one heap that grows as it needs to, so these are iconx's initial sizes: 0, 500000 and 500000.
 
 ```icon
 procedure main()
@@ -883,11 +858,10 @@ Output:
 ## &source
 
 ```
-&source
+&source : C                             source co-expression
 ```
 
-The co-expression that activated the one running: where `@` gives a
-value back to (`v @ &source`).
+The value of &source is the co-expression for the activator of the current coexpression.
 
 ```icon
 procedure main()
@@ -911,12 +885,12 @@ result
 ## &storage
 
 ```
-&storage
+&storage : i1, i2, i3                   storage utilization
 ```
 
-Generates three integers, the space used in iconx's static, string and
-block regions; Gcon has no such regions, and gives 0, 0 and 0.
-[&allocated](#allocated) counts what is allocated.
+&storage generates the current amount of space used in the static, string, and block regions, respectively. The space used in the static region may not be meaningful.
+
+**Gcon:** Gcon has no such regions, and gives 0, 0 and 0.
 
 ```icon
 procedure main()
@@ -936,14 +910,10 @@ Output:
 ## &subject
 
 ```
-&subject
+&subject : s                            subject of scanning
 ```
 
-The string that string scanning examines. `s ? e` sets it to `s` (and
-`&pos` to 1) for the scanning expression `e`, and restores both after.
-Assigning to it sets `&pos` to 1.
-
-**Errors:** 103 if the value assigned is not a string.
+The value of &subject is the string being scanned. The subject of scanning may be changed by assignment to &subject. &subject is a variable.
 
 ```icon
 procedure main()
@@ -966,10 +936,10 @@ outer
 ## &time
 
 ```
-&time
+&time : i                               elapsed time
 ```
 
-The processor time the program has used, in milliseconds.
+The value of &time is the number of milliseconds of CPU time since the beginning of program execution.
 
 ```icon
 procedure main()
@@ -988,14 +958,10 @@ time passes
 ## &trace
 
 ```
-&trace
+&trace : i                              procedure tracing
 ```
 
-Whether procedure calls are traced: while it is not 0, each call,
-return, suspension, resumption and failure (and co-expression
-activation) writes a line to `&errout`, and a positive value counts
-down by one with each line. Its value at first is the environment
-variable `TRACE`'s, or 0.
+If the value of &trace is nonzero, a trace message is produced when a co-expression is activated or a procedure is called, returns, suspends, or is resumed. &trace is decremented for each message produced. &trace is zero initially. &trace is a variable.
 
 ```icon
 procedure main()
@@ -1009,10 +975,10 @@ This example is only translated: its trace names the file it runs from.
 ## &ucase
 
 ```
-&ucase
+&ucase : c                              uppercase letters
 ```
 
-The cset of the 26 upper-case letters.
+The value of &ucase is a cset consisting of the 26 uppercase letters.
 
 ```icon
 procedure main()
@@ -1062,10 +1028,12 @@ Output:
 ## &version
 
 ```
-&version
+&version : s                            Icon version
 ```
 
-The version of Icon this is: `"Icon Version 9.5 (Gcon)"`.
+The value of &version is a string identifying the version of Icon.
+
+**Gcon:** `"Icon Version 9.5 (Gcon)"`.
 
 ```icon
 procedure main()

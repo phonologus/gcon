@@ -8,13 +8,14 @@ which Icon 9.5 provides only on some systems, is not provided.)
 ## chdir
 
 ```
-chdir(s)
+chdir(s) : n                            change directory
 ```
 
-Changes the current directory to `s` and produces `&null`; fails if it
-cannot.
+chdir(s) changes the current directory to s but fails if there is no such directory or if the change cannot be made. Whether the change in directory persists after program termination depends on the operating system.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 procedure main()
@@ -33,13 +34,14 @@ cannot
 ## close
 
 ```
-close(f)
+close(f) : x                            close file
 ```
 
-Closes the file `f` and produces it; for a pipe, waits for its command
-to finish and produces the command's exit status.
+close(f) closes f. If f is an ordinary file, the value returned is f. If f is a pipe, the value returned is the exit code.
 
-**Errors:** 105 if `f` is not a file.
+| Error | |
+|---|---|
+| 105 | f not file |
 
 ```icon
 procedure main()
@@ -56,17 +58,15 @@ hello
 3
 ```
 
-**See also:** [open](#open).
+**See also:** [flush()](#flush) and [open()](#open)
 
 ## flush
 
 ```
-flush(f)
+flush(f) : f                            flush output
 ```
 
-Writes out anything buffered for the file `f`, and produces `f`.
-
-**Errors:** 105 if `f` is not a file.
+flush() flushes any accumulated output for file f.
 
 ```icon
 procedure main()
@@ -82,32 +82,41 @@ Output:
 working... done
 ```
 
+**See also:** [close()](#close)
+
 ## open
 
 ```
-open(s1, s2)
+open(s1, s2) : f                        open file
 ```
 
-Opens the file named `s1` in the modes the letters of `s2` give, and
-produces it; fails if it cannot. The modes, which combine:
+open(s1, s2) produces a file resulting from opening s1 according to options given in s2, but fails if the file cannot be opened. The options are:
 
-| Letter | Mode |
+| Character | Effect |
 |---|---|
-| `r` | read |
-| `w` | write, the file emptied or created |
-| `a` | write, appending at the end |
-| `b` | both read and write |
-| `c` | create the file, emptied |
-| `u` | untranslated (makes no difference on Unix) |
-| `p` | a pipe: `s1` is a command for `sh`, read from or (with `w`) written to |
+| "r" | open for reading |
+| "w" | open for writing |
+| "a" | open for writing in append mode |
+| "b" | open for reading and writing |
+| "p" | open a pipe |
+| "c" | create |
+| "t" | translate line termination sequences to linefeeds |
+| "u" | do not translate line termination sequences to linefeeds |
 
-With `p`, `open` starts the command, whose output (or input) is the file.
-`g` opens a window ([Graphics](graphics.md#opening-a-window)).
+The default mode is to translate line termination sequences to linefeeds on input and conversely on output. The untranslated mode should be used when reading and writing binary files.
 
-**Defaults:** `s2` `"r"`.
+| Default | |
+|---|---|
+| `s2` | "rt" |
 
-**Errors:** 103 if `s1` or `s2` is not a string; 209 if `s2` holds a
-letter that is not a mode.
+| Errors | |
+|---|---|
+| 103 | s1 or s2 not string |
+| 209 | invalid option |
+
+**Icon 9.5:** the files in a directory can be listed by opening the directory as a file. Subsequent reads return the names of the files contained in the directory. The names are returned in no particular order, and for Unix, the directories "." and ".." are included.
+
+**Gcon:** `"g"` opens a window ([Graphics](graphics.md#opening-a-window)).
 
 ```icon
 procedure main()
@@ -129,21 +138,26 @@ first
 cannot open
 ```
 
-**See also:** [close](#close), [read](#read), [write](#write).
+**See also:** [close()](#close)
 
 ## read
 
 ```
-read(f)
+read(f) : s                             read line
 ```
 
-Produces the next line of the file `f`, without its newline (a line
-ending in return and newline loses both); fails at the end of the file.
-The last line need not end in a newline.
+read(f) produces the next line from f but fails on an end of file.
 
-**Defaults:** `f` `&input`.
+| Default | |
+|---|---|
+| `f` | &input |
 
-**Errors:** 105 if `f` is not a file; 212 if it is not open for reading.
+| Errors | |
+|---|---|
+| 105 | f not file |
+| 212 | f not open for reading |
+
+**Icon 9.5:** read() recognizes three kinds of line terminators when reading a file opened in translated mode: Windows (CR+LF), Macintosh (CR), or Unix (LF).
 
 ```icon
 procedure main()
@@ -161,21 +175,27 @@ Output:
 [three]
 ```
 
-**See also:** [reads](#reads), [write](#write).
+**See also:** [reads()](#reads)
 
 ## reads
 
 ```
-reads(f, i)
+reads(f, i) : s                         read string
 ```
 
-Produces the next `i` bytes of the file `f`, or what is left if that is
-fewer; fails at the end of the file. Newlines are bytes like any other.
+reads(f, i) produces a string consisting of the next i characters from f, or the remaining characters of f if fewer remain, but fails on an end of file. In reads(), unlike read(), line termination sequences have no special significance. reads() should be used for reading binary data.
 
-**Defaults:** `f` `&input`; `i` 1.
+| Defaults | |
+|---|---|
+| `f` | &input |
+| `i` | 1 |
 
-**Errors:** 101 if `i` is not an integer; 105 if `f` is not a file; 205
-if `i` is not positive; 212 if `f` is not open for reading.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 105 | f not file |
+| 205 | i \<= 0 |
+| 212 | f not open for reading |
 
 ```icon
 procedure main()
@@ -193,17 +213,19 @@ Output:
 at the end
 ```
 
-**See also:** [read](#read), [seek](#seek).
+**See also:** [read()](#read)
 
 ## remove
 
 ```
-remove(s)
+remove(s) : n                           remove file
 ```
 
-Removes the file named `s` and produces `&null`; fails if it cannot.
+remove(s) removes (deletes) the file named s, but fails if s cannot be removed.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 procedure main()
@@ -220,17 +242,19 @@ removed
 already gone
 ```
 
-**See also:** [rename](#rename).
+**See also:** [rename()](#rename)
 
 ## rename
 
 ```
-rename(s1, s2)
+rename(s1, s2) : n                      rename file
 ```
 
-Renames the file `s1` to `s2` and produces `&null`; fails if it cannot.
+rename(s1, s2) renames the file named s1 to be s2, but fails if the renaming cannot be done.
 
-**Errors:** 103 if `s1` or `s2` is not a string.
+| Error | |
+|---|---|
+| 103 | s1 or s2 not string |
 
 ```icon
 procedure main()
@@ -248,19 +272,20 @@ renamed
 no such file
 ```
 
-**See also:** [remove](#remove).
+**See also:** [remove()](#remove)
 
 ## seek
 
 ```
-seek(f, i)
+seek(f, i) : f                          seek to position in file
 ```
 
-Moves to position `i` of the file `f` (1 is the first byte; 0 is the
-end; a negative position counts back from the end) and produces `f`;
-fails if it cannot, as on a pipe.
+seek(f, i) seeks to position i in f but fails if the seek cannot be performed. The first byte in the file is at position 1. seek(f, 0) seeks to the end of file f.
 
-**Errors:** 101 if `i` is not an integer; 105 if `f` is not a file.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 105 | f not file |
 
 ```icon
 procedure main()
@@ -284,18 +309,19 @@ cd 5
 ef
 ```
 
-**See also:** [where](#where).
+**See also:** [where()](#where)
 
 ## where
 
 ```
-where(f)
+where(f) : i                            produce position in file
 ```
 
-Produces the current position in the file `f`, counting from 1; fails if
-it has none, as a pipe.
+where(f) produces the current byte position in f. The first byte in the file is at position 1.
 
-**Errors:** 105 if `f` is not a file.
+| Error | |
+|---|---|
+| 105 | f not file |
 
 ```icon
 procedure main()
@@ -315,22 +341,24 @@ Output:
 4
 ```
 
-**See also:** [seek](#seek).
+**See also:** [seek()](#seek)
 
 ## write
 
 ```
-write(x1, x2, ...)
+write(x1, x2, ..., xn) : xn             write line
 ```
 
-Writes its arguments, each converted to a string, then a newline, and
-produces the last argument (`&null` if there is none, which writes an
-empty line). A file argument is not written: it changes where the
-arguments after it go (at first `&output`), and the newline goes to the
-last file named.
+write(x1, x2, ..., xn) writes strings x1, x2, ..., xn with a line termination sequence added at the end or when switching files. If xi is a file, subsequent output is to xi. Initial output is to standard output.
 
-**Errors:** 109 if an argument is neither a string nor a file (nor can
-be converted); 213 if a file is not open for writing.
+| Default | |
+|---|---|
+| `xi` | "" (empty string) |
+
+| Errors | |
+|---|---|
+| 109 | xi not string or file |
+| 213 | xi file not open for writing |
 
 ```icon
 procedure main()
@@ -348,18 +376,24 @@ ab
 b
 ```
 
-**See also:** [writes](#writes), [read](#read).
+**See also:** [writes()](#writes)
 
 ## writes
 
 ```
-writes(x1, x2, ...)
+writes(x1, x2, ..., xn) : xn            write string
 ```
 
-Writes its arguments as [write](#write) does, but without the newline.
+writes(x1, x2, ..., xn) writes strings x1, x2, ..., xn without a line termination sequence added at the end. If xi is a file, subsequent output is to xi. Initial output is to standard output.
 
-**Errors:** 109 if an argument is neither a string nor a file (nor can
-be converted); 213 if a file is not open for writing.
+| Default | |
+|---|---|
+| `xi` | "" (empty string) |
+
+| Errors | |
+|---|---|
+| 109 | xi not string or file |
+| 213 | xi file not open for writing |
 
 ```icon
 procedure main()
@@ -374,4 +408,5 @@ Output:
 1 2 3 4 5 
 ```
 
-**See also:** [write](#write).
+**See also:** [write()](#write)
+

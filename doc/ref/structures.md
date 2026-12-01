@@ -7,13 +7,14 @@ operators `*`, `!`, `?` and subscripting work on all of them.
 ## delete
 
 ```
-delete(x1, x2)
+delete(X, x) : X                        delete element
 ```
 
-Removes the member `x2` from the set `x1`, or the entry with key `x2`
-from the table `x1`, if it is there, and produces `x1`.
+If X is a set, delete(X, x) deletes x from X. If X is a table, delete(X, x) deletes the element for key x from X. delete(X, x) produces X.
 
-**Errors:** 122 if `x1` is not a set or table.
+| Error | |
+|---|---|
+| 122 | X not set or table. |
 
 ```icon
 procedure main()
@@ -29,18 +30,19 @@ Output:
 2 gone
 ```
 
-**See also:** [insert](#insert), [member](#member).
+**See also:** [insert()](#insert) and [member()](#member)
 
 ## get
 
 ```
-get(L)
+get(L) : x                              get value from list
 ```
 
-Removes the first element of the list `L` and produces it; fails if `L`
-is empty. The same as [pop](#pop): with [put](#put), a queue.
+get(L) produces the leftmost element of L and removes it from L, but fails if L is empty. get is a synonym for pop.
 
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -58,21 +60,23 @@ first second
 empty
 ```
 
-**See also:** [pop](#pop), [pull](#pull), [put](#put).
+**See also:** [pop()](#pop), [pull()](#pull), [push()](#push), and [put()](#put)
 
 ## insert
 
 ```
-insert(x1, x2, x3)
+insert(X, x1, x2) : X                   insert element
 ```
 
-Adds `x2` to the set `x1`, or to the table `x1` an entry with key `x2`
-and value `x3` (replacing the value of an entry already there), and
-produces `x1`.
+If X is a table, insert(X, x1, x2) inserts key x1 with value x2 into X. If X is a set, insert(X, x1) inserts x1 into X. insert(X, x1, x2) produces X.
 
-**Defaults:** `x3` `&null`.
+| Default | |
+|---|---|
+| `x2` | &null |
 
-**Errors:** 122 if `x1` is not a set or table.
+| Error | |
+|---|---|
+| 122 | X not set or table |
 
 ```icon
 procedure main()
@@ -89,17 +93,19 @@ Output:
 1 20
 ```
 
-**See also:** [delete](#delete), [member](#member).
+**See also:** [delete()](#delete) and [member()](#member)
 
 ## key
 
 ```
-key(T)
+key(T) : x1, x2, ..., xn                generate keys from table
 ```
 
-Generates the keys of the table `T`, in no particular order.
+key(T) generates the keys in table T.
 
-**Errors:** 124 if `T` is not a table.
+| Error | |
+|---|---|
+| 124 | T not table |
 
 ```icon
 procedure main()
@@ -124,14 +130,20 @@ two 2
 ## list
 
 ```
-list(i, x)
+list(i, x) : L                          create list
 ```
 
-Produces a new list of `i` elements, each `x`.
+list(i, x) produces a list of size i in which each value is x.
 
-**Defaults:** `i` 0; `x` `&null`.
+| Defaults | |
+|---|---|
+| `i` | 0 |
+| `x` | &null |
 
-**Errors:** 101 if `i` is not an integer; 205 if it is negative.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 205 | i \< 0 |
 
 ```icon
 procedure main()
@@ -155,13 +167,14 @@ Output:
 ## member
 
 ```
-member(x1, x2)
+member(X, x) : x                        test for membership
 ```
 
-Produces `x2` if it is a member of the set `x1`, or a key of the table
-`x1`; fails otherwise.
+If X is a set, member(X, x) succeeds if x is a member of X but fails otherwise. If X is a table, member(X, x) succeeds if x is a key of an element in X but fails otherwise. member(X, x) produces x if it succeeds.
 
-**Errors:** 122 if `x1` is not a set or table.
+| Error | |
+|---|---|
+| 122 | X not set or table |
 
 ```icon
 procedure main()
@@ -178,18 +191,19 @@ Output:
 not a member
 ```
 
-**See also:** [delete](#delete), [insert](#insert).
+**See also:** [delete()](#delete) and [insert()](#insert)
 
 ## pop
 
 ```
-pop(L)
+pop(L) : x                              pop from list
 ```
 
-Removes the first element of the list `L` and produces it; fails if `L`
-is empty. With [push](#push), a stack.
+pop(L) produces the leftmost element of L and removes it from L, but fails if L is empty. pop is a synonym for get.
 
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -206,18 +220,19 @@ Output:
 2 1
 ```
 
-**See also:** [get](#get), [push](#push).
+**See also:** [get()](#get), [pull()](#pull), [push()](#push), and [put()](#put)
 
 ## pull
 
 ```
-pull(L)
+pull(L) : x                             pull from list
 ```
 
-Removes the last element of the list `L` and produces it; fails if `L`
-is empty.
+pull(L) produces the rightmost element of L and removes it from L, but fails if L is empty.
 
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -232,20 +247,19 @@ Output:
 3 2
 ```
 
-**See also:** [pop](#pop), [put](#put).
+**See also:** [get()](#get), [pop()](#pop), [push()](#push), and [put()](#put)
 
 ## push
 
 ```
-push(L, x1, x2, ...)
+push(L, x1, x2, ..., xn) : L            push onto list
 ```
 
-Adds `x1`, then `x2`, and so on, to the front of the list `L`, and
-produces `L`: the last given ends up first.
+push(L, x1, x2, ..., xn) pushes x1, x2, ..., onto the left end of L. Values are pushed in order from left to right, so xn becomes the first (leftmost) value of L. push(L) with no second argument pushes a null value onto L.
 
-**Defaults:** `x1` `&null`.
-
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -262,20 +276,19 @@ Output:
 4 3 1 2 
 ```
 
-**See also:** [pop](#pop), [put](#put).
+**See also:** [get()](#get), [pop()](#pop), [pull()](#pull), and [put()](#put)
 
 ## put
 
 ```
-put(L, x1, x2, ...)
+put(L, x1, x2, ..., xn) : L             put onto list
 ```
 
-Adds `x1`, `x2`, ... to the end of the list `L`, in order, and produces
-`L`.
+put(L, x1, x2, ..., xn) puts x1, x2, ..., xn onto the right end of L. Values are added in order from left to right, so xn becomes the last (rightmost) value of L. put(L) with no second argument puts a null value onto L.
 
-**Defaults:** `x1` `&null`.
-
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -292,19 +305,23 @@ Output:
 1 2 3 4 
 ```
 
-**See also:** [get](#get), [pull](#pull), [push](#push).
+**See also:** [get()](#get), [pop()](#pop), [pull()](#pull), and [push()](#push)
 
 ## set
 
 ```
-set(L)
+set(L) : S                              create set
 ```
 
-Produces a new set of the elements of the list `L`, each once.
+set(L) produces a set whose members are the distinct values in the list L.
 
-**Defaults:** `L` an empty list.
+| Default | |
+|---|---|
+| `L` | \[ ] |
 
-**Errors:** 108 if `L` is not a list.
+| Error | |
+|---|---|
+| 108 | L not list |
 
 ```icon
 procedure main()
@@ -327,23 +344,22 @@ Output:
 ## sort
 
 ```
-sort(x, i)
+sort(X, i) : L                          sort structure
 ```
 
-Produces a new list of the elements of `x` (a list, set or record)
-sorted, or of the entries of the table `x`. Values of different types
-sort in the order `&null`, integers, reals, strings, csets, then
-files, co-expressions, procedures, lists, sets, tables, records; numbers by
-value, strings and csets byte by byte, and structures of a type by
-serial number. A table sorts according to `i`: 1, a list of two-element
-lists `[key, value]` sorted by key; 2, the same sorted by value; 3, a
-list of keys and values alternating, sorted by key; 4, the same sorted
-by value.
+sort(X, i) produces a list containing values from x. If X is a record, list, or set, sort(X, i) produces the values of X in sorted order. If X is a table, sort(X, i) produces a list obtained by sorting the elements of X, depending on the value of i. For i = 1 or 2, the list elements are two-element lists of key/value pairs. For i = 3 or 4, the list elements are alternative keys and values. Sorting is by keys for i odd, by values for i even.
 
-**Defaults:** `i` 1.
+| Default | |
+|---|---|
+| `i` | 1 |
 
-**Errors:** 101 if `i` is not an integer; 115 if `x` is not a
-structure; 205 if `i` is not from 1 to 4.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 115 | X not list, set, table, or a record |
+| 205 | i not 1, 2, 3, or 4 |
+
+**Gcon:** usets sort after csets.
 
 ```icon
 procedure main()
@@ -367,22 +383,25 @@ a=2 b=1
 b 1 a 2 
 ```
 
-**See also:** [sortf](#sortf).
+**See also:** [sortf()](#sortf)
 
 ## sortf
 
 ```
-sortf(x, i)
+sortf(X, i) : L                         sort structure by field
 ```
 
-Produces a new list of the elements of the list or set `x`, sorted by
-their `i`-th field: records by field `i`, lists by element `i`
-(counting from the end if `i` is negative).
+sortf(X, i) produces a sorted list of the values from the record, list, or set X. List and record values in X are ordered by comparing the values of their ith fields. The value of i can be negative but not zero. Two structure values in X having equal ith fields are ordered as they would be in regular sorting, but structures lacking an ith field appear before structures having them.
 
-**Defaults:** `i` 1.
+| Default | |
+|---|---|
+| `i` | 1 |
 
-**Errors:** 101 if `i` is not an integer; 125 if `x` is not a list or
-set; 205 if `i` is 0.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 125 | X not list, set, or a record |
+| 205 | i = 0 |
 
 ```icon
 record point(x, y)
@@ -402,18 +421,19 @@ Output:
 a b c 
 ```
 
-**See also:** [sort](#sort).
+**See also:** [sort()](#sort)
 
 ## table
 
 ```
-table(x)
+table(x) : T                            create table
 ```
 
-Produces a new, empty table whose default value is `x`: the value of
-`T[k]` for a key not in it.
+table(x) produces a table with a default value x.
 
-**Defaults:** `x` `&null`.
+| Default | |
+|---|---|
+| `x` | &null |
 
 ```icon
 procedure main()
@@ -431,3 +451,4 @@ a3 b1 n2
 ```
 
 **See also:** [insert](#insert), [key](#key), [sort](#sort).
+
