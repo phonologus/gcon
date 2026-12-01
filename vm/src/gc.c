@@ -38,10 +38,13 @@ typedef struct Chunk {
 	char *base;
 	char *data;    /* the first block: after the header in a small-object chunk */
 	size_t size;   /* CHUNK, or a large object's size */
+	size_t req;    /* a large object's size as asked for: all that is traced */
 	int cls;       /* size class, or -1 for a large object */
-	uint32_t bsize, nblocks, used;
-	uint64_t *mark, *alloc;
+	uint32_t bsize, nblocks;
+	uint32_t top; /* the words of alloc ever allocated from: those above are free */
+	uint64_t *mark, *alloc; /* alloc's bits past nblocks are set */
 	uint8_t *type;
+	struct Chunk *next; /* in its class's avail list */
 } Chunk;
 
 static Chunk **chunks;
@@ -52,8 +55,15 @@ static Chunk **map;
 static uintptr_t *mapkey;
 static size_t mapsize, mapcount;
 
-static void *freelist[NClasses];
-static Chunk *current[NClasses];
+/* Allocation in a class takes the lowest of freebits, the blocks of
+ * word `word` of current's alloc bitmap free and not yet taken; then
+ * the chunk's later words (from next); then the chunks of avail, which
+ * the sweep fills with the class's chunks that have room; then a new
+ * chunk. Freeing is the sweep's making each alloc bitmap its mark
+ * bitmap: no free block is touched. */
+static Chunk *current[NClasses], *avail[NClasses];
+static uint64_t freebits[NClasses];
+static uint32_t word[NClasses], next[NClasses];
 static uint8_t classof[MaxSmall / 16 + 1];
 
 static size_t allocated, threshold = 16 * CHUNK, live;
@@ -146,6 +156,8 @@ static Chunk *newchunk(size_t size, int cls, uint32_t bsize, bool try) {
 	size_t words = (c->nblocks + 63) / 64;
 	c->mark = xcalloc(words, 8);
 	c->alloc = xcalloc(words, 8);
+	if (c->nblocks % 64)
+		c->alloc[words - 1] = ~(uint64_t)0 << (c->nblocks % 64);
 	c->type = xcalloc(c->nblocks, 1);
 	addchunk(c);
 	return c;
@@ -213,6 +225,28 @@ static void *uncount(size_t n, int type) {
 	return NULL;
 }
 
+/* refill finds the next word of free blocks of class cls, making its
+ * chunk current, and returns its free bits. */
+static uint64_t refill(int cls) {
+	Chunk *c = current[cls];
+	uint32_t w = next[cls];
+	for (;;) {
+		if (c)
+			for (uint32_t words = (c->nblocks + 63) / 64; w < words; w++)
+				if (~c->alloc[w]) {
+					current[cls] = c, word[cls] = w, next[cls] = w + 1;
+					if (c->top <= w)
+						c->top = w + 1;
+					return ~c->alloc[w];
+				}
+		if ((c = avail[cls]))
+			avail[cls] = c->next;
+		else
+			c = newchunk(CHUNK, cls, classes[cls], false);
+		w = 0;
+	}
+}
+
 static void *alloc(size_t n, int type, bool zero, bool try) {
 	if (n == 0)
 		n = 1;
@@ -225,7 +259,7 @@ static void *alloc(size_t n, int type, bool zero, bool try) {
 		Chunk *c = newchunk(size, -1, 0, try); /* one block of size bytes */
 		if (!c)
 			return uncount(n, type);
-		c->used = 1;
+		c->req = n;
 		SET(c->alloc, 0);
 		c->type[0] = (uint8_t)type;
 		memset(c->base, 0, n);
@@ -235,18 +269,13 @@ static void *alloc(size_t n, int type, bool zero, bool try) {
 		return c->base;
 	}
 	int cls = classof[(n + 15) / 16];
-	char *p = freelist[cls];
-	Chunk *c;
-	if (p) {
-		freelist[cls] = *(void **)p;
-		c = *(Chunk **)((uintptr_t)p & ~(uintptr_t)(CHUNK - 1));
-	} else {
-		c = current[cls];
-		if (!c || c->used == c->nblocks)
-			c = current[cls] = newchunk(CHUNK, cls, classes[cls], false);
-		p = c->data + (size_t)c->used++ * c->bsize;
-	}
-	uint32_t i = (uint32_t)((size_t)(p - c->data) / c->bsize);
+	uint64_t f = freebits[cls];
+	if (!f)
+		f = refill(cls);
+	Chunk *c = current[cls];
+	uint32_t i = word[cls] * 64 + (uint32_t)__builtin_ctzll(f);
+	freebits[cls] = f & (f - 1);
+	char *p = c->data + (size_t)i * c->bsize;
 	SET(c->alloc, i);
 	c->type[i] = (uint8_t)type;
 	if (zero)
@@ -282,10 +311,10 @@ bool markptr(const void *p) {
 	if (c->cls < 0) {
 		if (off >= c->size)
 			return false;
-		i = 0, size = c->size;
+		i = 0, size = c->req;
 	} else {
 		i = off / c->bsize;
-		if (i >= c->used)
+		if (i >= c->nblocks)
 			return false;
 		size = c->bsize;
 	}
@@ -426,7 +455,10 @@ static void trace(Work w) {
 
 static void sweep(void) {
 	live = 0;
-	memset(freelist, 0, sizeof freelist);
+	memset(current, 0, sizeof current);
+	memset(avail, 0, sizeof avail);
+	memset(freebits, 0, sizeof freebits);
+	memset(next, 0, sizeof next);
 	int k = 0;
 	for (int ci = 0; ci < nchunks; ci++) {
 		Chunk *c = chunks[ci];
@@ -444,21 +476,25 @@ static void sweep(void) {
 			chunks[k++] = c;
 			continue;
 		}
-		for (uint32_t i = 0; i < c->used; i++) {
-			char *p = c->data + (size_t)i * c->bsize;
-			if (BIT(c->alloc, i) && BIT(c->mark, i)) {
-				live += c->bsize;
-				continue;
-			}
-			if (BIT(c->alloc, i)) {
-				CLR(c->alloc, i);
-				if (stress || debug)
-					memset(p, 0xA5, c->bsize); /* poison: a use after free shows */
-			}
-			*(void **)p = freelist[c->cls];
-			freelist[c->cls] = p;
+		uint32_t words = (c->nblocks + 63) / 64, nlive = 0;
+		bool room = c->top < words;
+		for (uint32_t w = 0; w < c->top; w++) {
+			uint64_t m = c->mark[w];
+			if (w == words - 1 && c->nblocks % 64)
+				m |= ~(uint64_t)0 << (c->nblocks % 64); /* past the end */
+			if (stress || debug) /* poison: a use after free shows */
+				for (uint64_t d = c->alloc[w] & ~m; d; d &= d - 1)
+					memset(c->data + ((size_t)w * 64 + (size_t)__builtin_ctzll(d)) * c->bsize, 0xA5, c->bsize);
+			nlive += (uint32_t)__builtin_popcountll(c->mark[w]);
+			room |= ~m != 0;
+			c->alloc[w] = m;
+			c->mark[w] = 0;
 		}
-		memset(c->mark, 0, (c->nblocks + 63) / 64 * 8);
+		live += (size_t)nlive * c->bsize;
+		if (room) {
+			c->next = avail[c->cls];
+			avail[c->cls] = c;
+		}
 		chunks[k++] = c;
 	}
 	nchunks = k;
@@ -471,11 +507,6 @@ static void sweep(void) {
 	for (int ci = 0; ci < nchunks; ci++)
 		for (size_t off = 0; off < chunks[ci]->size; off += CHUNK)
 			mapput(((uintptr_t)chunks[ci]->base + off) >> CHUNKSHIFT, chunks[ci]);
-	for (int i = 0; i < NClasses; i++)
-		current[i] = NULL;
-	for (int ci = 0; ci < nchunks; ci++)
-		if (chunks[ci]->cls >= 0 && chunks[ci]->used < chunks[ci]->nblocks)
-			current[chunks[ci]->cls] = chunks[ci];
 }
 
 void frames_forget(void);

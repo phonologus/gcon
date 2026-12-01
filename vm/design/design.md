@@ -280,9 +280,15 @@ before tuning and without a collector; `left` (1.7 times iconx) and
   block has a type, from which the collector knows how to trace it;
   generators (and `map`'s table) carry their own mark function. Marking
   uses an explicit stack, so deep structures do not recurse in C.
-- **Sweeping** puts dead blocks on per-class free lists and frees dead
-  large objects. The next collection comes when as much has been
-  allocated as was live after this one, and at least 16 MB.
+- **Sweeping** makes each chunk's mark bitmap its allocation bitmap,
+  64 blocks a word, up to the highest word ever allocated from, and
+  frees dead large objects; no dead block is touched. Allocation takes
+  the lowest free bit of the current word (count trailing zeros), then
+  the chunk's next words, then the next chunk of the class with room,
+  then a new chunk ("Tuning: the sweep", 2026-12-01; until then dead
+  blocks went on per-class free lists). The next collection comes when
+  as much has been allocated as was live after this one, and at least
+  16 MB.
 - **Constants** stay outside the heap, but a cset constant's cached
   string is in it, so marking a constant cset traces its fields.
 - **Testing.** `GCONVMSTRESS=n` collects at the first safe point after
@@ -1075,8 +1081,9 @@ What further gains would take, each a project of its own:
 - **Type inference**, as Arizona's iconc did, to compile arithmetic and
   calls without dispatching on the kind of each value.
 - **A generational, bump-pointer allocator and collector**, where the
-  JVM is strong; allocation and collection are now the largest part of
-  the allocating programs (`deal`, `rsg`).
+  JVM is strong; allocation and collection were then the largest part of
+  the allocating programs (`deal`, `rsg`; the sweep is since cheaper,
+  "Tuning: the sweep", 2026-12-01).
 - **A JIT** or a native compiler: ruled out (Sean; `design/design.md`,
   "Plan", its experiments).
 
@@ -1211,3 +1218,73 @@ call and return; in a JIT experiment on gcon-vm, where little else was
 left of a call, it was 6% of fib's time. Here fib(35) gains 1.5% (438
 to 432 ms) and `bmark.sh` and `shootout.sh` are unchanged (0.98 to
 1.02, the noise).
+
+## Tuning: the sweep (2026-12-01)
+
+From the gcon-jit experiment's profile (its stage 0, `jit/design.md`):
+the allocating programs spent 8 to 28% of their time in `gc.c`. A
+sampled profile of trunk put `deal`'s collector at 11% and its
+allocator at 15%, with 6 KB live at each of its collections: nearly
+all of the collector's time was the sweep, which walked every block of
+the 16 MB allocated since the last and wrote a free-list link into each
+dead one, and the allocator then read each link back from memory long
+out of the cache.
+
+**What.** The sweep now writes only bitmaps: each chunk's allocation
+bitmap becomes its mark bitmap, a word at a time, up to the highest
+word the chunk has ever allocated from (`top`), and a chunk with room
+goes on its class's `avail` list. Allocation takes the lowest set bit
+of the current word's free bits; the word, then the chunk, then the
+class's list, then a new chunk, give the next (`refill`). No dead
+block is read or written until it is allocated again, and blocks are
+reused in address order. `top` matters for `GCONVMSTRESS`, which
+collects at every allocation: without it each collection swept every
+word of every chunk, and `repeats` under ASan took 10 s, not 2. Bits
+past a chunk's last block stay set in its allocation bitmap, so neither
+side tests for the end.
+
+Also fixed: a large object was zeroed to the size asked for but traced
+to the end of its chunk (up to a megabyte more), so a value array's
+tail could be whatever `malloc`'s reused memory held; garbage that is
+not a heap pointer is ignored, so it could only keep dead objects
+alive. It is now traced to the size asked for (`req`).
+
+**Measured** (Apple M5; best of three, the old and new VMs alternately;
+ms; the noise between two copies of one VM is about 1%):
+
+| program | before | after | before/after |
+|---|---:|---:|---:|
+| deal | 633 | 578 | 1.10 |
+| knucleotide | 1,652 | 1,571 | 1.05 |
+| pidigits | 834 | 803 | 1.04 |
+| rsg | 424 | 410 | 1.03 |
+| binarytrees, fasta, revcomp, concord, geddump, ipxref | | | 1.01 to 1.03 |
+| the others | | | 0.99 to 1.02 |
+
+`gc_collect` left `deal`'s profile (11% to under 1%). Peak memory grew
+by 1 to 2 MB (pidigits 166 to 172 MB): reuse in address order spreads
+over the chunks where the free lists reused the latest freed first.
+
+**Tried, and not kept** (no gain beyond the noise, or a loss):
+
+- *A smaller floor for the threshold* (4 or 8 MB instead of 16), so
+  that a program with little live data reuses memory still in the
+  cache: no change in any program.
+- *Not zeroing what the caller fills* (`|||`, `list(n, x)`, sections,
+  a table's entry arrays): rsg's `pending := ... ||| pending` spends
+  4% in that `memset`, but the copy that follows touches the same
+  memory, and the run did not move.
+- *Tables*: the hash (folded to 32 bits) beside each entry in the
+  index, so that a probe compares keys only when their hashes agree,
+  and growing the index rehashes nothing: knucleotide 3% and rsg 7%
+  slower. Their time in `identical` is the comparison of keys that do
+  match (`t[x] +:= 1` on a key already there), which no stored hash
+  avoids, and the index doubles in size. *Hashing a word at a time*
+  in place of FNV-1a's byte at a time: knucleotide 9% slower on its
+  keys of 1 to 18 bytes.
+
+What is left of memory management in these programs is mostly the
+first write to memory not in the cache, which any allocator pays; a
+generational, bump-pointer collector ("Where performance stands")
+would keep a nursery in the cache but must move objects, and is still a
+project of its own.
