@@ -149,7 +149,6 @@ static const BuiltinFunc functions[] = {
 	{"trim", 2, "trim(s,c)", "trim trailing characters in c from s.", false, false},
 	{"type", 1, "type(x)", "return type of x as a string.", false, false},
 	{"uchar", 1, "uchar(i)", "produce the UTF-8 encoding of code point i", false, true},
-	{"uclass", 1, "uclass(s)", "produce the uset of the Unicode general category or script s", false, true},
 	{"uend", 2, "uend(s,i)", "produce the end of the UTF-8 character that begins at i in s", false, true},
 	{"ufull", 1, "ufull(s)", "produce the position where a UTF-8 character cut off at the end of s begins, or *s+1", false, true},
 	{"umember", 2, "umember(u,s)", "produce s if it is one UTF-8 character and a member of the uset u, else fail", false, true},

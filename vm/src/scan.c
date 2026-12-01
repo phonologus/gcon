@@ -192,17 +192,6 @@ FN(f_uset) {
 	return true;
 }
 
-/* uclass(s) produces the uset of the Unicode general category or script
- * s (uclass.c, Go's unicode package's names), failing for any other. */
-FN(f_uclass) {
-	(void)b;
-	Uset *u = uclass_of(muststr(ARG(0)));
-	if (!u)
-		return false;
-	*out = ptrval(KUset, u);
-	return true;
-}
-
 RESTFN(f_tab) {
 	(void)b;
 	int64_t p;
@@ -638,7 +627,6 @@ FN(f_umember) {
 static Builtin fns[] = {
 	{.name = "cset", .fn = f_cset},
 	{.name = "uset", .fn = f_uset},
-	{.name = "uclass", .fn = f_uclass},
 	{.name = "tab", .restore = f_tab},
 	{.name = "move", .restore = f_move},
 	{.name = "pos", .fn = f_pos},

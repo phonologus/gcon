@@ -6,6 +6,8 @@
 
 #include "lit.h"
 
+#include <dirent.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -489,6 +491,49 @@ static int cmpfinding(const void *a, const void *b) {
 	return x->offset < y->offset ? -1 : x->offset > y->offset;
 }
 
+/* libmodule gives the module of Gcon's library (a file in libdir) that
+ * declares the public procedure name, or NULL: read once, the
+ * procedures declared at the start of a line, less those beginning
+ * with _, which are private. */
+static const char *libmodule(const char *libdir, const char *name) {
+	static StrMap mods; /* name -> module */
+	static char *loaded;
+	if (!libdir)
+		return NULL;
+	if (!loaded || strcmp(loaded, libdir)) {
+		loaded = xstrndup(libdir, strlen(libdir));
+		mods = (StrMap){0};
+		DIR *d = opendir(libdir);
+		struct dirent *e;
+		while (d && (e = readdir(d))) {
+			size_t n = strlen(e->d_name);
+			if (n < 5 || strcmp(e->d_name + n - 4, ".icn"))
+				continue;
+			char *mod = xstrndup(e->d_name, n - 4);
+			Buf path = {0};
+			bufprintf(&path, "%s/%s", libdir, e->d_name);
+			FILE *f = fopen(path.b, "r");
+			char line[1024];
+			while (f && fgets(line, sizeof line, f)) {
+				if (strncmp(line, "procedure ", 10))
+					continue;
+				const char *s = line + 10;
+				size_t k = 0;
+				while ((s[k] >= 'a' && s[k] <= 'z') || (s[k] >= 'A' && s[k] <= 'Z') || (s[k] >= '0' && s[k] <= '9') || s[k] == '_')
+					k++;
+				if (k && s[0] != '_')
+					strmap_put(&mods, s, k, mod);
+			}
+			if (f)
+				fclose(f);
+			free(path.b);
+		}
+		if (d)
+			closedir(d);
+	}
+	return strmap_get(&mods, name, strlen(name));
+}
+
 void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOptions opts, VetFindings *out) {
 	Vet v = {0};
 	v.p = p, v.info = info, v.syn = info->file->syn, v.opts = opts, v.resolve = resolve, v.ctx = ctx;
@@ -502,6 +547,18 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		if (u->assigned || !u->calls.n)
 			continue;
 		Symbol *g = sema_global(p, u->sym->name, strlen(u->sym->name));
+		/* an undeclared call of a procedure of a library module the
+		 * file does not link */
+		const char *mod = u->sym->kind == S_IMPLICIT && (!g || g->kind == S_GLOBAL) ? libmodule(opts.libdir, u->sym->name) : NULL;
+		if (mod) {
+			for (size_t j = 0; j < u->calls.n; j++) {
+				Buf b = {0};
+				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
+					"(Gcon's %s needs link %s)", u->sym->name, u->sym->name, mod);
+				report(&v, u->calls.v[j], b.b);
+			}
+			continue;
+		}
 		if (!g || (g->kind != S_PROCEDURE && g->kind != S_RECORD && g->kind != S_BUILTIN))
 			continue;
 		const char *what = g->kind == S_PROCEDURE ? "procedure" : g->kind == S_RECORD ? "record constructor"

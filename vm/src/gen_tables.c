@@ -184,7 +184,6 @@ const char *const gen_functions[] = {
 	"trim",
 	"type",
 	"uchar",
-	"uclass",
 	"uend",
 	"ufull",
 	"umember",
@@ -198,4 +197,4 @@ const char *const gen_functions[] = {
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 99;
+const int gen_nfunctions = 98;

@@ -51,13 +51,13 @@ const Keyword *builtin_keywords(size_t *n) {
 }
 
 /* builtin_module names the module of Gcon's library whose link makes a
- * Gcon built-in function a name in a file: "unicode" for those that need
- * the Unicode Character Database, "utf8" for the rest; NULL for Icon
- * 9.5's. link unicode gives utf8's too. */
+ * Gcon built-in function a name in a file: utf8, for all of them (the
+ * VM's job is done at utf8; unicode, which gives utf8's too, is Gcon);
+ * NULL for Icon 9.5's. */
 const char *builtin_module(const BuiltinFunc *f) {
 	if (!f->gcon)
 		return NULL;
-	return strcmp(f->name, "uclass") ? "utf8" : "unicode";
+	return "utf8";
 }
 
 /* builtin_keymodule: the same for a keyword (&uset is utf8's). */

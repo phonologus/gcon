@@ -984,7 +984,7 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		/* gcon vet's findings, as warnings */
 		VetFindings vf = {0};
 		VetLinkCtx lc = {&s->ws, &order};
-		VetOptions vo = {s->icon95, wslink, &lc};
+		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL};
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {
 			if (!first)
@@ -2873,7 +2873,7 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 
 /* ---- semantic tokens */
 
-/* semantictokens marks Gcon's Unicode built-ins (uchar, uclass, uord,
+/* semantictokens marks Gcon's Unicode built-ins (uchar, uord,
  * uset, uvalid, ...) where a file's names resolve to them, which is only with
  * link utf8 or unicode: the tree-sitter and TextMate grammars cannot see the
  * link, so they leave the names plain and a file without it is coloured

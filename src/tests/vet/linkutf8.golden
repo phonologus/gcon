@@ -1,2 +1,2 @@
-linkutf8.icn:8: call of "uclass", here an undeclared local, never assigned: run-time error 106 (Gcon's built-in uclass needs link unicode)
+linkutf8.icn:8: call of "uclass", here an undeclared local, never assigned: run-time error 106 (Gcon's uclass needs link unicode)
 status 1

@@ -271,50 +271,6 @@ void uset_init(void) {
 	gcroot((void **)&UsetUniv);
 }
 
-/* uclass_of returns the uset of the Unicode class name (a general
- * category or script, uclass.c), made the first time it is asked for and
- * kept; NULL if there is no such class. */
-Uset *uclass_of(String name) {
-	static Uset **made;
-	if (!made)
-		made = xcalloc((size_t)gen_nuclass, sizeof *made);
-	int lo = 0, hi = gen_nuclass - 1, k = -1;
-	while (lo <= hi) {
-		int mid = lo + (hi - lo) / 2;
-		const char *e = gen_uclass[mid].name;
-		size_t en = strlen(e);
-		int c = memcmp(e, name.s, en < (size_t)name.n ? en : (size_t)name.n);
-		if (c == 0)
-			c = (en > (size_t)name.n) - (en < (size_t)name.n);
-		if (c == 0) {
-			k = mid;
-			break;
-		}
-		if (c < 0)
-			lo = mid + 1;
-		else
-			hi = mid - 1;
-	}
-	if (k < 0)
-		return NULL;
-	if (!made[k]) {
-		Uset *u = newuset();
-		RL l = {0};
-		const UclassEntry *e = &gen_uclass[k];
-		for (int i = 0; i < e->n; i++) {
-			uint32_t a = gen_uclassranges[e->first + i][0], b = gen_uclassranges[e->first + i][1];
-			for (uint32_t x = a; x <= b && x < 0x80; x++) /* ASCII: bits */
-				u->bits[x >> 6] |= (uint64_t)1 << (x & 63);
-			if (b >= 0x80) /* code points: ranges, sorted and disjoint */
-				rladd(&l, a < 0x80 ? 0x80 : a, b);
-		}
-		setranges(u, l);
-		made[k] = u;
-		gcroot((void **)&made[k]);
-	}
-	return made[k];
-}
-
 /* ---- Members ---- */
 
 /* charstr returns the one-character string of a member: a byte (below

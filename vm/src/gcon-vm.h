@@ -193,14 +193,4 @@ extern const int gen_nfunctions;
 extern const uint32_t gen_nonprint[][2];
 extern const int gen_nnonprint;
 
-/* uclass.c (tools/unicode.sh): uclass's classes, by name in C's sort
- * order, each n ranges of code points from gen_uclassranges[first] */
-typedef struct UclassEntry {
-	const char *name;
-	int first, n;
-} UclassEntry;
-extern const UclassEntry gen_uclass[];
-extern const int gen_nuclass;
-extern const uint32_t gen_uclassranges[][2];
-
 #endif

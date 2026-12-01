@@ -195,6 +195,7 @@ static int vet(int argc, char **argv) {
 				continue;
 			VetFindings out = {0};
 			opts.link = frontlink, opts.linkctx = fe;
+			opts.libdir = c.root ? pathjoin(c.root, "lib/gcon") : NULL;
 			vet_file(fe->prog, fe->files[j].info, frontinfo, fe, opts, &out);
 			for (size_t m = 0; m < out.n; m++) {
 				const char *file;

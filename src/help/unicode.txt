@@ -36,7 +36,9 @@ byte.
 
 With "link unicode", which gives all of utf8's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
-that general category or script as a uset.
+that general category or script as a uset, and uupper(s) and ulower(s)
+map the case of UTF-8 text. They are written in Gcon (gcon doc
+lib/gcon/unicode.icn).
 
 In $'...' and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
 plain string or cset, as in 9.5, \[ is [ and \u the letter u. The

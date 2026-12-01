@@ -181,7 +181,7 @@ static const struct {
 	{"stop", -1}, {"string", 1}, {"system", 1}, {"tab", 1}, {"table", 1}, {"tan", 1},
 	{"trim", 2}, {"type", 1}, {"upto", 4}, {"variable", 1}, {"where", 1}, {"write", -1},
 	{"writes", -1},
-	{"uchar", 1}, {"uclass", 1}, {"uend", 2}, {"ufull", 1}, {"umember", 2}, {"uord", 1},
+	{"uchar", 1}, {"uend", 2}, {"ufull", 1}, {"umember", 2}, {"uord", 1},
 	{"uset", 1}, {"ustart", 2}, {"uvalid", 1},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
@@ -267,19 +267,15 @@ static bool hasinfo(const char *key) {
 }
 
 /* hidden reports whether the function name is one of gcon's functions
- * of a module (utf8, or unicode, which gives utf8's too) that no file of
+ * (utf8's, as unicode gives them too) that no file of
  * the program links (its info has no "utf8" or "unicode"): there, as in
  * Icon 9.5, no name made at run time (proc, string invocation) finds it,
  * and function() does not generate it. */
 static bool hidden(const char *name, size_t n) {
 	static const char *const utf8[] = {"uchar", "uend", "ufull", "umember", "uord", "uset", "ustart", "uvalid"};
-	static const char *const unicode[] = {"uclass"};
 	for (size_t i = 0; i < sizeof utf8 / sizeof utf8[0]; i++)
 		if (strlen(utf8[i]) == n && !memcmp(utf8[i], name, n))
 			return !hasinfo("utf8") && !hasinfo("unicode");
-	for (size_t i = 0; i < sizeof unicode / sizeof unicode[0]; i++)
-		if (strlen(unicode[i]) == n && !memcmp(unicode[i], name, n))
-			return !hasinfo("unicode");
 	return false;
 }
 

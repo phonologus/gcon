@@ -46,6 +46,9 @@ typedef struct VetOptions {
 	bool icon95; /* also report what is not Icon 9.5 */
 	VetLink *link; /* how link declarations resolved; NULL if not known */
 	void *linkctx;
+	/* the root's lib/gcon, whose modules' public procedures are names only
+	 * where linked: an undeclared call of one is reported; NULL if none */
+	const char *libdir;
 } VetOptions;
 
 /* VetResolver returns the resolution of a file of the program; vet

@@ -8,8 +8,9 @@ the files it links (but not the library in Gcon's root), as
 	a numeric comparison with a literal that is not a number (102)
 	a call of a local or static that hides a procedure, record
 	constructor or built-in function and is never assigned (106)
-	a call of uchar, uclass, uord, uset or uvalid in a file without "link
-	unicode", where the name is an undeclared local (106)
+	a call of one of Gcon's built-ins or library procedures (uchar,
+	uclass, ...) in a file without the link that gives it, where the
+	name is an undeclared local (106)
 	string invocation of a procedure or record that the linker
 	discards, being neither reached from main nor invocable (106)
 	a cset and a uset mixed (128), or compared with === or ~===

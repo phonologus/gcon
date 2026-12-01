@@ -14,7 +14,7 @@
 # lock always names one. It replaces deps/unicode/, records the version
 # and SHA-256s in deps/deps.lock, and regenerates from the new files
 # gcon-vm's table of printable characters (vm/tools/mkunicode.sh) and
-# the classes of uclass (tools/unicode.sh: vm/src/uclass.c and
+# the classes of uclass (tools/unicode.sh: lib/gcon/unicode.icn and
 # doc/ref/uclass.md). Commit deps/, those files and
 # vm/src/unicode.c together.
 #
@@ -96,7 +96,7 @@ unicode)
 	relock unicode "$tmp/lines"
 	sh "$here/../vm/tools/mkunicode.sh"
 	sh "$here/../tools/unicode.sh"
-	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, vm/src/uclass.c and doc/ref/uclass.md updated"
+	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, lib/gcon/unicode.icn and doc/ref/uclass.md updated"
 	;;
 stb)
 	if [ -z "$ver" ]; then

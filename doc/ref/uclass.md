@@ -2,22 +2,26 @@
 
 The general categories and scripts of the Unicode Character Database
 (Unicode 17.0.0), as usets: `link unicode`, then `uclass(name)`. The
-module is Gcon's own (`lib/gcon`, searched after the IPL), generated
-from the database when Gcon is built; this page is generated with it.
-The names are those of Go's `unicode` package.
+module is Gcon's own (`lib/gcon/unicode.icn`), in Gcon, generated from
+the database; this page is generated with it. The names are those
+of Go's `unicode` package.
 
 ## uclass
 
 ```
-uclass(s)
+uclass(s) : u                           produce Unicode character class
 ```
 
-Produces the uset of the general category or script `s`: a category
-of two letters (`"Lu"`), a major category of one, the union of its
-subcategories (`"L"`), or a script (`"Greek"`). Fails for any other
-name. Surrogates, which no uset holds, are left out, so `"Cs"` is
+uclass(s) produces the uset of the general category or script s, but
+fails for any other name: a category of two letters ("Lu"), a major
+category of one, the union of its subcategories ("L"), or a script
+("Greek"). Surrogates, which no uset holds, are left out, so "Cs" is
 empty. With a uset, the scanning functions step over whole UTF-8
-characters, so `uclass` classifies the characters of UTF-8 text.
+characters, so uclass() classifies the characters of UTF-8 text.
+
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 link unicode
@@ -38,8 +42,8 @@ Output:
 no such class
 ```
 
-**See also:** [uset](unicode.md#uset), [many](scanning.md#many),
-[upto](scanning.md#upto).
+**See also:** [uset()](unicode.md#uset), [many()](scanning.md#many) and
+[upto()](scanning.md#upto)
 
 ## General categories
 

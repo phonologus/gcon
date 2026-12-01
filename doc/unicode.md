@@ -13,7 +13,8 @@ library, split as Go splits `unicode/utf8` from `unicode`:
   `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
   `uord` and `uvalid`.
 - **`link unicode`** gives all of that too, and what needs the Unicode
-  Character Database: `uclass`, the character classes.
+  Character Database: `uclass`, the character classes, and `uupper` and
+  `ulower`, case mapping. It is written in Gcon, on `utf8`.
 
 Without either, the file is exactly Icon 9.5's (those names are
 ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
@@ -167,12 +168,34 @@ Gruse
 
 ## Character classes
 
-Unicode character classes, given by `link unicode`, are a built-in
-function, not language: `uclass("L")`, `uclass("Nd")` or
-`uclass("Greek")` is that general category or script as a uset, from
-the Unicode Character Database the root was built with (Unicode
-17.0.0). The names are those of Go's `unicode` package; [the
-reference](ref/uclass.md) lists them all.
+Unicode character classes, given by `link unicode`, are a procedure,
+not language: `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is
+that general category or script as a uset, from the Unicode Character
+Database Gcon was built with (Unicode 17.0.0). The names are those of
+Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
+
+`uupper(s)` and `ulower(s)` map the case of UTF-8 text by the
+database's simple mappings, one character to one, as Go's
+`unicode.ToUpper` does: `"ß"` stays `"ß"`, and the length in
+characters never changes.
+
+```icon
+link unicode
+
+procedure main()
+   write(uupper("Grüße, Ωμέγα"), " ", ulower("ÀÉÎ İ"))
+end
+```
+
+Output:
+
+```
+GRÜßE, ΩΜΈΓΑ àéî i
+```
+
+The module is Gcon's own `lib/gcon/unicode.icn`, written in Gcon on
+`utf8`: its tables are uset and string literals, generated from the
+database, and they travel only in programs that link `unicode`.
 
 ## Literals
 

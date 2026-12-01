@@ -201,14 +201,14 @@ checks=$((checks + 1))
 grep -q '<a href="\.\./ref/scanning\.html#find">find</a>' "$tmp/h" && grep -q "'<a href=\"\.\./ref/keywords\.html#subject\">&amp;subject</a>'" "$tmp/h" ||
 	problem "gcon help doc: gcon doc find and '&subject' not linked to their entries"
 
-# vm/src/uclass.c and doc/ref/uclass.md are what tools/unicode.sh makes
+# lib/gcon/unicode.icn and doc/ref/uclass.md are what tools/unicode.sh makes
 # of the Unicode data.
 mkdir "$tmp/uclass"
 checks=$((checks + 1))
 sh "$here/tools/unicode.sh" -o "$tmp/uclass" >/dev/null &&
 	cmp -s "$tmp/uclass/uclass.md" "$here/doc/ref/uclass.md" &&
-	cmp -s "$tmp/uclass/uclass.c" "$here/vm/src/uclass.c" ||
-	problem "vm/src/uclass.c or doc/ref/uclass.md is not current: run tools/unicode.sh"
+	cmp -s "$tmp/uclass/unicode.icn" "$here/lib/gcon/unicode.icn" ||
+	problem "lib/gcon/unicode.icn or doc/ref/uclass.md is not current: run tools/unicode.sh"
 
 # The reference is complete: an entry for every function and keyword of
 # src/builtin.inc but those not provided (fattrib, the Win functions), and
