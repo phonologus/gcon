@@ -1,20 +1,59 @@
 # Graphics
 
-The graphics functions and keywords. [Graphics](../graphics.md) describes
-Gcon's display server, fonts and images; the IPL's `graphics` module
-(`link graphics`) adds procedures on top of these, such as `WOpen`.
+The graphics functions, keywords and window attributes. Their entries
+are the text of *Graphics Programming in Icon*, by Ralph E. Griswold,
+Clinton L. Jeffery and Gregg M. Townsend (Appendixes E, F and G), which
+its authors placed in the public domain, with **Icon 9.5:** and
+**Gcon:** paragraphs where Icon 9.5 or Gcon differs, as in the rest of
+the [reference](index.md). The book lists no errors for the graphics
+functions; the tables of errors here are Gcon's, which raises iconx's.
+[Graphics](../graphics.md) describes Gcon's display server, fonts and
+images; the IPL's `graphics` module (`link graphics`) adds procedures
+on top of these, such as `WOpen`.
 
-Every function here takes a window as its first argument, which may be
-left out: then `&window` is used. A drawing function produces the
-window. The errors common to all: 140 if there is no window (`&window`
-is `&null` and none is given); 142 if the window has been closed; 145
-for an attribute that does not exist; 146 if a function that takes
-coordinates in groups is given an incomplete group. Coordinates are
-pixels from (0, 0) at the top left, relative to the window's `dx` and
-`dy`; colours are names (`"red"`, `"light blue"`), `"#rrggbb"` (or
-`#rgb`, `#rrrrggggbbbb`), or three numbers `"r,g,b"` from 0 to 65535.
-(`WinButton`, `WinColorDialog` and the other `Win` functions of Icon 9.5
-on Windows are not provided.)
+The book explains its notation so:
+
+For graphics procedures, the type notation is extended in several ways.
+The following identifiers have meanings as indicated:
+
+| Identifier | Type | Meaning |
+|---|---|---|
+| x, y | integer | coordinate location |
+| w, h | integer | width and height |
+| theta | real | angle (measured in radians) |
+| alpha | real | angle (measured in radians) |
+| k | string or integer | color specification |
+
+Either or both of w and h can be negative to indicate a rectangle that
+extends leftward or upward from its given coordinates. A color
+specification is either an integer obtained from NewColor() or a string
+having one of these forms:
+
+```
+[lightness] [saturation] [hue[ish]] hue
+red,green,blue
+#hexdigits
+system-dependent-color-name
+```
+
+Any window argument named W can be omitted, in which case the subject
+window, &window, is used. Note that this is not the same as a default
+argument: to use the subject window, the argument is omitted entirely,
+not replaced by a null argument.
+
+The notation "......" in an argument list indicates that additional
+argument sets can be provided, producing the same effect as multiple
+calls. The optional window argument, W, is not repeated in these
+additional argument sets.
+
+**Gcon:** a drawing function produces the window. The errors common to
+all: 140 if there is no window (&window is &null and none is given);
+142 if the window has been closed; 145 for an attribute that does not
+exist; 146 if a function that takes coordinates in groups is given an
+incomplete group. Coordinates are pixels from (0, 0) at the top left,
+relative to the window's dx and dy; the three numbers of
+"red,green,blue" are from 0 to 65535. (WinButton(), WinColorDialog()
+and the other Win functions of Icon 9.5 on Windows are not provided.)
 
 ## Opening a window
 
@@ -40,43 +79,689 @@ window_1:1(demo) window 100,80
 
 ## Window attributes
 
-A window's attributes are read and set with [WAttrib](#wattrib), given
-to `open`, and given to [Clone](#clone). Some belong to the canvas, shared
-by every window on it; the rest belong to the context, the window's own.
+Window attributes describe and control various characteristics of a
+window. Some attributes are fixed and can only be read; others can be
+set only when the window is opened. Most can be changed at any time.
 
-| Attribute | Value |
-|---|---|
-| `label`, `windowlabel` | the window's title |
-| `size`, `width`, `height` | its size in pixels, `"w,h"` |
-| `pos`, `posx`, `posy` | its position on the screen |
-| `geometry` | its size and position, `"wxh+x+y"` |
-| `canvas` | `normal`, `hidden`, `iconic` or `maximal` |
-| `resize` | `on` if the user may resize it |
-| `display`, `depth`, `displaywidth`, `displayheight` | the display |
-| `fg`, `bg` | the foreground and background colours |
-| `reverse` | `on` to exchange `fg` and `bg` |
-| `drawop` | how drawing combines with what is there: `copy`, `reverse`, or one of `and`, `andInverted`, `andReverse`, `clear`, `copyInverted`, `equiv`, `invert`, `nand`, `noop`, `nor`, `or`, `orInverted`, `orReverse`, `set`, `xor` |
-| `linewidth`, `linestyle` | lines' width, and `solid`, `dashed` or `striped` |
-| `fillstyle`, `pattern` | `solid`, `masked` or `textured` filling with a pattern |
-| `antialias` | Gcon's: `on` (the default; `GCONANTIALIAS=off` makes it `off`) to smooth the edges of shapes and text drawn in copy mode without a pattern, where the display server can; `off` for X's covered-or-not pixels |
-| `clipx`, `clipy`, `clipw`, `cliph` | the clipping rectangle |
-| `dx`, `dy` | the origin's offset |
-| `font`, `ascent`, `descent`, `fwidth`, `fheight`, `leading` | the font (read: the one the server found, as [Font](#font) produces it) and its metrics |
-| `x`, `y`, `row`, `col`, `rows`, `columns`, `lines` | the text cursor, and the window's size in text |
-| `echo`, `cursor` | whether typed characters echo, and the text cursor is shown |
-| `pointer`, `pointerx`, `pointery`, `pointerrow`, `pointercol` | the mouse pointer |
-| `image` | an image file to load into the canvas |
-| `iconimage`, `iconlabel`, `iconpos`, `iconic`, `gamma`, `visual`, `ceol` | accepted, as Icon 9.5's, though some do nothing here |
+There are two classes of attributes: canvas attributes and graphics
+context attributes. In general, canvas attributes relate to aspects of
+the window itself, while graphics context attributes affect drawing
+operations. Alternate graphics contexts, each with its own set of
+graphics context attributes, are created by Clone(). Canvas attributes,
+however, are shared by all clones of a window.
+
+Initial attribute settings can be passed as arguments to WOpen() or
+Clone(). For an existing window, attributes can be read or written by
+calling WAttrib(). In case of duplicate attributes, the last one
+applies. Specific procedures also exist for reading or writing certain
+attributes; these are noted in the See also sections of the individual
+attribute descriptions.
+
+In the tables that follow, the letter R indicates attributes that can
+be read by WAttrib() and the letter W indicates attributes that can be
+written - either initially or by calling WAttrib(). Writable graphics
+context attributes also can be set by Clone().
+
+**Gcon:** initial settings can be given to `open(s, "g", ...)` as they
+are to WOpen().
+
+### Canvas attributes
+
+The following attributes are associated with a canvas and shared by all
+windows that reference that canvas.
+
+| Usage | Canvas Attribute | Interpretation |
+|---|---|---|
+| R, W | label | window label (title) |
+| R, W | pos, posx, posy | window position on screen |
+| R, W | resize | user resizing flag |
+| R, W | size, height, width | window size, in pixels |
+| R, W | rows, columns | window size, in characters |
+| W | image | initial canvas contents |
+| R, W | canvas | window visibility state |
+| W | iconpos | icon position |
+| R, W | iconlabel | icon label |
+| R, W | iconimage | icon image |
+| R, W | echo | character echoing flag |
+| R, W | cursor | text cursor visibility flag |
+| R, W | x, y | cursor location, in pixels |
+| R, W | row, col | cursor location, in characters |
+| R, W | pointer | pointer (mouse) shape |
+| R, W | pointerx, pointery | pointer location, in pixels |
+| R, W | pointerrow, pointercol | pointer location, in characters |
+| R, W | display | device on which the window appears |
+| R | depth | display depth, in bits |
+| R | displayheight | display height, in pixels |
+| R | displaywidth | display width, in pixels |
+
+### Graphics context attributes
+
+The following attributes are associated with graphics contexts.
+
+| Usage | Graphics Attribute | Interpretation |
+|---|---|---|
+| R, W | fg | foreground color |
+| R, W | bg | background color |
+| R, W | reverse | color reversal flag |
+| R, W | drawop | drawing operation |
+| R, W | gamma | color correction factor |
+| R, W | font | text font |
+| R | fheight, fwidth | maximum character size |
+| R | ascent, descent | dimensions from baseline |
+| R, W | leading | vertical advancement |
+| R, W | linewidth | line width |
+| R, W | linestyle | line style |
+| R, W | fillstyle | fill style |
+| R, W | pattern | fill pattern |
+| R, W | clipx, clipy | clipping rectangle position |
+| R, W | clipw, cliph | clipping rectangle extent |
+| R, W | dx, dy | output translation |
+
+**Icon 9.5:** there are also windowlabel (the label, as label), geometry
+(size and position together, "wxh+x+y"), lines (as rows), iconic (sets
+canvas), visual (read only: the display's visual), and ceol (a flag,
+"on" or "off"); and drawop takes, besides "copy" and "reverse", the X
+operations "and", "andInverted", "andReverse", "clear",
+"copyInverted", "equiv", "invert", "nand", "noop", "nor", "or",
+"orInverted", "orReverse", "set" and "xor". **Gcon:** antialias, a
+graphics context attribute, is "on"
+(the default; `GCONANTIALIAS=off` makes it "off") to smooth the edges of
+shapes and text drawn in copy mode without a pattern, where the display
+server can, and "off" for X's covered-or-not pixels.
+
+### ascent
+
+```
+ascent                                  text font ascent
+```
+
+The read-only graphics context attribute ascent gives the distance, in pixels, that the current text font extends above the baseline.
+
+**See also:** descent and fheight
+
+### bg
+
+```
+bg                                      background color
+```
+
+The graphics context attribute bg specifies current background color.
+
+**Initial value:** "white"
+
+**See also:** fg, drawop, gamma, reverse, and Bg()
+
+### canvas
+
+```
+canvas                                  window visibility
+```
+
+The canvas attribute canvas specifies the window visibility.
+
+**Values:** "hidden", "iconic", "normal", "maximal"
+
+**Initial value:** "normal"
+
+**See also:** Lower() and Raise()
+
+### cliph
+
+```
+cliph                                   height of clipping region
+```
+
+The graphics context attribute cliph specifies the height of the clipping region.
+
+**Initial value:** &null (clipping disabled)
+
+**See also:** clipw, clipx, clipy, and Clip()
+
+### clipw
+
+```
+clipw                                   width of clipping region
+```
+
+The graphics context attribute clipw specifies the width of the clipping region.
+
+**Initial value:** &null (clipping disabled)
+
+**See also:** cliph, clipx, clipy, and Clip()
+
+### clipx
+
+```
+clipx                                   x-coordinate of clipping region
+```
+
+The graphics context attribute clipx specifies the left edge of the clipping region.
+
+**Initial value:** &null (clipping disabled)
+
+**See also:** cliph, clipw, clipy, and Clip()
+
+### clipy
+
+```
+clipy                                   y-coordinate of clipping region
+```
+
+The graphics context attribute clipy specifies the top edge of the clipping region.
+
+**Initial value:** &null (clipping disabled)
+
+**See also:** cliph, clipw, clipx, and Clip()
+
+### col
+
+```
+col                                     text cursor column
+```
+
+The canvas attribute col specifies the horizontal position of the text cursor, measured in characters.
+
+**See also:** cursor, row, x, and y
+
+### columns
+
+```
+columns                                 window width in characters
+```
+
+The canvas attribute columns specifies the number of text columns available using the current font.
+
+**Initial value:** 80
+
+**See also:** rows and width
+
+### cursor
+
+```
+cursor                                  text cursor visibility flag
+```
+
+The canvas attribute cursor specifies whether the text cursor is actually visible on the screen. The text cursor appears only when the program is blocked waiting for input.
+
+**Values:** "on", "off"
+
+**Initial value:** "off"
+
+**See also:** col, echo, row, x, and y
+
+### depth
+
+```
+depth                                   number of bits per pixel
+```
+
+The read-only canvas attribute depth gives the number of bits allocated to each pixel by the graphics system.
+
+### descent
+
+```
+descent                                 text font descent
+```
+
+The read-only graphics context attribute descent gives the distance, in pixels, that the current text font extends below the baseline.
+
+**See also:** ascent and fheight
+
+### display
+
+```
+display                                 name of display screen
+```
+
+The canvas attribute display specifies the particular monitor on which the window appears. It cannot be changed after the window is opened.
+
+### displayheight
+
+```
+displayheight                           height of display screen
+```
+
+The read-only canvas attribute displayheight gives the height in pixels of the display screen on which the window is placed.
+
+**See also:** displaywidth
+
+### displaywidth
+
+```
+displaywidth                            width of display screen
+```
+
+The read-only canvas attribute displaywidth gives the width in pixels of the display screen on which the window is placed.
+
+**See also:** displayheight
+
+### drawop
+
+```
+drawop                                  drawing mode
+```
+
+The graphics context attribute drawop specifies the way in which newly drawn pixels are combined with the pixels that are already in a window.
+
+**Values:** "copy", "reverse"
+
+**Initial value:** "copy"
+
+**See also:** bg, fg, and reverse
+
+### dx
+
+```
+dx                                      horizontal translation
+```
+
+The graphics context attribute dx specifies a horizontal offset that is added to the x value of every coordinate pair before interpretation.
+
+**Initial value:** 0
+
+**See also:** dy
+
+### dy
+
+```
+dy                                      vertical translation
+```
+
+The graphics context attribute dy specifies a vertical offset that is added to the y value of every coordinate pair before interpretation.
+
+**Initial value:** 0
+
+**See also:** dx
+
+### echo
+
+```
+echo                                    character echoing flag
+```
+
+The canvas attribute echo specifies whether keyboard characters read by WRead() and WReads() are echoed in the window. When echoing is enabled, the characters are echoed at the text cursor position.
+
+**Values:** "on", "off"
+
+**Initial value:** "on"
+
+**See also:** cursor, WRead(), and WReads()
+
+### fg
+
+```
+fg                                      foreground color
+```
+
+The graphics context attribute fg specifies the current foreground color.
+
+**Initial value:** "black"
+
+**See also:** bg, drawop, gamma, reverse, and Fg()
+
+### fheight
+
+```
+fheight                                 text font height
+```
+
+The read-only graphics context attribute fheight gives the overall height of the current text font.
+
+**See also:** ascent, descent, fwidth, and leading
+
+### fillstyle
+
+```
+fillstyle                               area filling style
+```
+
+The graphics context attribute fillstyle specifies whether a pattern is to be used when drawing. The fill style affects lines and text as well as solid figures. The pattern itself is set by the pattern attribute.
+
+**Values:** "solid", "textured", "masked"
+
+**Initial value:** "solid"
+
+**See also:** linestyle and pattern
+
+### font
+
+```
+font                                    text font name
+```
+
+The graphics context attribute font specifies the current text font.
+
+**Initial value:** "fixed"
+
+**See also:** Font()
+
+### fwidth
+
+```
+fwidth                                  text font width
+```
+
+The read-only graphics context attribute fwidth gives the width of the widest character of the current text font.
+
+**See also:** fheight
+
+### gamma
+
+```
+gamma                                   color correction factor
+```
+
+The graphics context attribute gamma specifies the amount of color correction applied when converting between Icon color specifications and those of the underlying graphics system. A value of 1.0 results in no color correction. Larger values produce lighter, less saturated colors.
+
+**Values:** real values greater than zero
+
+**Initial value:** system dependent
+
+**See also:** fg and bg
+
+### height
+
+```
+height                                  window height in pixels
+```
+
+The canvas attribute height specifies the height of the window.
+
+**Initial value:** enough for 12 lines of text
+
+**See also:** rows, size, and width
+
+### iconimage
+
+```
+iconimage                               window image when iconified
+```
+
+The canvas attribute iconimage names a file containing an image to be used as the representation of the window when iconified.
+
+**Initial value:** ""
+
+**See also:** iconlabel, iconpos, and image
+
+### iconlabel
+
+```
+iconlabel                               window label when iconified
+```
+
+The canvas attribute iconlabel specifies a label to be used as the representation of the window when iconified.
+
+**Initial value:** initial value of label attribute
+
+**See also:** iconimage, iconpos, and label
+
+### iconpos
+
+```
+iconpos                                 window position when iconified
+```
+
+The write-only canvas attribute iconpos specifies the location of the iconified window as a string containing comma-separated x- and y-coordinates.
+
+**See also:** iconimage and iconlabel
+
+### image
+
+```
+image                                   source of window contents
+```
+
+The write-only canvas attribute image names a file containing an image to be used as the initial contents of a window when it is opened.
+
+**See also:** iconimage
+
+### label
+
+```
+label                                   window label
+```
+
+The canvas attribute label specifies a title used to identify the window.
+
+**Initial value:** ""
+
+**See also:** iconlabel
+
+### leading
+
+```
+leading                                 text line advancement
+```
+
+The graphics context attribute leading specifies the vertical spacing of successive lines of text written in a window.
+
+**Initial value:** font height
+
+**See also:** fheight
+
+### linestyle
+
+```
+linestyle                               line style
+```
+
+The graphics context attribute linestyle specifies the form of drawn lines.
+
+**Values:** "solid", "dashed", "striped"
+
+**Initial value:** "solid"
+
+**See also:** fillstyle and linewidth
+
+### linewidth
+
+```
+linewidth                               line width
+```
+
+The graphics context attribute linewidth specifies the width of drawn lines.
+
+**Initial value:** 1
+
+**See also:** linestyle
+
+### pattern
+
+```
+pattern                                 filling pattern specification
+```
+
+The graphics context attribute pattern specifies the particular pattern to be used for drawing when the fillstyle attribute is set to "textured" or "masked".
+
+**Values:** "black", "verydark", "darkgray", "gray", "lightgray", "verylight", "white", "vertical", "diagonal", "horizontal", "grid", "trellis", "checkers", "grains", "scales", "waves", "width,#hexdigits"
+
+**Initial value:** "black"
+
+**See also:** fillstyle and Pattern()
+
+### pointer
+
+```
+pointer                                 shape of mouse indicator
+```
+
+The canvas attribute pointer specifies the shape of the figure that represents the mouse position.
+
+**Values:** system dependent
+
+**Initial value:** system dependent
+
+**See also:** pointercol, pointerrow, pointerx, and pointery
+
+### pointercol
+
+```
+pointercol                              mouse location column
+```
+
+The canvas attribute pointercol gives the horizontal position of the mouse in terms of text columns.
+
+**See also:** pointer, pointerrow, pointerx, and pointery
+
+### pointerrow
+
+```
+pointerrow                              mouse location row
+```
+
+The canvas attribute pointerrow gives the vertical position of the mouse in terms of text lines.
+
+**See also:** pointer, pointercol, pointerx, and pointery
+
+### pointerx
+
+```
+pointerx                                mouse location x-coordinate
+```
+
+The canvas attribute pointerx specifies the horizontal position of the mouse in pixels.
+
+**See also:** pointer, pointercol, pointerrow, and pointery
+
+### pointery
+
+```
+pointery                                mouse location y-coordinate
+```
+
+The canvas attribute pointery specifies the vertical position of the mouse in pixels.
+
+**See also:** pointer, pointercol, pointerrow, and pointerx
+
+### pos
+
+```
+pos                                     position of window on display screen
+```
+
+The canvas attribute pos specifies the window position as a string containing comma-separated x- and y-coordinates. Attempts to read or write the position fail if the canvas is hidden.
+
+**See also:** posx and posy
+
+### posx
+
+```
+posx                                    x-coordinate of window position
+```
+
+The canvas attribute posx specifies the horizontal window position. Attempts to read or write the position fail if the canvas is hidden.
+
+**See also:** pos and posy
+
+### posy
+
+```
+posy                                    y-coordinate of window position
+```
+
+The canvas attribute posy specifies the vertical window position. Attempts to read or write the position fail if the canvas is hidden.
+
+**See also:** pos and posx
+
+### resize
+
+```
+resize                                  user resizing flag
+```
+
+The canvas attribute resize specifies whether the user is allowed to resize the window by interaction with the graphics system.
+
+**Values:** "on", "off"
+
+**Initial value:** "off"
+
+### reverse
+
+```
+reverse                                 color reversal flag
+```
+
+The graphics context attribute reverse interchanges the foreground and background colors when it is changed from "off" to "on" or from "on" to "off".
+
+**Values:** "on", "off"
+
+**Initial value:** "off"
+
+**See also:** bg, fg, and drawop
+
+### row
+
+```
+row                                     text cursor row
+```
+
+The canvas attribute row specifies the vertical position of the text cursor, measured in characters.
+
+**See also:** col, cursor, x, and y
+
+### rows
+
+```
+rows                                    window height in characters
+```
+
+The canvas attribute rows specifies the number of text lines available using the current font.
+
+**Initial value:** 12
+
+**See also:** columns and height
+
+### size
+
+```
+size                                    window size in pixels
+```
+
+The canvas attribute size specifies the window size as a string containing comma-separated width and height values.
+
+**Initial value:** enough for 12 lines of 80-column text
+
+**See also:** columns, height, rows, and width
+
+### width
+
+```
+width                                   window width in pixels
+```
+
+The canvas attribute width specifies the width of the window.
+
+**Initial value:** enough for 80 columns of text
+
+**See also:** columns, height, and size
+
+### x
+
+```
+x                                       text cursor x-coordinate
+```
+
+The canvas attribute x specifies the horizontal position of the text cursor, measured in pixels.
+
+**See also:** col, cursor, row, and y
+
+### y
+
+```
+y                                       text cursor y-coordinate
+```
+
+The canvas attribute y specifies the vertical position of the text cursor, measured in pixels.
+
+**See also:** col, cursor, row, and x
 
 ## Active
 
 ```
-Active()
+Active() : W                            produce active window
 ```
 
-Produces a window that has an event waiting, waiting until one has;
-fails if no window is open. Windows are taken in turn, so that none is
-starved.
+Active() returns a window that has one or more events pending, waiting if necessary. Successive calls avoid window starvation by checking the open windows in a different order each time. Active() fails if no window is open.
 
 ```icon
 procedure main()
@@ -87,19 +772,19 @@ end
 
 This example is only translated: it waits for the user.
 
-**See also:** [Event](#event), [Pending](#pending).
+**See also:** [Pending()](#pending)
 
 ## Alert
 
 ```
-Alert(w, i)
+Alert(W) : W                            alert user
 ```
 
-Sounds the alert (the system's beep) at volume `i`, and produces `w`.
+Alert() produces a beep or other signal to attract attention.
 
-**Defaults:** `i` 0.
-
-**Errors:** 101 if `i` is not an integer.
+| Error | |
+|---|---|
+| 101 | i not integer |
 
 ```icon
 procedure main()
@@ -117,13 +802,14 @@ window_1:1(demo)
 ## Bg
 
 ```
-Bg(w, s)
+Bg(W, k1) : k2                          set or query background color
 ```
 
-Produces the background colour of `w`, after setting it to `s` if `s`
-is given; fails if `s` is not a colour.
+Bg() returns the background color. If k1 is supplied, the color is first set to that specification; failure occurs if the request cannot be satisfied. Setting the background color does not change the appearance of the window, but subsequent drawing operations that use the background color are affected.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | k1 not string |
 
 ```icon
 procedure main()
@@ -138,19 +824,23 @@ Output:
 white light blue no
 ```
 
-**See also:** [Fg](#fg), [EraseArea](#erasearea).
+**See also:** [EraseArea()](#erasearea), [Fg()](#fg), and [FreeColor()](#freecolor)
 
 ## Clip
 
 ```
-Clip(w, x, y, i1, i2)
+Clip(W, x, y, w, h) : W                 set clipping rectangle
 ```
 
-Limits drawing in `w` to the rectangle at (`x`, `y`) of width `i1` and
-height `i2`, and produces `w`; with no rectangle, drawing is no longer
-limited.
+Clip() sets the clipping region to the specified rectangle; subsequent output extending outside its bounds is discarded. If Clip() is called with no arguments, clipping is disabled and the entire canvas is writable.
 
-**Errors:** 101 if a coordinate is not an integer.
+| Default | |
+|---|---|
+| `w, h` | to edge of window |
+
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
 
 ```icon
 procedure main()
@@ -173,15 +863,15 @@ Output:
 ## Clone
 
 ```
-Clone(w, s1, s2, ...)
+Clone(W1, W2, s1, s2, ..., sn) : W3     create new context
 ```
 
-Produces a new window on the canvas of `w`, with a context of its own: a
-copy of `w`'s, then the attributes `s1`, `s2`, ... set. What it draws
-appears on the same canvas.
+Clone() produces a new window value that combines the canvas of W1 with a new graphics context. The new graphics attributes are copied from W2 and modified by the arguments of Clone(). If W2 is omitted, graphics attributes are copied from W1. If W1 is omitted, the subject window is cloned. Invalid arguments produce failure or a run-time error as in WAttrib().
 
-**Errors:** 109 if an attribute is not a string; 145 if one does not
-exist.
+| Errors | |
+|---|---|
+| 109 | s1, s2, ..., sn not string |
+| 145 | an attribute does not exist |
 
 ```icon
 procedure main()
@@ -198,18 +888,22 @@ Output:
 window_1:2(demo) red black 65535,0,0
 ```
 
-**See also:** [Couple](#couple).
+**See also:** [Couple()](#couple), SubWindow(), and [WAttrib()](#wattrib)
 
 ## Color
 
 ```
-Color(w, i, s, ...)
+Color(W, i, k1, ......) : k2            set or query mutable color
 ```
 
-Sets or produces the colour of mutable colour `i`. Gcon has no mutable
-colours (as an X server with true colour has none), so `Color` fails.
+Color() returns the setting of mutable color i if k1 is omitted. If k1 is supplied, color i is changed as specified, with an immediate effect on any visible pixels of that color. Additional index and color pairs may be supplied to set multiple entries with one call. Color() fails if a color specification is invalid.
 
-**Errors:** 101 if `i` is not an integer; 103 if `s` is not a string.
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 103 | k1 not string |
+
+**Gcon:** Gcon has no mutable colors (as an X server with true color has none), so Color() fails.
 
 ```icon
 procedure main()
@@ -224,18 +918,19 @@ Output:
 no mutable colours
 ```
 
-**See also:** [NewColor](#newcolor).
+**See also:** [NewColor()](#newcolor)
 
 ## ColorValue
 
 ```
-ColorValue(w, s)
+ColorValue(W, k) : s                    translate color to canonical form
 ```
 
-Produces the colour `s` as three numbers from 0 to 65535, `"r,g,b"`;
-fails if `s` is not a colour.
+ColorValue() interprets the color k and returns a string of three commaseparated integer values denoting the color's red, green, and blue components. ColorValue() fails if k is not a valid color specification.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | k not string |
 
 ```icon
 procedure main()
@@ -255,16 +950,20 @@ no
 ## CopyArea
 
 ```
-CopyArea(w1, w2, x1, y1, i1, i2, x2, y2)
+CopyArea(W1, W2, x1, y1, w, h, x2, y2) : W1  copy rectangle
 ```
 
-Copies the rectangle at (`x1`, `y1`), of width `i1` and height `i2`, of
-the window `w1` to (`x2`, `y2`) in `w2`, and produces `w1`. With one
-window, it copies within it.
+CopyArea() copies a rectangular region (x1, y1, w, h) of window W1 to location (x2, y2) on window W2. If W2 is omitted, W1 is used as both source and destination. If W1 is omitted, the subject window is used.
 
-**Defaults:** `w2` `w1`; the rectangle the whole window; `x2`, `y2` 0.
+| Defaults | |
+|---|---|
+| `x1, y1` | upper-left pixel |
+| `w, h` | to edge of window |
+| `x2, y2` | upper-left pixel |
 
-**Errors:** 101 if a coordinate is not an integer.
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
 
 ```icon
 procedure main()
@@ -284,13 +983,14 @@ Output:
 ## Couple
 
 ```
-Couple(w1, w2)
+Couple(W1, W2) : W3                     couple canvas and context
 ```
 
-Produces a new window with the canvas of `w1` and the context of `w2`:
-drawing in it draws on `w1`'s canvas with `w2`'s colours, font and so on.
+Couple() produces a new window value that binds the canvas of W1 with the graphics context of W2. Both arguments are required.
 
-**Errors:** 140 if `w1` or `w2` is not a window.
+| Error | |
+|---|---|
+| 140 | W1 or W2 not window |
 
 ```icon
 procedure main()
@@ -308,23 +1008,28 @@ Output:
 65535,0,0
 ```
 
-**See also:** [Clone](#clone), [Uncouple](#uncouple).
+**See also:** [Clone()](#clone) and [WAttrib()](#wattrib)
 
 ## DrawArc
 
 ```
-DrawArc(w, x, y, i1, i2, r1, r2, ...)
+DrawArc(W, x, y, w, h, theta, alpha, ......) : W  draw arc
 ```
 
-Draws the arc of the ellipse that fits the rectangle at (`x`, `y`) of
-width `i1` and height `i2`, from the angle `r1` (0 is to the right)
-through the angle `r2`, in radians; and so on for each group of six.
-Produces `w`.
+DrawArc() draws an arc of the ellipse inscribed in the rectangle specified by (x, y, w, h). The arc begins at angle theta and extends by an angle alpha.
 
-**Defaults:** `r1` 0; `r2` 2 pi: the whole ellipse.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
+| `theta` | 0 |
+| `alpha` | 2π |
 
-**Errors:** 101 if a coordinate is not an integer; 102 if an angle is
-not a number; 146 if a group is incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 102 | an angle not number |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -341,22 +1046,26 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawCircle](#drawcircle), [FillArc](#fillarc).
+**See also:** [DrawCircle()](#drawcircle) and [FillArc()](#fillarc)
 
 ## DrawCircle
 
 ```
-DrawCircle(w, x, y, r, r1, r2, ...)
+DrawCircle(W, x, y, r, theta, alpha, ......) : W  draw circle
 ```
 
-Draws the circle (or the arc of it from angle `r1` through `r2`) with
-centre (`x`, `y`) and radius `r`; and so on for each group of five.
-Produces `w`.
+DrawCircle() draws an arc or circle of radius r centered at (x,y). theta is the starting angle, and alpha is the extent of the arc.
 
-**Defaults:** `r1` 0; `r2` 2 pi.
+| Defaults | |
+|---|---|
+| `theta` | 0 |
+| `alpha` | 2π |
 
-**Errors:** 101 if a coordinate is not an integer; 102 if the radius or
-an angle is not a number; 146 if a group is incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 102 | the radius or an angle not number |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -373,19 +1082,20 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [FillCircle](#fillcircle).
+**See also:** [DrawArc()](#drawarc) and [FillCircle()](#fillcircle)
 
 ## DrawCurve
 
 ```
-DrawCurve(w, x1, y1, x2, y2, ...)
+DrawCurve(W, x1, y1, x2, y2, ..., xn, yn) : W  draw curve
 ```
 
-Draws a smooth curve through the points, and produces `w`. If the first
-point and the last are the same, the curve is closed smoothly.
+DrawCurve() draws a smooth curve through the points given as arguments. If the first and last point are the same, the curve is smooth and closed through that point.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a point is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a point is incomplete |
 
 ```icon
 procedure main()
@@ -401,25 +1111,32 @@ Output:
 65535,0,0
 ```
 
-**See also:** [DrawLine](#drawline).
+**See also:** [DrawLine()](#drawline) and [DrawPolygon()](#drawpolygon)
 
 ## DrawImage
 
 ```
-DrawImage(w, x, y, s)
+DrawImage(W, x, y, s) : i               draw rectangular figure
 ```
 
-Draws the image given by the string `s` with its top left at (`x`, `y`),
-and produces `w`; fails if `s` is not an image. `s` is `"width,palette,
-data"`, the data one character per pixel from the palette (`c1` to
-`c6`, `g2` to `g256`), or `"width,#hex"`, a bitmap in hexadecimal whose
-1 bits are drawn in the foreground colour (with `~` in place of `#`, the
-0 bits in the background colour too).
+DrawImage() draws an arbitrarily complex figure in a rectangular area at (x,y). s has one of these forms:
 
-**Defaults:** `x`, `y` 0.
+| Form | Image |
+|---|---|
+| "width,palette,data" | character-per-pixel image |
+| "width,#hexdigits" | bi-level image |
+| "width,~hexdigits" | transparent bi-level image |
 
-**Errors:** 101 if `x` or `y` is not an integer; 103 if `s` is not a
-string.
+DrawImage() normally returns the null value, but if some colors cannot be allocated, it returns the number of colors that cannot be allocated.
+
+| Default | |
+|---|---|
+| `x, y` | upper-left pixel |
+
+| Errors | |
+|---|---|
+| 101 | x or y not integer |
+| 103 | s not string |
 
 ```icon
 procedure main()
@@ -435,18 +1152,20 @@ Output:
 0,0,0 65535,65535,65535
 ```
 
-**See also:** [PaletteChars](#palettechars), [ReadImage](#readimage).
+**See also:** [Pattern()](#pattern) and [ReadImage()](#readimage)
 
 ## DrawLine
 
 ```
-DrawLine(w, x1, y1, x2, y2, ...)
+DrawLine(W, x1, y1, x2, y2, ..., xn, yn) : W  draw line
 ```
 
-Draws lines joining the points in turn, and produces `w`.
+DrawLine() draws line segments connecting a list of points in succession.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a point is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a point is incomplete |
 
 ```icon
 procedure main()
@@ -462,18 +1181,20 @@ Output:
 0,0,65535 65535,65535,65535
 ```
 
-**See also:** [DrawSegment](#drawsegment), [DrawPolygon](#drawpolygon).
+**See also:** [DrawCurve()](#drawcurve), [DrawPolygon()](#drawpolygon), and [DrawSegment()](#drawsegment)
 
 ## DrawPoint
 
 ```
-DrawPoint(w, x1, y1, x2, y2, ...)
+DrawPoint(W, x, y, ......) : W          draw point
 ```
 
-Draws each point, and produces `w`.
+DrawPoint() draws a point at each coordinate location given.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a point is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a point is incomplete |
 
 ```icon
 procedure main()
@@ -492,14 +1213,15 @@ Output:
 ## DrawPolygon
 
 ```
-DrawPolygon(w, x1, y1, x2, y2, ...)
+DrawPolygon(W, x1, y1, ..., xn, yn) : W  draw polygon
 ```
 
-Draws the outline of the polygon with the points as its corners, the
-last joined to the first, and produces `w`.
+DrawPolygon() draws the outline of a polygon formed by connecting the given points in order, with x1,y1 following xn,yn.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a point is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a point is incomplete |
 
 ```icon
 procedure main()
@@ -515,19 +1237,25 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [FillPolygon](#fillpolygon).
+**See also:** [DrawCurve()](#drawcurve), [DrawLine()](#drawline), and [FillPolygon()](#fillpolygon)
 
 ## DrawRectangle
 
 ```
-DrawRectangle(w, x, y, i1, i2, ...)
+DrawRectangle(W, x, y, w, h, ......) : W  draw rectangle
 ```
 
-Draws the outline of the rectangle at (`x`, `y`), of width `i1` and
-height `i2`; and so on for each group of four. Produces `w`.
+DrawRectangle() draws the outline of the rectangle with corners at (x,y) and (x+w,y+h).
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a group is
-incomplete.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
+
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -543,19 +1271,20 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [FillRectangle](#fillrectangle).
+**See also:** [FillRectangle()](#fillrectangle)
 
 ## DrawSegment
 
 ```
-DrawSegment(w, x1, y1, x2, y2, ...)
+DrawSegment(W, x1, y1, x2, y2, ......) : W  draw line segment
 ```
 
-Draws a line from (`x1`, `y1`) to (`x2`, `y2`), and so on for each group
-of four: separate lines, not joined. Produces `w`.
+DrawSegment() draws a line between two points. Additional pairs of coordinates may be supplied to draw additional, disconnected segments.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a group is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -571,21 +1300,21 @@ Output:
 0,0,0 0,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawLine](#drawline).
+**See also:** [DrawLine()](#drawline)
 
 ## DrawString
 
 ```
-DrawString(w, x, y, s, ...)
+DrawString(W, x, y, s, ......) : W      draw text
 ```
 
-Draws the string `s` with its baseline starting at (`x`, `y`), in the
-window's font and foreground colour; and so on for each group of three.
-Produces `w`. Only the characters' shapes are drawn, not their
-background.
+DrawString() draws a string of characters without altering the location of the text cursor. The integer x specifies the left edge of the first character, and y specifies the baseline.
 
-**Errors:** 101 if a coordinate is not an integer; 103 if `s` is not a
-string; 146 if a group is incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 103 | s not string |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -608,15 +1337,19 @@ drawn
 ## EraseArea
 
 ```
-EraseArea(w, x, y, i1, i2, ...)
+EraseArea(W, x, y, w, h, ......) : W    clear rectangular area
 ```
 
-Fills the rectangle at (`x`, `y`), of width `i1` and height `i2`, with
-the background colour; and so on for each group of four. Produces `w`.
+EraseArea() fills a rectangular area with the background color.
 
-**Defaults:** the whole window.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
 
-**Errors:** 101 if a coordinate is not an integer.
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
 
 ```icon
 procedure main()
@@ -633,21 +1366,21 @@ Output:
 65535,65535,65535 65535,0,0
 ```
 
-**See also:** [Bg](#bg).
+**See also:** [FillRectangle()](#fillrectangle)
 
 ## Event
 
 ```
-Event(w)
+Event(W) : a                            return next window event
 ```
 
-Produces the next event of `w`, waiting for one: a key's character as a
-one-character string, or an integer, a key that has no character (an X
-keysym) or a mouse event (`&lpress`, `&ldrag`, `&resize`, ...). Sets
-`&x`, `&y`, `&row`, `&col`, `&interval`, and whether `&control`, `&meta`
-and `&shift` succeed.
+Event() returns the next event from a window, waiting if necessary. The keywords &x, &y, &row, &col, &interval, &control, &shift, and &meta are set as side effects of calling Event().
 
-**Errors:** 143 if the event queue is malformed (as by [Pending](#pending)).
+| Error | |
+|---|---|
+| 143 | the event queue is malformed (as by [Pending()](#pending)) |
+
+**Gcon:** an event is a key's character, as a one-character string, or an integer: a key that has no character (an X keysym) or a mouse event (&lpress, &ldrag, &resize, ...).
 
 ```icon
 procedure main()
@@ -663,18 +1396,19 @@ Output:
 -1 30 40
 ```
 
-**See also:** [Pending](#pending), [&lpress](#lpress), [&x](#x).
+**See also:** [Active()](#active), Enqueue(), [Pending()](#pending), WRead(), and WReads()
 
 ## Fg
 
 ```
-Fg(w, s)
+Fg(W, k1) : k2                          set or query foreground color
 ```
 
-Produces the foreground colour of `w`, after setting it to `s` if `s`
-is given; fails if `s` is not a colour.
+Fg() returns the foreground color. If k1 is supplied, the color is first set to that specification; failure occurs if the request cannot be satisfied. Setting the foreground color does not change the appearance of the window, but subsequent drawing operations are affected.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | k1 not string |
 
 ```icon
 procedure main()
@@ -689,22 +1423,28 @@ Output:
 black red #00f no
 ```
 
-**See also:** [Bg](#bg), [ColorValue](#colorvalue).
+**See also:** [Bg()](#bg), [FreeColor()](#freecolor), and Shade()
 
 ## FillArc
 
 ```
-FillArc(w, x, y, i1, i2, r1, r2, ...)
+FillArc(W, x, y, w, h, theta, alpha, ......) : W  draw filled arc
 ```
 
-Fills the wedge of the ellipse that fits the rectangle at (`x`, `y`) of
-width `i1` and height `i2`, from angle `r1` through `r2`; and so on for
-each group of six. Produces `w`.
+FillArc() draws a filled arc of the ellipse inscribed in the rectangle specified by (x, y, w, h). The arc begins at angle theta and extends by an angle alpha.
 
-**Defaults:** `r1` 0; `r2` 2 pi: the whole ellipse.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
+| `theta` | 0 |
+| `alpha` | 2π |
 
-**Errors:** 101 if a coordinate is not an integer; 102 if an angle is
-not a number; 146 if a group is incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 102 | an angle not number |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -720,22 +1460,26 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawArc](#drawarc).
+**See also:** [DrawArc()](#drawarc) and [FillCircle()](#fillcircle)
 
 ## FillCircle
 
 ```
-FillCircle(w, x, y, r, r1, r2, ...)
+FillCircle(W, x, y, r, theta, alpha, ......) : W  draw filled circle
 ```
 
-Fills the circle (or the wedge of it from angle `r1` through `r2`) with
-centre (`x`, `y`) and radius `r`; and so on for each group of five.
-Produces `w`.
+FillCircle() draws a filled arc or circle of radius r centered at (x,y). theta is the starting angle, and alpha is the extent of the arc.
 
-**Defaults:** `r1` 0; `r2` 2 pi.
+| Defaults | |
+|---|---|
+| `theta` | 0 |
+| `alpha` | 2π |
 
-**Errors:** 101 if a coordinate is not an integer; 102 if the radius or
-an angle is not a number; 146 if a group is incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 102 | the radius or an angle not number |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -751,18 +1495,20 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawCircle](#drawcircle).
+**See also:** [DrawCircle()](#drawcircle) and [FillArc()](#fillarc)
 
 ## FillPolygon
 
 ```
-FillPolygon(w, x1, y1, x2, y2, ...)
+FillPolygon(W, x1, y1, x2, y2, ..., xn, yn) : W  draw filled polygon
 ```
 
-Fills the polygon with the points as its corners, and produces `w`.
+FillPolygon() draws and fills the polygon formed by connecting the given points in order, with x1,y1 following xn,yn.
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a point is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a point is incomplete |
 
 ```icon
 procedure main()
@@ -778,22 +1524,25 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawPolygon](#drawpolygon).
+**See also:** [DrawPolygon()](#drawpolygon)
 
 ## FillRectangle
 
 ```
-FillRectangle(w, x, y, i1, i2, ...)
+FillRectangle(W, x, y, w, h, ......) : W  draw filled rectangle
 ```
 
-Fills the rectangle at (`x`, `y`), of width `i1` and height `i2`, with
-the foreground colour (or the pattern, as `fillstyle` says); and so on
-for each group of four. Produces `w`.
+FillRectangle() draws a filled rectangle.
 
-**Defaults:** the whole window.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
 
-**Errors:** 101 if a coordinate is not an integer; 146 if a group is
-incomplete.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 146 | a group is incomplete |
 
 ```icon
 procedure main()
@@ -809,29 +1558,21 @@ Output:
 65535,0,0 65535,65535,65535
 ```
 
-**See also:** [DrawRectangle](#drawrectangle), [Pattern](#pattern).
+**See also:** [DrawRectangle()](#drawrectangle) and [EraseArea()](#erasearea)
 
 ## Font
 
 ```
-Font(w, s)
+Font(W, s1) : s2                        set or query text font
 ```
 
-Produces the font of `w`, after setting it to `s` if `s` is given;
-fails if there is no such font. A font is a family and options,
-`"family,size"` or with `bold` and `italic`: the portable families are
-`mono`, `typewriter`, `sans` and `serif`, and `fixed` is the default.
-A family may also be one of the display server's own fonts: its
-family, full name, or family and style (`"Unifont Regular,12"`).
+Font() returns the text font. If s1 is supplied, the font is first set to that specification; failure occurs if the request cannot be satisfied.
 
-What `Font` produces is the font the display server found, as it names
-it (so `WAttrib("font")`): an X font name under X11, as Arizona Icon's,
-`"Menlo Regular,12"` from the Cocoa server, `"DejaVu Sans Mono
-Book,12"` from fontconfig's, a bitmap font's name (`"6x13"`) from the
-headless server. `Font` accepts that name again. `GCONFONTS=log` makes
-the server report every font asked for and found.
+| Error | |
+|---|---|
+| 103 | s1 not string |
 
-**Errors:** 103 if `s` is not a string.
+**Gcon:** a font is a family and options, `"family,size"` or with `bold` and `italic`: the portable families are `mono`, `typewriter`, `sans` and `serif`, and `fixed` is the default. A family may also be one of the display server's own fonts: its family, full name, or family and style (`"Unifont Regular,12"`). What Font() produces is the font the display server found, as it names it (so `WAttrib("font")`): an X font name under X11, as Arizona Icon's, `"Menlo Regular,12"` from the Cocoa server, `"DejaVu Sans Mono Book,12"` from fontconfig's, a bitmap font's name (`"6x13"`) from the headless server. Font() accepts that name again. `GCONFONTS=log` makes the server report every font asked for and found.
 
 ```icon
 procedure main()
@@ -854,13 +1595,16 @@ no such font: Font fails
 ## FreeColor
 
 ```
-FreeColor(w, s, ...)
+FreeColor(W, k, ......) : W             free color
 ```
 
-Frees colours allocated by [NewColor](#newcolor), and produces `w`. Gcon
-allocates none, so it frees nothing.
+FreeColor() informs the graphics system that the color k no longer appears in the window. This may allow the system to reclaim some resources. Unpredictable results can occur if the color is still present in the window.
 
-**Errors:** 103 if a colour is not a string.
+| Error | |
+|---|---|
+| 103 | k not string |
+
+**Gcon:** Gcon allocates no colors, so FreeColor() frees nothing.
 
 ```icon
 procedure main()
@@ -875,19 +1619,23 @@ Output:
 window_1:1(demo)
 ```
 
+**See also:** [Bg()](#bg), [Fg()](#fg), and [NewColor()](#newcolor)
+
 ## GotoRC
 
 ```
-GotoRC(w, i1, i2)
+GotoRC(W, i1, i2) : W                   move text cursor to row and column
 ```
 
-Moves the text cursor of `w` to row `i1`, column `i2` (counting from 1,
-in the font's character cells), where `write` to the window writes next,
-and produces `w`.
+GotoRC() sets the text cursor position to row i1 and column i2, where the character position in the upper-left corner of the window is 1,1 and calculations are based on the current font attributes.
 
-**Defaults:** `i1`, `i2` 1.
+| Default | |
+|---|---|
+| `i1, i2` | 1,1 |
 
-**Errors:** 101 if `i1` or `i2` is not an integer.
+| Error | |
+|---|---|
+| 101 | i1 or i2 not integer |
 
 ```icon
 procedure main()
@@ -903,19 +1651,23 @@ Output:
 2 3
 ```
 
-**See also:** [GotoXY](#gotoxy).
+**See also:** [GotoXY()](#gotoxy)
 
 ## GotoXY
 
 ```
-GotoXY(w, x, y)
+GotoXY(W, x, y) : W                     move text cursor to coordinate position
 ```
 
-Moves the text cursor of `w` to pixel (`x`, `y`), and produces `w`.
+GotoXY() sets the text cursor position to the specified coordinate position.
 
-**Defaults:** `x`, `y` 0.
+| Default | |
+|---|---|
+| `x, y` | 0,0 |
 
-**Errors:** 101 if `x` or `y` is not an integer.
+| Error | |
+|---|---|
+| 101 | x or y not integer |
 
 ```icon
 procedure main()
@@ -931,15 +1683,15 @@ Output:
 5 6
 ```
 
-**See also:** [GotoRC](#gotorc).
+**See also:** [GotoRC()](#gotorc)
 
 ## Lower
 
 ```
-Lower(w)
+Lower(W) : W                            lower window to bottom of window stack
 ```
 
-Puts `w` behind the other windows, and produces it.
+Lower() sets a window to be "below" all other windows, causing it to become obscured by windows that overlap it.
 
 ```icon
 procedure main()
@@ -954,16 +1706,17 @@ Output:
 window_1:1(demo)
 ```
 
-**See also:** [Raise](#raise).
+**See also:** [Raise()](#raise)
 
 ## NewColor
 
 ```
-NewColor(w, s)
+NewColor(W, k) : i                      allocate mutable color
 ```
 
-Allocates a mutable colour, set to `s`, and produces its number. Gcon
-has no mutable colours, so `NewColor` fails.
+NewColor() allocates a changeable entry in the color map and returns a small negative integer that serves as a handle to this entry. If k is supplied, the color map entry is initialized to that color. NewColor() fails if no mutable entry is available.
+
+**Gcon:** Gcon has no mutable colors, so NewColor() fails.
 
 ```icon
 procedure main()
@@ -978,19 +1731,23 @@ Output:
 no mutable colours
 ```
 
-**See also:** [Color](#color).
+**See also:** [Color()](#color) and [FreeColor()](#freecolor)
 
 ## PaletteChars
 
 ```
-PaletteChars(w, s)
+PaletteChars(W, s1) : s2                return characters of color palette
 ```
 
-Produces the characters that stand for the colours of the palette `s`,
-in order: `c1` to `c6` (colour palettes) or `g2` to `g256` (grey
-scales); fails if there is no such palette.
+PaletteChars() returns the string of characters that index the colors of palette s1.
 
-**Errors:** 103 if `s` is not a string.
+| Default | |
+|---|---|
+| `s1` | "c1" |
+
+| Error | |
+|---|---|
+| 103 | s1 not string |
 
 ```icon
 procedure main()
@@ -1005,19 +1762,24 @@ Output:
 0123456789ABCDEF
 ```
 
-**See also:** [PaletteColor](#palettecolor), [DrawImage](#drawimage).
+**See also:** [PaletteColor()](#palettecolor), PaletteGrays(), and [PaletteKey()](#palettekey)
 
 ## PaletteColor
 
 ```
-PaletteColor(w, s1, s2)
+PaletteColor(W, s1, s2) : s3            return color from palette
 ```
 
-Produces the colour, `"r,g,b"`, that the character `s2` stands for in
-the palette `s1`; fails if it stands for none.
+PaletteColor() returns the color indexed by character s2 in palette s1. The result is in the form produced by ColorValue().
 
-**Errors:** 103 if `s1` or `s2` is not a string; 205 if `s2` is not one
-character.
+| Default | |
+|---|---|
+| `s1` | "c1" |
+
+| Errors | |
+|---|---|
+| 103 | s1 or s2 not string |
+| 205 | s2 not one character |
 
 ```icon
 procedure main()
@@ -1032,18 +1794,23 @@ Output:
 0,0,0 65535,65535,65535
 ```
 
-**See also:** [PaletteKey](#palettekey).
+**See also:** [ColorValue()](#colorvalue), [PaletteChars()](#palettechars), PaletteGrays(), and [PaletteKey()](#palettekey)
 
 ## PaletteKey
 
 ```
-PaletteKey(w, s1, s2)
+PaletteKey(W, s1, k) : s2               return character of closest color in palette
 ```
 
-Produces the character of the palette `s1` whose colour is closest to
-the colour `s2`; fails if `s2` is not a colour.
+PaletteKey() returns the character indexing the color of palette s1 that is closest to the color k.
 
-**Errors:** 103 if `s1` or `s2` is not a string.
+| Default | |
+|---|---|
+| `s1` | "c1" |
+
+| Error | |
+|---|---|
+| 103 | s1 not string |
 
 ```icon
 procedure main()
@@ -1058,22 +1825,21 @@ Output:
 F 0
 ```
 
-**See also:** [PaletteColor](#palettecolor).
+**See also:** [PaletteChars()](#palettechars), PaletteGrays(), and [PaletteColor()](#palettecolor)
 
 ## Pattern
 
 ```
-Pattern(w, s)
+Pattern(W, s) : W                       set fill pattern
 ```
 
-Sets the pattern that filling uses when `fillstyle` is `masked` or
-`textured`, and produces `w`; fails if `s` is not a pattern. `s` is a
-name (`black`, `verydark`, `darkgray`, `gray`, `lightgray`,
-`verylight`, `white`, `vertical`, `diagonal`, `horizontal`, `grid`,
-`trellis`, `checkers`, `grains`, `scales`, `waves`) or a bitmap,
-`"width,#hex"`.
+Pattern() sets a pattern to be used for drawing when the fill style is set to "masked" or "textured". s can be a known pattern name or a specification of the form "width,#data" where the data is given by hexadecimal digits. Pattern() fails in the case of a bad specification or unknown name.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
+
+**Gcon:** the pattern names are black, verydark, darkgray, gray, lightgray, verylight, white, vertical, diagonal, horizontal, grid, trellis, checkers, grains, scales and waves.
 
 ```icon
 procedure main()
@@ -1089,19 +1855,19 @@ Output:
 checkers
 ```
 
-**See also:** [FillRectangle](#fillrectangle).
+**See also:** [DrawImage()](#drawimage)
 
 ## Pending
 
 ```
-Pending(w, x1, x2, ...)
+Pending(W) : L                          produce event list
 ```
 
-Produces the list of events waiting for `w`, after adding `x1`, `x2`,
-... to its end. An event takes three elements: the event, then x and y
-(whose high bits carry the modifier keys and the interval).
+Pending() returns the list that holds the pending events of a window. If no events are pending, this list is empty.
 
-**Errors:** 141 if `w` is not a window open for events.
+| Error | |
+|---|---|
+| 141 | W not window open for events |
 
 ```icon
 procedure main()
@@ -1119,21 +1885,24 @@ Output:
 3 "a"
 ```
 
-**See also:** [Event](#event).
+**See also:** Enqueue() and [Event()](#event)
 
 ## Pixel
 
 ```
-Pixel(w, x, y, i1, i2)
+Pixel(W, x, y, w, h) : k1, k2, ..., kn  generate pixel values
 ```
 
-Generates the colours, `"r,g,b"`, of the pixels of the rectangle at
-(`x`, `y`) of width `i1` and height `i2`, a row at a time from the top
-left.
+Pixel() generates the colors of the pixels in the given rectangle, left to right, top to bottom.
 
-**Defaults:** the whole window.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
 
-**Errors:** 101 if a coordinate is not an integer.
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
 
 ```icon
 procedure main()
@@ -1153,11 +1922,12 @@ Output:
 ## QueryPointer
 
 ```
-QueryPointer(w)
+QueryPointer(W) : x, y                  produce mouse position
 ```
 
-Generates the mouse pointer's x and y, relative to `w` (or with no
-window, to the screen).
+**Icon 9.5:** QueryPointer(W) generates the mouse pointer's x and y,
+relative to W (or, with no window, to the screen). It is not in the
+graphics book, which describes an earlier Icon.
 
 ```icon
 procedure main()
@@ -1176,10 +1946,10 @@ integer integer
 ## Raise
 
 ```
-Raise(w)
+Raise(W) : W                            raise window to top of window stack
 ```
 
-Brings `w` in front of the other windows, and produces it.
+Raise() sets a window to be "above" all other windows, so that it is not obscured by any other window.
 
 ```icon
 procedure main()
@@ -1194,22 +1964,26 @@ Output:
 window_1:1(demo)
 ```
 
-**See also:** [Lower](#lower).
+**See also:** [Lower()](#lower)
 
 ## ReadImage
 
 ```
-ReadImage(w, s, x, y)
+ReadImage(W, s1, x, y, s2) : i          load image file
 ```
 
-Draws the image in the file `s` (GIF, PNG, JPEG, BMP or QOI) with its
-top left at (`x`, `y`), and produces `&null`; fails if the file cannot
-be read as an image.
+ReadImage() loads an image from file s1, placing its upper-left corner at x,y. If a palette s2 is supplied, the colors of the image are mapped to those of the palette. ReadImage() fails if it cannot read an image from file s1. It normally returns the null value, but if some colors cannot be allocated, it returns the number of colors that cannot be allocated.
 
-**Defaults:** `x`, `y` 0.
+| Default | |
+|---|---|
+| `x, y` | upper-left pixel |
 
-**Errors:** 101 if `x` or `y` is not an integer; 103 if `s` is not a
-string.
+| Errors | |
+|---|---|
+| 101 | x or y not integer |
+| 103 | s1 or s2 not string |
+
+**Gcon:** the file may be GIF, PNG, JPEG, BMP or QOI.
 
 ```icon
 procedure main()
@@ -1231,17 +2005,19 @@ Output:
 cannot read
 ```
 
-**See also:** [WriteImage](#writeimage).
+**See also:** [DrawImage()](#drawimage) and [WriteImage()](#writeimage)
 
 ## TextWidth
 
 ```
-TextWidth(w, s)
+TextWidth(W, s) : i                     return width of text string
 ```
 
-Produces the width in pixels of `s` in the font of `w`.
+TextWidth() returns the width of string s, in pixels, as drawn using the current font.
 
-**Errors:** 103 if `s` is not a string.
+| Error | |
+|---|---|
+| 103 | s not string |
 
 ```icon
 procedure main()
@@ -1256,18 +2032,19 @@ Output:
 0 wider
 ```
 
-**See also:** [DrawString](#drawstring), [Font](#font).
+**See also:** [DrawString()](#drawstring)
 
 ## Uncouple
 
 ```
-Uncouple(w)
+Uncouple(W) : W                         uncouple window
 ```
 
-Ends the window `w`'s binding of its canvas and context, and produces
-`w`; the canvas closes when no window is left on it.
+Uncouple() frees the window W. If no other bindings to the same canvas exist, the window is closed.
 
-**Errors:** 140 if `w` is not a window.
+| Error | |
+|---|---|
+| 140 | W not window |
 
 ```icon
 procedure main()
@@ -1283,21 +2060,20 @@ Output:
 window_1:2(demo)
 ```
 
-**See also:** [Couple](#couple).
+**See also:** [Clone()](#clone), [Couple()](#couple), and WClose()
 
 ## WAttrib
 
 ```
-WAttrib(w, s1, s2, ...)
+WAttrib(W, s1, s2, ..., sn) : a1, a2, ..., an  set or query attributes
 ```
 
-Sets or reads the attributes of `w`: each `s` is `"name=value"`, to
-set, or `"name"`, to read; generates the value of each, in turn. Fails
-for an attribute that cannot be set to that value. [Window attributes](#window-attributes)
-lists them.
+WAttrib() sets and generates window attribute values. Each string of the form name=value sets a value. A string with just a name is an inquiry. First, any requested values are set. Then, WAttrib() generates the values of all referenced attributes. Each value has the data type appropriate to the attribute it represents. WAttrib() ignores illegal values, producing no result; if all values are illegal, WAttrib() fails.
 
-**Errors:** 109 if an attribute is not a string; 145 if it does not
-exist.
+| Errors | |
+|---|---|
+| 109 | s1, s2, ..., sn not string |
+| 145 | an attribute does not exist |
 
 ```icon
 procedure main()
@@ -1318,14 +2094,16 @@ Output:
 ## WDefault
 
 ```
-WDefault(w, s1, s2)
+WDefault(W, s1, s2) : s3                get default value from environment
 ```
 
-Produces the value of the option `s2` of the program `s1` in the
-window system's defaults (X resources); there are none here, so
-`WDefault` fails.
+WDefault() returns the value of option s2 for the program named s1 as registered with the graphics system. If no such value is available, or if the system provides no registry, WDefault() fails.
 
-**Errors:** 103 if `s1` or `s2` is not a string.
+| Error | |
+|---|---|
+| 103 | s1 or s2 not string |
+
+**Gcon:** there are no such defaults (X resources) here, so WDefault() fails.
 
 ```icon
 procedure main()
@@ -1343,10 +2121,10 @@ no default
 ## WFlush
 
 ```
-WFlush(w)
+WFlush(W) : W                           flush pending output to window
 ```
 
-Shows everything drawn on `w` so far, and produces `w`.
+WFlush() forces the execution of any window commands that have been buffered internally and not yet executed.
 
 ```icon
 procedure main()
@@ -1361,22 +2139,27 @@ Output:
 window_1:1(demo)
 ```
 
-**See also:** [WSync](#wsync).
+**See also:** [flush()](files.md#flush), WClose(), WDelay(), and [WSync()](#wsync)
 
 ## WriteImage
 
 ```
-WriteImage(w, s, x, y, i1, i2)
+WriteImage(W, s, x, y, w, h) : W        write image to file
 ```
 
-Writes the rectangle at (`x`, `y`), of width `i1` and height `i2`, to
-the file `s`, in the format its name's extension says (`.png`, `.jpg`,
-`.bmp`, `.qoi`; GIF otherwise), and produces `w`; fails if it cannot.
+WriteImage() writes an image of the rectangular area (x,y,w,h) to the file s. It fails if s cannot be written or if the specified area, after clipping by the window's edges, has a width or height of zero. The file is normally written in GIF format, but some forms of file names may select different formats on some graphics systems.
 
-**Defaults:** the whole window.
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
 
-**Errors:** 101 if a coordinate is not an integer; 103 if `s` is not a
-string.
+| Errors | |
+|---|---|
+| 101 | a coordinate not integer |
+| 103 | s not string |
+
+**Gcon:** the format is the one the name's extension says: .png, .jpg, .bmp or .qoi, and GIF otherwise.
 
 ```icon
 procedure main()
@@ -1392,18 +2175,21 @@ Output:
 window_1:1(demo)
 ```
 
-**See also:** [ReadImage](#readimage).
+**See also:** [ReadImage()](#readimage)
 
 ## WSync
 
 ```
-WSync(w)
+WSync(W) : W                            synchronize with server
 ```
 
-Waits until the display server has carried out everything asked of it
-for `w`, and produces `w`.
+WSync() synchronizes the program with the graphics server on a clientserver graphics system, returning after all pending output has been processed. On systems that maintain synchronization at all times, WSync() has no effect.
 
-**Errors:** 140 if `w` is not a window.
+| Error | |
+|---|---|
+| 140 | W not window |
+
+**Gcon:** WSync() waits until Gcon's display server has carried out everything asked of it for W.
 
 ```icon
 procedure main()
@@ -1418,16 +2204,15 @@ Output:
 window_1:1(demo)
 ```
 
-**See also:** [WFlush](#wflush).
+**See also:** [WFlush()](#wflush)
 
 ## &col
 
 ```
-&col
+&col : i                                mouse column
 ```
 
-The text column of the last event's x (in the font's character cells,
-from 1). Assigning to it sets `&x` to match.
+The value of &col is normally the column location of the mouse at the time of the last received window event. If a window is open, &col also can be changed by assignment, which affects &x, or as a side effect of assignment to &x.
 
 ```icon
 procedure main()
@@ -1449,11 +2234,10 @@ Output:
 ## &control
 
 ```
-&control
+&control : n                            state of control key during window event
 ```
 
-Succeeds, producing `&null`, if the control key was held at the last
-event; fails otherwise.
+The value of &control is the null value if the control key was depressed at the time of the last received window event; otherwise, a reference to &control fails.
 
 ```icon
 procedure main()
@@ -1475,10 +2259,10 @@ control held
 ## &interval
 
 ```
-&interval
+&interval : i                           elapsed time between window events
 ```
 
-The time in milliseconds between the last event and the one before.
+The value of &interval is the time, in milliseconds, between the last received window event and the previous event in that window. &interval is zero if this information is not available.
 
 ```icon
 procedure main()
@@ -1498,10 +2282,12 @@ Output:
 ## &ldrag
 
 ```
-&ldrag
+&ldrag : i                              left-button drag event
 ```
 
-The event of moving the mouse with its left button down: -7.
+The value of &ldrag is the integer that represents the event of dragging the mouse with the left button depressed.
+
+**Icon 9.5:** its value is -7.
 
 ```icon
 procedure main()
@@ -1520,10 +2306,12 @@ Output:
 ## &lpress
 
 ```
-&lpress
+&lpress : i                             left-button press event
 ```
 
-The event of pressing the left mouse button: -1.
+The value of &lpress is the integer that represents the event of pressing the left mouse button.
+
+**Icon 9.5:** its value is -1.
 
 ```icon
 procedure main()
@@ -1542,10 +2330,12 @@ Output:
 ## &lrelease
 
 ```
-&lrelease
+&lrelease : i                           left-button release event
 ```
 
-The event of releasing the left mouse button: -4.
+The value of &lrelease is the integer that represents the event of releasing the left mouse button.
+
+**Icon 9.5:** its value is -4.
 
 ```icon
 procedure main()
@@ -1562,10 +2352,12 @@ Output:
 ## &mdrag
 
 ```
-&mdrag
+&mdrag : i                              middle-button drag event
 ```
 
-The event of moving the mouse with its middle button down: -8.
+The value of &mdrag is the integer that represents the event of dragging the mouse with the middle button depressed.
+
+**Icon 9.5:** its value is -8.
 
 ```icon
 procedure main()
@@ -1582,12 +2374,10 @@ Output:
 ## &meta
 
 ```
-&meta
+&meta : n                               state of meta key during window event
 ```
 
-Succeeds, producing `&null`, if the meta key was held at the last event
-(Option on macOS, or Command with `ICONSDL_META=command`); fails
-otherwise.
+The value of &meta is the null value if the meta key was depressed at the time of the last received window event; otherwise, a reference to &meta fails.
 
 ```icon
 procedure main()
@@ -1609,10 +2399,12 @@ no meta
 ## &mpress
 
 ```
-&mpress
+&mpress : i                             middle-button press event
 ```
 
-The event of pressing the middle mouse button: -2.
+The value of &mpress is the integer that represents the event of pressing the middle mouse button.
+
+**Icon 9.5:** its value is -2.
 
 ```icon
 procedure main()
@@ -1629,10 +2421,12 @@ Output:
 ## &mrelease
 
 ```
-&mrelease
+&mrelease : i                           middle-button release event
 ```
 
-The event of releasing the middle mouse button: -5.
+The value of &mrelease is the integer that represents the event of releasing the middle mouse button.
+
+**Icon 9.5:** its value is -5.
 
 ```icon
 procedure main()
@@ -1649,10 +2443,12 @@ Output:
 ## &rdrag
 
 ```
-&rdrag
+&rdrag : i                              right-button drag event
 ```
 
-The event of moving the mouse with its right button down: -9.
+The value of &rdrag is the integer that represents the event of dragging the mouse with the right button depressed.
+
+**Icon 9.5:** its value is -9.
 
 ```icon
 procedure main()
@@ -1669,10 +2465,12 @@ Output:
 ## &resize
 
 ```
-&resize
+&resize : i                             window resize event
 ```
 
-The event of the window's being resized: -10.
+The value of &resize is the integer that represents a window resizing event.
+
+**Icon 9.5:** its value is -10.
 
 ```icon
 procedure main()
@@ -1689,11 +2487,10 @@ Output:
 ## &row
 
 ```
-&row
+&row : i                                mouse row location
 ```
 
-The text row of the last event's y, counted in the font's lines.
-Assigning to it sets `&y` to match.
+The value of &row is normally the row location of the mouse at the time of the last received window event. If a window is open, &row also can be changed by assignment, which affects &y, or as a side effect of assignment to &y.
 
 ```icon
 procedure main()
@@ -1715,10 +2512,12 @@ Output:
 ## &rpress
 
 ```
-&rpress
+&rpress : i                             right-button press event
 ```
 
-The event of pressing the right mouse button: -3.
+The value of &rpress is the integer that represents the event of pressing the right mouse button.
+
+**Icon 9.5:** its value is -3.
 
 ```icon
 procedure main()
@@ -1735,10 +2534,12 @@ Output:
 ## &rrelease
 
 ```
-&rrelease
+&rrelease : i                           right-button release event
 ```
 
-The event of releasing the right mouse button: -6.
+The value of &rrelease is the integer that represents the event of releasing the right mouse button.
+
+**Icon 9.5:** its value is -6.
 
 ```icon
 procedure main()
@@ -1755,11 +2556,10 @@ Output:
 ## &shift
 
 ```
-&shift
+&shift : n                              state of shift key during window event
 ```
 
-Succeeds, producing `&null`, if the shift key was held at the last
-event; fails otherwise.
+The value of &shift is the null value if the shift key was depressed at the time of the last received window event; otherwise, a reference to &shift fails.
 
 ```icon
 procedure main()
@@ -1781,11 +2581,12 @@ no shift
 ## &window
 
 ```
-&window
+&window : W                             subject window
 ```
 
-The window the graphics functions use when none is given; `&null` at
-first. `open` does not set it; assign to it, or use the IPL's `WOpen`.
+The value of &window is the subject window, the default window for most graphics procedures. It may be changed by assignment. If there is no subject window, &window is null.
+
+**Gcon:** open() does not set &window (as in Icon 9.5); assign to it, or use the IPL's WOpen().
 
 ```icon
 procedure main()
@@ -1805,11 +2606,10 @@ Output:
 ## &x
 
 ```
-&x
+&x : i                                  mouse x-coordinate
 ```
 
-The x coordinate of the last event. Assigning to it sets `&col` to
-match.
+The value of &x is normally the x-coordinate of the mouse at the time of the last received window event. If a window is open, &x also can be changed by assignment, which affects &col, or as a side effect of assignment to &col.
 
 ```icon
 procedure main()
@@ -1831,11 +2631,10 @@ Output:
 ## &y
 
 ```
-&y
+&y : i                                  mouse y-coordinate
 ```
 
-The y coordinate of the last event. Assigning to it sets `&row` to
-match.
+The value of &y is normally the y-coordinate of the mouse at the time of the last received window event. If a window is open, &y also can be changed by assignment, which affects &row, or as a side effect of assignment to &row.
 
 ```icon
 procedure main()
@@ -1853,3 +2652,4 @@ Output:
 ```
 
 **See also:** [&x](#x), [&row](#row).
+
