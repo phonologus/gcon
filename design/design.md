@@ -2455,6 +2455,10 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   gcon-vm without `uclass.c`; the reference the Icon books' text, `gcon
   fmt` laying out doc comments in its schematic, `fetch-docs` removed;
   `doc/utf8.md`; frames faster (from the gcon-jit experiment).
+  v0.9.1 (2026-12-01), a patch (Sean): the collector sweeps bitmaps,
+  not blocks (deal 1.10 times, knucleotide 1.05); a large object traced
+  only to its size; gcon-jit retired, Gcon staying architecture
+  agnostic.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+With Gcon v0.9.1, a faster collector; the extension is unchanged.
+
 ## 0.9.0
 
 With Gcon v0.9.0: the grammars take Gcon's new literals, `$'...'` (a
