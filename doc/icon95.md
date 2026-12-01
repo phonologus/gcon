@@ -15,13 +15,14 @@ file alone ([Strings and Unicode](unicode.md)):
 - **`$"..."` strings**, ordinary strings whose literal also takes
   `\[hex]`: `$"caf\[e9]"`.
 - **The keyword `&uset`**, every Unicode character.
-- **Four built-ins:** `uchar`, `uord`, `uset` and `uvalid`; with `link
-  unicode`, which gives all of this too, a fifth, `uclass` (the Unicode
-  character classes).
+- **Built-ins:** `uchar`, `uord`, `uset` and `uvalid`, and the step
+  over one character, `uend` and `ustart`, with `ufull` and `umember`;
+  with `link unicode`, which gives all of this too, `uclass` (the
+  Unicode character classes).
 
 Without the link, a file is exactly 9.5's:
 
-- The five names are ordinary identifiers (an undeclared one is a
+- Those names are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
 - `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
 

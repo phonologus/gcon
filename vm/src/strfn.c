@@ -148,21 +148,9 @@ static Cset *trimspace;
  * Go's utf8.DecodeLastRuneInString: its width, and the code point, or
  * the byte (*byte) if the bytes before end are not a whole sequence. */
 static int32_t lastchar(String s, int64_t end, int *w, bool *byte) {
-	uint8_t b = (uint8_t)s.s[end - 1];
-	*w = 1;
-	*byte = true;
-	if (b < 0x80)
-		return b;
-	int64_t start = end - 1, lim = end - 4 < 0 ? 0 : end - 4;
-	while (start > lim && ((uint8_t)s.s[start] & 0xC0) == 0x80)
-		start--;
-	int k;
-	int32_t r = utf8decode((const uint8_t *)s.s + start, (size_t)(end - start), &k);
-	if (start + k != end || (r == RuneError && k == 1))
-		return b;
-	*w = k;
-	*byte = false;
-	return r;
+	int32_t r = utf8decodelast((const uint8_t *)s.s, (size_t)end, w);
+	*byte = r < 0x80 || (r == RuneError && *w == 1);
+	return *byte ? (uint8_t)s.s[end - 1] : r;
 }
 
 /* trim removes the trailing characters in c: bytes with a cset, UTF-8

@@ -41,6 +41,8 @@ uint32_t crc32_ieee(const uint8_t *p, size_t n);
 enum { RuneError = 0xFFFD, RuneSelf = 0x80, MaxRune = 0x10FFFF, SurrLo = 0xD800, SurrHi = 0xDFFF };
 int32_t utf8decode(const uint8_t *p, size_t n, int *width);
 int utf8encode(uint8_t *p, int32_t r);
+int32_t utf8decodelast(const uint8_t *p, size_t n, int *width);
+bool utf8full(const uint8_t *p, size_t n);
 bool isprint_rune(int32_t r); /* Go's strconv.IsPrint */
 
 /* Values: 16 bytes, a header (kind, flags, a 48-bit field) and a word

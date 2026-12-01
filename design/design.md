@@ -765,7 +765,8 @@ the repository) and decided as a whole. It supersedes the passages below
 that it contradicts, each marked; where they disagree, this section
 rules. **Status:** being implemented, step by step (done: the literals,
 `$'...'`, `$"..."` and `\[hex]`; `link utf8`, with `link unicode` its
-superset, `uclass` alone needing unicode); the passages below describe
+superset, `uclass` alone needing unicode; `uend`, `ustart`, `ufull`,
+`umember`, with `vm/tests/programs/ustep.icn`); the passages below describe
 the code as it stands until each step lands.
 
 **Principles.**
@@ -843,8 +844,12 @@ the code as it stands until each step lands.
   A position inside a character is read as Go reads it, the same both
   ways: `uend` reads one invalid byte forward, `ustart` one back.
   Neither snaps a position to a boundary. Both directions split any
-  text into the same characters, invalid bytes included, checked over
-  every byte string up to length 5.
+  text into the same characters, invalid bytes included: checked over
+  every string of up to 5 bytes drawn from 11 that stand for every kind
+  (ASCII, continuation bytes at the edges of the ranges after E0, ED, F0
+  and F4, each kind of lead byte, bytes that never begin one), 177,156
+  strings (`vm/tests/programs/ustep.icn`, which also checks the uset
+  scanning functions against their definitions and `ufull`).
 - **`ufull(s)`**: the position where a character cut off at the end of
   `s` begins, or `*s + 1` if none is (Go's `utf8.FullRune`, asked of the
   tail, the only place a block read can cut one). O(1). Lines need

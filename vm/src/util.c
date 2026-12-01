@@ -130,6 +130,63 @@ int32_t utf8decode(const uint8_t *p, size_t n, int *width) {
 	return r;
 }
 
+/* utf8decodelast decodes the rune ending at p + n as Go's
+ * utf8.DecodeLastRune: an invalid encoding is RuneError with width 1.
+ * It splits any bytes into the same characters as utf8decode read
+ * forwards from the start. */
+int32_t utf8decodelast(const uint8_t *p, size_t n, int *width) {
+	*width = 1;
+	if (n == 0) {
+		*width = 0;
+		return RuneError;
+	}
+	size_t start = n - 1, lim = n >= 4 ? n - 4 : 0;
+	if (p[start] < 0x80)
+		return p[start];
+	while (start > lim && (p[start] & 0xC0) == 0x80)
+		start--;
+	int k;
+	int32_t r = utf8decode(p + start, n - start, &k);
+	if (start + (size_t)k != n)
+		return RuneError;
+	*width = k;
+	return r;
+}
+
+/* utf8full reports whether p begins with a full encoding, or with bytes
+ * that no more could make valid, as Go's utf8.FullRune: false only for
+ * the start of a valid sequence cut off by the end. */
+bool utf8full(const uint8_t *p, size_t n) {
+	if (n == 0)
+		return false;
+	uint8_t c = p[0], lo = 0x80, hi = 0xBF;
+	size_t w;
+	if (c < 0xC2 || c > 0xF4)
+		return true; /* ASCII, a continuation byte, or never a lead */
+	if (c <= 0xDF)
+		w = 2;
+	else if (c <= 0xEF) {
+		w = 3;
+		if (c == 0xE0)
+			lo = 0xA0;
+		else if (c == 0xED)
+			hi = 0x9F;
+	} else {
+		w = 4;
+		if (c == 0xF0)
+			lo = 0x90;
+		else if (c == 0xF4)
+			hi = 0x8F;
+	}
+	if (n >= w)
+		return true;
+	if (n > 1 && (p[1] < lo || p[1] > hi))
+		return true;
+	if (n > 2 && (p[2] < 0x80 || p[2] > 0xBF))
+		return true;
+	return false;
+}
+
 /* utf8encode writes r's encoding, as Go's utf8.EncodeRune: an invalid
  * rune (a surrogate, beyond MaxRune) as RuneError's. */
 int utf8encode(uint8_t *p, int32_t r) {

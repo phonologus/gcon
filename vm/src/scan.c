@@ -551,6 +551,90 @@ static Builtin ops[] = {
 	{.name = "~", .key = "u~", .fn = o_compl},
 };
 
+/* ---- The step over one character (link utf8): uend and ustart, in
+ * mirror image, as Go's utf8.DecodeRune and DecodeLastRune; ufull, as
+ * its FullRune asked of the end; and umember, a character's membership
+ * of a uset. The uset scanning functions are, by definition, a step and
+ * a membership test (design.md, "utf8 and unicode"). */
+
+/* uend(s, i) is the end of the character that begins at i: s defaults
+ * to &subject and then i to &pos, else to 1. It fails at the end of s. */
+FN(f_uend) {
+	(void)b;
+	String s;
+	int64_t i, j;
+	if (!scanargs(a, n, 0, &s, &i, &j) || i > s.n)
+		return false;
+	int w;
+	utf8decode((const uint8_t *)s.s + i - 1, (size_t)(s.n - i + 1), &w);
+	*out = intval(i + w);
+	return true;
+}
+
+/* ustart(s, i) is the start of the character that ends at i: s defaults
+ * to &subject and then i to &pos, else to 0 (the end). It fails at the
+ * start of s. */
+FN(f_ustart) {
+	(void)b;
+	Value sv = ARG(0), iv = ARG(1);
+	String s;
+	int64_t i;
+	if (ISNULL(sv)) {
+		s = vm.subject;
+		i = vm.pos;
+	} else {
+		s = muststr(sv);
+		i = s.n + 1;
+	}
+	if (!ISNULL(iv) && !cvpos(mustint(iv), s.n, &i))
+		return false;
+	if (i <= 1)
+		return false;
+	int w;
+	utf8decodelast((const uint8_t *)s.s, (size_t)(i - 1), &w);
+	*out = intval(i - w);
+	return true;
+}
+
+/* ufull(s) is the position where a character cut off at the end of s
+ * begins, or *s + 1 if none is: only the last lead byte, within the last
+ * three, can begin one. s defaults to &subject. */
+FN(f_ufull) {
+	(void)b;
+	String s = ISNULL(ARG(0)) ? vm.subject : muststr(ARG(0));
+	const uint8_t *p = (const uint8_t *)s.s;
+	int64_t lim = s.n >= 3 ? s.n - 3 : 0;
+	for (int64_t k = s.n - 1; k >= lim; k--)
+		if ((p[k] & 0xC0) != 0x80) {
+			if (!utf8full(p + k, (size_t)(s.n - k))) {
+				*out = intval(k + 1);
+				return true;
+			}
+			break;
+		}
+	*out = intval(s.n + 1);
+	return true;
+}
+
+/* umember(u, s) is s if s, one character (error 205 otherwise, as
+ * uord), is a member of the uset u, and fails otherwise. */
+FN(f_umember) {
+	(void)b;
+	Uset *u = mustuset(ARG(0));
+	String s = muststr(ARG(1));
+	if (s.n == 0)
+		runerrv(205, strval(s));
+	int w;
+	bool byte;
+	int32_t r = uat(s, 0, s.n, &w, &byte);
+	if (w != s.n)
+		runerrv(205, strval(s));
+	if (!uhas(u, r, byte))
+		return false;
+	*out = strval(s);
+	return true;
+}
+
 static Builtin fns[] = {
 	{.name = "cset", .fn = f_cset},
 	{.name = "uset", .fn = f_uset},
@@ -564,6 +648,10 @@ static Builtin fns[] = {
 	{.name = "many", .fn = f_many},
 	{.name = "any", .fn = f_any},
 	{.name = "bal", .gen = f_bal},
+	{.name = "uend", .fn = f_uend},
+	{.name = "ustart", .fn = f_ustart},
+	{.name = "ufull", .fn = f_ufull},
+	{.name = "umember", .fn = f_umember},
 };
 
 void scan_init(void) {

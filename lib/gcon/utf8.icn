@@ -14,7 +14,10 @@
 #     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
 #     the string literal $"...", which takes \[hex] escapes too;
 #     the keyword &uset, every character;
-#     the built-in functions uset, uchar, uord and uvalid.
+#     the built-in functions uset, uchar, uord and uvalid, and the step
+#     over one character, uend(s, i) forwards and ustart(s, i) back,
+#     ufull(s), where a character cut off at the end of s begins, and
+#     umember(u, s), whether the one character s is in the uset u.
 #
 #   Given a uset, the scanning functions any, many, upto, bal and trim
 #   step over whole UTF-8 characters. Strings stay bytes: positions,

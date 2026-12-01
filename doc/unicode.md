@@ -69,6 +69,72 @@ are not letters.
 A byte that is not part of valid UTF-8 is read as Go reads it: in a
 uset it is that byte, and `uord` gives U+FFFD.
 
+## A step over one character
+
+One operation, in two directions, as Go's `utf8.DecodeRune` and
+`DecodeLastRune`: [uend](ref/unicode.md#uend)`(s, i)` is the end of the
+character that begins at `i`, and [ustart](ref/unicode.md#ustart)`(s, i)`
+the start of the character that ends at `i`. They default as the
+scanning functions do, to `&subject` and `&pos`; given `s`, to the end
+each reads from. So the whole space is in mirror image:
+
+| | |
+|---|---|
+| first character | `s[1:uend(s)]` |
+| last character | `s[ustart(s):0]` |
+| step forward in a scan | `tab(uend())` |
+| step back in a scan | `tab(ustart())` |
+
+With [umember](ref/unicode.md#umember)`(u, s)`, whether the one
+character `s` is in the uset `u`, they are what the uset scanning
+functions are made of: `tab(any(&uset))` is `tab(uend())`. In Icon `tab`
+to a lower position produces the substring passed over, so stepping
+back reverses a string's characters:
+
+```icon
+link utf8
+
+procedure main()
+   s := "naïve café"
+   r := ""
+   s ? { tab(0); while r ||:= tab(ustart()) }
+   write(r)
+end
+```
+
+Output:
+
+```
+éfac evïan
+```
+
+Strings are values, never changed in place: a list of the characters,
+each a substring that copies nothing, is the buffer to change, with
+`push`, `pop`, `put`, `pull` and `L[i] :=: L[j]`:
+
+```icon
+link utf8
+
+procedure main()
+   L := []
+   "smörgåsbord" ? while put(L, tab(uend()))
+   L[1] :=: L[-1]
+   every (t := "") ||:= !L
+   write(t)
+end
+```
+
+Output:
+
+```
+dmörgåsbors
+```
+
+Reading UTF-8 in blocks, [ufull](ref/unicode.md#ufull)`(s)` is where a
+character cut off at the end of a block begins (or `*s + 1`): the bytes
+from there are carried to the next block. Lines need nothing, since a
+newline is never inside a UTF-8 sequence.
+
 ## Character classes
 
 Unicode character classes, given by `link unicode`, are a built-in

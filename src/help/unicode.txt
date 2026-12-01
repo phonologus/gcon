@@ -24,6 +24,10 @@ uset(c) is the one conversion.
 	uchar(i)    the UTF-8 encoding of the code point i
 	uord(s)     the code point of the one UTF-8 character s
 	uvalid(s)   s, if it is valid UTF-8
+	uend(s,i)   the end of the character that begins at i: tab(uend())
+	ustart(s,i) the start of the character that ends at i: tab(ustart())
+	ufull(s)    where a character cut off at the end of s begins, or *s+1
+	umember(u,s) s, if the one character s is a member of the uset u
 
 With "link unicode", which gives all of utf8's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
