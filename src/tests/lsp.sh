@@ -219,6 +219,17 @@ grep -q 'general category or script' "$tmp/hover2" && grep -q 'gcon doc uclass' 
 	head -c 400 "$tmp/hover2"
 	fail=$((fail + 1))
 }
+# A module of Gcon's library opened under another root (an editor's
+# gcon from another checkout) is still a module: utf8.icn's uend and
+# ustart are names in it, and it has no diagnostics.
+mkdir "$tmp/otherroot"
+"$tmp/lspsession" basic "$here/lib/gcon/utf8.icn" 1 |
+	GCONROOT=$tmp/otherroot "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" diags >"$tmp/otherroot.diags"
+[ -s "$tmp/otherroot.diags" ] && {
+	echo "FAIL lib/gcon/utf8.icn under another root has diagnostics:"
+	head -5 "$tmp/otherroot.diags"
+	fail=$((fail + 1))
+}
 # Editing: a document of a large directory (the IPL's gprocs) changed
 # again and again, with requests between the edits, closed and opened
 # again: programs and resolutions are kept between edits and freed when

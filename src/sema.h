@@ -160,7 +160,8 @@ bool sema_links(const SemaFile *f, const char *module);
 
 /* sema_modulename gives the module of Gcon's library a file is, if its
  * absolute path is directly in libdir (lib/gcon, with or without a
- * trailing /): its base name less .icn; else NULL. */
+ * trailing /), or in any Gcon tree's lib/gcon: its base name less .icn;
+ * else NULL. */
 const char *sema_modulename(const char *libdir, const char *abspath);
 
 /* sema_globalname is the name s is compiled as: module.name for a

@@ -104,14 +104,19 @@ bool sema_links(const SemaFile *f, const char *module) {
 }
 
 const char *sema_modulename(const char *libdir, const char *abspath) {
-	size_t n = libdir ? strlen(libdir) : 0;
-	if (!n || strncmp(abspath, libdir, n))
+	const char *slash = strrchr(abspath, '/');
+	if (!slash)
 		return NULL;
-	if (libdir[n - 1] != '/' && abspath[n++] != '/')
+	size_t dn = (size_t)(slash - abspath), n = libdir ? strlen(libdir) : 0;
+	while (n && libdir[n - 1] == '/')
+		n--;
+	/* in the root's lib/gcon, or in any Gcon tree's: a checkout's own
+	 * library is Gcon's library whichever root found it */
+	bool inroot = n && dn == n && !strncmp(abspath, libdir, n);
+	bool intree = dn >= 9 && !strncmp(slash - 9, "/lib/gcon", 9);
+	if (!inroot && !intree)
 		return NULL;
-	if (strchr(abspath + n, '/'))
-		return NULL;
-	const char *base = abspath + n;
+	const char *base = slash + 1;
 	size_t bn = strlen(base);
 	if (bn > 4 && !strcmp(base + bn - 4, ".icn"))
 		bn -= 4;
