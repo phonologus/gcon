@@ -197,9 +197,10 @@ const char *const gen_functions[] = {
 	"uset",
 	"ustart",
 	"uvalid",
+	"uwidth",
 	"variable",
 	"where",
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 101;
+const int gen_nfunctions = 102;

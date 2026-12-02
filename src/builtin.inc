@@ -160,6 +160,7 @@ static const BuiltinFunc functions[] = {
 	{"uset", 1, "uset(x)", "convert x to a uset, failing if that is not possible", false, true},
 	{"ustart", 2, "ustart(s,i)", "produce the start of the UTF-8 character that ends at i in s", false, true},
 	{"uvalid", 1, "uvalid(s)", "produce s if it is valid UTF-8, else fail", false, true},
+	{"uwidth", 2, "uwidth(s,i)", "produce the width of s in terminal columns, East Asian Ambiguous characters i columns (1 or 2), failing if s holds a control character", false, true},
 	{"variable", 1, "variable(s)", "find the variable with name s and return a variable descriptor which points to its value.", false, false},
 	{"where", 1, "where(f)", "return current offset position in file f.", false, false},
 	{"write", -1, "write(x1,x2,...)", "write the arguments followed by a newline; a file argument directs the following output to that file.", false, false},

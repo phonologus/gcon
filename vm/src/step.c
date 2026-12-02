@@ -13,6 +13,7 @@
  * &graphemes (the function gend: an extended grapheme cluster, UAX #29).
  */
 #include "vm.h"
+#include "wcwidth.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -51,141 +52,16 @@ static int64_t step_cpwidth(String s, int64_t off) {
 	return w;
 }
 
-/* ---- Graphemes: extended grapheme clusters (UAX #29), &graphemes's
- * step, gend, and its mirror gstart. A grapheme ends where the rules
- * GB3 to GB13 allow a break; GB9c, GB11 and GB12/13 read further back
- * than the pair either side, which gend carries forward as state and
- * gstart settles by first stepping back to a boundary no earlier text
- * can undo. A byte that is not valid UTF-8 is a character of class Other
- * (as U+FFFD), as uend steps over it. */
+/* ---- Graphemes: &graphemes's step, gend, and its mirror gstart, are
+ * wcwidth.c's (extended grapheme clusters, UAX #29). */
 
-/* gbclass is the class of the character at off in s[0..n), its width in *w. */
-static int gbclass(const char *s, int64_t n, int64_t off, int *w) {
-	uint8_t c = (uint8_t)s[off];
-	if (c < 0x80) {
-		*w = 1;
-		return c == '\r' ? GbCR : c == '\n' ? GbLF : c < ' ' || c == 0x7F ? GbControl : GbOther;
-	}
-	int32_t r = utf8decode((const uint8_t *)s + off, (size_t)(n - off), w);
-	if (r == RuneError && *w == 1)
-		return GbOther;
-	int lo = 0, hi = gen_ngbclass - 1;
-	while (lo <= hi) {
-		int m = lo + (hi - lo) / 2;
-		if ((uint32_t)r < gen_gbclass[m][0])
-			hi = m - 1;
-		else if ((uint32_t)r > gen_gbclass[m][1])
-			lo = m + 1;
-		else
-			return (int)gen_gbclass[m][2];
-	}
-	return GbOther;
-}
-
-/* gbbreak reports a boundary between a character of class p and one of
- * class c, given the state before c: pict (2: ExtPict Extend* ZWJ just
- * read; 1: ExtPict Extend*), conj (2: a consonant and a linker, with
- * extends, just read; 1: a consonant, extends), ri (the run of regional
- * indicators ending at p). */
-static bool gbbreak(int p, int c, int pict, int conj, int64_t ri) {
-	if (p == GbCR && c == GbLF)
-		return false; /* GB3 */
-	if (p == GbCR || p == GbLF || p == GbControl)
-		return true; /* GB4 */
-	if (c == GbCR || c == GbLF || c == GbControl)
-		return true; /* GB5 */
-	if (p == GbL && (c == GbL || c == GbV || c == GbLV || c == GbLVT))
-		return false; /* GB6 */
-	if ((p == GbLV || p == GbV) && (c == GbV || c == GbT))
-		return false; /* GB7 */
-	if ((p == GbLVT || p == GbT) && c == GbT)
-		return false; /* GB8 */
-	if (c == GbExtend || c == GbLinker || c == GbExtendOther || c == GbZWJ)
-		return false; /* GB9 */
-	if (c == GbSpacing)
-		return false; /* GB9a */
-	if (p == GbPrepend)
-		return false; /* GB9b */
-	if (conj == 2 && c == GbConsonant)
-		return false; /* GB9c */
-	if (pict == 2 && c == GbPict)
-		return false; /* GB11 */
-	if (p == GbRI && c == GbRI && ri % 2 == 1)
-		return false; /* GB12, GB13 */
-	return true; /* GB999 */
-}
-
-/* gbsure reports a boundary between classes p and c whatever came before p. */
-static bool gbsure(int p, int c) {
-	if (c == GbConsonant && (p == GbExtend || p == GbLinker || p == GbZWJ))
-		return false;
-	if (p == GbZWJ && c == GbPict)
-		return false;
-	if (p == GbRI && c == GbRI)
-		return false;
-	return gbbreak(p, c, 0, 0, 0);
-}
-
-/* step_gend is the offset where the grapheme beginning at off (< n) in
- * s[0..n) ends. */
 int64_t step_gend(const char *s, int64_t n, int64_t off) {
-	int w;
-	int p = gbclass(s, n, off, &w);
-	int64_t j = off + w, ri = 0;
-	int pict = 0, conj = 0;
-	for (;;) {
-		/* ASCII follows: a break, but after CR (GB3) or Prepend (GB9b) */
-		if (j >= n || ((uint8_t)s[j] < 0x80 && p != GbCR && p != GbPrepend))
-			return j;
-		/* the state after the character of class p */
-		if (p == GbPict)
-			pict = 1;
-		else if (p == GbZWJ && pict == 1)
-			pict = 2;
-		else if (!(pict == 1 && (p == GbExtend || p == GbLinker || p == GbExtendOther)))
-			pict = 0;
-		if (p == GbConsonant)
-			conj = 1;
-		else if (conj > 0 && p == GbLinker)
-			conj = 2;
-		else if (!(conj > 0 && (p == GbExtend || p == GbZWJ)))
-			conj = 0;
-		ri = p == GbRI ? ri + 1 : 0;
-		int c = gbclass(s, n, j, &w);
-		if (gbbreak(p, c, pict, conj, ri))
-			return j;
-		p = c;
-		j += w;
-	}
+	return (int64_t)u8gend(s, (size_t)n, (size_t)off);
 }
 
-/* step_gstart is the offset where the grapheme ending at off (> 0) in
- * s[0..off) begins: back to a sure boundary, then forward. */
 int64_t step_gstart(const char *s, int64_t n, int64_t off) {
 	(void)n;
-	const uint8_t *u = (const uint8_t *)s;
-	/* ASCII after ASCII: always a boundary, but CR LF (GB3) */
-	if (u[off - 1] < 0x80 && (off == 1 || (u[off - 2] < 0x80 && !(u[off - 2] == '\r' && u[off - 1] == '\n'))))
-		return off - 1;
-	int64_t j = off, b = 0;
-	for (;;) {
-		int w, pw;
-		utf8decodelast(u, (size_t)j, &w);
-		int64_t k = j - w;
-		if (k == 0)
-			break;
-		utf8decodelast(u, (size_t)k, &pw);
-		int p = gbclass(s, k, k - pw, &pw), c = gbclass(s, j, k, &w);
-		if (gbsure(p, c)) {
-			b = k;
-			break;
-		}
-		j = k;
-	}
-	int64_t q;
-	while ((q = step_gend(s, off, b)) < off)
-		b = q;
-	return b;
+	return (int64_t)u8gstart(s, (size_t)off);
 }
 
 /* step_width is the width of the element at off under the step kind. */

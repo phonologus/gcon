@@ -20,7 +20,8 @@ file alone ([Strings and Unicode](unicode.md)):
   `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
   the step over one character, `uend` and `ustart`, and over one grapheme,
-  `gend` and `gstart`, with `ufull` and `umember`;
+  `gend` and `gstart`, with `ufull` and `umember`; `uwidth`, the width in
+  terminal columns;
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).
 

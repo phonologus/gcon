@@ -445,4 +445,55 @@ café
 not UTF-8
 ```
 
-**See also:** [uord()](#uord)
+**See also:** [uord()](#uord) and [uwidth()](#uwidth)
+
+## uwidth
+
+```
+uwidth(s, i) : i2                       width in terminal columns
+```
+
+uwidth(s, i) produces the width of s in a terminal's columns, a
+grapheme at a time, as modern terminals lay text out: a grapheme is as
+wide as its widest code point (East Asian Wide and Fullwidth
+characters two columns, marks and format characters none), but a flag,
+or any grapheme holding U+FE0F (emoji presentation), is two. East
+Asian Ambiguous characters take i columns, 1 or 2 (as a CJK terminal
+draws them). A byte that is not part of valid UTF-8 is one column. It
+fails if s holds a control character (C0, DEL, C1, U+2028 or U+2029):
+tab and newline are the caller's to place, as after
+[detab()](strings.md#detab). The widths follow the Unicode tables gcon
+carries; they are also C, in gcon's `vm/src/wcwidth.c`, for any
+program to copy.
+
+| Defaults | |
+|---|---|
+| `i` | 1 |
+
+| Errors | |
+|---|---|
+| 101 | i not integer |
+| 103 | s not string |
+| 205 | i not 1 or 2 |
+
+```icon
+link gcon
+
+procedure main()
+   write(uwidth("abc"), " ", uwidth("日本語"), " ", uwidth($"cafe\[301]"))
+   write(uwidth($"\[1f1ec]\[1f1e7]"), " ", uwidth($"\[2764]"), " ", uwidth($"\[2764]\[fe0f]"))
+   write(uwidth("½"), " ", uwidth("½", 2))
+   write(uwidth("a\tb") | "a tab: no width")
+end
+```
+
+Output:
+
+```
+3 6 4
+2 1 2
+1 2
+a tab: no width
+```
+
+**See also:** [gend()](#gend) and [detab()](strings.md#detab)

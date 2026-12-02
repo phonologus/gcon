@@ -1,0 +1,18 @@
+ASCII                         3  3
+CJK, wide                     6  6
+e and a combining acute       4  4
+a flag                        2  2
+a ZWJ family                  2  2
+heart, text by default        1  1
+heart with VS16               2  2
+keycap                        2  2
+Hangul syllable               2  2
+the same as jamo              2  2
+fullwidth A, halfwidth ka     3  3
+one half, ambiguous           1  2
+a combining mark alone        0  0
+a zero width space            2  2
+a soft hyphen                 3  4
+a byte not UTF-8              1  1
+a tab: fails
+205 invalid value 3

@@ -1,0 +1,31 @@
+# uwidth (Gcon): the width of a string in terminal columns, a grapheme
+# at a time (vm/src/wcwidth.c), East Asian Ambiguous characters one
+# column or two.
+link gcon
+
+procedure main()
+   L := [
+      "abc", "ASCII",
+      "日本語", "CJK, wide",
+      $"cafe\[301]", "e and a combining acute",
+      $"\[1f1ec]\[1f1e7]", "a flag",
+      $"\[1f468]\[200d]\[1f469]\[200d]\[1f467]", "a ZWJ family",
+      $"\[2764]", "heart, text by default",
+      $"\[2764]\[fe0f]", "heart with VS16",
+      $"1\[fe0f]\[20e3]", "keycap",
+      $"\[d55c]", "Hangul syllable",
+      $"\[1112]\[1161]\[11ab]", "the same as jamo",
+      $"\[ff21]\[ff71]", "fullwidth A, halfwidth ka",
+      $"\[bd]", "one half, ambiguous",
+      $"\[301]", "a combining mark alone",
+      $"a\[200b]b", "a zero width space",
+      $"a\[ad]b", "a soft hyphen",
+      "\xff", "a byte not UTF-8"]
+   every i := 1 to *L by 2 do
+      write(left(L[i + 1], 28), right(uwidth(L[i]), 3), right(uwidth(L[i], 2), 3))
+   write(uwidth("a\tb") | "a tab: fails")
+   &error := -1
+   uwidth("x", 3)
+   write(&errornumber, " ", &errortext, " ", &errorvalue)
+end
+status 0

@@ -7,8 +7,9 @@
 #   deps/update.sh unicode [VERSION]
 #
 # fetches the Unicode Character Database files gcon uses, UnicodeData.txt,
-# Scripts.txt, and for the grapheme step GraphemeBreakProperty.txt,
-# emoji-data.txt and DerivedCoreProperties.txt, with GraphemeBreakTest.txt
+# Scripts.txt, and for graphemes and display widths (vm/src/wcwidth.c)
+# GraphemeBreakProperty.txt, emoji-data.txt, DerivedCoreProperties.txt
+# and EastAsianWidth.txt, with GraphemeBreakTest.txt
 # (vm/tests/graphemes.sh), from unicode.org, with Unicode's licence (license.txt,
 # kept as LICENSE: the Unicode License v3 asks that its notice go with
 # copies of the data): of VERSION (as 17.0.0), or the
@@ -17,9 +18,9 @@
 # and SHA-256s in deps/deps.lock, and regenerates from the new files
 # gcon-vm's table of printable characters (vm/tools/mkunicode.sh) and
 # the classes of uclass (tools/unicode.sh: lib/gcon/unicode.icn and
-# doc/ref/uclass.md), and the grapheme classes (vm/tools/mkgrapheme.sh:
-# vm/src/grapheme.c). Commit deps/, those files and vm/src/unicode.c
-# together.
+# doc/ref/uclass.md), and the grapheme classes and widths
+# (vm/tools/mkwcwidth.sh: vm/src/wctab.h). Commit deps/, those files and
+# vm/src/unicode.c together.
 #
 #   deps/update.sh stb [COMMIT]
 #
@@ -78,7 +79,7 @@ unicode)
 		base="https://www.unicode.org/Public/UCD/latest/ucd"
 	fi
 	# the UCD files gcon uses, under ucd/; kept flat in deps/unicode
-	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt"
+	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt EastAsianWidth.txt"
 	for p in $ucd; do
 		fetch "$base/$p" "$tmp/${p##*/}"
 	done
@@ -104,8 +105,8 @@ unicode)
 	relock unicode "$tmp/lines"
 	sh "$here/../vm/tools/mkunicode.sh"
 	sh "$here/../tools/unicode.sh"
-	sh "$here/../vm/tools/mkgrapheme.sh"
-	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, vm/src/grapheme.c, lib/gcon/unicode.icn and doc/ref/uclass.md updated"
+	sh "$here/../vm/tools/mkwcwidth.sh"
+	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, vm/src/wctab.h, lib/gcon/unicode.icn and doc/ref/uclass.md updated"
 	;;
 stb)
 	if [ -z "$ver" ]; then

@@ -10,10 +10,10 @@ Unicode is kept to one addition, the **uset**, and everything
 Unicode-aware follows from it. It comes in two modules of Gcon's
 library, split as Go splits `unicode/utf8` from `unicode`:
 
-- **`link gcon`** gives a file whatever needs no Unicode tables: usets,
+- **`link gcon`** gives a file Gcon's own text primitives: usets,
   `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
-  `uord`, `uvalid` and `uimage`.
-- **`link unicode`** gives all of that too, and what needs the Unicode
+  `uord`, `uvalid`, `uimage` and `uwidth`.
+- **`link unicode`** gives all of that too, and its library from the Unicode
   Character Database: `uclass`, the character classes, and `uupper` and
   `ulower`, case mapping. It is written in Gcon, on `gcon`.
 
@@ -76,6 +76,15 @@ are not letters.
   written as themselves: `uimage("é")` is `"é"` where `image` gives
   `"\xc3\xa9"`. Invalid bytes and invisible characters keep their
   escapes.
+- `uwidth(s, i)` is the width of `s` in a terminal's columns, a
+  grapheme at a time, as modern terminals lay text out: `uwidth("日本")`
+  is 4, a letter with combining marks is 1 however it is written, an
+  emoji or a flag 2. East Asian Ambiguous characters (`½`, Greek and
+  Cyrillic letters in a CJK font) take `i` columns, 1 (the default) or
+  2, as a CJK terminal draws them. It fails if `s` holds a control
+  character, a tab among them: `detab` first. Terminals still differ on
+  a few (a text symbol followed by U+FE0F, some scripts' conjuncts);
+  `uwidth` follows Unicode's tables of the version gcon carries.
 
 A byte that is not part of valid UTF-8 is read as Go reads it: in a
 uset it is that byte, and `uord` gives U+FFFD.

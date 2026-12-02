@@ -550,14 +550,6 @@ void strfn_init(void);
 
 enum { StepBytes, StepCodepoints, StepGraphemes };
 
-/* The grapheme classes (UAX #29's Grapheme_Cluster_Break, Extend split
- * by Indic_Conjunct_Break, with Extended_Pictographic and InCB=Consonant):
- * gen_gbclass (grapheme.c, from tools/mkgrapheme.sh) gives all but Other. */
-enum { GbOther, GbCR, GbLF, GbControl, GbExtend, GbLinker, GbExtendOther, GbZWJ,
-	GbRI, GbPrepend, GbSpacing, GbL, GbV, GbT, GbLV, GbLVT, GbPict, GbConsonant };
-extern const uint32_t gen_gbclass[][3];
-extern const int gen_ngbclass;
-
 /* Bounds: the byte offsets (from 0) of a string's n elements, off[n]
  * its length. */
 typedef struct Bounds {

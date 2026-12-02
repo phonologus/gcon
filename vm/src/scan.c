@@ -4,6 +4,7 @@
  * under a step (Gcon's `with`, step.c), where they count elements.
  */
 #include "vm.h"
+#include "wcwidth.h"
 
 #include <string.h>
 
@@ -845,6 +846,23 @@ FN(f_gstart) {
 	return true;
 }
 
+
+/* uwidth(s, i) is the width of s in terminal columns (wcwidth.c): a
+ * grapheme at a time, East Asian Ambiguous characters i columns, 1 (the
+ * default) or 2. It fails if s holds a control character. */
+FN(f_uwidth) {
+	(void)b;
+	String s = muststr(ARG(0));
+	int64_t ambig = ISNULL(ARG(1)) ? 1 : mustint(ARG(1));
+	if (ambig != 1 && ambig != 2)
+		runerrv(205, ARG(1));
+	long w = u8width(s.s, (size_t)s.n, (int)ambig);
+	if (w < 0)
+		return false;
+	*out = intval(w);
+	return true;
+}
+
 /* ufull(s) is the position where a character cut off at the end of s
  * begins, or *s + 1 if none is: only the last lead byte, within the last
  * three, can begin one. s defaults to &subject. */
@@ -899,6 +917,7 @@ static Builtin fns[] = {
 	{.name = "gend", .fn = f_gend},
 	{.name = "gstart", .fn = f_gstart},
 	{.name = "uend", .fn = f_uend},
+	{.name = "uwidth", .fn = f_uwidth},
 	{.name = "ustart", .fn = f_ustart},
 	{.name = "ufull", .fn = f_ufull},
 	{.name = "umember", .fn = f_umember},

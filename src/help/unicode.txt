@@ -30,6 +30,8 @@ uset(c) is the one conversion.
 	ustart(s,i) the start of the character that ends at i: tab(ustart())
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
 	umember(u,s) s, if the one character s is a member of the uset u
+	uwidth(s,i) the width of s in terminal columns, a grapheme at a time;
+	            fails if s holds a control character (detab first)
 
 In a file that links gcon, "with p do e" reads strings within e by the
 step p: &codepoints, by code point (valid UTF-8, or else a single
