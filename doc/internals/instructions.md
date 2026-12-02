@@ -88,8 +88,8 @@ which resumes `to` in `t3` for the next number. When `to` is exhausted,
 | `activate` | `activate t := x a ->L1/L2` | activate the co-expression x, transmitting a (or `&null`); the value it produces to t and L1, or L2 if it has finished |
 | `coret` | `coret x ->L` | in a co-expression: produce the value of x to its activator; activated again, continue at L |
 | `cofail` | `cofail` | in a co-expression: it has finished, and fails to its activator |
-| `scanenter` | `scanenter t := x` | begin scanning the string x: save `&subject` and `&pos` in t, and set them to x and 1 |
-| `scanswap` | `scanswap t` | exchange `&subject` and `&pos` with those saved in t, on leaving or re-entering a scanning expression |
+| `scanenter` | `scanenter t := x` | begin scanning the string x: save `&subject`, `&pos` and the scan's step in t, and set them to x, 1 and the instruction's step |
+| `scanswap` | `scanswap t` | exchange `&subject`, `&pos` and the scan's step with those saved in t (only the step, for a `with`), on leaving or re-entering a scanning expression |
 
 ## call
 
@@ -119,11 +119,20 @@ Gcon's `with p do e` (a file that links `gcon`) evaluates p once,
 checks it with the operator `with` (run-time error 156 if it is not a
 step), and assigns it to a local of its own, one past the named ones
 (`display` does not list it; `create` copies it, as any local). Every
-`oper` and `call` compiled within e names that local as its **step**
-(written `step=l3`); gcon-vm reads it before running the built-in, which
-then reads strings by that step's elements: `*s`, `s[i]`, `!s`,
-`reverse`, ... (`vm/src/step.c`). Without a step, an instruction reads
-bytes, as Icon 9.5 does.
+`oper`, `call` and `scanenter` compiled within e names that local as
+its **step** (written `step=l3`); gcon-vm reads it before running the
+built-in, which then reads strings by that step's elements: `*s`,
+`s[i]`, `!s`, `reverse`, ... (`vm/src/step.c`), and a scan starts with
+it. Without a step, an instruction reads bytes, as Icon 9.5 does.
+
+The scan in progress has a step too, kept beside `&subject` and `&pos`
+and saved with them by `scanenter`. A `with` makes p the scan's step
+while e runs: the operator `stepenter` checks that `&pos` lies on a
+boundary of p (error 220), and saves the scan's step in a temporary,
+an environment holding only a step. `scanswap` exchanges it, as it
+exchanges a scan's environment, wherever e is left or resumed (a
+result, failure, `break`, `next`, `return`, `suspend`), checking
+`&pos` against the step it restores.
 
 ## Errors
 

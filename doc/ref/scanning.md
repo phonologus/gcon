@@ -6,6 +6,17 @@ and the range to look in, as its last three arguments; omitting the
 string means `&subject` from `&pos`, so in a scanning expression they
 look at the rest of the subject.
 
+**Gcon:** in a file that links gcon, a scan reads its subject by a
+step: by the step in force where its `?` is written, and, while the
+body of a `with` runs, by that `with`'s step
+([`with`](control.md#with-expr1-do-expr2)). These functions read
+`&subject` by the scan's step, and a string given to them by the step
+where the call is written. Under any step but `&bytes`, positions,
+`&pos` among them, count elements, and `find` and `match` count only a
+match that begins and ends on boundaries. A cset's members stay bytes,
+so under `&codepoints` a cset matches only single-byte characters;
+give a uset for the rest.
+
 ## any
 
 ```
@@ -71,7 +82,7 @@ bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s prec
 | 103 | s not string |
 | 104 | c1, c2, or c3 not cset |
 
-**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`.
+**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under a step but `&bytes`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element.
 
 ```icon
 procedure main()

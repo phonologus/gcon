@@ -271,7 +271,7 @@ typedef struct PComp {
 	Label pfail;  /* the procedure's failure */
 	int inco;     /* depth of create expressions being compiled */
 	ScanNode *scans; /* environments of the scans enclosing the code being compiled */
-	Operand step;    /* the step of the code being compiled: the enclosing with's hidden local, or none */
+	Operand step;    /* the step of the code being compiled: the enclosing `with`'s hidden local, or none */
 	int32_t line;
 	VEC(struct Frame) stk; /* the machine's */
 	Res ret;               /* the result of the frame that last returned */
@@ -355,10 +355,10 @@ static Operand *ops2(Operand a, Operand b) {
 
 static void emit(PComp *p, Instr in) {
 	in.line = p->line;
-	/* Inside a with, an operator or a call (of a built-in, if it is
-	 * one) takes the with's step: lexically, so generators and
-	 * co-expressions need nothing more (gcon-vm, vm.step). */
-	if ((in.op == OpOper || in.op == OpCall) && in.step.kind == NoOperand)
+	/* Inside a `with`, an operator or a call (of a built-in, if it is
+	 * one) takes the `with`'s step, and a scan starts with it (rule 3):
+	 * lexically, so generators and co-expressions need nothing more (gcon-vm, vm.step). */
+	if ((in.op == OpOper || in.op == OpCall || in.op == OpScanEnter) && in.step.kind == NoOperand)
 		in.step = p->step;
 	if (strcmp(p->file, p->proc->file) != 0 && p->proc->file[0]) {
 		/* Code from another file (an $include within the procedure). */
@@ -1185,7 +1185,7 @@ enum {
 	F_ALT,      /* alt */
 	F_IF,       /* ifExpr */
 	F_LOOP,     /* loop */
-	F_WITH,     /* with step do body (Gcon) */
+	F_WITH,     /* `with step do body` (Gcon) */
 	F_BREAK,    /* brk */
 	F_RET,      /* ret */
 	F_CASE,     /* caseExpr */
@@ -2037,13 +2037,19 @@ static void step(PComp *p) {
 		return;
 	}
 
-	/* with compiles with step do body (Gcon): step, bounded, once; the
-	 * operator with checks it (error 156) and it goes to a hidden local
+	/* with compiles `with step do body` (Gcon): step, bounded, once; the
+	 * operator `with` checks it (error 156) and it goes to a hidden local
 	 * of its own (one past the named ones: display does not list it,
-	 * and create copies it), which every operator and call in body
-	 * names as its step (emit). Its results are body's; it fails if
-	 * step does. O[0] the local, O[1] the enclosing step; L[0] after
-	 * step, L[1] body's start; R[0] step's result. */
+	 * and create copies it), which every operator, call and scan in
+	 * body names as its step (emit). While body runs, step is also the
+	 * scan's (rule 2): stepenter saves the scan's step in a temporary
+	 * environment, pushed as a scan's is, so that leaving body (a
+	 * result, failure, break, return, suspend) gives the scan back its
+	 * step and resuming body gives it step again, each with &pos
+	 * checked (error 220). Its results are body's; it fails if step
+	 * does. O[0] the local, O[1] the enclosing step, O[2] the
+	 * environment; L[0] after step, L[1] body's start, L[2] body
+	 * failed, L[3] body succeeded, L[4] resume; R[0] step's result. */
 	case F_WITH: {
 		Node *e = f->e;
 		if (f->st == 0) {
@@ -2056,7 +2062,7 @@ static void step(PComp *p) {
 			f->R[0] = r;
 			place(p, f->L[0]);
 			Operand t = temp(p);
-			Label asg = newlabel(p);
+			Label asg = newlabel(p), enter = newlabel(p);
 			setline(p, e->with.with);
 			in = instr(OpOper);
 			in.fn = op_builtin("with"), in.dst = t, in.args = ops1(r.v), in.nargs = 1;
@@ -2064,16 +2070,34 @@ static void step(PComp *p) {
 			emit(p, in);
 			place(p, asg);
 			in = instr(OpAssign);
-			in.dst = f->O[0], in.x = t, in.l1 = f->L[1] = newlabel(p), in.l2 = f->fail; /* body's start (st 2) */
+			in.dst = f->O[0], in.x = t, in.l1 = enter, in.l2 = f->fail;
+			emit(p, in);
+			place(p, enter);
+			f->O[2] = temp(p);
+			in = instr(OpOper);
+			in.fn = op_builtin("stepenter"), in.dst = f->O[2], in.args = ops1(f->O[0]), in.nargs = 1;
+			in.l1 = f->L[1] = newlabel(p), in.l2 = f->fail; /* body's start (st 2) */
 			emit(p, in);
 			f->O[1] = p->step;
 			p->step = f->O[0];
-			call(p, 2, fexpr(e->with.body, f->fail, f->succ));
+			pushscan(p, f->O[2]);
+			f->L[2] = newlabel(p), f->L[3] = newlabel(p), f->L[4] = newlabel(p);
+			call(p, 2, fexpr(e->with.body, f->L[2], f->L[3]));
 			return;
 		}
 		p->step = f->O[1];
+		p->scans = p->scans->next;
 		bind(p, f->L[1], r.start);
-		done(p, res3(f->R[0].start, r.resume, r.v));
+		place(p, f->L[3]); /* a result: the scan's outer step */
+		scanswap(p, f->O[2]);
+		jump(p, f->succ);
+		place(p, f->L[4]); /* resumed: step again */
+		scanswap(p, f->O[2]);
+		jump(p, r.resume);
+		place(p, f->L[2]); /* body failed: the outer step */
+		scanswap(p, f->O[2]);
+		jump(p, f->fail);
+		done(p, res3(f->R[0].start, f->L[4], r.v));
 		return;
 	}
 

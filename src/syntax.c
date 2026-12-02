@@ -658,7 +658,7 @@ static void step(Parser *p, Node **r) {
 		done(p, r, n);
 		return;
 
-	case F_WITH: /* with step do body: as while, but do is required */
+	case F_WITH: /* `with step do body`: as `while`, but `do` is required */
 		n = f->n;
 		if (f->st == 1) {
 			n->with.step = v;

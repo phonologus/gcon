@@ -1,0 +1,72 @@
+# `with` in scanning (Gcon): a scan reads its subject by the step where
+# its ? is written; a `with` makes its step the scan's while its body
+# runs (matching procedures inherit it), giving the outer step back on
+# every way out; positions count elements; find and match only on
+# boundaries; &pos checked on entry (error 220).
+link gcon
+
+procedure main()
+   functions()
+   leaving()
+end
+
+procedure functions()
+   s := "naïve café"
+   with &codepoints do s ? {
+      write(&pos, " ", tab(upto(' ')), " ", &pos)
+      write(move(1), "[", &pos, "]")
+      write(tab(0), " ", &pos, " ", *&subject)
+   }
+   with &codepoints do {
+      write(find("é", s), " ", match("na", s), " ", any('n', s), " ", many('na', s))
+      every writes(upto('ae', s), " ")
+      write()
+      s ? write(tab(find("café")), "|", pos(7))
+   }
+   # bytes, as 9.5
+   s ? write(tab(upto(' ')), " ", &pos)
+   # a matching procedure inherits the scan's step
+   with &codepoints do s ? write(word(), " ", &pos)
+   s ? with &codepoints do write(word(), " ", &pos)
+   # the scan starts with the step where ? is written: bytes here
+   with &codepoints do inner(s)
+   # find only on boundaries
+   with &codepoints do every writes(find("\xa9", "é\xa9"), " ")
+   write()
+   # bal by element
+   with &codepoints do every writes(bal(' ', , , "(é b) c"), " ")
+   write()
+   # &pos assignment
+   with &codepoints do s ? { &pos := 4; write(tab(0)) }
+   # error 220
+   &error := -1
+   s ? { tab(4); with &codepoints do write("not reached") }
+   write(&errornumber, " ", &errortext, " ", image(&errorvalue))
+   &error := 0
+end
+
+procedure leaving()
+   s := "naïve café"
+   s ? write(word(), " ", &pos)
+   s ? with &codepoints do write(word(), " ", &pos)
+   # leaving the `with`: the scan's step is bytes again
+   s ? { with &codepoints do tab(4); write(&pos) }
+   # resuming into the `with`: the step again
+   s ? every with &codepoints do (x := tab(2 to 4)) do write(x, " ", &pos)
+   # break out of a `with` in a loop restores the step
+   s ? { every 1 to 3 do with &codepoints do { tab(4); break }; write(&pos) }
+   # suspension out of a `with`, from a procedure
+   s ? every write(gen(), " ", &pos)
+end
+
+procedure gen()
+   with &codepoints do suspend tab(3 to 4)
+end
+
+procedure word()
+   suspend tab(many(uset(&letters) ++ $'ïé'))
+end
+
+procedure inner(s)
+   s ? write("inner ", tab(upto(' ')), " ", &pos)
+end

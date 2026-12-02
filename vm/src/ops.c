@@ -75,7 +75,7 @@ FN(o_index) {
 		runerrv(114, x);
 	int64_t i, w = 1;
 	int k = VKIND(x) == KCset ? StepBytes : curstep(); /* a cset's members are bytes */
-	if (k != StepBytes) { /* the i-th element, under a with's step (step.c) */
+	if (k != StepBytes) { /* the i-th element, under a `with`'s step (step.c) */
 		Bounds bd = step_bounds(s, k);
 		int64_t e;
 		if (!cvpos(mustint(a[1]), bd.n, &e) || e > bd.n)
@@ -155,7 +155,7 @@ FN(o_section) {
 		if (!cvstr(x, &s))
 			runerrv(110, x);
 		len = s.n;
-		if (VKIND(x) != KCset && (k = curstep()) != StepBytes) /* elements, under a with's step */
+		if (VKIND(x) != KCset && (k = curstep()) != StepBytes) /* elements, under a `with`'s step */
 			bd = step_bounds(s, k), len = bd.n;
 	}
 	int64_t i, j;
@@ -362,7 +362,7 @@ double randval(void) {
 static int64_t randindex(int64_t k) { return (int64_t)(randval() * (double)k); }
 
 static bool randomchar(String s, Value *out, int st) {
-	if (st != StepBytes) { /* an element, under a with's step (step.c) */
+	if (st != StepBytes) { /* an element, under a `with`'s step (step.c) */
 		Bounds bd = step_bounds(s, st);
 		if (bd.n == 0)
 			return false;

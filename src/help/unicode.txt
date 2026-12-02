@@ -1,6 +1,7 @@
 Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5. Every string operation reads and counts bytes; positions,
-subscripts and *s are in bytes, unless a with names another step (below).
+subscripts and *s are in bytes, unless a "with" names another step
+(below).
 
 Unicode is one addition, the uset, in a file that says "link gcon" or
 "link unicode" (without either, the file is exactly Icon 9.5's): a set
@@ -30,14 +31,22 @@ uset(c) is the one conversion.
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
 	umember(u,s) s, if the one character s is a member of the uset u
 
-In a file that links gcon, with p do e reads strings within e by the
+In a file that links gcon, "with p do e" reads strings within e by the
 step p: &codepoints, by code point (valid UTF-8, or else a single
 byte), or &bytes, 9.5's byte (its value is &null). Within e, *s, s[i],
 s[i:j], !s, ?s, left, right, center, reverse, map, trim, detab and
 entab work on elements, and positions count them. The step applies to
 the code written in e, not to the procedures e calls; a cset's members
-stay bytes. with fails if p does; a p that is not a step is run-time
+stay bytes. "with" fails if p does; a p that is not a step is run-time
 error 156.
+
+A scan reads its subject by the step where its ? is written, and while
+e runs, p is the step of the scan in progress too, so the matching
+procedures e calls read the subject by it: &pos, tab, move, pos, any,
+many, upto, find, match and bal count elements, and find and match
+count only a match that begins and ends on boundaries. Entering,
+leaving or resuming a "with" with &pos inside an element of the step
+it gives the scan is run-time error 220.
 
 	with &codepoints do write(*s, " ", reverse(s))
 

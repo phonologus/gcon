@@ -120,9 +120,11 @@ typedef struct Var {
 	Value k;
 } Var;
 
-typedef struct ScanEnv {
+typedef struct ScanEnv { /* a scan's saved environment, or a `with`'s saved step (steponly) */
 	String subject;
 	int64_t pos;
+	Value step;
+	bool steponly;
 } ScanEnv;
 
 /* ---- Files ---- */
@@ -286,7 +288,8 @@ typedef struct VM {
 	jmp_buf jmp;
 	int64_t random;
 	int64_t lastcharpos;
-	Value step; /* the step of the operation running: a with's (step.c), or &null */
+	Value step; /* the step of the operation running: a `with`'s (step.c), or &null */
+	Value scanstep; /* the step of the scan in progress (beside &subject, &pos): a `with`'s, or &null */
 	int64_t trace;
 	int64_t level;
 	int64_t dump;
@@ -488,7 +491,7 @@ String bufstring(Buf *b);
 
 /* ---- Scanning and generators (scan.c) ---- */
 
-void scanenter(Value v, Value *slot);
+void scanenter(Value v, Value *slot, Value step);
 void scanswap(Value *e);
 Gen *newrestorer(Value v, int64_t old);
 bool tabto(int64_t p, Value *out, int64_t *old);
@@ -543,7 +546,7 @@ void scan_init(void);
 void struct_init(void);
 void strfn_init(void);
 
-/* ---- The step (step.c): what an element of a string is, set by with */
+/* ---- The step (step.c): what an element of a string is, set by `with` */
 
 enum { StepBytes, StepCodepoints };
 
@@ -560,7 +563,12 @@ int step_kind(Value v);              /* -1 if v is not a step */
 Bounds step_bounds(String s, int kind); /* valid until 8 more are made */
 int64_t step_cpwidth(String s, int64_t off);
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
+int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
+bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+void step_check(Value step);          /* &pos on a boundary of step in &subject, or error 220 */
 /* curstep: the step of the operation running (vm.step, interp.c) */
 static inline int curstep(void) { return ISNULL(vm.step) ? StepBytes : step_kind(vm.step); }
+/* scanstep: the step of the scan in progress (vm.scanstep, scan.c) */
+static inline int scanstep(void) { return ISNULL(vm.scanstep) ? StepBytes : step_kind(vm.scanstep); }
 
 #endif

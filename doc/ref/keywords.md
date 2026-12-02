@@ -84,7 +84,7 @@ Output:
 &null
 ```
 
-**See also:** [&codepoints](#codepoints), [with](control.md#with-expr1-do-expr2).
+**See also:** [&codepoints](#codepoints), [`with`](control.md#with-expr1-do-expr2).
 
 ## &clock
 
@@ -135,7 +135,7 @@ Output:
 function uend
 ```
 
-**See also:** [&bytes](#bytes), [with](control.md#with-expr1-do-expr2).
+**See also:** [&bytes](#bytes), [`with`](control.md#with-expr1-do-expr2).
 
 ## &collections
 

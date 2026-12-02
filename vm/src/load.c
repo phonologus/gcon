@@ -664,7 +664,7 @@ static Buf *validate_proc(const Program *p, const Proc *pr) {
 			bad = "label";
 		if (!bad && (in->file < 0 || in->file > pr->nfiles))
 			bad = "file";
-		/* a step is a with's hidden local (compile.c, F_WITH) */
+		/* a step is a `with`'s hidden local (compile.c, F_WITH) */
 		if (!bad && (!inrange(p, pr, in->step) || (in->step.kind != NoOperand && in->step.kind != LocalOp)))
 			bad = "step";
 		if (!bad && (in->h < 0 || in->h >= (pr->ntemps > 1 ? pr->ntemps : 1)))

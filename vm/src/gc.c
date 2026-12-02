@@ -404,6 +404,7 @@ static void trace(Work w) {
 	}
 	case T_SCANENV:
 		markptr(((ScanEnv *)w.p)->subject.s);
+		markvalue(((ScanEnv *)w.p)->step);
 		break;
 	case T_GEN: {
 		Gen *g = (Gen *)w.p;
@@ -524,6 +525,8 @@ void gc_collect(void) {
 	markptr(vm.co);
 	markptr(vm.main);
 	markptr(vm.subject.s);
+	markvalue(vm.scanstep);
+	markvalue(vm.step);
 	markptr(vm.progname.s);
 	if (vm.scratch)
 		markvalues(vm.scratch, (size_t)vm.nscratch);

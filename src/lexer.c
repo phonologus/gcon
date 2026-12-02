@@ -25,7 +25,7 @@ typedef struct Lexer {
 	bool atLineStart; /* only whitespace seen since the last newline */
 	bool sawNewline;  /* a newline occurred since the last significant token */
 	bool lastEnder;   /* the last significant token was an Ender */
-	bool withkw;      /* with is a reserved word (linksgcon) */
+	bool withkw;      /* `with` is a reserved word (linksgcon) */
 } Lexer;
 
 static void errorf(Lexer *l, size_t off, const char *msg) {

@@ -3,7 +3,7 @@
 Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5 (and as strings are in Go). Every string operation reads and
 counts bytes, so text, binary data and Latin-1 behave as under iconx.
-Positions, subscripts and `*s` are in bytes, unless a [with](#with-a-step)
+Positions, subscripts and `*s` are in bytes, unless a [`with`](#with-a-step)
 names another step.
 
 Unicode is kept to one addition, the **uset**, and everything
@@ -37,7 +37,8 @@ few lines of Gcon from the step over one character.
   `upto`, `bal` and `trim` step over whole UTF-8 characters; given a
   cset, they step over bytes, as in 9.5. So `tab(any(&uset))` is the
   next character of the subject, and `tab(many(c))` with a cset is
-  exactly what it always was. Positions stay byte positions.
+  exactly what it always was. Positions stay byte positions, unless a
+  `with` names another step.
 - **Csets and usets never mix.** There is no silent conversion between
   them, as there is none between types in Go: `c ++ u`, `cset(u)`, or a
   cset and a uset in one `bal` is run-time error 128 (Gcon's), and
@@ -179,6 +180,43 @@ Output:
 5 ï
 evïan ··naïve··
 n a ï v e 
+```
+
+A scan reads its subject by the step in force where its `?` is
+written, and while e runs, p is the step of the scan in progress too,
+so the matching procedures e calls (the IPL's among them) read the
+subject by it, as they share `&subject`. Under `&codepoints`, `&pos`,
+`tab`, `move`, `upto`, `find`, `bal` and the rest count code points,
+and `find` and `match` count only a match that begins and ends on
+whole characters:
+
+```icon
+link gcon
+
+procedure main()
+   s := "naïve café"
+   with &codepoints do s ? {
+      write(tab(upto(' ')), " ", &pos)
+      move(1)
+      write(word(), " ", &pos)
+   }
+   write(find("\xa9", "éé\xa9"))
+   with &codepoints do write(find("\xa9", "éé\xa9"))
+end
+
+# word is written for any step: it matches by the scan's.
+procedure word()
+   return tab(many(uset(&letters) ++ $'é'))
+end
+```
+
+Output:
+
+```
+naïve 6
+café 11
+2
+3
 ```
 
 ## String functions by character

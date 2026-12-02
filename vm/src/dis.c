@@ -80,7 +80,7 @@ static void instr(Buf *b, const Program *p, const Instr *in) {
 		bufprintf(b, " h=t%d", in->h);
 	if (in->file != 0)
 		bufprintf(b, " file=%d", in->file);
-	if (in->step.kind != NoOperand) { /* a with's (step.c) */
+	if (in->step.kind != NoOperand) { /* a `with`'s (step.c) */
 		bufputs(b, " step=");
 		operand(b, in->step);
 	}

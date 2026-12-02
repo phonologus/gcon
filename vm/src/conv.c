@@ -202,6 +202,8 @@ static Value var_get(Var *v) {
 	case VSubject:
 		return strval(vm.subject);
 	case VPos:
+		if (scanstep() != StepBytes) /* an element position, under a `with`'s step (step.c) */
+			return intval(step_at(step_bounds(vm.subject, scanstep()), vm.pos));
 		return intval(vm.pos);
 	case VRandom:
 		return intval(vm.random);
@@ -235,6 +237,13 @@ static bool var_set(Var *v, Value x) {
 		return true;
 	case VPos: {
 		int64_t p;
+		if (scanstep() != StepBytes) {
+			Bounds bd = step_bounds(vm.subject, scanstep());
+			if (!cvpos(mustint(x), bd.n, &p))
+				return false;
+			vm.pos = bd.off[p - 1] + 1;
+			return true;
+		}
 		if (!cvpos(mustint(x), vm.subject.n, &p))
 			return false;
 		vm.pos = p;

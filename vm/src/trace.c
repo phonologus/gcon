@@ -420,7 +420,7 @@ static void operator(Buf *b, Frame *f, Builtin *bt, Operand *ops, int n) {
 		val(b, f, ops[0]);
 	} else if (!strcmp(name, "[...]")) {
 		bufputs(b, "[ ... ]");
-	} else if (!strcmp(name, "with") && n == 1) { /* Gcon's with step do ...: its step */
+	} else if (!strcmp(name, "with") && n == 1) { /* Gcon's `with` step do ...: its step */
 		bufputs(b, "{with ");
 		val(b, f, ops[0]);
 		bufputs(b, " do ...}");
@@ -500,6 +500,16 @@ static void offending(Buf *b, Frame *f, int pc) {
 		val(b, f, in->x);
 		bufputs(b, " ? ..}");
 		return;
+	case OpScanSwap: { /* only a `with`'s fails (error 220): the step it gives the scan */
+		Value ev = f->temps[in->x.index];
+		if (VKIND(ev) == KScanEnv && ((ScanEnv *)ev.w.p)->steponly) {
+			bufputs(b, "{with ");
+			outimage(b, ((ScanEnv *)ev.w.p)->step, 0);
+			bufputs(b, " do ..}");
+			return;
+		}
+		break;
+	}
 	case OpResume:
 		if (pc > 0 && f->proc->code[pc - 1].op == OpCall && f->proc->code[pc - 1].h == in->h) {
 			offending(b, f, pc - 1);

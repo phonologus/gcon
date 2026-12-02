@@ -1,0 +1,8 @@
+
+Run-time error 220
+File withscan.icn; Line 8
+position not on a boundary
+offending value: 4
+Traceback:
+main()
+{with function uend do ..} from line 8 in withscan.icn

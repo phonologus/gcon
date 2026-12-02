@@ -42,7 +42,7 @@ static const struct {
 	{144, "window system error"}, {145, "bad window attribute"},
 	{146, "incorrect number of arguments to drawing function"},
 	{147, "window attribute cannot be read or written as requested"},
-	{156, "step expected"}, /* gcon: with */
+	{156, "step expected"}, /* gcon: `with` */
 	{201, "division by zero"}, {202, "remaindering by zero"}, {203, "integer overflow"},
 	{204, "real overflow, underflow, or division by zero"}, {205, "invalid value"},
 	{206, "negative first argument to real exponentiation"}, {207, "invalid field name"},
@@ -667,7 +667,7 @@ static char *fromstr(Frame *f) {
 
 /* ---- The loop ---- */
 
-/* SETSTEP sets the step of an operator or call: its with's hidden local
+/* SETSTEP sets the step of an operator or call: its `with`'s hidden local
  * (compile.c, F_WITH), or &null, bytes (step.c), written only when it
  * changes (most instructions have none). An integer operator's fast
  * path, taken only without a step (it sizes strings by bytes), runs
@@ -773,7 +773,8 @@ static void loop(Frame *f) {
 			NEXT;
 		}
 		CASE(OpScanEnter)
-			scanenter(deref(get(f, in->x)), &f->temps[in->dst.index]);
+			scanenter(deref(get(f, in->x)), &f->temps[in->dst.index],
+				  in->step.kind ? f->locals[in->step.index] : NULLV);
 			f->pc = in->l1;
 			NEXT;
 		CASE(OpScanSwap)
@@ -1219,6 +1220,8 @@ void link_program(Program *p) {
 int run_program(Program *p, const char *progname, int argc, char **argv) {
 	vm.subject = textc("");
 	vm.pos = 1;
+	vm.scanstep = NULLV;
+	vm.step = NULLV;
 	vm.progname = textc(progname);
 	vm.eventcode = vm.eventsource = vm.eventvalue = NULLV;
 	vm.errval = NULLV;

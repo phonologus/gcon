@@ -1,7 +1,7 @@
 /*
  * The step (Gcon, link gcon): what an element of a string is, given by
- * with p do e (design.md, "with"). An operator or a call written inside
- * e names the with's hidden local as its step (compile.c, F_WITH); the
+ * `with p do e` (design.md, "with"). An operator or a call written inside
+ * e names the `with`'s hidden local as its step (compile.c, F_WITH); the
  * interpreter puts that local's value in vm.step before it runs the
  * built-in, and &null (bytes, Icon 9.5's) otherwise. A built-in that
  * reads a string by element asks curstep(), and under any step but bytes
@@ -26,8 +26,8 @@ int step_kind(Value v) {
 	return -1;
 }
 
-/* with(x) produces x if it is a step, else run-time error 156: the
- * check at a with's entry (compile.c), before its hidden local takes it. */
+/* `with`(x) produces x if it is a step, else run-time error 156: the
+ * check at a `with`'s entry (compile.c), before its hidden local takes it. */
 static bool o_with(Builtin *b, Value *a, int n, Value *out) {
 	(void)b;
 	(void)n;
@@ -99,8 +99,71 @@ String step_slice(String s, Bounds b, int64_t i, int64_t j) {
 	return slice(s, b.off[i - 1] + 1, b.off[j - 1] + 1);
 }
 
+
+/* step_at is the element position of the byte position p (1 to the
+ * end) in b, or 0 if p is not a boundary. */
+int64_t step_at(Bounds b, int64_t p) {
+	int64_t lo = 0, hi = b.n; /* off[lo..hi] */
+	while (lo <= hi) {
+		int64_t m = lo + (hi - lo) / 2;
+		if (b.off[m] == p - 1)
+			return m + 1;
+		if (b.off[m] < p - 1)
+			lo = m + 1;
+		else
+			hi = m - 1;
+	}
+	return 0;
+}
+
+/* step_member reports whether the element p[0..n) is a member of the
+ * cset c or the uset u (one is given): of a cset, a single byte in it;
+ * of a uset, a character in it, a code point or a byte that is not
+ * valid UTF-8 (as the uset functions read them). */
+bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
+	if (!u)
+		return n == 1 && cset_has(c, (uint8_t)p[0]);
+	int w;
+	int32_t r = utf8decode((const uint8_t *)p, (size_t)n, &w);
+	if (w != n)
+		return false;
+	if (n == 1)
+		return uset_hasbyte(u, (uint8_t)p[0]);
+	return r != RuneError && uset_hasrune(u, r);
+}
+
+/* step_check is run-time error 220 unless &pos lies on a boundary of
+ * step in &subject: where a `with` makes step the scan's, and where it
+ * gives the scan back its outer step. The offending value is &pos, in
+ * bytes. */
+void step_check(Value step) {
+	int k = step_kind(step);
+	if (k == StepBytes || vm.pos == 1 || vm.pos == vm.subject.n + 1)
+		return;
+	if (!step_at(step_bounds(vm.subject, k), vm.pos))
+		runerrv(220, intval(vm.pos));
+}
+
+/* stepenter(p), at a `with`'s entry after `with`(p): p becomes the step of
+ * the scan in progress (rule 2), &pos checked; its result, an
+ * environment holding the scan's outer step, goes in a temporary that
+ * the `with`'s scanswaps exchange (scan.c), on leaving and resuming. */
+static bool o_stepenter(Builtin *b, Value *a, int n, Value *out) {
+	(void)b;
+	(void)n;
+	Value p = deref(a[0]);
+	step_check(p);
+	ScanEnv *e = gcnew(sizeof *e, T_SCANENV);
+	e->steponly = true;
+	e->step = vm.scanstep;
+	vm.scanstep = p;
+	*out = ptrval(KScanEnv, e);
+	return true;
+}
+
 static Builtin ops[] = {
 	{.name = "with", .key = "with", .fn = o_with},
+	{.name = "stepenter", .key = "stepenter", .fn = o_stepenter},
 };
 
 void step_init(void) {

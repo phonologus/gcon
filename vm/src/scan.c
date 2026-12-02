@@ -1,6 +1,7 @@
 /*
  * String scanning and the string analysis functions, as iconx's.
- * &subject and &pos are global, as in iconx. Positions are bytes.
+ * &subject and &pos are global, as in iconx. Positions are bytes, but
+ * under a step (Gcon's `with`, step.c), where they count elements.
  */
 #include "vm.h"
 
@@ -13,8 +14,9 @@
 /* A saved environment is held only in its scan's temporary, slot (it is
  * never copied: co-expressions copy locals, not temporaries), so it is
  * exchanged in place, and entering a scan reuses the environment the
- * scan's last run left there, which ended with it. */
-void scanenter(Value v, Value *slot) {
+ * scan's last run left there, which ended with it. A scan starts with
+ * step, the step written where its ? is (rule 3, design.md "with"). */
+void scanenter(Value v, Value *slot, Value step) {
 	String s;
 	if (VKIND(v) == KString) /* the usual subject: no call of cvstr */
 		s = vstr(v);
@@ -23,17 +25,31 @@ void scanenter(Value v, Value *slot) {
 	ScanEnv *e = VKIND(*slot) == KScanEnv ? slot->w.p : gcnew(sizeof *e, T_SCANENV);
 	e->subject = vm.subject;
 	e->pos = vm.pos;
+	e->step = vm.scanstep;
+	e->steponly = false;
 	vm.subject = s;
 	vm.pos = 1;
+	vm.scanstep = step;
 	*slot = ptrval(KScanEnv, e);
 }
 
+/* scanswap exchanges the scanning environment with the one saved in
+ * ev; a `with`'s (steponly, step.c's stepenter) holds only a step, which
+ * &pos must lie on a boundary of (error 220). */
 void scanswap(Value *ev) {
 	ScanEnv *e = ev->w.p, t = *e;
+	if (e->steponly) {
+		step_check(t.step);
+		e->step = vm.scanstep;
+		vm.scanstep = t.step;
+		return;
+	}
 	e->subject = vm.subject;
 	e->pos = vm.pos;
+	e->step = vm.scanstep;
 	vm.subject = t.subject;
 	vm.pos = t.pos;
+	vm.scanstep = t.step;
 }
 
 /* ---- Generators used here and elsewhere ---- */
@@ -132,6 +148,58 @@ static bool matches(String s, int64_t off, int64_t end, String t) {
 	return off + t.n <= end && memcmp(s.s + off, t.s, (size_t)t.n) == 0;
 }
 
+/* ---- By element, under a step (Gcon's `with`, step.c) ----
+ *
+ * The scanning functions read the subject by the scan's step (rule 2,
+ * vm.scanstep), and a string argument by the step where the call is
+ * written (vm.step): positions then count elements, and are mapped to
+ * &pos's bytes through the string's boundary array. Under bytes, they
+ * are Icon 9.5's, by the code below each. */
+
+/* argstep is the step a string analysis function reads its string by:
+ * the scan's where s (a[k]) defaults to &subject, else the lexical. */
+static inline int argstep(Value *a, int n, int k) {
+	return ISNULL(ARG(k)) ? scanstep() : curstep();
+}
+
+/* curelem is &pos as an element position of bd, &subject's. */
+static int64_t curelem(Bounds bd) {
+	int64_t e = step_at(bd, vm.pos);
+	if (!e)
+		runerrv(220, intval(vm.pos));
+	return e;
+}
+
+/* elargs is scanargs by element under step st: i and j element
+ * positions of s, whose boundaries are bd. */
+static bool elargs(Value *a, int n, int k, int st, String *s, Bounds *bd, int64_t *i, int64_t *j) {
+	Value sv = ARG(k), iv = ARG(k + 1), jv = ARG(k + 2);
+	*s = ISNULL(sv) ? vm.subject : muststr(sv);
+	int64_t ii = ISNULL(iv) ? 0 : mustint(iv), jj = ISNULL(jv) ? 0 : mustint(jv);
+	*bd = step_bounds(*s, st);
+	if (ISNULL(iv))
+		*i = ISNULL(sv) ? curelem(*bd) : 1;
+	else if (!cvpos(ii, bd->n, i))
+		return false;
+	if (ISNULL(jv))
+		*j = bd->n + 1;
+	else {
+		if (!cvpos(jj, bd->n, j))
+			return false;
+		if (*i > *j) {
+			int64_t t = *i;
+			*i = *j;
+			*j = t;
+		}
+	}
+	return true;
+}
+
+/* elin reports whether s's element e (from 0) is in the cset c or uset u. */
+static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Uset *u) {
+	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], c, u);
+}
+
 /* ---- Keywords and operators ---- */
 
 static Var subjectvar = {VSubject, 0, 0, {0, {0}}};
@@ -145,6 +213,12 @@ RESTFN(o_tabmatch) {
 	(void)b;
 	(void)n;
 	String t = muststr(a[0]);
+	if (scanstep() != StepBytes) { /* and ending on a boundary */
+		if (!matches(vm.subject, vm.pos - 1, vm.subject.n, t) ||
+		    !step_at(step_bounds(vm.subject, scanstep()), vm.pos + t.n))
+			return false;
+		return tabto(vm.pos + t.n, out, old);
+	}
 	if (!matches(vm.subject, vm.pos - 1, vm.subject.n, t))
 		return false;
 	return tabto(vm.pos + t.n, out, old);
@@ -195,6 +269,12 @@ FN(f_uset) {
 RESTFN(f_tab) {
 	(void)b;
 	int64_t p;
+	if (scanstep() != StepBytes) {
+		Bounds bd = step_bounds(vm.subject, scanstep());
+		if (!cvpos(mustint(ARG(0)), bd.n, &p))
+			return false;
+		return tabto(bd.off[p - 1] + 1, out, old);
+	}
 	if (!cvpos(mustint(ARG(0)), vm.subject.n, &p))
 		return false;
 	return tabto(p, out, old);
@@ -203,6 +283,13 @@ RESTFN(f_tab) {
 RESTFN(f_move) {
 	(void)b;
 	int64_t k = mustint(ARG(0));
+	if (scanstep() != StepBytes) {
+		Bounds bd = step_bounds(vm.subject, scanstep());
+		int64_t e = curelem(bd);
+		if (k < 1 - e || k > bd.n + 1 - e)
+			return false;
+		return tabto(bd.off[e + k - 1] + 1, out, old);
+	}
 	if (k < 1 - vm.pos || k > vm.subject.n + 1 - vm.pos)
 		return false;
 	return tabto(vm.pos + k, out, old);
@@ -211,6 +298,13 @@ RESTFN(f_move) {
 FN(f_pos) {
 	(void)b;
 	int64_t p;
+	if (scanstep() != StepBytes) {
+		Bounds bd = step_bounds(vm.subject, scanstep());
+		if (!cvpos(mustint(ARG(0)), bd.n, &p) || p != curelem(bd))
+			return false;
+		*out = intval(p);
+		return true;
+	}
 	if (!cvpos(mustint(ARG(0)), vm.subject.n, &p) || p != vm.pos)
 		return false;
 	*out = intval(p);
@@ -221,6 +315,18 @@ FN(f_match) {
 	(void)b;
 	String s;
 	int64_t i, j;
+	int st = argstep(a, n, 1);
+	if (st != StepBytes) { /* a match that ends on a boundary (Q4) */
+		Bounds bd;
+		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
+			return false;
+		String t = muststr(ARG(0));
+		int64_t from = bd.off[i - 1], e;
+		if (!matches(s, from, bd.off[j - 1], t) || !(e = step_at(bd, from + t.n + 1)))
+			return false;
+		*out = intval(e);
+		return true;
+	}
 	if (!scanargs(a, n, 1, &s, &i, &j))
 		return false;
 	String t = muststr(ARG(0));
@@ -232,6 +338,7 @@ typedef struct FindGen {
 	Gen g;
 	String s, t;
 	int64_t off, end;
+	int st; /* the step, if not bytes: findelnext */
 } FindGen;
 
 /* search finds t in s[off, end), or returns NULL: a loop for a short t,
@@ -270,6 +377,28 @@ static bool findnext(Gen *gg, Value *out) {
 	return false;
 }
 
+/* findelnext is findnext under a step (FindGen.st): only a match that
+ * begins and ends on boundaries counts (Q4), produced as an element
+ * position; off and end stay byte offsets. */
+static bool findelnext(Gen *gg, Value *out) {
+	FindGen *g = (FindGen *)gg;
+	Bounds bd = step_bounds(g->s, g->st);
+	while (g->off <= g->end) {
+		const char *p = g->t.n == 0 ? g->s.s + g->off
+					    : search(g->s, g->off, g->end, g->t);
+		if (!p)
+			break;
+		int64_t k = p - g->s.s, e = step_at(bd, k + 1);
+		g->off = k + 1;
+		if (e && step_at(bd, k + 1 + g->t.n)) {
+			*out = intval(e);
+			return true;
+		}
+	}
+	g->off = g->end + 1;
+	return false;
+}
+
 static void findmark(Gen *gg) {
 	FindGen *g = (FindGen *)gg;
 	markptr(g->s.s);
@@ -280,15 +409,21 @@ GENFN(f_find) {
 	(void)b;
 	String s;
 	int64_t i, j;
-	if (!scanargs(a, n, 1, &s, &i, &j))
+	int st = argstep(a, n, 1);
+	Bounds bd = {0};
+	if (st != StepBytes ? !elargs(a, n, 1, st, &s, &bd, &i, &j) : !scanargs(a, n, 1, &s, &i, &j))
 		return &failgen;
-	FindGen *g = newgen(sizeof *g, findnext);
-	g->g.next = findnext;
+	if (st != StepBytes) /* byte offsets from here */
+		i = bd.off[i - 1] + 1, j = bd.off[j - 1] + 1;
+	bool (*next)(Gen *, Value *) = st != StepBytes ? findelnext : findnext;
+	FindGen *g = newgen(sizeof *g, next);
+	g->g.next = next;
 	g->g.mark = findmark;
 	g->t = muststr(ARG(0));
 	g->s = s;
 	g->off = i - 1;
 	g->end = j - 1;
+	g->st = st;
 	return &g->g;
 }
 
@@ -325,10 +460,22 @@ typedef struct UptoGen {
 	Uset *u; /* if set, characters are read as UTF-8 */
 	String s;
 	int64_t off, end;
+	int st; /* the step, if not bytes: off and end are elements */
 } UptoGen;
 
 static bool uptonext(Gen *gg, Value *out) {
 	UptoGen *g = (UptoGen *)gg;
+	if (g->st != StepBytes) {
+		Bounds bd = step_bounds(g->s, g->st);
+		for (int64_t e = g->off; e < g->end; e++)
+			if (elin(g->s, bd, e, g->c, g->u)) {
+				g->off = e + 1;
+				*out = intval(e + 1);
+				return true;
+			}
+		g->off = g->end;
+		return false;
+	}
 	const uint8_t *s = (const uint8_t *)g->s.s;
 	if (g->u) {
 		for (int64_t o = g->off; o < g->end;) {
@@ -373,7 +520,11 @@ GENFN(f_upto) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
-	if (!scanargs(a, n, 1, &s, &i, &j))
+	int st = argstep(a, n, 1);
+	Bounds bd;
+	if (st != StepBytes && !elargs(a, n, 1, st, &s, &bd, &i, &j))
+		return &failgen;
+	if (st == StepBytes && !scanargs(a, n, 1, &s, &i, &j))
 		return &failgen;
 	UptoGen *g = newgen(sizeof *g, uptonext);
 	g->g.next = uptonext;
@@ -383,6 +534,7 @@ GENFN(f_upto) {
 	g->s = s;
 	g->off = i - 1;
 	g->end = j - 1;
+	g->st = st;
 	return &g->g;
 }
 
@@ -396,6 +548,17 @@ FN(f_many) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
+	int st = argstep(a, n, 1);
+	if (st != StepBytes) {
+		Bounds bd;
+		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
+			return false;
+		int64_t e = i - 1;
+		while (e < j - 1 && elin(s, bd, e, c, u))
+			e++;
+		*out = intval(e + 1);
+		return e > i - 1;
+	}
 	if (!scanargs(a, n, 1, &s, &i, &j))
 		return false;
 	const uint8_t *p = (const uint8_t *)s.s;
@@ -421,6 +584,14 @@ FN(f_any) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
+	int st = argstep(a, n, 1);
+	if (st != StepBytes) {
+		Bounds bd;
+		if (!elargs(a, n, 1, st, &s, &bd, &i, &j) || i >= j)
+			return false;
+		*out = intval(i + 1);
+		return elin(s, bd, i - 1, c, u);
+	}
 	if (!scanargs(a, n, 1, &s, &i, &j) || i >= j)
 		return false;
 	if (u) {
@@ -442,6 +613,8 @@ typedef struct BalGen {
 	Uset *u1, *u2, *u3; /* if set, characters are read as UTF-8 */
 	String s;
 	int64_t off, end, cnt;
+	int st;    /* the step, if not bytes: balelnext */
+	bool any1; /* under a step: c1 omitted, any element */
 } BalGen;
 
 static bool balnext(Gen *gg, Value *out) {
@@ -481,20 +654,46 @@ static bool balnext(Gen *gg, Value *out) {
 	return false;
 }
 
+/* balelnext is balnext under a step (BalGen.st): elements, each tested
+ * against its set (a cset or a uset, either), c1 any element if
+ * omitted (any1); off and end are elements. */
+static bool balelnext(Gen *gg, Value *out) {
+	BalGen *g = (BalGen *)gg;
+	Bounds bd = step_bounds(g->s, g->st);
+	while (g->off < g->end) {
+		int64_t e = g->off++;
+		bool in1 = g->any1 || elin(g->s, bd, e, g->c1, g->u1);
+		bool in2 = elin(g->s, bd, e, g->c2, g->u2), in3 = elin(g->s, bd, e, g->c3, g->u3);
+		bool suspend = g->cnt == 0 && in1;
+		if (in2)
+			g->cnt++;
+		else if (in3)
+			g->cnt--;
+		if (suspend) {
+			if (g->cnt < 0)
+				g->end = g->off;
+			*out = intval(e + 1);
+			return true;
+		}
+		if (g->cnt < 0)
+			return false;
+	}
+	return false;
+}
+
 static Cset *lparen, *rparen;
 
 static void balmark(Gen *gg) {
 	BalGen *g = (BalGen *)gg;
 	markptr(g->s.s);
-	if (g->u1) {
-		markvalue(ptrval(KUset, g->u1));
-		markvalue(ptrval(KUset, g->u2));
-		markvalue(ptrval(KUset, g->u3));
-		return;
+	Cset *cs[3] = {g->c1, g->c2, g->c3};
+	Uset *us[3] = {g->u1, g->u2, g->u3};
+	for (int k = 0; k < 3; k++) { /* mixed under a step (balelnext) */
+		if (us[k])
+			markvalue(ptrval(KUset, us[k]));
+		if (cs[k])
+			markvalue(ptrval(KCset, cs[k]));
 	}
-	markvalue(ptrval(KCset, g->c1));
-	markvalue(ptrval(KCset, g->c2));
-	markvalue(ptrval(KCset, g->c3));
 }
 
 static Uset *usetarg(Value *a, int n, int i, Uset *d) {
@@ -507,6 +706,32 @@ GENFN(f_bal) {
 	(void)b;
 	String s;
 	int64_t i, j;
+	int st = argstep(a, n, 3);
+	if (st != StepBytes) { /* each set a cset or a uset, by element */
+		Bounds bd;
+		bool ok = elargs(a, n, 3, st, &s, &bd, &i, &j);
+		BalGen *g = gcnew(sizeof *g, T_GEN);
+		g->g.next = balelnext;
+		g->g.mark = balmark;
+		g->any1 = ISNULL(ARG(0));
+		Cset **cs[3] = {&g->c1, &g->c2, &g->c3}, *dflt[3] = {CsetAll, lparen, rparen};
+		Uset **us[3] = {&g->u1, &g->u2, &g->u3};
+		for (int k = 0; k < 3; k++) {
+			*cs[k] = NULL, *us[k] = NULL;
+			if (VKIND(ARG(k)) == KUset)
+				*us[k] = a[k].w.p;
+			else
+				*cs[k] = csetarg(a, n, k, dflt[k]);
+		}
+		if (!ok)
+			return &failgen;
+		g->s = s;
+		g->off = i - 1;
+		g->end = j - 1;
+		g->cnt = 0;
+		g->st = st;
+		return &g->g;
+	}
 	bool ok = scanargs(a, n, 3, &s, &i, &j);
 	bool uni = VKIND(ARG(0)) == KUset || VKIND(ARG(1)) == KUset || VKIND(ARG(2)) == KUset;
 	Cset *c1 = NULL, *c2 = NULL, *c3 = NULL;

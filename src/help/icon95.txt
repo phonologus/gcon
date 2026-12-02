@@ -5,14 +5,14 @@ support, for that file alone:
 	usets, written $'...', with ranges ($'a..z') and code points as
 	\[hex] ($'caf\[e9]'), and $"..." strings, which take \[hex] too, and
 	the keyword &uset
-	with p do e, which reads strings within e by the step p, and the
-	steps &bytes and &codepoints (with is a reserved word)
+	"with p do e", which reads strings within e by the step p, and the
+	steps &bytes and &codepoints ("with" is a reserved word)
 	the built-ins uchar, uord, uset, uvalid, uimage, uend, ustart, ufull
 	and umember, and with "link unicode" (which gives all of this too)
 	uclass, the Unicode character classes
 
 Without the link a file is exactly 9.5's: those names are ordinary
-identifiers (with too), $'...', $"..." and &uset are errors, and
+identifiers ("with" too), $'...', $"..." and &uset are errors, and
 proc("uset") fails.
 Strings and csets are 9.5's everywhere, their literals and images
 included: "\u00e9" is the letters u00e9, 'a..z' the members ., a and z,

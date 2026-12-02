@@ -81,7 +81,7 @@ static size_t strhash(const char *p, size_t n) {
 	return (size_t)h;
 }
 
-/* ---- By element, under a with's step (step.c) ----
+/* ---- By element, under a `with`'s step (step.c) ----
  *
  * Under any step but bytes, left, right, center, reverse, map and trim
  * work on a string's elements: the layout is iconx's, the unit an
@@ -153,22 +153,6 @@ static String reverseel(String s, int st) {
 		q += e.n;
 	}
 	return mkstr(r, s.n);
-}
-
-/* elemin reports whether the element e is a member of the cset or uset
- * c: of a cset, a single byte in it; of a uset, a character in it, a
- * code point or a byte that is not valid UTF-8 (as the uset functions
- * read them). */
-static bool elemin(Piece e, Value c, Cset *cs) {
-	if (VKIND(c) != KUset)
-		return e.n == 1 && cset_has(cs, (uint8_t)e.p[0]);
-	int w;
-	int32_t r = utf8decode((const uint8_t *)e.p, (size_t)e.n, &w);
-	if (w != e.n)
-		return false;
-	if (e.n == 1)
-		return uset_hasbyte(c.w.p, (uint8_t)e.p[0]);
-	return r != RuneError && uset_hasrune(c.w.p, r);
 }
 
 /* mapel is map by element: each element of s1 that is an element of s2
@@ -323,10 +307,10 @@ FN(f_trim) {
 	int st = curstep();
 	if (st != StepBytes) { /* trailing elements that are members of c */
 		Cset *cs = VKIND(ARG(1)) == KUset ? NULL : ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
-		Value c = VKIND(ARG(1)) == KUset ? a[1] : NULLV;
+		Uset *u = VKIND(ARG(1)) == KUset ? a[1].w.p : NULL;
 		Bounds bd = step_bounds(s, st);
 		int64_t k = bd.n;
-		while (k > 0 && elemin(elem(s, bd, k - 1), c, cs))
+		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], cs, u))
 			k--;
 		*out = strval(slice(s, 1, bd.off[k] + 1));
 		return true;
@@ -491,7 +475,7 @@ static String tabs(Value *a, int n, bool entab) {
 				sbputc(&b, ' ');
 			col = target;
 		} else if (st != StepBytes && (uint8_t)ch >= 0x80) {
-			/* under a with's step, an element past ASCII is a column */
+			/* under a `with`'s step, an element past ASCII is a column */
 			int64_t w = step_cpwidth(s, k - 1);
 			sbadd(&b, s.s + k - 1, (size_t)w);
 			k += w - 1;

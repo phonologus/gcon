@@ -1008,11 +1008,28 @@ strings move). Csets stay bytes; `==`, `<<`, hashing, `ord`, `char`,
 (`vm/tests/programs/ustrings.icn` checks the built-ins now);
 `lib/gcon/gcon.icn` declares nothing.
 
-**Next:** the step in the scanning environment (scanning functions and
-`&pos` by element, error 220 for a position off a boundary, `find` and
-`match` only on boundaries), then graphemes in C, then a step written
-in Gcon (slower: it is called once per element to build the array),
-then sets of strings.
+**Built (scanning):** the scan in progress has a step, `vm.scanstep`,
+beside `&subject` and `&pos` and saved with them; a scan starts with
+the step written where its `?` is (`scanenter` carries the step
+operand). A `with` makes its p the scan's step while e runs: the
+operator `stepenter` checks `&pos` and saves the scan's step in an
+environment holding only a step, pushed on the compiler's scan stack,
+so that every way out of e (a result, failure, `break`, `next`,
+`return`, `suspend`) gives the step back and resuming e takes p again,
+each with `&pos` checked (error 220, position not on a boundary;
+fatal on leaving, as any error in `scanswap`). `&pos` stays bytes
+inside and is read and assigned as an element position. `tab`, `move`,
+`pos`, `any`, `many`, `upto`, `find`, `match`, `bal` and `=s` read the
+subject by the scan's step and a string argument by the lexical one;
+`find` and `match` take only a match that begins and ends on
+boundaries (Q4). Under bytes each is 9.5's, by its old code. `uend`,
+`ustart`, `ufull` and `umember` stay bytes.
+
+**Next:** graphemes in C, then a step written in Gcon (slower: it is
+called once per element to build the array), then sets of strings
+(S1-S4 in `notes/step.txt`: one set-of-strings type; `'...'` stays
+9.5's cset; a string converts to the set of its elements; `${...}` the
+only set literal).
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
