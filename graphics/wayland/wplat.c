@@ -620,6 +620,9 @@ void pl_close(void *win)
 
 void pl_show(void *win) { (void)win; }
 
+/* presents are never deferred here */
+int pl_due(void) { return -1; }
+
 void pl_present(void *win, void *canvas, int lw, int lh, int full)
 {
    Win *w = win;

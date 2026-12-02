@@ -145,6 +145,22 @@ functions.
 - A window shows its canvas as the contents of a layer it hosts: an
   image of the canvas, made on each showing that follows a change. The
   text cursor is a sublayer, removed by the next showing.
+- **Showings are paced** (2026-12-02): at most one a frame (16 ms) per
+  window, and none while the last is still on its way to the layer.
+  Each is an image of the whole canvas at the backing scale, and the
+  canvas's next drawing copies the bitmap the image shares: about 15 ms
+  for an 1800 by 1100 window. gcon-vm's `WAttrib` polls for events, so
+  shows, on every call, as iconx's does (where X's flush costs
+  nothing); Sean's phwbi calls it per line of its status panel and per
+  label of its tree, and its panes filled visibly, line by line, as
+  under icon-sdl before its presents were made asynchronous
+  (`icon-sdl/sdl/design.md`). A showing asked for sooner is deferred;
+  `pl_due` (each platform's; only Cocoa's defers) says when it is due,
+  and `main.c` presents it then, between requests or while `WAIT`
+  waits, so a program that draws and then computes still sees its last
+  drawing within a frame. 800 lines, each with a `WAttrib`, in an 1800
+  by 1100 window: 12.5 s before, 0.49 s after (SDL's server 0.54,
+  Cocoa's without the `WAttrib`s 0.16).
 - Fonts and their metrics are the SDL server's on macOS (the same
   families, through CoreText), so `vm/tests/graphics.std` holds.
 - Images through ImageIO: PNG, JPEG, BMP (and reading what ImageIO

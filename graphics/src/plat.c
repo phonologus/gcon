@@ -672,6 +672,9 @@ static void present_async(void *p)
  * copied to the staging buffer and the main thread shows them when it
  * can. Repeated calls before then merge into one update.
  */
+/* presents are never deferred here */
+int pl_due(void) { return -1; }
+
 void pl_present(void *win, void *canvas, int lw, int lh, int full)
 {
    Win *w = win;

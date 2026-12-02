@@ -13,6 +13,7 @@
  */
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
+#include <math.h>
 #include <pthread.h>
 #include <string.h>
 #include <strings.h>
@@ -108,6 +109,8 @@ static void onmain(void (^b)(void))
    CALayer *overlay;
    void *cv;			/* the canvas last shown */
    int scale, shown, state, closing;
+   double last;			/* when last presented (reader, ms) */
+   int inflight;		/* a present not yet on the layer (atomic) */
 }
 @end
 
@@ -456,16 +459,59 @@ void pl_show(void *win)
    onmain(^{ show(w); });
 }
 
+/* Presents are paced. Each is an image of the whole canvas (at the
+ * display's scale) given to the layer, and the canvas's next drawing
+ * copies its bitmap, the image sharing it: some milliseconds for a
+ * large window. A program that shows after every few requests
+ * (WAttrib polls for events, so shows, on every call) would spend its
+ * time presenting, and its window fill visibly, piece by piece. So a
+ * window is presented at most once a frame, and not while its last
+ * present is still on its way to the layer; one asked for sooner is
+ * deferred, and main.c presents it when pl_due says it is due. */
+enum { FRAME_MS = 16 };
+static double due = -1;			/* reader: when a deferred present is due */
+
+static double nowms(void)
+{
+   struct timespec t;
+   clock_gettime(CLOCK_MONOTONIC, &t);
+   return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
+}
+
+int pl_due(void)
+{
+   double d;
+   if (due < 0)
+      return -1;
+   d = due - nowms();
+   if (d > 0)
+      return (int)ceil(d);
+   due = -1;				/* the caller presents now */
+   return 0;
+}
+
 void pl_present(void *win, void *canvas, int lw, int lh, int full)
 {
    GWin *w = (__bridge GWin *)win;
    CGImageRef img;
    int changed;
+   double now, at;
    (void)lw; (void)lh;
    if (!full && w->cv == canvas && !c_changed(canvas) && !w->overlay)
       return;
+   now = nowms();
+   if (!full && w->cv == canvas) {
+      at = __atomic_load_n(&w->inflight, __ATOMIC_ACQUIRE) ? now + 2 : w->last + FRAME_MS;
+      if (at > now) {
+         if (due < 0 || at < due)
+            due = at;
+         return;
+      }
+   }
+   w->last = now;
    w->cv = canvas;
    img = c_image(canvas, &changed);
+   __atomic_store_n(&w->inflight, 1, __ATOMIC_RELEASE);
    dispatch_async(dispatch_get_main_queue(), ^{
       [CATransaction begin];
       [CATransaction setDisableActions:YES];
@@ -476,6 +522,7 @@ void pl_present(void *win, void *canvas, int lw, int lh, int full)
       }
       [CATransaction commit];
       CGImageRelease(img);
+      __atomic_store_n(&w->inflight, 0, __ATOMIC_RELEASE);
    });
 }
 

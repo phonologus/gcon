@@ -116,6 +116,10 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
 void pl_close(void *win);
 void pl_show(void *win);
 void pl_present(void *win, void *canvas, int lw, int lh, int full);
+/* A platform may defer a present (pacing them to the display's frames):
+ * pl_due gives the milliseconds until a deferred one is due, -1 if none.
+ * When it gives 0 the caller presents (main.c's present(0)) at once. */
+int pl_due(void);
 void pl_title(void *win, const char *s);
 void pl_geometry(void *win, int x, int y, int w, int h);
 int pl_position(void *win, int *x, int *y);

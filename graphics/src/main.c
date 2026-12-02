@@ -255,6 +255,23 @@ static void present(int full)
          pl_present(c->win, c->cv, c->w, c->h, full);
 }
 
+/* pace shows what the platform deferred (pl_due) once it is due, while
+ * no request is waiting: a program that draws and then computes still
+ * sees its drawing within a frame. */
+static void pace(void)
+{
+   int due;
+   while ((due = pl_due()) >= 0) {
+      if (due == 0) {
+         present(0);
+         continue;
+      }
+      struct pollfd p = { fd, POLLIN, 0 };
+      if (poll(&p, 1, due) != 0)
+         return;			/* a request (or the end): read it */
+   }
+}
+
 /* ---------- requests ---------- */
 
 static void do_canvas(void)
@@ -713,6 +730,13 @@ static void do_wait(void)
        * would wait for ever */
       for (int left = timeout;;) {
          int slice = left < 0 || left > 100 ? 100 : left;
+         int due = pl_due();
+         if (due == 0) {
+            present(0);
+            continue;
+         }
+         if (due > 0 && due < slice)
+            slice = due;
          if (pl_wait(slice))
             break;
          if (client_gone())
@@ -730,7 +754,7 @@ static int serve(int argc, char **argv)
    (void)argc;
    (void)argv;
    int op;
-   while (next(&op)) {
+   while (pace(), next(&op)) {
       switch (op) {
       case HELLO: {
          uint32_t v = u32();

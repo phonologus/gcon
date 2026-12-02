@@ -20,6 +20,7 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state, int resi
 void pl_close(void *win) { (void)win; }
 void pl_show(void *win) { (void)win; }
 void pl_present(void *win, void *cv, int lw, int lh, int full) { (void)win; (void)cv; (void)lw; (void)lh; (void)full; }
+int pl_due(void) { return -1; }
 void pl_title(void *win, const char *s) { (void)win; (void)s; }
 void pl_geometry(void *win, int x, int y, int w, int h) { (void)win; (void)x; (void)y; (void)w; (void)h; }
 int pl_position(void *win, int *x, int *y) { (void)win; *x = *y = 0; return 0; }

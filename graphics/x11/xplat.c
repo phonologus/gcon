@@ -275,6 +275,9 @@ static void blit(Win *w, int x0, int y0, int x1, int y1)
       XCopyArea(xdpy, pm, w->w, copygc, x0, y0, (unsigned)(x1 - x0), (unsigned)(y1 - y0), x0, y0);
 }
 
+/* presents are never deferred here */
+int pl_due(void) { return -1; }
+
 void pl_present(void *win, void *canvas, int lw, int lh, int full)
 {
    Win *w = win;
