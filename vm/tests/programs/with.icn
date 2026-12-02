@@ -1,0 +1,121 @@
+# with: random access by element (Gcon). The u shadows in gcon.icn are
+# the reference for left ... entab by code point: each must equal the
+# built-in under with &codepoints.
+
+link gcon
+
+procedure chars(s)
+   local L
+   L := []
+   s ? while put(L, tab(uend()))
+   return L
+end
+
+procedure join(L)
+   local r
+   r := ""
+   every r ||:= !L
+   return r
+end
+
+procedure main()
+   ops()
+   shadows()
+   errors()
+   write("done")
+end
+
+procedure shadows()
+   local strs, pads, s, p, w
+   strs := ["", "a", "naïve", "日本語テキスト", "éx", "\xff\xc3", "ab\xe2\x82",
+            "a\tb\té\tc", "  é  ", "ÿÿÿ", "x\xe9y"]
+   pads := ["", " ", "·", "ab", "→←", "\xff"]
+   every s := !strs do {
+      chk(ureverse(s), with &codepoints do reverse(s), "reverse", s)
+      chk(udetab(s), with &codepoints do detab(s), "detab", s)
+      chk(udetab(s, 3, 7), with &codepoints do detab(s, 3, 7), "detab37", s)
+      chk(uentab(s), with &codepoints do entab(s), "entab", s)
+      chk(umap(s), with &codepoints do map(s), "map", s)
+      chk(umap(s, "aé日", "Zè月"), with &codepoints do map(s, "aé日", "Zè月"), "map3", s)
+      every p := !pads & w := 0 to 9 do {
+         chk(uleft(s, w, p), with &codepoints do left(s, w, p), "left", s, w, p)
+         chk(uright(s, w, p), with &codepoints do right(s, w, p), "right", s, w, p)
+         chk(ucenter(s, w, p), with &codepoints do center(s, w, p), "center", s, w, p)
+      }
+   }
+   write("shadows checked")
+end
+
+procedure chk(a, b, what, s, w, p)
+   if a ~== b then
+      write("DIFF ", what, " ", image(s), " ", image(w), " ", image(p), ": ", image(a), " vs ", image(b))
+end
+
+procedure errors()
+   &error := -1
+   with 3 do write("not reached")
+   write(&errornumber, " ", &errortext, " ", image(&errorvalue))
+   with main do write("not reached")
+   write(&errornumber, " ", image(&errorvalue))
+   with &codepoints do map("aé", "é", "xyz")
+   write(&errornumber, " ", &errortext)
+   with &codepoints do write(map("aé", "é", "y"))
+   &error := 0
+end
+
+procedure ops()
+   local strs, s, L, i, j, x, got, n
+   strs := ["", "a", "naïve", "日本語テキスト", "\xff\xc3", "ab\xe2\x82", "x\xe9y"]
+   every s := !strs do {
+      L := chars(s)
+      n := with &codepoints do *s
+      if n ~= *L then write("SIZE ", image(s), " ", n, " ", *L)
+      every i := -*L - 1 to *L + 1 do {
+         got := (with &codepoints do s[i]) | "FAIL"
+         x := L[i] | "FAIL"
+         if got ~== x then write("INDEX ", image(s), " ", i, " ", image(got), " ", image(x))
+         every j := -*L - 1 to *L + 2 do {
+            got := (with &codepoints do s[i:j]) | "FAIL"
+            x := join(L[i:j]) | "FAIL"
+            if got ~== x then write("SECTION ", image(s), " ", i, ":", j, " ", image(got), " ", image(x))
+         }
+      }
+      got := []
+      with &codepoints do every put(got, !s)
+      if join(got) ~== s | *got ~= *L then write("BANG ", image(s))
+      if *s > 0 then with &codepoints do { x := ?s; if not (x == !L) then write("RANDOM ", image(s), " ", image(x)) }
+   }
+   # substring assignment through an element
+   s := "naïve"
+   with &codepoints do s[3] := "I"
+   write(s)
+   s := "naïve"
+   with &codepoints do s[2:4] := "--"
+   write(s)
+   s := "日本語"
+   with &codepoints do every !s := "x"
+   write(s)
+   s := "日本語"
+   with &codepoints do ?s := "y"
+   write(*s, " ", (with &codepoints do *s))
+   # trim by element
+   write(image(with &codepoints do trim("abé  ")))
+   write(image(with &codepoints do trim("abéé", $'é')))
+   write(image(with &codepoints do trim("abé\xa9", '\xa9')))
+   write(image(trim("abé\xa9", '\xa9')))
+   # csets stay bytes
+   write(with &codepoints do *'é')
+   with &codepoints do every writes(image(!'\xa9\xc3'), " ")
+   write()
+   # create keeps the step; a call out of the with does not see it
+   s := "日本"
+   with &codepoints do c := create !s
+   while writes(@c, " ")
+   write()
+   with &codepoints do write(size(s))
+
+end
+
+procedure size(s)
+   return *s
+end

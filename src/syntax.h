@@ -30,7 +30,7 @@ typedef enum NodeKind {
 	/* expressions */
 	N_IDENT, N_LITERAL, N_KEYWORD, N_UNARY, N_BINARY, N_TOBY, N_PAREN,
 	N_BLOCK, N_LISTLIT, N_INDEX, N_SECTION, N_CALL, N_PDCO, N_FIELD,
-	N_CREATE, N_IF, N_LOOP, N_RETURN, N_BREAK, N_NEXT, N_CASE,
+	N_CREATE, N_IF, N_LOOP, N_WITH, N_RETURN, N_BREAK, N_NEXT, N_CASE,
 	N_CASECLAUSE, N_BADEXPR,
 	N_NKINDS
 } NodeKind;
@@ -120,6 +120,8 @@ struct Node {
 		struct { Token *if_; Node *cond; Token *then; Node *body; Token *else_; Node *alt; } if_;
 		/* while/until/every cond [do body], repeat body (cond NULL) */
 		struct { Token *keyword; Node *cond; Token *do_; Node *body; } loop;
+		/* with step do body (Gcon, link gcon) */
+		struct { Token *with; Node *step; Token *do_; Node *body; } with;
 		/* fail, return [x], suspend [x] [do body] */
 		struct { Token *keyword; Node *x; Token *do_; Node *body; } ret;
 		struct { Token *break_; Node *x; } break_;

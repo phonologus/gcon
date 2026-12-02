@@ -37,6 +37,7 @@ typedef struct Instr {
 	int32_t l1, l2;
 	int32_t line;
 	int32_t file; /* 0: the procedure's file; k: its files[k-1] */
+	Operand step; /* where the step is (a with's hidden local), or none: bytes */
 } Instr;
 
 typedef VEC(Instr) InstrVec;

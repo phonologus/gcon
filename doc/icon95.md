@@ -15,6 +15,9 @@ file alone ([Strings and Unicode](unicode.md)):
 - **`$"..."` strings**, ordinary strings whose literal also takes
   `\[hex]`: `$"caf\[e9]"`.
 - **The keyword `&uset`**, every Unicode character.
+- **`with p do e`**, which reads strings within e by the step p, and
+  the steps `&bytes` and `&codepoints` ([with](ref/control.md#with-expr1-do-expr2));
+  `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
   the step over one character, `uend` and `ustart`, with `ufull` and `umember`;
   the procedures `ureverse`, `uleft`, `uright`, `ucenter`, `umap`,
@@ -24,12 +27,12 @@ file alone ([Strings and Unicode](unicode.md)):
 
 Without the link, a file is exactly 9.5's:
 
-- Those names are ordinary identifiers (an undeclared one is a
+- Those names, `with` among them, are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
 - `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
 
 Strings and csets are 9.5's everywhere, with or without the link, their
-literals and images included: `"é"` is the letters `u00e9`,
+literals and images included: `"\u00e9"` is the letters `u00e9`,
 `'a..z'` the members `.`, `a` and `z`, and `image("café")` is
 `"caf\xc3\xa9"`, as under iconx.
 

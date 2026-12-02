@@ -853,11 +853,12 @@ static void step(Printer *p) {
 			}
 			return;
 		case N_LOOP:
+		case N_WITH:
 		case N_RETURN: {
-			Token *kw = x->kind == N_LOOP ? x->loop.keyword : x->ret.keyword;
-			Node *head = x->kind == N_LOOP ? x->loop.cond : x->ret.x;
-			Token *dotok = x->kind == N_LOOP ? x->loop.do_ : x->ret.do_;
-			Node *body = x->kind == N_LOOP ? x->loop.body : x->ret.body;
+			Token *kw = x->kind == N_LOOP ? x->loop.keyword : x->kind == N_WITH ? x->with.with : x->ret.keyword;
+			Node *head = x->kind == N_LOOP ? x->loop.cond : x->kind == N_WITH ? x->with.step : x->ret.x;
+			Token *dotok = x->kind == N_LOOP ? x->loop.do_ : x->kind == N_WITH ? x->with.do_ : x->ret.do_;
+			Node *body = x->kind == N_LOOP ? x->loop.body : x->kind == N_WITH ? x->with.body : x->ret.body;
 			if (f->st == 0) {
 				put(p, kw, false);
 				f->l0 = p->lineindent, f->elseat = keywordat(p, kw);

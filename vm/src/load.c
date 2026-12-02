@@ -303,7 +303,7 @@ static void proc(Decoder *d, Proc *p) {
 		Instr *in = &p->code[i];
 		in->fn = -1;
 		in->op = byte(d);
-		uint8_t flags = byte(d);
+		uint64_t flags = uvarint(d);
 		line = (int64_t)((uint64_t)line + (uint64_t)varint(d)); /* wraps, as Go's */
 		if (line < INT32_MIN || line > INT32_MAX)
 			fail(d, "line out of range");
@@ -334,6 +334,8 @@ static void proc(Decoder *d, Proc *p) {
 			in->l2 = small(d);
 		if (flags & InstrFile)
 			in->file = small(d);
+		if (flags & InstrStep)
+			in->step = operand(d);
 	}
 }
 
@@ -662,6 +664,9 @@ static Buf *validate_proc(const Program *p, const Proc *pr) {
 			bad = "label";
 		if (!bad && (in->file < 0 || in->file > pr->nfiles))
 			bad = "file";
+		/* a step is a with's hidden local (compile.c, F_WITH) */
+		if (!bad && (!inrange(p, pr, in->step) || (in->step.kind != NoOperand && in->step.kind != LocalOp)))
+			bad = "step";
 		if (!bad && (in->h < 0 || in->h >= (pr->ntemps > 1 ? pr->ntemps : 1)))
 			bad = "handle";
 		/* The kinds the VM relies on. */

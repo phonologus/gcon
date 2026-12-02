@@ -138,6 +138,56 @@ while expr1 do expr2 evaluates expr2 each time expr1 succeeds; it fails when exp
 
 **See also:** until expr1 do expr2
 
+## with expr1 do expr2
+
+```
+with expr1 do expr2                     evaluate with a step
+```
+
+with expr1 do expr2 evaluates expr2 reading strings by the step that
+expr1 produces: what an element of a string is. It produces the results
+of expr2, and fails if expr1 fails. expr1 is evaluated once, before
+expr2, and is not resumed; its value must be a step, &bytes (&null,
+Icon 9.5's byte), or &codepoints (a code point of UTF-8, or else a
+single byte), or run-time error 156 occurs. The do clause is required.
+A Gcon addition, not in Icon 9.5, in a file that links gcon: there
+`with` is a reserved word.
+
+The step applies to the code written in expr2, not to procedures it
+calls, which read strings by their own steps: it is lexical, as a local
+is. Within expr2, \*s, s[i], s[i:j], s[i+:j], s[i-:j], !s, ?s, left,
+right, center, reverse, map, trim, detab and entab work on elements
+(and positions count elements), as they work on bytes in Icon 9.5.
+A cset's members stay bytes. A co-expression created within expr2 keeps
+its step.
+
+```icon
+link gcon
+
+procedure main()
+   s := "naïve café"
+   write(*s)
+   with &codepoints do {
+      write(*s)
+      write(s[3], " ", s[-4:0])
+      write(reverse(s))
+      write(left(s, 12, "·"), "|")
+   }
+end
+```
+
+Output:
+
+```
+12
+10
+ï café
+éfac evïan
+naïve café··|
+```
+
+**See also:** [&bytes](keywords.md#bytes), [&codepoints](keywords.md#codepoints).
+
 ## expr1 \| expr2
 
 ```

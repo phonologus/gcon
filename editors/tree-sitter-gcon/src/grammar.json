@@ -1380,6 +1380,19 @@
         },
         {
           "type": "SYMBOL",
+          "name": "with_expression"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "with"
+          },
+          "named": true,
+          "value": "identifier"
+        },
+        {
+          "type": "SYMBOL",
           "name": "repeat_expression"
         },
         {
@@ -2046,6 +2059,39 @@
         ]
       }
     },
+    "with_expression": {
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "with"
+          },
+          {
+            "type": "FIELD",
+            "name": "step",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_expression"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "do"
+          },
+          {
+            "type": "FIELD",
+            "name": "body",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_expression"
+            }
+          }
+        ]
+      }
+    },
     "return_expression": {
       "type": "PREC_RIGHT",
       "value": 0,
@@ -2555,7 +2601,12 @@
       "name": "preprocessor_directive"
     }
   ],
-  "conflicts": [],
+  "conflicts": [
+    [
+      "_primary",
+      "with_expression"
+    ]
+  ],
   "precedences": [],
   "externals": [
     {

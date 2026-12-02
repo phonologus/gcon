@@ -981,9 +981,37 @@ progress, wherever the `with` is written, so matching procedures
 inherit it as they inherit `&subject`; a scan starts with the step in
 force where its `?` is written. The built-ins read a boundary array per
 string and step, cached, so none calls back into Gcon; bytes, code
-points and graphemes are steps in C. The design is still being worked
-out (the workspace's `notes/step.txt`); nothing of it is implemented.
-utf8's procedures are as in v0.9.
+points and graphemes are steps in C. The decision follows.
+
+### Decision (Sean, 2026-12-02): `with p do e`
+
+The design is the workspace's `notes/step.txt`; it is built in stages.
+
+**Built (random access):** `with` is reserved where a file links gcon
+(the lexer tokenizes again with it reserved when the file has both the
+identifier `with` and that link; tree-sitter takes either reading,
+GLR, so a 9.5 file's `with` is still a name). `with p do e` is an
+expression with `while`'s precedence; `do` is required; its results
+are e's; it fails if p does. p is checked by the operator `with`
+(run-time error 156, step expected, where it is not one) and kept in a
+hidden local (`create` copies it); every `oper` and `call` compiled
+within e names that local as its step (format 4's `step` operand), and
+gcon-vm sets `vm.step` from it before the built-in runs. `&bytes`
+(`&null`) and `&codepoints` (the function `uend`) are the steps.
+Under a step, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s`, `left`, `right`,
+`center`, `reverse`, `map`, `trim`, `detab` and `entab` work on
+elements (`vm/src/step.c`: a boundary array per string and step, eight
+cached, least recently used freed; a collection forgets the keys, as
+strings move). Csets stay bytes; `==`, `<<`, hashing, `ord`, `char`,
+`image` and I/O are bytes always. utf8's shadows (`ureverse` ...
+`uentab`) agree with the built-ins under `&codepoints`
+(`vm/tests/programs/with.icn`), and go next.
+
+**Next:** the step in the scanning environment (scanning functions and
+`&pos` by element, error 220 for a position off a boundary, `find` and
+`match` only on boundaries), then graphemes in C, then a step written
+in Gcon (slower: it is called once per element to build the array),
+then sets of strings.
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 

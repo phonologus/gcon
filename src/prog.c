@@ -317,8 +317,10 @@ static const char *proc(Encoder *e, const Proc *p) {
 			flags |= InstrL2;
 		if (in->file)
 			flags |= InstrFile;
+		if (in->step.kind != NoOperand)
+			flags |= InstrStep;
 		bufputc(b, in->op);
-		bufputc(b, flags);
+		euint(b, (uint64_t)flags);
 		eint(b, (int64_t)in->line - line);
 		line = in->line;
 		if ((flags & InstrDst) && (err = operand(e, in->dst)))
@@ -341,6 +343,8 @@ static const char *proc(Encoder *e, const Proc *p) {
 			euint(b, (uint64_t)in->l2);
 		if (flags & InstrFile)
 			euint(b, (uint64_t)in->file);
+		if ((flags & InstrStep) && (err = operand(e, in->step)))
+			return err;
 	}
 	return NULL;
 }

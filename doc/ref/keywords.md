@@ -53,6 +53,39 @@ Output:
 
 **See also:** [&cset](#cset).
 
+## &bytes
+
+```
+&bytes : n                              the step by byte
+```
+
+&bytes is the step by byte, Icon 9.5's: its value is &null. `with
+&bytes do expr` reads strings by byte within a step that reads them
+otherwise. A Gcon addition, not in Icon 9.5.
+
+```icon
+link gcon
+
+procedure main()
+   s := "é"
+   with &codepoints do {
+      write(*s)
+      with &bytes do write(*s)
+   }
+   write(image(&bytes))
+end
+```
+
+Output:
+
+```
+1
+2
+&null
+```
+
+**See also:** [&codepoints](#codepoints), [with](control.md#with-expr1-do-expr2).
+
 ## &clock
 
 ```
@@ -74,6 +107,35 @@ Output:
 ```
 
 **See also:** [&date](#date), [&dateline](#dateline).
+
+## &codepoints
+
+```
+&codepoints : p                         the step by code point
+```
+
+&codepoints is the step by code point: an element is a code point of
+valid UTF-8, or else a single byte, as [uend](unicode.md#uend) steps.
+Its value is the function uend. A Gcon addition, not in Icon 9.5.
+
+```icon
+link gcon
+
+procedure main()
+   with &codepoints do every writes(!"日本語", " ")
+   write()
+   write(image(&codepoints))
+end
+```
+
+Output:
+
+```
+日 本 語 
+function uend
+```
+
+**See also:** [&bytes](#bytes), [with](control.md#with-expr1-do-expr2).
 
 ## &collections
 

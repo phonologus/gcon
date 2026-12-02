@@ -319,6 +319,12 @@ static void pnode(int depth, const char *field, Node *n) {
 		ptok(k, "Do", n->loop.do_);
 		pnode(k, "Body", n->loop.body);
 		break;
+	case N_WITH:
+		ptok(k, "With", n->with.with);
+		pnode(k, "Step", n->with.step);
+		ptok(k, "Do", n->with.do_);
+		pnode(k, "Body", n->with.body);
+		break;
 	case N_RETURN:
 		ptok(k, "Keyword", n->ret.keyword);
 		pnode(k, "X", n->ret.x);

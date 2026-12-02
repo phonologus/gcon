@@ -113,6 +113,18 @@ What `call` does depends on what it calls:
 `call` with the built-in `!` (kind 3) applies a procedure to a list's
 elements as arguments: `p ! L`.
 
+## The step
+
+Gcon's `with p do e` (a file that links `gcon`) evaluates p once,
+checks it with the operator `with` (run-time error 156 if it is not a
+step), and assigns it to a local of its own, one past the named ones
+(`display` does not list it; `create` copies it, as any local). Every
+`oper` and `call` compiled within e names that local as its **step**
+(written `step=l3`); gcon-vm reads it before running the built-in, which
+then reads strings by that step's elements: `*s`, `s[i]`, `!s`,
+`reverse`, ... (`vm/src/step.c`). Without a step, an instruction reads
+bytes, as Icon 9.5 does.
+
 ## Errors
 
 A run-time error in `oper`, `assign`, `call`, `resume`, `activate` or

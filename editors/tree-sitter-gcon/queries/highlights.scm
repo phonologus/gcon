@@ -67,6 +67,8 @@
   "by"
 ] @keyword.operator
 
+"with" @keyword ; Gcon's with step do body (link gcon)
+
 ; Declarations
 (procedure_declaration name: (identifier) @function)
 (parameter_list (identifier) @variable.parameter)

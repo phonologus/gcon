@@ -2474,6 +2474,10 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 		Item it = {sdup(reservedwords[i]), NULL, NULL, cat2("3", reservedwords[i]), 14};
 		ADDITEM(it);
 	}
+	if (c->info && sema_links(c->info->file, "gcon")) { /* Gcon's reserved word (lexer.c) */
+		Item it = {sdup("with"), NULL, NULL, cat2("3", "with"), 14};
+		ADDITEM(it);
+	}
 #undef ADDITEM
 	if (items->n)
 		qsort(items->v, items->n, sizeof *items->v, cmpitem);

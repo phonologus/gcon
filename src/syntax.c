@@ -19,7 +19,7 @@ static const char *const nodenames[N_NKINDS] = {
 	[N_TOBY] = "ToBy", [N_PAREN] = "Paren", [N_BLOCK] = "Block",
 	[N_LISTLIT] = "ListLit", [N_INDEX] = "Index", [N_SECTION] = "Section",
 	[N_CALL] = "Call", [N_PDCO] = "PDCO", [N_FIELD] = "Field",
-	[N_CREATE] = "Create", [N_IF] = "If", [N_LOOP] = "Loop",
+	[N_CREATE] = "Create", [N_IF] = "If", [N_LOOP] = "Loop", [N_WITH] = "With",
 	[N_RETURN] = "Return", [N_BREAK] = "Break", [N_NEXT] = "Next",
 	[N_CASE] = "Case", [N_CASECLAUSE] = "CaseClause", [N_BADEXPR] = "BadExpr",
 };
@@ -233,6 +233,7 @@ enum {
 	F_RETURN,    /* return and suspend */
 	F_IF,
 	F_LOOP,
+	F_WITH,
 	F_CASE,      /* caseExpr */
 	F_LIST,      /* exprList, exprListFrom (with a first element) */
 	F_COMPOUND,  /* compound */
@@ -574,6 +575,12 @@ static void step(Parser *p, Node **r) {
 			call(p, repeat ? 2 : 1, frame(F_EXPRREQ));
 			return;
 		}
+		case T_WITH:
+			n = newnode(N_WITH);
+			n->with.with = next(p);
+			f->fn = F_WITH, f->n = n;
+			call(p, 1, frame(F_EXPRREQ));
+			return;
 		case T_CASE:
 			n = newnode(N_CASE);
 			n->case_.case_ = next(p);
@@ -648,6 +655,18 @@ static void step(Parser *p, Node **r) {
 			}
 		} else
 			n->loop.body = v;
+		done(p, r, n);
+		return;
+
+	case F_WITH: /* with step do body: as while, but do is required */
+		n = f->n;
+		if (f->st == 1) {
+			n->with.step = v;
+			n->with.do_ = expect(p, T_DO);
+			call(p, 2, frame(F_EXPRREQ));
+			return;
+		}
+		n->with.body = v;
 		done(p, r, n);
 		return;
 
@@ -1125,6 +1144,12 @@ void syn_children(Node *n, SynVisit *f, void *ctx) {
 		vn(&v, n->loop.cond);
 		vt(&v, n->loop.do_);
 		vn(&v, n->loop.body);
+		break;
+	case N_WITH:
+		vt(&v, n->with.with);
+		vn(&v, n->with.step);
+		vt(&v, n->with.do_);
+		vn(&v, n->with.body);
 		break;
 	case N_RETURN:
 		vt(&v, n->ret.keyword);

@@ -515,6 +515,7 @@ void gc_collect(void) {
 	size_t before = allocated;
 	frames_forget(); /* recycled frames are garbage: let the sweep have them */
 	concat_forget();
+	step_forget(); /* boundary arrays: their strings may be freed */
 	/* The roots. */
 	Program *p = vm.prog;
 	markvalues(vm.globals, (size_t)p->nglobals);

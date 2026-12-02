@@ -116,3 +116,75 @@ end
       right: (list
         (integer)
         (integer)))))
+
+================================================================================
+With (Gcon)
+================================================================================
+
+link gcon
+procedure main()
+   with &codepoints do write(*s)
+   x := with &bytes do *s
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (link_declaration
+    (identifier))
+  (procedure_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    (with_expression
+      step: (keyword
+        (identifier))
+      body: (call_expression
+        function: (identifier)
+        arguments: (argument_list
+          (unary_expression
+            operand: (identifier)))))
+    (assignment_expression
+      left: (identifier)
+      right: (with_expression
+        step: (keyword
+          (identifier))
+        body: (unary_expression
+          operand: (identifier))))))
+
+================================================================================
+With as an identifier (Icon 9.5)
+================================================================================
+
+procedure main()
+   local with
+   with := 3
+   write(with)
+   with(1)
+end
+
+procedure with(x)
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (procedure_declaration
+    name: (identifier)
+    parameters: (parameter_list)
+    (local_declaration
+      (identifier))
+    (assignment_expression
+      left: (identifier)
+      right: (integer))
+    (call_expression
+      function: (identifier)
+      arguments: (argument_list
+        (identifier)))
+    (call_expression
+      function: (identifier)
+      arguments: (argument_list
+        (integer))))
+  (procedure_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (identifier))))

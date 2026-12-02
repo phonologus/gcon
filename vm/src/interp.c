@@ -42,6 +42,7 @@ static const struct {
 	{144, "window system error"}, {145, "bad window attribute"},
 	{146, "incorrect number of arguments to drawing function"},
 	{147, "window attribute cannot be read or written as requested"},
+	{156, "step expected"}, /* gcon: with */
 	{201, "division by zero"}, {202, "remaindering by zero"}, {203, "integer overflow"},
 	{204, "real overflow, underflow, or division by zero"}, {205, "invalid value"},
 	{206, "negative first argument to real exponentiation"}, {207, "invalid field name"},
@@ -50,6 +51,7 @@ static const struct {
 	{211, "by value equal to zero"}, {212, "attempt to read file not open for reading"},
 	{213, "attempt to write file not open for writing"}, {214, "input/output error"},
 	{215, "attempt to refresh &main"}, {216, "external function not found"},
+	{220, "position not on a boundary"}, /* gcon: a step's */
 	{300, "interrupted"}, {301, "evaluation stack overflow"}, {302, "memory violation"},
 	{303, "inadequate space for evaluation stack"}, {304, "inadequate space in qualifier list"},
 	{305, "inadequate space for static allocation"}, {306, "inadequate space in string region"},
@@ -665,6 +667,19 @@ static char *fromstr(Frame *f) {
 
 /* ---- The loop ---- */
 
+/* SETSTEP sets the step of an operator or call: its with's hidden local
+ * (compile.c, F_WITH), or &null, bytes (step.c), written only when it
+ * changes (most instructions have none). An integer operator's fast
+ * path, taken only without a step (it sizes strings by bytes), runs
+ * before it. */
+#define SETSTEP(f, in) \
+	do { \
+		if ((in)->step.kind) \
+			vm.step = (f)->locals[(in)->step.index]; \
+		else if (!ISNULL(vm.step)) \
+			vm.step = NULLV; \
+	} while (0)
+
 /* Dispatch: computed goto where the compiler has it (GCC, Clang), each
  * handler jumping straight to the next; else a switch. NEXT is the safe
  * point: a collection runs there, when one is due. */
@@ -777,8 +792,9 @@ static void loop(Frame *f) {
 			NEXT;
 		CASE(OpOper) {
 			Builtin *b = in->fnp;
-			if (b->intop != IntNone && operint(f, in, b))
+			if (b->intop != IntNone && !in->step.kind && operint(f, in, b))
 				NEXT;
+			SETSTEP(f, in);
 			Value *args = scratchargs(f, in->args, in->nargs, 0);
 			if (b->reffirst)
 				args[0] = ref(f, in->args[0]);
@@ -791,6 +807,7 @@ static void loop(Frame *f) {
 			NEXT;
 		}
 		CASE(OpCall) {
+			SETSTEP(f, in);
 			Value fv = deref(get(f, in->x));
 			int n = in->nargs;
 			/* The common call, of a plain builtin (see setplain): what

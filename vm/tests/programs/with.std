@@ -1,0 +1,18 @@
+naIve
+n--ve
+xxx
+7 3
+"ab\xc3\xa9"
+"ab"
+"ab\xc3\xa9"
+"ab\xc3"
+2
+"\xa9" "\xc3" 
+日 本 
+6
+shadows checked
+156 step expected 3
+156 procedure main
+208 second and third arguments to map of unequal length
+ay
+done

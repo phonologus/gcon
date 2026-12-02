@@ -53,7 +53,7 @@ module.exports = grammar({
 
   word: $ => $.identifier,
 
-  conflicts: $ => [],
+  conflicts: $ => [[$._primary, $.with_expression]],
 
   rules: {
     source_file: $ => repeat($._declaration),
@@ -198,6 +198,8 @@ module.exports = grammar({
       $.if_expression,
       $.case_expression,
       $.loop_expression,
+      $.with_expression,
+      alias('with', $.identifier), // Icon 9.5's: with is reserved only where a file links gcon
       $.repeat_expression,
       $.return_expression,
       $.break_expression,
@@ -292,6 +294,15 @@ module.exports = grammar({
     )),
 
     repeat_expression: $ => prec.right(PREC.control, seq('repeat', field('body', $._expression))),
+
+    // Gcon's with step do body (a file that links gcon). Elsewhere with
+    // is an identifier: the parser takes whichever reading succeeds.
+    with_expression: $ => prec.right(PREC.control, seq(
+      'with',
+      field('step', $._expression),
+      'do',
+      field('body', $._expression),
+    )),
 
     return_expression: $ => prec.right(PREC.control, choice(
       'fail',

@@ -17,7 +17,7 @@
 
 [
   "procedure" "end" "global" "local" "static" "initial" "record"
-  "invocable" "link" "create" "not" "to" "by" "of" "default"
+  "invocable" "link" "create" "not" "to" "by" "of" "default" "with"
 ] @keyword
 
 [

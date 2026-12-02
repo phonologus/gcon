@@ -111,12 +111,13 @@ typedef struct Instr {
 	Operand dst, x;
 	int32_t h;
 	int32_t nargs;
-	Operand *args;
 	int32_t fn; /* index in Program.builtins, or -1 */
+	Operand *args;
 	void *fnp; /* the Builtin, once linked */
 	int32_t l1, l2;
 	int32_t line;
 	int32_t file; /* 0: the procedure's file; k: its files[k-1] */
+	Operand step; /* where the step is (a with's hidden local), or none: bytes */
 } Instr;
 
 typedef struct Proc {

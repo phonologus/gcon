@@ -286,6 +286,7 @@ typedef struct VM {
 	jmp_buf jmp;
 	int64_t random;
 	int64_t lastcharpos;
+	Value step; /* the step of the operation running: a with's (step.c), or &null */
 	int64_t trace;
 	int64_t level;
 	int64_t dump;
@@ -541,5 +542,25 @@ void file_fns_init(void);
 void scan_init(void);
 void struct_init(void);
 void strfn_init(void);
+
+/* ---- The step (step.c): what an element of a string is, set by with */
+
+enum { StepBytes, StepCodepoints };
+
+/* Bounds: the byte offsets (from 0) of a string's n elements, off[n]
+ * its length. */
+typedef struct Bounds {
+	const int64_t *off;
+	int64_t n;
+} Bounds;
+
+void step_init(void);
+void step_forget(void);              /* a collection: strings may be freed */
+int step_kind(Value v);              /* -1 if v is not a step */
+Bounds step_bounds(String s, int kind); /* valid until 8 more are made */
+int64_t step_cpwidth(String s, int64_t off);
+String step_slice(String s, Bounds b, int64_t i, int64_t j);
+/* curstep: the step of the operation running (vm.step, interp.c) */
+static inline int curstep(void) { return ISNULL(vm.step) ? StepBytes : step_kind(vm.step); }
 
 #endif

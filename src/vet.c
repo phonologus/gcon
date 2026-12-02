@@ -327,6 +327,13 @@ static void visit(void *ctx, Node *n) {
 		}
 		break;
 	}
+	case N_WITH:
+		if (v->opts.icon95) {
+			Buf m = {0};
+			bufputs(&m, "with: a Gcon control structure, not in Icon 9.5");
+			report(v, n->with.with, m.b);
+		}
+		break;
 	case N_IDENT: {
 		Symbol *s = identsym(v, n);
 		if (v->opts.icon95 && s && s->kind == S_BUILTIN && s->builtin && s->builtin->gcon) {

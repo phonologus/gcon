@@ -29,7 +29,9 @@ static inline bool tok_ender(TokKind k) { return tok_flags(k) & TF_ENDER; }
 static inline bool tok_keyword(TokKind k) { return T_keywordBeg < k && k < T_keywordEnd; }
 static inline bool tok_operator(TokKind k) { return T_operatorBeg < k && k < T_operatorEnd; }
 
-TokKind tok_lookup(const char *s, size_t n); /* a reserved word, or T_IDENT */
+/* tok_lookup: an Icon 9.5 reserved word, or T_IDENT; with, Gcon's, is
+ * reserved only where the lexer finds the file links gcon (lexer.c) */
+TokKind tok_lookup(const char *s, size_t n);
 TokKind tok_operator_kind(const char *s, size_t n); /* an operator or digraph, or T_ILLEGAL */
 bool tok_operator_prefix(const char *s, size_t n); /* a prefix of an operator or digraph */
 

@@ -24,7 +24,7 @@ static bool same(const char *a, const char *s, size_t n) {
 
 TokKind tok_lookup(const char *s, size_t n) {
 	for (int k = T_keywordBeg + 1; k < T_keywordEnd; k++)
-		if (same(tokinfo[k].name, s, n))
+		if (k != T_WITH && same(tokinfo[k].name, s, n))
 			return (TokKind)k;
 	return T_IDENT;
 }

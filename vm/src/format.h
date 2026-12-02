@@ -10,7 +10,7 @@
 /* The version of the format. It changes with any change to the
  * encoding, to the instruction set, or to what an instruction does with
  * its fields. */
-enum { FormatVersion = 3 };
+enum { FormatVersion = 4 };
 
 /* Magic begins an encoded program. As in PNG, the first byte is not
  * ASCII and the line endings catch a file mangled as text. */
@@ -57,6 +57,7 @@ enum {
 	InstrL1 = 1 << 5,
 	InstrL2 = 1 << 6,
 	InstrFile = 1 << 7,
+	InstrStep = 1 << 8, /* format 4: the flags are a varint */
 };
 
 #endif

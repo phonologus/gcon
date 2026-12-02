@@ -271,6 +271,7 @@ typedef struct PComp {
 	Label pfail;  /* the procedure's failure */
 	int inco;     /* depth of create expressions being compiled */
 	ScanNode *scans; /* environments of the scans enclosing the code being compiled */
+	Operand step;    /* the step of the code being compiled: the enclosing with's hidden local, or none */
 	int32_t line;
 	VEC(struct Frame) stk; /* the machine's */
 	Res ret;               /* the result of the frame that last returned */
@@ -354,6 +355,11 @@ static Operand *ops2(Operand a, Operand b) {
 
 static void emit(PComp *p, Instr in) {
 	in.line = p->line;
+	/* Inside a with, an operator or a call (of a built-in, if it is
+	 * one) takes the with's step: lexically, so generators and
+	 * co-expressions need nothing more (gcon-vm, vm.step). */
+	if ((in.op == OpOper || in.op == OpCall) && in.step.kind == NoOperand)
+		in.step = p->step;
 	if (strcmp(p->file, p->proc->file) != 0 && p->proc->file[0]) {
 		/* Code from another file (an $include within the procedure). */
 		size_t k = 0;
@@ -1037,8 +1043,14 @@ static Res keyword(PComp *p, Node *e, Label fail, Label succ) {
 	Token *t = e->keyword.name;
 	char *name = xstrndup(p->sf->syn->src + t->offset, t->len);
 	Compiler *c = p->c;
-	if (streq(name, "null"))
+	if (streq(name, "null") || streq(name, "bytes")) /* &bytes, Gcon's step by byte, is &null */
 		return res3(succ, fail, null(p));
+	if (streq(name, "codepoints")) { /* Gcon's step by code point: the function uend */
+		Value v = {0};
+		v.kind = V_BUILTIN;
+		v.builtin = function_builtin("uend", 4);
+		return res3(succ, fail, constz(c, "&codepoints", v));
+	}
 	if (streq(name, "fail"))
 		return res3(fail, fail, null(p));
 	if (streq(name, "pi"))
@@ -1173,6 +1185,7 @@ enum {
 	F_ALT,      /* alt */
 	F_IF,       /* ifExpr */
 	F_LOOP,     /* loop */
+	F_WITH,     /* with step do body (Gcon) */
 	F_BREAK,    /* brk */
 	F_RET,      /* ret */
 	F_CASE,     /* caseExpr */
@@ -1439,11 +1452,12 @@ static void step(PComp *p) {
 		}
 		case N_IF:
 		case N_LOOP:
+		case N_WITH:
 		case N_RETURN:
 		case N_BREAK:
 		case N_CASE:
 		case N_CREATE: {
-			static const int fns[] = {[N_IF] = F_IF, [N_LOOP] = F_LOOP, [N_RETURN] = F_RET,
+			static const int fns[] = {[N_IF] = F_IF, [N_LOOP] = F_LOOP, [N_WITH] = F_WITH, [N_RETURN] = F_RET,
 				[N_BREAK] = F_BREAK, [N_CASE] = F_CASE, [N_CREATE] = F_CREATE};
 			Frame x = frame(fns[e->kind]);
 			x.e = e, x.fail = fail, x.succ = succ;
@@ -2020,6 +2034,46 @@ static void step(PComp *p) {
 		in.x = f->O[1];
 		emit(p, in);
 		done(p, res3(f->R[0].start, res, f->O[0]));
+		return;
+	}
+
+	/* with compiles with step do body (Gcon): step, bounded, once; the
+	 * operator with checks it (error 156) and it goes to a hidden local
+	 * of its own (one past the named ones: display does not list it,
+	 * and create copies it), which every operator and call in body
+	 * names as its step (emit). Its results are body's; it fails if
+	 * step does. O[0] the local, O[1] the enclosing step; L[0] after
+	 * step, L[1] body's start; R[0] step's result. */
+	case F_WITH: {
+		Node *e = f->e;
+		if (f->st == 0) {
+			f->O[0] = (Operand){LocalOp, p->proc->nlocals++};
+			f->L[0] = newlabel(p);
+			call(p, 1, fenter(fexpr(e->with.step, f->fail, f->L[0])));
+			return;
+		}
+		if (f->st == 1) {
+			f->R[0] = r;
+			place(p, f->L[0]);
+			Operand t = temp(p);
+			Label asg = newlabel(p);
+			setline(p, e->with.with);
+			in = instr(OpOper);
+			in.fn = op_builtin("with"), in.dst = t, in.args = ops1(r.v), in.nargs = 1;
+			in.l1 = asg, in.l2 = f->fail;
+			emit(p, in);
+			place(p, asg);
+			in = instr(OpAssign);
+			in.dst = f->O[0], in.x = t, in.l1 = f->L[1] = newlabel(p), in.l2 = f->fail; /* body's start (st 2) */
+			emit(p, in);
+			f->O[1] = p->step;
+			p->step = f->O[0];
+			call(p, 2, fexpr(e->with.body, f->fail, f->succ));
+			return;
+		}
+		p->step = f->O[1];
+		bind(p, f->L[1], r.start);
+		done(p, res3(f->R[0].start, r.resume, r.v));
 		return;
 	}
 

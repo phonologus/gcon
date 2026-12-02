@@ -7,6 +7,7 @@ procedure main()
    write(uvalid("x"), uchar(65))  # gcon built-ins
    write($'é', uord("é"), *&uset) # a uset literal, built-in and keyword
    write($"caf\[e9]")             # a $"..." string
+   with &codepoints do write(*s)  # with, and a Gcon keyword
    f := open("x", "ru")           # fine: "u" is 9.5's (untranslated)
    g := open("y", "r")            # fine
 end

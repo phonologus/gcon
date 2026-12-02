@@ -854,6 +854,7 @@ void builtins_init(void) {
 	num_init();
 	struct_init();
 	scan_init();
+	step_init();
 	strfn_init();
 	file_fns_init();
 	graphics_init();

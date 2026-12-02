@@ -38,3 +38,5 @@ ipl-progs/ifncsgen       (2026-11-30) gcon's uchar, uord, uset and uvalid
 tests-general/kwds       (2026-11-30) "Gcon graphics" and _GCON_GRAPHICS
                          in place of "SDL graphics" and _SDL_GRAPHICS:
                          Gcon draws with its own servers, not only SDL
+ipl-progs/irunerr        (2026-12-02) gcon's errors 156 (step expected) and
+                         220 (position not on a boundary), with's

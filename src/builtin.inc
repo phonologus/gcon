@@ -167,7 +167,9 @@ static const BuiltinFunc functions[] = {
 static const Keyword keywords[] = {
 	{"allocated", "the space used in the storage regions: total, static, string, and block", false},
 	{"ascii", "a cset consisting of the 128 ascii characters", false},
+	{"bytes", "the step by byte, Icon 9.5's: &null", true},
 	{"clock", "a string consisting of the current time of day", false},
+	{"codepoints", "the step by code point (UTF-8): the function uend", true},
 	{"col", "mouse horizontal position in text columns.", false},
 	{"collections", "the number of collections: total, triggered by static requests triggered by string requests, and triggered by block requests", false},
 	{"column", "source column number of current execution point", false},

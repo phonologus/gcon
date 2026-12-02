@@ -1,6 +1,6 @@
 Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5. Every string operation reads and counts bytes; positions,
-subscripts and *s are always in bytes.
+subscripts and *s are in bytes, unless a with names another step (below).
 
 Unicode is one addition, the uset, in a file that says "link gcon" or
 "link unicode" (without either, the file is exactly Icon 9.5's): a set
@@ -29,6 +29,17 @@ uset(c) is the one conversion.
 	ustart(s,i) the start of the character that ends at i: tab(ustart())
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
 	umember(u,s) s, if the one character s is a member of the uset u
+
+In a file that links gcon, with p do e reads strings within e by the
+step p: &codepoints, by code point (valid UTF-8, or else a single
+byte), or &bytes, 9.5's byte (its value is &null). Within e, *s, s[i],
+s[i:j], !s, ?s, left, right, center, reverse, map, trim, detab and
+entab work on elements, and positions count them. The step applies to
+the code written in e, not to the procedures e calls; a cset's members
+stay bytes. with fails if p does; a p that is not a step is run-time
+error 156.
+
+	with &codepoints do write(*s, " ", reverse(s))
 
 Icon's string functions by character, written in Gcon (gcon doc
 lib/gcon/gcon.icn): ureverse, uleft, uright, ucenter, umap, udetab and

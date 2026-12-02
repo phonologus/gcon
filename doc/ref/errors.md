@@ -162,7 +162,8 @@ incorrect number of arguments to drawing function; and 147, window
 attribute cannot be read or written as requested. 160, bad file
 attribute, is `fattrib`'s, which Gcon does not provide.
 
-**Gcon:** usets add 127, uset expected, and 128, cset and uset mixed.
+**Gcon:** usets add 127, uset expected, and 128, cset and uset mixed;
+`with` adds 156, step expected ([with](control.md#with-expr1-do-expr2)).
 
 ### Category 2: Invalid Value or Computation
 
@@ -184,6 +185,9 @@ attribute, is `fattrib`'s, which Gcon does not provide.
 | 214 | input/output error |
 | 215 | attempt to refresh &main |
 | 216 | external function not found |
+
+**Gcon:** `with` adds 220, position not on a boundary: a position that
+falls inside an element of the step in force.
 
 ### Category 3: Capacity Exceeded
 

@@ -1,0 +1,9 @@
+
+Run-time error 156
+File with.icn; Line 10
+step expected
+offending value: 4
+Traceback:
+main()
+step(4) from line 6 in with.icn
+{with 4 do ...} from line 10 in with.icn

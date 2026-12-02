@@ -42,6 +42,7 @@ enum TokKind {
 	T_TO,
 	T_UNTIL,
 	T_WHILE,
+	T_WITH, /* gcon: reserved only in a file that links gcon or unicode (lexer.c) */
 	T_keywordEnd,
 	T_operatorBeg,
 	T_BANG,
@@ -164,6 +165,7 @@ static const struct TokInfo tokinfo[T_NKINDS] = {
 	[T_TO] = {"to", 0},
 	[T_UNTIL] = {"until", TF_BEGINNER},
 	[T_WHILE] = {"while", TF_BEGINNER},
+	[T_WITH] = {"with", TF_BEGINNER},
 	[T_BANG] = {"!", TF_BEGINNER},
 	[T_MOD] = {"%", 0},
 	[T_AUGMOD] = {"%:=", 0},

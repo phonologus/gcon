@@ -1,0 +1,17 @@
+# with is a reserved word only in a file that links gcon: in Icon 9.5
+# source it is an identifier.
+
+procedure main()
+   local with
+   with := "do"
+   write(with)
+   other()
+end
+
+procedure other()
+   write(with(1))
+end
+
+procedure with(x)
+   return x
+end

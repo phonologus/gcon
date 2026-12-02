@@ -3,7 +3,8 @@
 Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5 (and as strings are in Go). Every string operation reads and
 counts bytes, so text, binary data and Latin-1 behave as under iconx.
-Positions, subscripts and `*s` are always in bytes.
+Positions, subscripts and `*s` are in bytes, unless a [with](#with-a-step)
+names another step.
 
 Unicode is kept to one addition, the **uset**, and everything
 Unicode-aware follows from it. It comes in two modules of Gcon's
@@ -143,6 +144,42 @@ Reading UTF-8 in blocks, [ufull](ref/unicode.md#ufull)`(s)` is where a
 character cut off at the end of a block begins (or `*s + 1`): the bytes
 from there are carried to the next block. Lines need nothing, since a
 newline is never inside a UTF-8 sequence.
+
+## With a step
+
+`with p do e` (a file that links `gcon`) reads strings within e by the
+step p: `&codepoints`, by code point (valid UTF-8, or else a single
+byte), or `&bytes`, Icon 9.5's byte. Within e, `*s`, `s[i]`, `s[i:j]`,
+`!s`, `?s` and the string functions that place or rearrange characters,
+`left`, `right`, `center`, `reverse`, `map`, `trim`, `detab` and
+`entab`, work on elements, and positions count them. The step is
+lexical: it applies to the code written in e, not to the procedures e
+calls, so a library written for bytes still reads bytes. A cset's
+members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.
+
+```icon
+link gcon
+
+procedure main()
+   s := "naïve"
+   write(*s)
+   with &codepoints do {
+      write(*s, " ", s[3])
+      write(reverse(s), " ", center(s, 9, "·"))
+      every writes(!s, " ")
+      write()
+   }
+end
+```
+
+Output:
+
+```
+6
+5 ï
+evïan ··naïve··
+n a ï v e 
+```
 
 ## String functions by character
 

@@ -2,7 +2,7 @@
 
 `gcon build` writes a program as one executable file; `gcon run`
 writes the same encoding to a temporary file and hands it to gcon-vm.
-This page describes the encoding, format version 3: what the front end
+This page describes the encoding, format version 4: what the front end
 writes (`src/compile.c`, `src/driver.c`) and what gcon-vm's loader
 reads (`vm/src/load.c`), both defined in `vm/src/format.h`. [The
 instructions](instructions.md) describes the code in it, and `gcon dis
@@ -50,7 +50,7 @@ many bytes.
 1. **Magic**, eight bytes: `\x89GCN\r\n\x1a\n`, PNG's device: a first
    byte that is not ASCII, and line endings that a text-mode copy would
    mangle.
-2. **Format version**, a varint: 3. gcon-vm reads exactly one version
+2. **Format version**, a varint: 4. gcon-vm reads exactly one version
    and refuses any other with "program built by a newer (older) Gcon
    ...: rebuild it". The version changes with any change to the
    encoding, the instruction set or what an instruction does.
@@ -100,7 +100,7 @@ and the field names.
 - the number of temporaries;
 - a count and the instructions.
 
-Each instruction is an opcode byte, a flags byte, the change in source
+Each instruction is an opcode byte, its flags (a varint), the change in source
 line from the previous instruction (a signed varint), then the fields
 its flags name, in this order:
 
@@ -114,6 +114,7 @@ its flags name, in this order:
 | 32 | `l1` | a varint: an instruction index, the success label |
 | 64 | `l2` | a varint: an instruction index, the failure label |
 | 128 | `file` | a varint: 0 the procedure's file, k its k-th other file |
+| 256 | `step` | an operand: the local that holds the step of a `with` (Gcon) |
 
 An operand is a varint `index << 3 | kind`, the kind 1 a temporary
 (written `t2` in listings), 2 a local (`l0`), 3 a global (`g1`) or 4 a

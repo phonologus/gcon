@@ -420,6 +420,10 @@ static void operator(Buf *b, Frame *f, Builtin *bt, Operand *ops, int n) {
 		val(b, f, ops[0]);
 	} else if (!strcmp(name, "[...]")) {
 		bufputs(b, "[ ... ]");
+	} else if (!strcmp(name, "with") && n == 1) { /* Gcon's with step do ...: its step */
+		bufputs(b, "{with ");
+		val(b, f, ops[0]);
+		bufputs(b, " do ...}");
 	} else if (name[0] == '&') {
 		bufputs(b, "bad keyword reference");
 	} else if (name[0] == '.' && name[1] && n == 1) {
