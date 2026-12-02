@@ -1,5 +1,5 @@
-the program's ucenter: é
-é··|
-procedure ucenter the program's ucenter: x
-procedure uright   é|
-no gcon.uright
+the program's uupper: é
+procedure uupper the program's uupper: x
+procedure ulower éa
+no unicode.ulower
+&null no _mapchars

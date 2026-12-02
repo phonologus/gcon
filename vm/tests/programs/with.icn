@@ -1,6 +1,5 @@
-# with: random access by element (Gcon). The u shadows in gcon.icn are
-# the reference for left ... entab by code point: each must equal the
-# built-in under with &codepoints.
+# with: random access by element (Gcon): operators, trim, csets, create
+# and errors (ustrings.icn checks left ... entab against 9.5's).
 
 link gcon
 
@@ -20,35 +19,8 @@ end
 
 procedure main()
    ops()
-   shadows()
    errors()
    write("done")
-end
-
-procedure shadows()
-   local strs, pads, s, p, w
-   strs := ["", "a", "naïve", "日本語テキスト", "éx", "\xff\xc3", "ab\xe2\x82",
-            "a\tb\té\tc", "  é  ", "ÿÿÿ", "x\xe9y"]
-   pads := ["", " ", "·", "ab", "→←", "\xff"]
-   every s := !strs do {
-      chk(ureverse(s), with &codepoints do reverse(s), "reverse", s)
-      chk(udetab(s), with &codepoints do detab(s), "detab", s)
-      chk(udetab(s, 3, 7), with &codepoints do detab(s, 3, 7), "detab37", s)
-      chk(uentab(s), with &codepoints do entab(s), "entab", s)
-      chk(umap(s), with &codepoints do map(s), "map", s)
-      chk(umap(s, "aé日", "Zè月"), with &codepoints do map(s, "aé日", "Zè月"), "map3", s)
-      every p := !pads & w := 0 to 9 do {
-         chk(uleft(s, w, p), with &codepoints do left(s, w, p), "left", s, w, p)
-         chk(uright(s, w, p), with &codepoints do right(s, w, p), "right", s, w, p)
-         chk(ucenter(s, w, p), with &codepoints do center(s, w, p), "center", s, w, p)
-      }
-   }
-   write("shadows checked")
-end
-
-procedure chk(a, b, what, s, w, p)
-   if a ~== b then
-      write("DIFF ", what, " ", image(s), " ", image(w), " ", image(p), ": ", image(a), " vs ", image(b))
 end
 
 procedure errors()

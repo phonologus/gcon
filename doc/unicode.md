@@ -183,22 +183,22 @@ n a ï v e
 
 ## String functions by character
 
-`link gcon` also gives Icon's string functions that place or rearrange
-characters, by character: `ureverse`, `uleft`, `uright`, `ucenter`,
-`umap`, `udetab` and `uentab`. Each is its 9.5 counterpart with a
-character, not a byte, as the unit, and a column a character (Go's
-`fmt` pads so too): combining marks and wide characters are not told
-apart. They are written in Gcon, on the step and usets
-(`gcon doc lib/gcon/gcon.icn`); a program's own declaration of one of
-their names wins, as a declaration hides a built-in.
+Under `with &codepoints do`, Icon's string functions that place or
+rearrange characters, `reverse`, `left`, `right`, `center`, `map`,
+`trim`, `detab` and `entab`, work by character, a column a character
+(Go's `fmt` pads so too): combining marks and wide characters are not
+told apart. They are the built-ins themselves; Gcon 0.9's procedures
+`ureverse`, `uleft`, ... `uentab` that did this are gone.
 
 ```icon
 link gcon
 
 procedure main()
-   every s := "café" | "日本" | "naïve" do
-      write("[", uleft(s, 6, "."), "] [", uright(s, 6), "] [", ureverse(s), "]")
-   write(umap("Grüße", "üß", "us"))
+   with &codepoints do {
+      every s := "café" | "日本" | "naïve" do
+         write("[", left(s, 6, "."), "] [", right(s, 6), "] [", reverse(s), "]")
+      write(map("Grüße", "üß", "us"))
+   }
 end
 ```
 

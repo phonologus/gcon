@@ -85,7 +85,7 @@ static size_t strhash(const char *p, size_t n) {
  *
  * Under any step but bytes, left, right, center, reverse, map and trim
  * work on a string's elements: the layout is iconx's, the unit an
- * element (as utf8's ureverse ... umap did by code point). */
+ * element. */
 
 /* Piece: an element's bytes. */
 typedef struct Piece {

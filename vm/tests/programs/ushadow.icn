@@ -3,18 +3,19 @@
 # declaration hides a built-in; the module's own code still calls its
 # own (lib/gcon gating, design.md "utf8 and unicode"). String
 # invocation finds the program's, and a module's procedure only where
-# the program has none of its name.
-link gcon
-invocable "uright"
+# the program has none of its name. A module's private procedures
+# (_names) are not names in the program.
+link unicode
+invocable "ulower"
 
 procedure main()
-   write(ucenter("é", 5))
-   write(uleft("é", 3, "·"), "|")
-   write(image(proc("ucenter")), " ", proc("ucenter")("x"))
-   write(image(proc("uright")), " ", proc("uright")("é", 3), "|")
-   write(image(proc("gcon.uright")) | "no gcon.uright")
+   write(uupper("é"))
+   write(image(proc("uupper")), " ", proc("uupper")("x"))
+   write(image(proc("ulower")), " ", proc("ulower")("ÉA"))
+   write(image(proc("unicode.ulower")) | "no unicode.ulower")
+   write(image(_mapchars), " ", image(proc("_mapchars")) | "no _mapchars")
 end
 
-procedure ucenter(s, i)
-   return "the program's ucenter: " || s
+procedure uupper(s)
+   return "the program's uupper: " || s
 end

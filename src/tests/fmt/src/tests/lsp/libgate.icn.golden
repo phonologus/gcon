@@ -1,16 +1,17 @@
-# A module of Gcon's library, gcon: its procedures are names in a file
-# that links it (hover shows their doc comments, definition goes to
-# lib/gcon/gcon.icn, completion offers them), its private ones (_chars)
-# are not, and the program's own declaration of a name wins (ucenter).
-link gcon
+# A module of Gcon's library, unicode: its procedures are names in a
+# file that links it (hover shows their doc comments, definition goes
+# to lib/gcon/unicode.icn, completion offers them), its private ones
+# (_mapchars) are not, and the program's own declaration of a name wins
+# (uupper).
+link unicode
 
 procedure main()
-   s := ureverse("naïve")
-   write(uleft(s, 8, "·"), ucenter(s), uend(s))
-   L := _chars(s)
+   s := ulower("NAÏVE")
+   write(uclass("L"), uupper(s), uend(s))
+   L := _mapchars(s)
 end
 
-procedure ucenter(s)
+procedure uupper(s)
    return s
 end
 status 0

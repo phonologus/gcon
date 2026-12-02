@@ -41,10 +41,8 @@ error 156.
 
 	with &codepoints do write(*s, " ", reverse(s))
 
-Icon's string functions by character, written in Gcon (gcon doc
-lib/gcon/gcon.icn): ureverse, uleft, uright, ucenter, umap, udetab and
-uentab, each its 9.5 counterpart with a character, and a column, for a
-byte.
+A code point is a column (detab, entab, left, ...): combining marks and
+wide characters are not told apart.
 
 With "link unicode", which gives all of gcon's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is

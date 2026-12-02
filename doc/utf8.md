@@ -255,8 +255,8 @@ Stráße
 
 ## Columns
 
-`left`, `right` and `center` count bytes, as in Icon 9.5; `uleft`,
-`uright` and `ucenter` count characters, a column a character (as Go's
+`left`, `right` and `center` count bytes, as in Icon 9.5; under `with
+&codepoints do` they count characters, a column a character (as Go's
 `fmt` pads):
 
 ```icon
@@ -264,7 +264,8 @@ link gcon
 
 procedure main()
    every s := "Zoë" | "Đorđe" | "Σωκράτης" do
-      write("|", left(s, 10, "."), "|", uleft(s, 10, "."), "|", uright(s, 10), "|")
+      write("|", left(s, 10, "."), "|", with &codepoints do left(s, 10, "."), "|",
+         with &codepoints do right(s, 10), "|")
 end
 ```
 

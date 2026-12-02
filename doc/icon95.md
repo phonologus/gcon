@@ -20,8 +20,6 @@ file alone ([Strings and Unicode](unicode.md)):
   `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
   the step over one character, `uend` and `ustart`, with `ufull` and `umember`;
-  the procedures `ureverse`, `uleft`, `uright`, `ucenter`, `umap`,
-  `udetab` and `uentab`, by character;
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).
 

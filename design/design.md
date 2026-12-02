@@ -1004,8 +1004,9 @@ elements (`vm/src/step.c`: a boundary array per string and step, eight
 cached, least recently used freed; a collection forgets the keys, as
 strings move). Csets stay bytes; `==`, `<<`, hashing, `ord`, `char`,
 `image` and I/O are bytes always. utf8's shadows (`ureverse` ...
-`uentab`) agree with the built-ins under `&codepoints`
-(`vm/tests/programs/with.icn`), and go next.
+`uentab`), which the built-ins under `&codepoints` equal, are removed
+(`vm/tests/programs/ustrings.icn` checks the built-ins now);
+`lib/gcon/gcon.icn` declares nothing.
 
 **Next:** the step in the scanning environment (scanning functions and
 `&pos` by element, error 220 for a position off a boundary, `find` and
