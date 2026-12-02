@@ -962,15 +962,17 @@ the code as it stands until each step lands.
 `&step`, a per-procedure keyword naming the step (what a character
 is), with a `&step` parameter that took the caller's, was implemented
 (eb27e6c) and reverted the same day. It is replaced, in design, by a
-block: `with p { ... }`, `p` any expression giving a step. Outside a
-scan the block is lexical (`*s`, `s[i]`, `reverse`, ... inside it
-follow `p`); in a scan the step is part of the scanning environment,
-beside `&subject` and `&pos`, so matching procedures inherit it, and
-an inner `with` changes the scan's step for its braces. The built-ins
-read a boundary array per string and step, cached, so none calls back
-into Gcon; bytes, code points and graphemes are steps in C. The design
-is still being worked out (the workspace's `notes/step.txt`); nothing
-of it is implemented. utf8's procedures are as in v0.9.
+control structure, `with p do e`, spelled and parsed as `while`:
+`p`, any expression giving a step, is evaluated once (bounded) on
+entry. `*s`, `s[i]`, `reverse`, ... written inside `e` follow `p`
+(lexical); while `e` runs, `p` is also the step of any scan in
+progress, wherever the `with` is written, so matching procedures
+inherit it as they inherit `&subject`; a scan starts with the step in
+force where its `?` is written. The built-ins read a boundary array per
+string and step, cached, so none calls back into Gcon; bytes, code
+points and graphemes are steps in C. The design is still being worked
+out (the workspace's `notes/step.txt`); nothing of it is implemented.
+utf8's procedures are as in v0.9.
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
