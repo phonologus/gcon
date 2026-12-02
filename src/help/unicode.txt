@@ -10,7 +10,6 @@ bytes from \x80 and every Unicode code point.
 	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
 	$"..."      a string whose literal also takes \[hex]: $"caf\[e9]"
 	&uset       every character
-	&step       the step, what a character is: uend, a program's own, &null
 	uset(x)     a string (read as UTF-8) or a cset, as a uset
 
 Given a uset, the scanning functions any, many, upto, bal and trim step
@@ -32,16 +31,9 @@ uset(c) is the one conversion.
 	umember(u,s) s, if the one character s is a member of the uset u
 
 Icon's string functions by character, written in Gcon (gcon doc
-lib/gcon/utf8.icn): ureverse, uleft, uright, ucenter and umap, and
-uchars, which generates the characters of a string. What a character
-is, is the step, &step: a procedure p where p(s, i) is the end of the
-character that begins at i (uend for code points, or a program's own),
-&null for the byte. Each procedure call has its own &step, &null until
-assigned; these procedures take their caller's, so with &null they are
-9.5's own, and after &step := uend they work by code point. A
-procedure of your own takes its caller's step by naming &step as a
-parameter: procedure show(s, &step). udetab and uentab work by code
-point.
+lib/gcon/utf8.icn): ureverse, uleft, uright, ucenter, umap, udetab and
+uentab, each its 9.5 counterpart with a character, and a column, for a
+byte.
 
 With "link unicode", which gives all of utf8's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is

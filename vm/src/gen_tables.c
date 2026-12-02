@@ -40,7 +40,6 @@ const char *const gen_ops[] = {
 	"&row",
 	"&shift",
 	"&source",
-	"&stepin",
 	"&storage",
 	"&subject",
 	"&time",
@@ -96,7 +95,7 @@ const char *const gen_ops[] = {
 	"~==",
 	"~===",
 };
-const int gen_nops = 90;
+const int gen_nops = 89;
 
 const char *const gen_functions[] = {
 	"abs",

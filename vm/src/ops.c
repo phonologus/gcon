@@ -517,23 +517,6 @@ FN(o_refresh) {
 
 FN(k_current) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.co); return true; }
 FN(k_source) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.co->activator); return true; }
-
-/* &stepin (Gcon, link utf8): at the entry of a procedure with a &step
- * parameter, a[0]: omitted or &null, it is the caller's &step (the
- * caller's local "&step", Proc.stepslot), or &null, the byte, if the
- * caller has none. */
-FN(o_stepin) {
-	(void)b;
-	(void)n;
-	*out = a[0];
-	if (!ISNULL(deref(a[0])))
-		return true;
-	Frame *c = vm.cur ? vm.cur->caller : NULL;
-	if (c && c->proc && c->proc->stepslot >= 0 && c->proc->stepslot < c->proc->nlocals)
-		return setvar(a[0], deref(c->locals[c->proc->stepslot]));
-	return true;
-}
-
 FN(k_main) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.main); return true; }
 
 static Builtin ops[] = {
@@ -545,7 +528,6 @@ static Builtin ops[] = {
 	{.name = "!", .key = "u!", .gen = o_bang, .reffirst = true},
 	{.name = "?", .key = "u?", .fn = o_random, .reffirst = true},
 	{.name = "&random", .key = "&random", .fn = k_random},
-	{.name = "&stepin", .key = "&stepin", .fn = o_stepin, .reffirst = true},
 	{.name = ":=", .key = "n:=", .fn = o_nassign, .noderef = true},
 	{.name = ":=:", .key = "n:=:", .fn = o_nswap, .noderef = true},
 	{.name = "<-", .key = "n<-", .gen = o_nrevassign, .noderef = true},

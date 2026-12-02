@@ -864,37 +864,13 @@ static Node *invocable(Parser *p) {
 	}
 }
 
-/* paramlist parses a procedure's parameters: identifiers, and (Gcon,
- * link utf8) the keyword &step, kept as its "&" token, the name being
- * the token after it (sema checks it). */
-static Token *param(Parser *p) {
-	if (kind(p) == T_AND) {
-		Token *a = next(p);
-		expect(p, T_IDENT);
-		return a;
-	}
-	return expect(p, T_IDENT);
-}
-
-static TokList paramlist(Parser *p) {
-	TokList l = {0};
-	VPUSH(l.elems, param(p));
-	for (;;) {
-		Token *c = got(p, T_COMMA);
-		if (!c)
-			return l;
-		VPUSH(l.seps, c);
-		VPUSH(l.elems, param(p));
-	}
-}
-
 static Node *proc(Parser *p) {
 	Node *d = newnode(N_PROC);
 	d->proc.procedure = next(p);
 	d->proc.name = expect(p, T_IDENT);
 	d->proc.lparen = expect(p, T_LPAREN);
-	if (kind(p) == T_IDENT || kind(p) == T_AND) {
-		d->proc.params = paramlist(p);
+	if (kind(p) == T_IDENT) {
+		d->proc.params = identlist(p);
 		if ((d->proc.lbrack = got(p, T_LBRACK)))
 			d->proc.rbrack = expect(p, T_RBRACK);
 	}
@@ -1045,12 +1021,7 @@ void syn_children(Node *n, SynVisit *f, void *ctx) {
 		vt(&v, n->proc.procedure);
 		vt(&v, n->proc.name);
 		vt(&v, n->proc.lparen);
-		for (size_t i = 0; i < n->proc.params.elems.n; i++) {
-			vt(&v, n->proc.params.elems.v[i]);
-			vt(&v, syn_stepparam(n->proc.params.elems.v[i]));
-			if (i < n->proc.params.seps.n)
-				vt(&v, n->proc.params.seps.v[i]);
-		}
+		vtoks(&v, &n->proc.params);
 		vt(&v, n->proc.lbrack);
 		vt(&v, n->proc.rbrack);
 		vt(&v, n->proc.rparen);
@@ -1221,5 +1192,3 @@ void syn_tokens(File *file, void (*f)(void *ctx, Token *t), void *ctx) {
 	free(stk.v);
 	free(kids.v);
 }
-
-Token *syn_stepparam(Token *t) { return t && t->kind == T_AND ? t + 1 : NULL; }

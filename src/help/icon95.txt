@@ -4,16 +4,15 @@ support, for that file alone:
 
 	usets, written $'...', with ranges ($'a..z') and code points as
 	\[hex] ($'caf\[e9]'), and $"..." strings, which take \[hex] too, and
-	the keywords &uset and &step (the step: what a character is)
+	the keyword &uset
 	the built-ins uchar, uord, uset, uvalid, uimage, uend, ustart, ufull
-	and umember, the procedures uchars, ureverse, uleft, uright, ucenter,
-	umap, udetab and uentab, and with "link unicode" (which gives all of
-	this too)
+	and umember, the procedures ureverse, uleft, uright, ucenter, umap,
+	udetab and uentab, and with "link unicode" (which gives all of this
+	too)
 	uclass, the Unicode character classes
 
 Without the link a file is exactly 9.5's: those names are ordinary
-identifiers, $'...', $"...", &uset and &step are errors, and proc("uset")
-fails.
+identifiers, $'...', $"..." and &uset are errors, and proc("uset") fails.
 Strings and csets are 9.5's everywhere, their literals and images
 included: "\u00e9" is the letters u00e9, 'a..z' the members ., a and z,
 and image("café") is "caf\xc3\xa9", as under iconx. "gcon vet -icon95"

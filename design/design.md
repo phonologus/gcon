@@ -957,49 +957,20 @@ the code as it stands until each step lands.
     `ucenter` wins, string invocation of either),
     `src/tests/lsp/libgate.icn` (hover, definition, completion).
 
-### Decision (Sean, 2026-12-02): the step, `&step`
+### Withdrawn (Sean, 2026-12-02): `&step`
 
-The discussion is in the workspace's `notes/unicode.txt` ("What is a
-string of characters?" and after). A string of characters is not a new
-kind of value: it is a string read with a step. Bytes step by `i + 1`,
-code points by `uend`, graphemes (to come, in `unicode`) by a grapheme
-step; a program may bring its own (a word, a line). The step is the
-abstraction, as Go's `bufio.Scanner` takes a `SplitFunc`.
-
-- **A step** is a procedure `p` such that `p(s, i)` produces the end of
-  the character that begins at `i`, a position after `i`, and fails at
-  the end of `s`; `&null` is the byte. Forward only: a back step
-  (`ustart`) is a faster mirror where one exists, never part of the
-  contract, so a step and its mirror can never disagree.
-- **`&step`** (`link utf8`) is the current step. Each procedure call
-  has its own, `&null` (the byte) until it is assigned, so `link utf8`
-  alone changes nothing (the Arizona Principle). Not file scope (too
-  far from Icon) and not inherited by every callee (a mode, C's
-  `setlocale`).
-- **A `&step` parameter**: a procedure that names `&step` as a
-  parameter takes its caller's `&step` when that argument is omitted
-  or `&null`, however it is called (a procedure value, string
-  invocation, apply). The step reaches only the procedures that ask for
-  it, in their signatures. A co-expression keeps the `&step` of the
-  call that created it.
-- **utf8's procedures** (`uchars`, `ureverse`, `uleft`, `uright`,
-  `ucenter`, `umap`) take their caller's step, unconditionally: with
-  `&null` they are 9.5's own functions; after `&step := uend`, by code
-  point (until v0.9.1, by code point always). `udetab` and `uentab`
-  take a list of the rest and so no `&step`: by code point. A step's
-  results are checked (error 205 if not after `i` in `s`), never a
-  loop.
-- **Machinery**: `&step` is a local of the procedure named `&step`,
-  which no identifier can spell (sema's `stepsym`): assignment,
-  co-expressions and `display` treat it as any local. At the entry of
-  a procedure with the parameter, the operation `&stepin` gives it, if
-  `&null`, the caller's: gcon-vm finds the caller's `&step` by its
-  local name (`Proc.stepslot`), so the bytecode is unchanged. `&step`
-  in a parameter list is an error in 9.5.
-- **Open**: the built-ins and operators by the step (`!s`, `?s`, `any`,
-  `many`, ...), membership of characters of more than one code point,
-  and counting and indexing (`*s` stays bytes for now), are one design
-  question for later; so is the grapheme step itself, and the names.
+`&step`, a per-procedure keyword naming the step (what a character
+is), with a `&step` parameter that took the caller's, was implemented
+(eb27e6c) and reverted the same day. It is replaced, in design, by a
+block: `with p { ... }`, `p` any expression giving a step. Outside a
+scan the block is lexical (`*s`, `s[i]`, `reverse`, ... inside it
+follow `p`); in a scan the step is part of the scanning environment,
+beside `&subject` and `&pos`, so matching procedures inherit it, and
+an inner `with` changes the scan's step for its braces. The built-ins
+read a boundary array per string and step, cached, so none calls back
+into Gcon; bytes, code points and graphemes are steps in C. The design
+is still being worked out (the workspace's `notes/step.txt`); nothing
+of it is implemented. utf8's procedures are as in v0.9.
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 

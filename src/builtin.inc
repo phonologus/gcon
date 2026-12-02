@@ -220,7 +220,6 @@ static const Keyword keywords[] = {
 	{"rrelease", "right button release.", false},
 	{"shift", "null if shift key was down on last X event, else failure", false},
 	{"source", "the co-expression that invoked the current co-expression.", false},
-	{"step", "the step: what a character is, in this procedure (a procedure such as uend, or &null for bytes)", true},
 	{"storage", "generate the amount of storage used for each region.", false},
 	{"subject", "variable containing the current subject of string scanning.", false},
 	{"time", "the elapsed execution time in milliseconds.", false},

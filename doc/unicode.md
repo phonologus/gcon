@@ -147,28 +147,18 @@ newline is never inside a UTF-8 sequence.
 ## String functions by character
 
 `link utf8` also gives Icon's string functions that place or rearrange
-characters, by character: `ureverse`, `uleft`, `uright`, `ucenter` and
-`umap`, with `uchars`, which generates the characters of a string. What
-a character is, is the *step*, the keyword `&step`: a procedure `p`
-such that `p(s, i)` is the end of the character that begins at `i`,
-failing at the end of `s`. `uend` is one (code points), and a program
-may bring its own (a word, a line). They are written in Gcon, on the
-step and usets (`gcon doc lib/gcon/utf8.icn`); a program's own
-declaration of one of their names wins, as a declaration hides a
-built-in.
-
-Each procedure call has its own `&step`, `&null` (the byte) until it is
-assigned, and these procedures take their caller's: with `&step`
-`&null` they are exactly 9.5's `reverse`, `left` and the rest, and
-after `&step := uend` they work by code point, a column a code point
-(Go's `fmt` pads so too: combining marks and wide characters are not
-told apart).
+characters, by character: `ureverse`, `uleft`, `uright`, `ucenter`,
+`umap`, `udetab` and `uentab`. Each is its 9.5 counterpart with a
+character, not a byte, as the unit, and a column a character (Go's
+`fmt` pads so too): combining marks and wide characters are not told
+apart. They are written in Gcon, on the step and usets
+(`gcon doc lib/gcon/utf8.icn`); a program's own declaration of one of
+their names wins, as a declaration hides a built-in.
 
 ```icon
 link utf8
 
 procedure main()
-   &step := uend
    every s := "café" | "日本" | "naïve" do
       write("[", uleft(s, 6, "."), "] [", uright(s, 6), "] [", ureverse(s), "]")
    write(umap("Grüße", "üß", "us"))
@@ -183,43 +173,6 @@ Output:
 [naïve.] [ naïve] [evïan]
 Gruse
 ```
-
-A procedure of your own takes its caller's step by naming `&step` as a
-parameter: called without that argument (or with `&null`), its `&step`
-is its caller's. A procedure without the parameter starts at `&null`,
-whatever its caller's step, so a step reaches only the procedures that
-ask for it. A step of your own is a procedure like any other:
-
-```icon
-link utf8
-
-procedure main()
-   &step := word
-   show("the quick brown fox")
-   write(ureverse("the quick brown fox"))
-end
-
-# show writes the characters of s by its caller's step.
-procedure show(s, &step)
-   every writes("<", uchars(s), ">")
-   write()
-end
-
-# word steps over a run of letters, else one character.
-procedure word(s, i)
-   return many(&letters, s, i) | uend(s, i)
-end
-```
-
-Output:
-
-```
-<the>< ><quick>< ><brown>< ><fox>
-fox brown quick the
-```
-
-`udetab` and `uentab` take no step: they work by code point, a column a
-code point.
 
 ## Character classes
 

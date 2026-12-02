@@ -1037,8 +1037,6 @@ static Res keyword(PComp *p, Node *e, Label fail, Label succ) {
 	Token *t = e->keyword.name;
 	char *name = xstrndup(p->sf->syn->src + t->offset, t->len);
 	Compiler *c = p->c;
-	if (streq(name, "step")) /* the procedure's own local (sema's stepsym) */
-		return res3(succ, fail, ident(p, t));
 	if (streq(name, "null"))
 		return res3(succ, fail, null(p));
 	if (streq(name, "fail"))
@@ -2628,18 +2626,6 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 	p->pfail = newlabel(p);
 	Label entry = newlabel(p);
 	place(p, entry);
-	/* A &step parameter, omitted or &null, is the caller's &step:
-	 * &stepin, given the parameter, finds it in the caller's frame. */
-	for (size_t i = 0; i < d->proc.params.elems.n; i++)
-		if (syn_stepparam(d->proc.params.elems.v[i])) {
-			Label after = newlabel(p);
-			Instr in = instr(OpOper);
-			in.fn = op_builtin("&stepin"), in.dst = temp(p);
-			in.args = ops1(ident(p, d->proc.params.elems.v[i])), in.nargs = 1;
-			in.l1 = after, in.l2 = after;
-			emit(p, in);
-			place(p, after);
-		}
 	if (d->proc.initial) {
 		/* initial: run once, on the first call. */
 		int flag = global(c, catname(p->gname, "initial"), nullv());
