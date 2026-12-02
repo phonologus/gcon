@@ -366,7 +366,11 @@ Icon books are in the public domain (their authors placed them there,
 as their copyright pages say), so the reference's entries for Icon
 9.5 are the text of *The Icon Programming Language*'s Appendix D (and
 its errors page Appendix G's), with "Icon 9.5:" and "Gcon:" notes where
-they differ; the graphics entries will be the graphics book's. `gcon lsp
+they differ; the graphics entries will be the graphics book's. In the
+HTML, an entry for a Gcon addition carries a "Gcon" label at the right
+of its heading (Sean, 2026-12-02): the built-ins `src/builtin.inc` marks
+as Gcon's, `uclass` and `with`, found by `doc.c`'s `markgcon`, so the
+Markdown needs no markup of its own. `gcon lsp
 fetch-docs`, which downloaded the Arizona website's reference pages
 (not redistributable) to a local cache, as `iconls fetch-docs` did, is
 removed with `src/refdocs.c`.

@@ -14,6 +14,7 @@
 #endif
 #include "doc.h"
 
+#include "builtin.h"
 #include "doccomment.h"
 #include "driver.h"
 #include "help.h"
@@ -188,6 +189,31 @@ static char *entryname(const Page *p, const MdBlock *b) {
 	if (!t.b || strchr(t.b, ' '))
 		return NULL;
 	return t.b;
+}
+
+/* markgcon labels a reference page's entries for Gcon's additions, so
+ * that they stand out: the built-ins the catalogue marks as Gcon's,
+ * uclass's page, and `with`. */
+static void markgcon(const Page *p, MdDoc *d) {
+	if (!isref(p->topic))
+		return;
+	for (size_t bi = 0; bi < d->blocks.n; bi++) {
+		MdBlock *b = &d->blocks.v[bi];
+		if (b->kind != MB_HEADING || b->level != 2)
+			continue;
+		char *en = entryname(p, b);
+		if (en) {
+			const BuiltinFunc *f;
+			const Keyword *k;
+			if (en[0] == '&')
+				b->gcon = (k = builtin_keyword(en + 1, strlen(en + 1))) && k->gcon;
+			else
+				b->gcon = ((f = builtin_function(en, strlen(en))) && f->gcon) ||
+					  !strcmp(p->topic, "ref/uclass");
+			free(en);
+		} else if (!strcmp(p->topic, "ref/control") && !strcmp(b->anchor, "with-expr1-do-expr2"))
+			b->gcon = true;
+	}
 }
 
 /* tier orders the pages a topic's last element may name: the guide and
@@ -798,7 +824,8 @@ static void helplinks(Buf *out, const char *html, const Page *p) {
 	}
 }
 
-static void htmlpage(Buf *out, const Page *p, const MdDoc *d) {
+static void htmlpage(Buf *out, const Page *p, MdDoc *d) {
+	markgcon(p, d);
 	char *up = relroot(p->topic);
 	bufputs(out, "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
 		     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>");

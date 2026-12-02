@@ -39,6 +39,13 @@ main { max-width: 46rem; margin: 0 auto; padding: 1rem 16px 4rem; overflow-wrap:
 h1, h2, h3, h4 { line-height: 1.25; margin: 2rem 0 0.75rem; }
 h1 { font-size: 2rem; margin-top: 1rem; }
 h2 { font-size: 1.45rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
+/* a heading jumped to stops below the sticky banner (search.js sets --head) */
+[id] { scroll-margin-top: calc(var(--head, 3.5rem) + 0.75rem); }
+/* a reference entry for a Gcon addition, not in Icon 9.5 */
+h2 .gcon {
+  float: right; margin: 0.35rem 0 0 1rem; padding: 0.1rem 0.5rem; border: 1px solid var(--rule);
+  border-radius: 4px; color: var(--muted); font-size: 0.8rem; font-weight: 600; line-height: 1.4;
+}
 h3 { font-size: 1.15rem; }
 h4 { font-size: 1rem; }
 a { color: var(--link); }

@@ -112,6 +112,8 @@ void md_html(Buf *out, const MdDoc *d) {
 			esc(out, b->anchor);
 			bufputs(out, "\">");
 			htmlspans(out, &b->spans);
+			if (b->gcon)
+				bufputs(out, "<span class=\"gcon\" title=\"A Gcon addition, not in Icon 9.5\">Gcon</span>");
 			bufprintf(out, "</h%d>\n", b->level);
 			break;
 		case MB_PARA:

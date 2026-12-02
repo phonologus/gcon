@@ -61,6 +61,7 @@ typedef struct MdBlock {
 	int number;
 	MdSpans spans;
 	char *anchor;
+	bool gcon;  /* a heading: a Gcon addition, labelled so (doc.c, the reference) */
 	char *code, *lang;
 	int nrows, ncols;
 	MdSpans *cells; /* nrows * ncols */

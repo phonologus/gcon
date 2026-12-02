@@ -1,5 +1,18 @@
 // The documentation's script (gcon doc): the search, headings matched as
 // you type, from search-index.js (GCONDOC: [heading, url, page]).
+
+// The banner is sticky: a heading jumped to stops below it, however
+// many lines it wraps to (style.css's --head, a guess until this runs).
+(function () {
+  var head = document.querySelector("header");
+  if (!head) return;
+  function measure() {
+    document.documentElement.style.setProperty("--head", head.offsetHeight + "px");
+  }
+  measure();
+  window.addEventListener("resize", measure);
+})();
+
 (function () {
   var input = document.getElementById("search");
   var list = document.getElementById("results");

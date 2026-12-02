@@ -37,14 +37,8 @@ procedure main()
    local s
    s := "H" || uchar(233) || "llo, 世界!"
    write(s, " is ", *s, " bytes. The characters are:")
-   every writes("<", chars(s), "> ")
+   with &codepoints do every writes("<", !s, "> ")
    write()
-end
-
-# chars generates the UTF-8 characters of s.
-procedure chars(s)
-   local c
-   s ? while c := tab(any(&uset)) do suspend c
 end
 $ gcon run hello.icn
 Héllo, 世界! is 15 bytes. The characters are:

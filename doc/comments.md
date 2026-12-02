@@ -67,11 +67,12 @@ the fields together with their values aligned, a Default's or Error's
 items one to a line:
 
 ```icon
-# ucount(s, c) : i                        count characters
+# ucount(s, c) : i                        count elements
 #
-# ucount(s, c) produces the number of characters of s that are in c.
+# ucount(s, c) produces the number of elements of s, under the step in
+# force, that are in c.
 #
-# Default:  c &uset
+# Default:  c &U
 # Errors:   103 s not string
 #           127 c not uset
 # See also: uend()
