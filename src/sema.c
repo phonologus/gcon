@@ -326,6 +326,8 @@ static void putlocal(Resolver *r, Symbol *s) {
 	VPUSH(r->locals->syms, s);
 }
 
+static Symbol *stepsym(Resolver *r, Token *t, SymKind k);
+
 Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n) {
 	SymVec *syms = strmap_get(&p->modglobals, name, n);
 	for (size_t i = 0; syms && i < syms->n; i++) {
@@ -444,6 +446,9 @@ static void expr(Resolver *r, Node *x) {
 			}
 			r->info->keywords[tokindex(r->f, t)] = k;
 			r->info->iskeyword[tokindex(r->f, t)] = true;
+			/* &step is the procedure's own local (stepsym) */
+			if (k && r->locals && !strcmp(k->name, "step"))
+				use(r, t, stepsym(r, t, S_LOCAL));
 			continue;
 		}
 		case N_LITERAL:
@@ -543,13 +548,58 @@ static void declare(Resolver *r, Token *t, SymKind k) {
 	use(r, t, s);
 }
 
+/* stepsym is the procedure's &step (Gcon, link utf8): a local named
+ * "&step", which no identifier can spell, declared by a &step parameter
+ * or made by the first use of the keyword (t its token). */
+static Symbol *stepsym(Resolver *r, Token *t, SymKind k) {
+	Symbol *s = strmap_get(&r->locals->byname, "&step", 5);
+	if (!s) {
+		s = newsym("&step", 5, k, r->f, t, r->proc);
+		putlocal(r, s);
+	}
+	return s;
+}
+
+/* stepparam declares the parameter &step, whose "&" token is t: the
+ * procedure takes a step, defaulting to its caller's &step (compile.c,
+ * "&stepin"). */
+static void stepparam(Resolver *r, Node *d, Token *t, bool last) {
+	static const char stepmsg[] = "\"&step\": a Gcon keyword, which needs link utf8";
+	Token *nm = syn_stepparam(t);
+	if (nm->kind != T_IDENT || nm->len != 4 || memcmp(text(r->f, nm), "step", 4)) {
+		diag(r, t, SEV_ERROR, "a keyword parameter must be &step");
+		return;
+	}
+	if (!r->f->utf8) {
+		Diagnostic g = {nm->offset, nm->offset + nm->len, SEV_ERROR,
+			xstrndup(stepmsg, strlen(stepmsg)), NULL};
+		VPUSH(r->info->diags, g);
+	}
+	if (last && d->proc.lbrack)
+		diag(r, nm, SEV_ERROR, "&step cannot be the parameter that takes a list of the rest");
+	if (strmap_get(&r->locals->byname, "&step", 5)) {
+		diag(r, nm, SEV_ERROR, "redeclared identifier");
+		return;
+	}
+	Symbol *s = stepsym(r, t, S_PARAM);
+	use(r, t, s);
+	use(r, nm, s);
+	r->info->keywords[tokindex(r->f, nm)] = builtin_keyword("step", 4);
+	r->info->iskeyword[tokindex(r->f, nm)] = true;
+}
+
 static void procdecl(Resolver *r, Node *d) {
 	r->proc = d;
 	r->locals = xcalloc(1, sizeof *r->locals);
 	r->locals->proc = d;
 	VPUSH(r->info->locals, r->locals);
-	for (size_t i = 0; i < d->proc.params.elems.n; i++)
-		declare(r, d->proc.params.elems.v[i], S_PARAM);
+	for (size_t i = 0; i < d->proc.params.elems.n; i++) {
+		Token *t = d->proc.params.elems.v[i];
+		if (syn_stepparam(t))
+			stepparam(r, d, t, i + 1 == d->proc.params.elems.n);
+		else
+			declare(r, t, S_PARAM);
+	}
 	for (size_t i = 0; i < d->proc.locals.n; i++) {
 		Node *l = d->proc.locals.v[i];
 		SymKind k = l->local.keyword && l->local.keyword->kind == T_STATIC ? S_STATIC : S_LOCAL;

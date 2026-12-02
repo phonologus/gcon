@@ -1113,14 +1113,21 @@ static char *unquote(const char *s, size_t n) {
 static Token *firsttoken(Node *n);
 static Token *lasttoken(Node *n);
 
+/* tlen is the length of a token as written, a &step parameter
+ * (syn_stepparam) its two tokens. */
+static size_t tlen(Token *t) {
+	Token *nm = syn_stepparam(t);
+	return nm ? nm->offset + nm->len - t->offset : t->len;
+}
+
 static bool mksym(Doc *d, Token *t, int kind, const char *detail, Node *whole, DSym *out) {
 	if (!t || t->kind == T_ILLEGAL)
 		return false;
 	memset(out, 0, sizeof *out);
-	out->name = unquote(d->text + t->offset, t->len);
+	out->name = unquote(d->text + t->offset, tlen(t));
 	out->detail = xstrndup(detail, strlen(detail));
 	out->kind = kind;
-	out->sa = t->offset, out->sz = t->offset + t->len;
+	out->sa = t->offset, out->sz = t->offset + tlen(t);
 	out->ra = out->sa, out->rz = out->sz;
 	if (whole) {
 		Token *a = firsttoken(whole), *z = lasttoken(whole);
@@ -1142,7 +1149,7 @@ static char *paramlist(Doc *d, TokList *l, bool variadic) {
 		if (!first)
 			bufputs(&b, ", ");
 		first = false;
-		bufadd(&b, d->text + t->offset, t->len);
+		bufadd(&b, d->text + t->offset, tlen(t));
 	}
 	if (variadic)
 		bufputs(&b, "[]");
@@ -1749,7 +1756,7 @@ static char *toklist(Doc *d, TokList *l) {
 		if (!first)
 			bufputs(&b, ", ");
 		first = false;
-		bufadd(&b, ttext(d, t), t->len);
+		bufadd(&b, ttext(d, t), tlen(t));
 	}
 	bufputc(&b, ')');
 	return b.b;
@@ -2579,7 +2586,7 @@ static void signaturehelp(PosCtx *c, Buf *b) {
 		Doc *d = docof(sym->file);
 		for (size_t i = 0; i < p->proc.params.elems.n; i++)
 			if (p->proc.params.elems.v[i])
-				VPUSH(params, xstrndup(ttext(d, p->proc.params.elems.v[i]), p->proc.params.elems.v[i]->len));
+				VPUSH(params, xstrndup(ttext(d, p->proc.params.elems.v[i]), tlen(p->proc.params.elems.v[i])));
 		if (p->proc.lbrack && params.n)
 			params.v[params.n - 1] = cat2(params.v[params.n - 1], "[]");
 		doc = doccomment(d, sym);

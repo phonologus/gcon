@@ -882,6 +882,46 @@ result
 
 **See also:** [&current](#current), [&main](#main).
 
+## &step
+
+```
+&step : p                               the step
+```
+
+&step is the step, what a character is: a procedure p such that p(s, i)
+produces the end of the character that begins at position i of s, and
+fails at the end of s, as uend() does for code points; &null is the
+byte. A Gcon addition, not in Icon 9.5, given by `link utf8`. Each
+procedure call has its own &step, &null until it is assigned; a
+procedure that names &step as a parameter takes its caller's &step when
+that argument is omitted or &null, and any other starts at &null. A
+co-expression keeps the &step of the call that created it. utf8's
+procedures (uchars, ureverse, uleft, uright, ucenter, umap) take their
+caller's.
+
+```icon
+link utf8
+
+procedure main()
+   show("naïve")
+   &step := uend
+   show("naïve")
+end
+
+procedure show(s, &step)
+   write(image(&step), ": ", uimage(ureverse(s)))
+end
+```
+
+Output:
+
+```
+&null: "ev\xaf\xc3an"
+function uend: "evïan"
+```
+
+**See also:** [uend](unicode.md#uend).
+
 ## &storage
 
 ```

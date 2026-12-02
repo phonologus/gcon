@@ -919,13 +919,24 @@ static void toklist(Printer *p, TokList *l) {
 	}
 }
 
+/* params prints a procedure's parameters, &step (syn_stepparam) as
+ * its two tokens. */
+static void params(Printer *p, TokList *l) {
+	for (size_t i = 0; i < l->elems.n; i++) {
+		put(p, l->elems.v[i], true);
+		put(p, syn_stepparam(l->elems.v[i]), false);
+		if (i < l->seps.n)
+			put(p, l->seps.v[i], false);
+	}
+}
+
 static void proc(Printer *p, Node *d) {
 	at(p, 0);
 	put(p, d->proc.procedure, false);
 	put(p, d->proc.name, true);
 	put(p, d->proc.lparen, false);
 	next(p, false);
-	toklist(p, &d->proc.params);
+	params(p, &d->proc.params);
 	put(p, d->proc.lbrack, false);
 	put(p, d->proc.rbrack, false);
 	at(p, 0);

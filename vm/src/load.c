@@ -286,6 +286,10 @@ static void proc(Decoder *d, Proc *p) {
 	}
 	p->nlocals = small(d);
 	p->localnames = strs(d, &p->nlocalnames);
+	p->stepslot = -1;
+	for (int i = 0; i < p->nlocalnames; i++)
+		if (p->localnames[i].n == 5 && !memcmp(p->localnames[i].s, "&step", 5))
+			p->stepslot = i;
 	int n = count(d);
 	if (n > 0) {
 		p->statics = xcalloc((size_t)n, sizeof *p->statics);

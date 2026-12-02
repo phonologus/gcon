@@ -14,142 +14,196 @@
 #     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
 #     the string literal $"...", which takes \[hex] escapes too;
 #     the keyword &uset, every character;
+#     the keyword &step, the step: what a character is;
 #     the built-in functions uset, uchar, uord, uvalid and uimage (a
 #     string's image with its printable characters as themselves), and
-#     the step over one character, uend(s, i) forwards and ustart(s, i) back,
-#     ufull(s), where a character cut off at the end of s begins, and
-#     umember(u, s), whether the one character s is in the uset u;
-#     and the procedures below, Icon 9.5's string functions by
-#     character: ureverse, uleft, uright, ucenter, umap, udetab and
-#     uentab.
+#     the step over one code point, uend(s, i) forwards and ustart(s, i)
+#     back, ufull(s), where a code point cut off at the end of s begins,
+#     and umember(u, s), whether the one code point s is in the uset u;
+#     and the procedures below: uchars, which generates the characters
+#     of a string, and Icon 9.5's string functions by character,
+#     ureverse, uleft, uright, ucenter and umap, and by code point,
+#     udetab and uentab.
 #
-#   A character is a code point, or a byte that is not part of valid
-#   UTF-8 (as Go reads it), and so is a column: combining marks and wide
-#   characters are not told apart. Given a uset, the scanning functions
-#   any, many, upto, bal and trim step over whole characters. Strings
-#   stay bytes: positions, subscripts and *s are always in bytes.
+#   A step says what a character is: a procedure p such that p(s, i)
+#   produces the end of the character that begins at position i of s,
+#   a position after i, and fails at the end of s. uend is one (code
+#   points); unicode's gend is another (graphemes); a program may bring
+#   its own (a word, a line). Each procedure call has its own &step,
+#   &null (the byte) until it is assigned; a procedure with a &step
+#   parameter takes its caller's &step when the argument is omitted or
+#   &null. The procedures below do: so after &step := uend, ureverse(s)
+#   reverses s by code point, and with &step &null, by byte, as
+#   reverse(s). A step's results are checked: one not after i in s is
+#   error 205, never a loop.
+#
+#   Given a uset, the scanning functions any, many, upto, bal and trim
+#   step over whole code points. Strings stay bytes: positions,
+#   subscripts and *s are always in bytes.
 #
 #   Without the link a file is exactly Icon 9.5's: those names are
-#   ordinary identifiers, and $'...', $"..." and &uset are errors. Each
-#   file that uses them links utf8 itself, as a Go file imports what it
-#   uses; linking it twice links it once. link unicode gives all of this
-#   too. The built-ins are gcon-vm's; the procedures are Gcon's, written
-#   on them, and are names only in the files that link utf8 (gcon doc
-#   unicode).
+#   ordinary identifiers, and $'...', $"...", &uset and &step are
+#   errors. Each file that uses them links utf8 itself, as a Go file
+#   imports what it uses; linking it twice links it once. link unicode
+#   gives all of this too. The built-ins are gcon-vm's; the procedures
+#   are Gcon's, written on them, and are names only in the files that
+#   link utf8 (gcon doc unicode).
 #
 ############################################################################
 
-# ureverse(s1) : s2                       reverse string by character
+# uchars(s, &step) : s1, s2, ..., sn      generate characters
 #
-# ureverse(s1) produces a string consisting of the characters of s1 in
-# reverse order, as reverse() does with bytes.
+# uchars(s, &step) generates the characters of s, from the first, as
+# substrings, by the step &step (see above); with &step &null, its
+# bytes, as !s does.
 #
-# Error:    103 s1 not string
-# See also: reverse(), ustart()
-procedure ureverse(s)
-   local r
+# Default:  &step the caller's &step
+# Errors:   103 s not string
+#           205 &step(s, i) not a position after i in s
+# See also: uend(), !s
+procedure uchars(s, &step)
+   local i, j
+   s := _string(s)
+   if /&step then {
+      suspend !s
+      fail
+   }
+   i := 1
+   while j := _step(&step, s, i) do {
+      suspend s[i:j]
+      i := j
+   }
+end
+
+# ureverse(s1, &step) : s2                reverse string by character
+#
+# ureverse(s1, &step) produces a string consisting of the characters of
+# s1 in reverse order, as reverse() does with bytes, by the step &step;
+# with &step &null, it is reverse(s1).
+#
+# Default:  &step the caller's &step
+# Errors:   103 s1 not string
+#           205 &step(s, i) not a position after i in s
+# See also: reverse(), uchars() and ustart()
+procedure ureverse(s, &step)
+   local r, a, k
+   if /&step then return reverse(s)
    s := string(s) | runerr(103, s)
    r := ""
-   s ? {
-      tab(0)
-      while r ||:= tab(ustart())
+   if &step === uend then
+      s ? {
+         tab(0)
+         while r ||:= tab(ustart())
+      }
+   else {
+      a := _chars(s, &step)
+      every k := *a to 1 by -1 do r ||:= a[k]
    }
    return r
 end
 
-# uleft(s1, i, s2) : s3                   position string at left by character
+# uleft(s1, i, s2, &step) : s3            position string at left by character
 #
-# uleft(s1, i, s2) produces a string of i characters in which s1 is
+# uleft(s1, i, s2, &step) produces a string of i characters in which s1 is
 # positioned at the left, with s2 used for padding at the right as
-# necessary, as left() does with bytes.
+# necessary, as left() does with bytes, by the step &step; with &step
+# &null, it is left(s1, i, s2).
 #
-# Defaults: i  1
-#           s2 " " (blank)
+# Defaults: i     1
+#           s2    " " (blank)
+#           &step the caller's &step
 # Errors:   101 i not integer
 #           103 s1 or s2 not string
-#           205 i < 0
+#           205 i < 0, or &step(s, i) not a position after i in s
 # See also: left(), ucenter() and uright()
-procedure uleft(s1, i, s2)
-   local a, p, r, k, j
-   a := _chars(_string(s1))
+procedure uleft(s1, i, s2, &step)
+   local a, pad, r, k, j
+   if /&step then return left(s1, i, s2)
+   a := _chars(_string(s1), &step)
    i := _width(i)
-   p := _pad(s2)
+   pad := _pad(s2, &step)
    if i <= *a then return _join(a[1+:i])
    r := list(i)
    k := i
    while k > 0 do
-      every j := *p to 1 by -1 do {
+      every j := *pad to 1 by -1 do {
          if k < 1 then break
-         r[k] := p[j]
+         r[k] := pad[j]
          k -:= 1
       }
    every j := 1 to *a do r[j] := a[j]
    return _join(r)
 end
 
-# uright(s1, i, s2) : s3                  position string at right by character
+# uright(s1, i, s2, &step) : s3           position string at right by character
 #
-# uright(s1, i, s2) produces a string of i characters in which s1 is
+# uright(s1, i, s2, &step) produces a string of i characters in which s1 is
 # positioned at the right, with s2 used for padding at the left as
-# necessary, as right() does with bytes.
+# necessary, as right() does with bytes, by the step &step; with &step
+# &null, it is right(s1, i, s2).
 #
-# Defaults: i  1
-#           s2 " " (blank)
+# Defaults: i     1
+#           s2    " " (blank)
+#           &step the caller's &step
 # Errors:   101 i not integer
 #           103 s1 or s2 not string
-#           205 i < 0
+#           205 i < 0, or &step(s, i) not a position after i in s
 # See also: right(), ucenter() and uleft()
-procedure uright(s1, i, s2)
-   local a, p, r, k, j
-   a := _chars(_string(s1))
+procedure uright(s1, i, s2, &step)
+   local a, pad, r, k, j
+   if /&step then return right(s1, i, s2)
+   a := _chars(_string(s1), &step)
    i := _width(i)
-   p := _pad(s2)
+   pad := _pad(s2, &step)
    if i <= *a then return _join(a[*a - i + 1+:i])
    r := list(i)
    k := 1
    while k <= i do
-      every j := 1 to *p do {
+      every j := 1 to *pad do {
          if k > i then break
-         r[k] := p[j]
+         r[k] := pad[j]
          k +:= 1
       }
    every j := 1 to *a do r[i - *a + j] := a[j]
    return _join(r)
 end
 
-# ucenter(s1, i, s2) : s3                 position string at center by character
+# ucenter(s1, i, s2, &step) : s3          position string at center by character
 #
-# ucenter(s1, i, s2) produces a string of i characters in which s1 is
+# ucenter(s1, i, s2, &step) produces a string of i characters in which s1 is
 # centered, with s2 used for padding at left and right as necessary, as
-# center() does with bytes.
+# center() does with bytes, by the step &step; with &step &null, it is
+# center(s1, i, s2).
 #
-# Defaults: i  1
-#           s2 " " (blank)
+# Defaults: i     1
+#           s2    " " (blank)
+#           &step the caller's &step
 # Errors:   101 i not integer
 #           103 s1 or s2 not string
-#           205 i < 0
+#           205 i < 0, or &step(s, i) not a position after i in s
 # See also: center(), uleft() and uright()
-procedure ucenter(s1, i, s2)
-   local a, p, r, k, j, h, o
-   a := _chars(_string(s1))
+procedure ucenter(s1, i, s2, &step)
+   local a, pad, r, k, j, h, o
+   if /&step then return center(s1, i, s2)
+   a := _chars(_string(s1), &step)
    i := _width(i)
-   p := _pad(s2)
+   pad := _pad(s2, &step)
    if i <= *a then return _join(a[(*a - i + 1) / 2 + 1+:i])
    r := list(i)
    h := i / 2
    # the right half from its right end, the left half from its left
    k := i
    while k > h do
-      every j := *p to 1 by -1 do {
+      every j := *pad to 1 by -1 do {
          if k <= h then break
-         r[k] := p[j]
+         r[k] := pad[j]
          k -:= 1
       }
    k := 1
    while k <= h do
-      every j := 1 to *p do {
+      every j := 1 to *pad do {
          if k > h then break
-         r[k] := p[j]
+         r[k] := pad[j]
          k +:= 1
       }
    o := h - *a / 2 - (if i % 2 = 0 & *a % 2 = 1 then 1 else 0)
@@ -157,30 +211,34 @@ procedure ucenter(s1, i, s2)
    return _join(r)
 end
 
-# umap(s1, s2, s3) : s4                   map characters
+# umap(s1, s2, s3, &step) : s4            map characters
 #
-# umap(s1, s2, s3) produces a string obtained by mapping the characters
-# of s1 that occur in s2 into the corresponding characters in s3, as
-# map() does with bytes. A character that s2 holds more than once maps
-# as its last.
+# umap(s1, s2, s3, &step) produces a string obtained by mapping the
+# characters of s1 that occur in s2 into the corresponding characters in
+# s3, as map() does with bytes, by the step &step; with &step &null, it
+# is map(s1, s2, s3). A character that s2 holds more than once maps as
+# its last.
 #
-# Defaults: s2 string(&ucase)
-#           s3 string(&lcase)
+# Defaults: s2    string(&ucase)
+#           s3    string(&lcase)
+#           &step the caller's &step
 # Errors:   103 s1, s2, or s3 not string
 #           208 s2 and s3 not of the same number of characters
+#           205 &step(s, i) not a position after i in s
 # See also: map()
-procedure umap(s1, s2, s3)
+procedure umap(s1, s2, s3, &step)
    local t, a, b, r, c, k
+   if /&step then return map(s1, s2, s3)
    s1 := _string(s1)
    /s2 := &ucase
    /s3 := &lcase
-   a := _chars(_string(s2))
-   b := _chars(_string(s3))
+   a := _chars(_string(s2), &step)
+   b := _chars(_string(s3), &step)
    if *a ~= *b then runerr(208)
    t := table()
    every k := 1 to *a do t[a[k]] := b[k]
    r := ""
-   s1 ? while c := tab(uend()) do r ||:= (\t[c] | c)
+   every c := !_chars(s1, &step) do r ||:= (\t[c] | c)
    return r
 end
 
@@ -258,20 +316,43 @@ procedure _width(i)
 end
 
 # _pad gives the characters of a padding string, default " ", as left
-# takes it: an empty one is " ".
-procedure _pad(s)
+# takes it: an empty one is " "; p is the stepper.
+procedure _pad(s, p)
    /s := " "
    s := _string(s)
    if *s = 0 then s := " "
-   return _chars(s)
+   return _chars(s, p)
 end
 
-# _chars gives the characters of s, as a list of its substrings.
-procedure _chars(s)
-   local L
+# _chars gives the characters of s by the step p (&null: bytes), as a
+# list of its substrings.
+procedure _chars(s, p)
+   local L, i, j
    L := []
-   s ? while put(L, tab(uend()))
+   if /p then {
+      every put(L, !s)
+      return L
+   }
+   if p === uend then {
+      s ? while put(L, tab(uend()))
+      return L
+   }
+   i := 1
+   while j := _step(p, s, i) do {
+      put(L, s[i:j])
+      i := j
+   }
    return L
+end
+
+# _step is p(s, i), the end of the character at i by the stepper p,
+# checked: a position after i in s (error 205 otherwise); it fails
+# where p does.
+procedure _step(p, s, i)
+   local j
+   j := p(s, i) | fail
+   if not (integer(j) > i & j <= *s + 1) then runerr(205, j)
+   return j
 end
 
 # _join concatenates the strings in L.

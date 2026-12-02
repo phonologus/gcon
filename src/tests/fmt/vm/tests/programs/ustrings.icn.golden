@@ -1,6 +1,7 @@
-# utf8.icn's string functions by character, checked against Icon 9.5's
-# by bytes: each is 9.5's function applied to the same text with every
-# character renamed to a byte of its own, and the result renamed back.
+# utf8.icn's string functions by code point (&step uend), checked against
+# Icon 9.5's by bytes: each is 9.5's function applied to the same text
+# with every character renamed to a byte of its own, and the result
+# renamed back.
 # So on ASCII they are 9.5's exactly. Also: their names are utf8's,
 # hidden by a program's own declaration, and its private helpers are not
 # names here (lib/gcon gating, design.md "utf8 and unicode").
@@ -10,6 +11,7 @@ global pool
 
 procedure main()
    local words, pads, s1, s2, s3, i, n
+   &step := uend # by code point: the procedures take main's step
    pool := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&*+=?@"
    words := ["", "a", "abc", "héllo", "αβγδε", "日本語", "a😀b", "x\xffy",
       "naïve café"]

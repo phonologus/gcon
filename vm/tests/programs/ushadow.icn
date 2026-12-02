@@ -8,6 +8,7 @@ link utf8
 invocable "uright"
 
 procedure main()
+   &step := uend      # the procedures below by code point
    write(ucenter("é", 5))
    write(uleft("é", 3, "·"), "|")
    write(image(proc("ucenter")), " ", proc("ucenter")("x"))

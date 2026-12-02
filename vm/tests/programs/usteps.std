@@ -1,0 +1,21 @@
+main: &null
+bytes: &null; inner: &null
+code points: function uend; inner: function uend
+explicit: procedure wend; inner: procedure wend
+null argument: function uend; inner: function uend
+string invocation: function uend; inner: function uend
+string invocation, by name: function uend; inner: function uend
+apply: function uend; inner: function uend
+nostep: &null
+from nostep: &null; inner: &null
+co-expression: function uend; inner: function uend
+words: procedure wend; inner: procedure wend
+[one][two][three]
+changes: procedure wend
+main after changes: function uend
+bytes: as 9.5's
+fox brown quick the
+<Hello><,>< ><wörld><!>
+-one two-|one two.|
+dog and cat
+evïan αβ··|

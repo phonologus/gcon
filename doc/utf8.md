@@ -256,13 +256,14 @@ Stráße
 ## Columns
 
 `left`, `right` and `center` count bytes, as in Icon 9.5; `uleft`,
-`uright` and `ucenter` count characters, a column a character (as Go's
-`fmt` pads):
+`uright` and `ucenter` count characters by the step, `&step`: after
+`&step := uend`, a column a code point (as Go's `fmt` pads):
 
 ```icon
 link utf8
 
 procedure main()
+   &step := uend
    every s := "Zoë" | "Đorđe" | "Σωκράτης" do
       write("|", left(s, 10, "."), "|", uleft(s, 10, "."), "|", uright(s, 10), "|")
 end

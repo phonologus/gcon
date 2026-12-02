@@ -100,7 +100,7 @@ module.exports = grammar({
     parameter_list: $ => seq(
       '(',
       optional(seq(
-        commaSep1($.identifier),
+        commaSep1(choice($.identifier, $.keyword)),
         optional(seq($._open_bracket, $._close_bracket)),
       )),
       ')',

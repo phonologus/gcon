@@ -163,4 +163,9 @@ void syn_file_children(File *file, SynVisit *f, void *ctx);
  * Go's syntax.Tokens), without recursion. */
 void syn_tokens(File *file, void (*f)(void *ctx, Token *t), void *ctx);
 
+/* syn_stepparam: if the parameter token t is the keyword &step (Gcon,
+ * link utf8: a "&" token, the parser's param), its name token, the one
+ * after it; else NULL. */
+Token *syn_stepparam(Token *t);
+
 #endif

@@ -47,3 +47,25 @@ end
         right: (integer)))
     (return_expression
       (string))))
+
+================================================================================
+A &step parameter (Gcon, link utf8)
+================================================================================
+
+procedure show(s, &step)
+   &step := uend
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (procedure_declaration
+    name: (identifier)
+    parameters: (parameter_list
+      (identifier)
+      (keyword
+        (identifier)))
+    (assignment_expression
+      left: (keyword
+        (identifier))
+      right: (identifier))))

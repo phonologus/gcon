@@ -126,6 +126,7 @@ typedef struct Proc {
 	int nlocals;
 	int nlocalnames;
 	Str *localnames;
+	int stepslot; /* the index of the local "&step" (Gcon, link utf8), or -1 */
 	int nstatics;
 	int *statics;
 	int nfiles;

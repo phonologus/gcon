@@ -2768,6 +2768,10 @@
         {
           "type": "identifier",
           "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
         }
       ]
     }

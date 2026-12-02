@@ -14,11 +14,13 @@ file alone ([Strings and Unicode](unicode.md)):
   `$'caf\[e9]\[1f600]'`.
 - **`$"..."` strings**, ordinary strings whose literal also takes
   `\[hex]`: `$"caf\[e9]"`.
-- **The keyword `&uset`**, every Unicode character.
+- **The keywords `&uset`**, every Unicode character, **and `&step`**,
+  what a character is (a procedure such as `uend`; `&null`, the byte).
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
   the step over one character, `uend` and `ustart`, with `ufull` and `umember`;
   the procedures `ureverse`, `uleft`, `uright`, `ucenter`, `umap`,
-  `udetab` and `uentab`, by character;
+  `udetab` and `uentab`, by character (the first five, and `uchars`,
+  by the caller's `&step`);
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).
 
