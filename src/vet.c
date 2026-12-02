@@ -137,7 +137,7 @@ static bool nonnumeric(Vet *v, Token *t) {
 	return true;
 }
 
-/* ---- setmix: a cset and a uset mixed ---- */
+/* ---- setmix: a cset and a uset compared for identity ---- */
 
 enum { SetUnknown, SetCset, SetUset };
 
@@ -149,7 +149,7 @@ static bool builtinnamed(Vet *v, Node *n, const char *name) {
 }
 
 /* settype gives the kind of set n certainly produces, if it is a cset
- * or a uset: literals, the cset keywords and &uset, cset(...) and
+ * or a uset: literals, the cset keywords and &U, cset(...) and
  * uset(...), and ~, ++, -- and ** of these (a string literal takes the
  * kind of the other operand). */
 static int settype(Vet *v, Node *n) {
@@ -170,7 +170,7 @@ static int settype(Vet *v, Node *n) {
 		for (size_t i = 0; i < sizeof csets / sizeof csets[0]; i++)
 			if (t->len == strlen(csets[i]) && !memcmp(ttext(v, t), csets[i], t->len))
 				return SetCset;
-		if (t->len == 4 && !memcmp(ttext(v, t), "uset", 4))
+		if (t->len == 1 && ttext(v, t)[0] == 'U')
 			return SetUset;
 		return SetUnknown;
 	}
@@ -202,42 +202,15 @@ static int settype(Vet *v, Node *n) {
 
 static bool mixed(int a, int b) { return (a == SetCset && b == SetUset) || (a == SetUset && b == SetCset); }
 
-/* setmix reports a cset and a uset that meet where gcon raises run-time
- * error 128 (++, --, **, their assignments, bal's arguments, cset of a
- * uset), and === or ~=== of the two, which compare values that can
- * never be identical. */
+/* setmix reports === or ~=== of a cset and a uset, which compare values
+ * that can never be identical (a cset and a uset of the same strings
+ * are equal sets, but not the same value). */
 static void setmix(Vet *v, Node *n) {
-	if (n->kind == N_BINARY && n->binary.op) {
-		TokKind op = n->binary.op->kind;
-		int x = settype(v, n->binary.x), y = settype(v, n->binary.y);
-		if (!mixed(x, y))
-			return;
-		if (op == T_UNION || op == T_INTER || op == T_DIFF || op == T_AUGUNION || op == T_AUGINTER ||
-		    op == T_AUGDIFF)
-			report(v, n->binary.op, xstrndup("a cset and a uset mixed: run-time error 128 (uset(c) converts a cset)", strlen("a cset and a uset mixed: run-time error 128 (uset(c) converts a cset)")));
-		else if (op == T_EQUIV || op == T_NEQUIV)
-			report(v, n->binary.op, xstrndup("a cset and a uset are never identical", strlen("a cset and a uset are never identical")));
+	if (n->kind != N_BINARY || !n->binary.op)
 		return;
-	}
-	if (n->kind != N_CALL)
-		return;
-	NodeVec *args = &n->call.args.elems;
-	if (builtinnamed(v, n->call.fun, "cset") && args->n >= 1 && settype(v, args->v[0]) == SetUset) {
-		report(v, n->call.fun->ident.name, xstrndup("cset of a uset: run-time error 128", strlen("cset of a uset: run-time error 128")));
-		return;
-	}
-	if (builtinnamed(v, n->call.fun, "bal")) {
-		int seen = SetUnknown;
-		for (size_t i = 0; i < args->n && i < 3; i++) {
-			int t = settype(v, args->v[i]);
-			if (mixed(seen, t)) {
-				report(v, n->call.fun->ident.name, xstrndup("bal with a cset and a uset: run-time error 128", strlen("bal with a cset and a uset: run-time error 128")));
-				return;
-			}
-			if (t != SetUnknown)
-				seen = t;
-		}
-	}
+	TokKind op = n->binary.op->kind;
+	if ((op == T_EQUIV || op == T_NEQUIV) && mixed(settype(v, n->binary.x), settype(v, n->binary.y)))
+		report(v, n->binary.op, xstrndup("a cset and a uset are never identical", strlen("a cset and a uset are never identical")));
 }
 
 static void visit(void *ctx, Node *n) {
@@ -364,7 +337,7 @@ static void literals95(Vet *v) {
 
 /* uescapes reports \u or \U in a string or cset literal: as in 9.5, it
  * is the letter, not an escape, so "café" is likely meant as Go's
- * (Gcon writes a code point \[hex], in $"..." or $'...'). */
+ * (Gcon writes a code point \[hex], in $"..." or ${...}). */
 static void uescapes(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
@@ -375,7 +348,7 @@ static void uescapes(Vet *v) {
 			if (s[j] == '\\') {
 				if (s[j + 1] == 'u' || s[j + 1] == 'U') {
 					Buf m = {0};
-					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: a code point is written \\[hex], in $\"...\" or $'...'",
+					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: a code point is written \\[hex], in $\"...\" or ${...}",
 						s[j + 1], t->kind == T_STRINGLIT ? "string" : "cset", s[j + 1]);
 					report(v, t, m.b);
 					break;

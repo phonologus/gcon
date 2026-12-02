@@ -95,17 +95,42 @@
           ]
         },
         {
-          "name": "string.quoted.single.uset.icon",
-          "begin": "\\$'",
-          "end": "'|(?<![_\\\\\\n])$",
+          "name": "meta.uset.icon",
+          "begin": "\\$\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.uset.begin.icon"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.uset.end.icon"
+            }
+          },
           "patterns": [
             {
-              "name": "constant.character.escape.icon",
-              "match": "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|\\[[0-9A-Fa-f]{1,6}\\]|.)"
+              "name": "string.quoted.double.icon",
+              "begin": "\"",
+              "end": "\"|(?<![_\\\\\\n])$",
+              "patterns": [
+                {
+                  "name": "constant.character.escape.icon",
+                  "match": "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|\\[[0-9A-Fa-f]{1,6}\\]|.)"
+                }
+              ]
             },
             {
               "name": "keyword.operator.range.icon",
               "match": "\\.\\."
+            },
+            {
+              "name": "punctuation.separator.icon",
+              "match": ","
+            },
+            {
+              "name": "punctuation.definition.interval.icon",
+              "match": "[\\[\\]()]"
             }
           ]
         },

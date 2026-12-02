@@ -1,3 +1,3 @@
-uescape.icn:7: \u in a string is the letter u, as in Icon 9.5: a code point is written \[hex], in $"..." or $'...'
-uescape.icn:8: \U in a cset is the letter U, as in Icon 9.5: a code point is written \[hex], in $"..." or $'...'
+uescape.icn:7: \u in a string is the letter u, as in Icon 9.5: a code point is written \[hex], in $"..." or ${...}
+uescape.icn:8: \U in a cset is the letter U, as in Icon 9.5: a code point is written \[hex], in $"..." or ${...}
 status 1

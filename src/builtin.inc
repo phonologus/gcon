@@ -154,10 +154,9 @@ static const BuiltinFunc functions[] = {
 	{"uend", 2, "uend(s,i)", "produce the end of the UTF-8 character that begins at i in s", false, true},
 	{"ufull", 1, "ufull(s)", "produce the position where a UTF-8 character cut off at the end of s begins, or *s+1", false, true},
 	{"uimage", 1, "uimage(x)", "produce the image of x, a string's printable UTF-8 characters as themselves", false, true},
-	{"umember", 2, "umember(u,s)", "produce s if it is one UTF-8 character and a member of the uset u, else fail", false, true},
 	{"uord", 1, "uord(s)", "produce the code point of the one UTF-8 character s", false, true},
 	{"upto", 4, "upto(c,s,i1,i2)", "generates the sequence of integer positions in s up to a character in c in s[i2:i2], but fails if there is no such position.", false, false},
-	{"uset", 1, "uset(x)", "convert x to a uset, failing if that is not possible", false, true},
+	{"uset", 2, "uset(x,hi)", "convert x to a uset, failing if that is not possible; with hi, the range of strings from x to hi", false, true},
 	{"ustart", 2, "ustart(s,i)", "produce the start of the UTF-8 character that ends at i in s", false, true},
 	{"uvalid", 1, "uvalid(s)", "produce s if it is valid UTF-8, else fail", false, true},
 	{"uwidth", 2, "uwidth(s,i)", "produce the width of s in terminal columns, East Asian Ambiguous characters i columns (1 or 2), failing if s holds a control character", false, true},
@@ -168,6 +167,7 @@ static const BuiltinFunc functions[] = {
 };
 
 static const Keyword keywords[] = {
+	{"U", "the uset of every string", true},
 	{"allocated", "the space used in the storage regions: total, static, string, and block", false},
 	{"ascii", "a cset consisting of the 128 ascii characters", false},
 	{"bytes", "the step by byte, Icon 9.5's: &null", true},
@@ -231,7 +231,6 @@ static const Keyword keywords[] = {
 	{"time", "the elapsed execution time in milliseconds.", false},
 	{"trace", "variable that controls procedure tracing.", false},
 	{"ucase", "a cset consisting of the 26 uppercase characters.", false},
-	{"uset", "uset of every character: ASCII, the non-ASCII bytes and all code points", true},
 	{"version", "a string indentifying this version of Icon.", false},
 	{"window", "variable containing the current graphics rendering context.", false},
 	{"x", "mouse horizontal position.", false},

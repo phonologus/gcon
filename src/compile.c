@@ -876,12 +876,19 @@ static Operand ident(PComp *p, Token *t) {
 	return null(p);
 }
 
-/* usetkey: a uset constant's key, its members. */
+/* usetkey: a uset constant's key, its ranges as written. */
 static Buf usetkey(const Uset *u) {
 	Buf key = {0};
 	bufputc(&key, 'u');
-	bufadd(&key, u->bits, sizeof u->bits);
-	bufadd(&key, u->ranges.v, u->ranges.n * sizeof *u->ranges.v);
+	for (size_t i = 0; i < u->nranges; i++) {
+		const LitUrange *r = &u->ranges[i];
+		char h[40];
+		int k = snprintf(h, sizeof h, "%zu,%zu,%d;", r->nlo, r->nhi, r->end);
+		bufadd(&key, h, (size_t)k);
+		bufadd(&key, r->lo, r->nlo);
+		if (r->nhi)
+			bufadd(&key, r->hi, r->nhi);
+	}
 	return key;
 }
 
@@ -923,11 +930,8 @@ static Operand literal(PComp *p, Node *e) {
 		LitUset lu;
 		if ((err = lit_uset(text, t->len, &lu)))
 			break;
-		Uset *us = uset_new();
-		memcpy(us->bits, lu.bits, sizeof us->bits);
-		if (lu.nranges)
-			uset_addrunes(us, (const UsetRange *)lu.ranges, lu.nranges);
-		free(lu.ranges);
+		Uset *us = xmalloc(sizeof *us);
+		*us = lu;
 		Value v = {0};
 		v.kind = V_USET;
 		v.uset = us;
@@ -1075,11 +1079,11 @@ static Res keyword(PComp *p, Node *e, Label fail, Label succ) {
 			constz(c, "&letters",
 				csetv(cset_union(cset_from("abcdefghijklmnopqrstuvwxyz", 26),
 					cset_from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 26)))));
-	if (streq(name, "uset")) {
+	if (streq(name, "U")) {
 		Value v = {0};
 		v.kind = V_USET;
 		v.uset = uset_univ();
-		return res3(succ, fail, constz(c, "&uset", v));
+		return res3(succ, fail, constz(c, "&U", v));
 	}
 	for (size_t i = 0; i < sizeof kwops / sizeof kwops[0]; i++)
 		if (streq(name, kwops[i])) {

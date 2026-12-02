@@ -267,6 +267,27 @@ static TokKind operator(Lexer *l) {
 	return T_ILLEGAL;
 }
 
+/* usetlit takes a uset literal, ${...} (in 9.5 $ before { is a syntax
+ * error): one token, its quoted strings taken as strings are, to the
+ * first } outside them; lit_uset reads what lies between. */
+static TokKind usetlit(Lexer *l) {
+	size_t start = l->pos;
+	l->pos += 2;
+	while (l->pos < l->n) {
+		char c = l->src[l->pos];
+		if (c == '}') {
+			l->pos++;
+			return T_USETLIT;
+		}
+		if (c == '"')
+			quoted(l);
+		else
+			l->pos++;
+	}
+	errorf(l, start, "unclosed uset literal");
+	return T_USETLIT;
+}
+
 static TokKind scan(Lexer *l) {
 	unsigned char c = (unsigned char)l->src[l->pos];
 	if (isLetter(c) || c == '_') {
@@ -289,8 +310,12 @@ static TokKind scan(Lexer *l) {
 		return number(l);
 	if (c == '"' || c == '\'')
 		return quoted(l);
-	/* gcon's literals, $'...' a uset and $"..." a string with \[hex]
-	 * escapes (in 9.5 $ before a quote is a syntax error) */
+	/* gcon's literals, ${...} a uset and $"..." a string with \[hex]
+	 * escapes (in 9.5 $ before a quote or { is a syntax error); $'...',
+	 * the old uset literal, still a uset literal token, whose decoding
+	 * names the new form */
+	if (c == '$' && l->pos + 1 < l->n && l->src[l->pos + 1] == '{')
+		return usetlit(l);
 	if (c == '$' && l->pos + 1 < l->n && (l->src[l->pos + 1] == '\'' || l->src[l->pos + 1] == '"')) {
 		l->pos++;
 		TokKind k = quoted(l);

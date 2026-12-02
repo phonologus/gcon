@@ -251,18 +251,11 @@ int64_t step_at(Bounds b, int64_t p) {
 
 /* step_member reports whether the element p[0..n) is a member of the
  * cset c or the uset u (one is given): of a cset, a single byte in it;
- * of a uset, a character in it, a code point or a byte that is not
- * valid UTF-8 (as the uset functions read them). */
+ * of a uset, a string in it. */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
 	if (!u)
 		return n == 1 && cset_has(c, (uint8_t)p[0]);
-	int w;
-	int32_t r = utf8decode((const uint8_t *)p, (size_t)n, &w);
-	if (w != n)
-		return false;
-	if (n == 1)
-		return uset_hasbyte(u, (uint8_t)p[0]);
-	return r != RuneError && uset_hasrune(u, r);
+	return uset_has(u, p, n);
 }
 
 /* step_check is run-time error 220 unless &pos lies on a boundary of
@@ -304,4 +297,32 @@ void step_init(void) {
 	gendb = findfn("gend", 4);
 	for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++)
 		reg(&ops[i], BuiltinOp);
+}
+
+/* step_set takes v as a set of elements read under the step st (d if
+ * v is &null): reading bytes, a cset (a uset's one-byte members, by
+ * its bits, which lie where a cset's do; a string's bytes, as 9.5
+ * converts it); under a step, a cset (its one-byte strings) or a uset
+ * (a string converts to the set of its elements, by st). */
+void step_set(Value v, int st, Cset *d, Cset **c, Uset **u) {
+	*c = NULL, *u = NULL;
+	if (ISNULL(v)) {
+		*c = d;
+		return;
+	}
+	if (VKIND(v) == KUset) {
+		if (st == StepBytes)
+			*c = (Cset *)v.w.p;
+		else
+			*u = v.w.p;
+		return;
+	}
+	String s;
+	if (st != StepBytes && VKIND(v) != KCset) {
+		if (!cvstr(v, &s))
+			runerrv(104, v);
+		*u = usetof(s, st);
+		return;
+	}
+	*c = mustcset(v);
 }

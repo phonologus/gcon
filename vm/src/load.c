@@ -9,7 +9,7 @@
  * nothing more: every read after a failure returns zero, so decoding
  * code reads straight through and checks once at the end.
  */
-#include "gcon-vm.h"
+#include "vm.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -407,27 +407,21 @@ static Value value(Decoder *d) {
 			c->bits[i] = u64(d);
 		return (Value){MKH(KCset, 0, 0), {.p = c}};
 	}
-	case ValUset: {
-		Uset *c = xcalloc(1, sizeof *c);
-		for (int i = 0; i < 4; i++)
-			c->bits[i] = u64(d);
+	case ValUset: { /* format 5: a count of ranges, each its lower end, its kind of upper end and that end */
 		int n = count(d);
-		if (n > 0) {
-			c->ranges = xcalloc((size_t)n, sizeof *c->ranges);
-			uint64_t prev = 0x7F;
-			for (int i = 0; i < n; i++) {
-				uint64_t lo = uvarint(d), hi = uvarint(d);
-				if (lo > hi || hi > MaxRune || lo <= prev + (prev >= 0x80) ||
-				    (lo <= SurrHi && hi >= SurrLo)) {
-					fail(d, "bad uset range");
-					break;
-				}
-				c->ranges[i][0] = (uint32_t)lo;
-				c->ranges[i][1] = (uint32_t)hi;
-				c->nranges++;
-				prev = hi;
+		URange *r = xcalloc((size_t)n + 1, sizeof *r);
+		for (int i = 0; i < n; i++) {
+			Str lo = str(d);
+			uint8_t end = byte(d);
+			if (end > UEndNone) {
+				fail(d, "bad uset range");
+				break;
 			}
+			Str hi = end == UEndNone ? (Str){"", 0} : str(d);
+			r[i] = (URange){{lo.s, (int64_t)lo.n}, {hi.s, (int64_t)hi.n}, end};
 		}
+		Uset *c = uset_const(r, n);
+		free(r);
 		return (Value){MKH(KUset, 0, 0), {.p = c}};
 	}
 	case ValBuiltin: {

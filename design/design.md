@@ -124,8 +124,8 @@ run time:
   parameters are passed values, so are not reported;
 - string invocation of a procedure or record constructor that
   icont's linker (and Gcon's) discards (106);
-- (2026-11-27) a cset and a uset that certainly meet (error 128, or
-  `===` that can never succeed; "Csets and usets");
+- (2026-11-27) a cset and a uset compared with `===` or `~===`, which
+  can never succeed (until 2026-12-02 also their mixes, error 128);
 - (2026-11-27) a link declaration that resolves to the program's own
   main file, which is already part of the program, so that nothing is
   linked, silently, as in icont: `link unicode` in a program named
@@ -1076,10 +1076,35 @@ finds it. A procedure used as a step gets a small kind number
 (`StepUser` + index; `step.c`). An error in p shows in the traceback
 under `_stepfill(p, s)`.
 
-**Next:** sets of strings
-(S1-S4 in `notes/step.txt`: one set-of-strings type; `'...'` stays
-9.5's cset; a string converts to the set of its elements; `${...}` the
-only set literal).
+**Built (sets of strings; Sean, 2026-12-02):** the uset is a set of
+strings (S1 to S4 in `notes/step.txt`), a union of ranges of strings in
+byte order, kept canonical (sorted, disjoint, not touching; every lower
+end included, since `s || "\x00"` is `s`'s least successor, and an open
+upper end at `s\x00` closed at `s`), so equal sets are equal arrays and
+`===`, hashing and `sort` compare them directly. Its literal is
+`${...}`, one token (the lexer runs to the first `}` outside its
+strings, which take `\[hex]` as `$"..."` does): strings, ranges
+`"a".."z"` and `"z"..`, and interval notation `["a", "m")`, `("a",
+"m"]`, `["z",)`; `image` writes the bracket forms and bare single
+strings, a lower end ending in `\x00` as an open one. `&U` is every
+string (Sean: `~${}` needed a name; `&U` is free in 9.5, Unicon and
+Object Icon). `$'...'`, `u'...'`, `&uset`, `umember` and error 128 are
+gone; the old literals still lex, so their errors name `${...}`.
+Format 5 encodes a uset as its ranges, made canonical by gcon-vm.
+Membership is by element: outside a `with` a uset is read as the cset
+of its one-byte strings (its `bits`, at a cset's offset, so the byte
+paths take it unchanged); under a step each element is looked up by
+binary search. A cset is a set of strings wherever a uset is wanted
+(`c ++ u`, `uset(c)`), and under a step a string given for a set is
+the set of its elements. A set of ranges is infinite unless each range
+is `[s, s\x00...]`: `*`, `?` and `!` raise 112, 113 and 116, and
+`string` and `cset` fail. `member(u, s)` tests a string; a cset stays
+9.5's error 122 there, since gcon-vm cannot tell a 9.5 file's call
+from a Gcon one's. `uclass`'s classes are generated as half-open
+ranges, `[a, b+1)`: the strings that begin with one of their code
+points, so that a letter with its combining marks is a letter at the
+top of a range as at the bottom. Predicates (a procedure as a set)
+are deferred.
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
@@ -1330,6 +1355,10 @@ decodes it at a byte position.
   `tab(any(&uset))` cannot.
 
 ### Csets and usets
+
+*Superseded (2026-12-02): the uset is now a set of strings, its literal
+`${...}` ("Built (sets of strings)", above). What follows is the code
+point uset it replaced, kept as the record.*
 
 **Csets** are 9.5's: sets of the 256 byte values, stored as a 256-bit
 set, with 9.5's literals, conversions, operations, keywords, `image`

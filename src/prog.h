@@ -9,6 +9,7 @@
 
 #include "../vm/src/format.h"
 #include "util.h"
+#include "lit.h"
 
 typedef struct Operand {
 	uint8_t kind; /* enum OperandKind */
@@ -66,16 +67,9 @@ typedef struct Cset {
 	uint64_t bits[4];
 } Cset;
 
-/* A uset: the ASCII characters and the bytes from 0x80 in bits, as a
- * cset, and code points (from 0x80, no surrogates) in ranges, sorted,
- * disjoint, not adjacent. */
-typedef struct UsetRange {
-	int32_t lo, hi;
-} UsetRange;
-typedef struct Uset {
-	uint64_t bits[4];
-	VEC(UsetRange) ranges;
-} Uset;
+/* A uset: its ranges of strings, as a ${...} literal gives them
+ * (lit.h; the VM makes them a set). */
+typedef LitUset Uset;
 
 typedef enum ValKind { V_NULL, V_INT, V_BIG, V_REAL, V_STRING, V_CSET, V_BUILTIN, V_PROC, V_RECORD, V_USET } ValKind;
 
@@ -112,9 +106,7 @@ Cset *cset_union(const Cset *a, const Cset *b);
 Cset *cset_from(const char *s, size_t n); /* the cset of the bytes of s */
 
 /* Usets. */
-Uset *uset_new(void);
-Uset *uset_univ(void);                                     /* &uset */
-void uset_addrunes(Uset *u, const UsetRange *rs, size_t n); /* code points from 0x80 */
+Uset *uset_univ(void); /* &U: every string */
 
 /* encode writes p's encoding to out, with the build information keys
  * and values (ninfo of each, written sorted by key). It returns an error

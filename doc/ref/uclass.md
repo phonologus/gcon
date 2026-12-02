@@ -15,9 +15,11 @@ uclass(s) : u                           produce Unicode character class
 uclass(s) produces the uset of the general category or script s, but
 fails for any other name: a category of two letters ("Lu"), a major
 category of one, the union of its subcategories ("L"), or a script
-("Greek"). Surrogates, which no uset holds, are left out, so "Cs" is
-empty. With a uset, the scanning functions step over whole UTF-8
-characters, so uclass() classifies the characters of UTF-8 text.
+("Greek"): the strings that begin with one of its code points, so that
+a letter with its marks is a letter. Surrogates, which UTF-8 cannot
+hold, are left out, so "Cs" is empty. Under `with &graphemes` the
+scanning functions test whole graphemes, under `with &codepoints`
+code points; outside a `with` they read bytes, as everywhere.
 
 | Error | |
 |---|---|
@@ -27,9 +29,10 @@ characters, so uclass() classifies the characters of UTF-8 text.
 link unicode
 
 procedure main()
-   "Ωμέγα, 42 €" ? while tab(upto(uclass("L"))) do
-      write(tab(many(uclass("L"))))
-   write(*uclass("Nd"), " ", *uclass("Greek"))
+   with &graphemes do
+      "Ωμέγα, 42 €" ? while tab(upto(uclass("L"))) do
+         write(tab(many(uclass("L"))))
+   write(member(uclass("Nd"), "٤"), " ", member(uclass("Greek"), "Ω"))
    write(uclass("Klingon") | "no such class")
 end
 ```
@@ -38,7 +41,7 @@ Output:
 
 ```
 Ωμέγα
-770 518
+٤ Ω
 no such class
 ```
 

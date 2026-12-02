@@ -440,27 +440,51 @@ extern Cset *CsetAll, *CsetASCII, *CsetDigits, *CsetLcase, *CsetUcase, *CsetLett
 void cset_init(void);
 const char *csetname_(const Cset *c);
 
-/* ---- Usets (uset.c) ---- */
+/* ---- Usets (uset.c) ----
+ *
+ * A uset is a set of strings: a union of intervals in byte order, each
+ * from lo (always included) to hi, included (UEndClosed) or not
+ * (UEndOpen), or with no upper end (UEndNone). Sorted, disjoint, not
+ * adjacent, and canonical (an open end at s || "\x00" is a closed one
+ * at s), so equal sets are equal arrays. bits are its one-byte
+ * members, at a cset's offset: the scanning functions read a uset as
+ * that cset where they read bytes. */
+enum { UEndClosed, UEndOpen, UEndNone };
+typedef struct URange {
+	String lo, hi;
+	int end;
+} URange;
+struct Uset {
+	uint64_t bits[4];
+	void *str; /* run time: string(S), once made */
+	int nranges;
+	URange *ranges;
+};
+_Static_assert(offsetof(Cset, str) == offsetof(Uset, str), "the collector marks a cset and a uset alike");
 
 Uset *newuset(void);
-Uset *usetof(String s);           /* the characters of s read as UTF-8 */
-Uset *usetofcset(const Cset *c);
-Uset *usetop(int op, const Uset *a, const Uset *b);
+Uset *uset_make(URange *r, int n);  /* the set of these ranges (r is reordered) */
+Uset *uset_const(URange *r, int n); /* the same, for the loader: not in the heap */
+Uset *usetof(String s, int step);  /* the elements of s under the step */
+Uset *usetofcset(const Cset *c);   /* its one-byte strings */
+Uset *usetrange(String lo, String hi); /* uset(lo, hi) */
+Uset *usetop(int op, const Uset *a, const Uset *b); /* '+', '*', '-' */
 Uset *ucomplement(const Uset *c);
-static inline bool uset_hasbyte(const Uset *c, int b) { return c->bits[b >> 6] >> (b & 63) & 1; }
-bool uset_hasrune(const Uset *c, int32_t r);
-int64_t uset_size(const Uset *c);
+bool uset_has(const Uset *c, const char *p, int64_t n);
+int64_t uset_size(const Uset *c); /* -1 if it is not finite */
 bool uset_equal(const Uset *a, const Uset *b);
+int uset_compare(const Uset *a, const Uset *b); /* the order sort gives */
+uint64_t uset_hash(const Uset *c);
 bool uset_isuniv(const Uset *c);
-String uset_string(const Uset *c);
-bool umatch(const Uset *c, String s, int64_t off, int *w);
+bool uset_string(const Uset *c, String *out); /* its members in order, if finite */
+bool uset_cset(const Uset *c, Cset **out);    /* if its members are one-byte strings */
 typedef struct UsetIter {
-	int next, ri;
-	uint32_t x;
+	int ri;
+	int64_t k;
 } UsetIter;
-bool uset_next(const Uset *c, UsetIter *it, String *out);
+bool uset_next(const Uset *c, UsetIter *it, String *out); /* a finite set's members */
 String uset_nth(const Uset *c, int64_t k); /* member k, 0-based, for ?u */
-extern Uset *UsetUniv;
+extern Uset *UsetUniv; /* &U: every string */
 void uset_init(void);
 bool cvuset(Value v, Uset **out);
 Uset *mustuset(Value v);
@@ -571,6 +595,7 @@ int64_t step_gstart(const char *s, int64_t n, int64_t off); /* the grapheme endi
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+void step_set(Value v, int st, Cset *d, Cset **c, Uset **u);
 void step_mark(void);                 /* the collector: the procedures used as steps */
 void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */
 void step_check(Value step);          /* &pos on a boundary of step in &subject, or error 220 */

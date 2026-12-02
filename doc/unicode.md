@@ -11,14 +11,14 @@ Unicode-aware follows from it. It comes in two modules of Gcon's
 library, split as Go splits `unicode/utf8` from `unicode`:
 
 - **`link gcon`** gives a file Gcon's own text primitives: usets,
-  `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
+  `${...}`, `$"..."`, `&U`, and the built-ins `uset`, `uchar`,
   `uord`, `uvalid`, `uimage` and `uwidth`.
 - **`link unicode`** gives all of that too, and its library from the Unicode
   Character Database: `uclass`, the character classes, and `uupper` and
   `ulower`, case mapping. It is written in Gcon, on `gcon`.
 
 Without either, the file is exactly Icon 9.5's (those names are
-ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
+ordinary identifiers, and `${...}`, `$"..."` and `&U` are errors).
 Each file that uses them links the module itself, as a Go file imports
 what it uses.
 
@@ -28,30 +28,36 @@ few lines of Gcon from the step over one character.
 
 ## Usets
 
-- **A uset** is a set of characters for UTF-8 text: the ASCII
-  characters, the 128 bytes from `\x80`, and every Unicode code point.
-  It is written `$'...'`, with ranges (`$'é'`, `$'α..ω'`, `$'a..zA..Z_'`);
-  `uset(x)` converts a string (read as UTF-8) or a cset, and `&uset` is
-  every character.
-- **Scanning with a uset reads UTF-8.** Given a uset, `any`, `many`,
-  `upto`, `bal` and `trim` step over whole UTF-8 characters; given a
-  cset, they step over bytes, as in 9.5. So `tab(any(&uset))` is the
-  next character of the subject, and `tab(many(c))` with a cset is
-  exactly what it always was. Positions stay byte positions, unless a
-  `with` names another step.
-- **Csets and usets never mix.** There is no silent conversion between
-  them, as there is none between types in Go: `c ++ u`, `cset(u)`, or a
-  cset and a uset in one `bal` is run-time error 128 (Gcon's), and
-  `gcon vet` reports the mixes it can see. `uset(c)` is the one
-  conversion.
+- **A uset** is a set of strings, written `${...}`: strings, and ranges
+  of strings in byte order (the order of `<<`), as in `${"é", "a".."z",
+  "0".."9"}`. A range can say which ends it includes: `["a", "m")`
+  stops short of "m", `("a", "m"]` begins just after "a", and `"z"..`,
+  or `["z",)`, has no upper end. `uset(x)` converts a string, a cset or
+  a list of strings, `uset(s1, s2)` is a range made at run time, `&U`
+  is every string, `~`, `++`, `--` and `**` work as on csets, and
+  `member(u, s)` tests a string.
+- **Members are tested as elements.** `any`, `many`, `upto`, `bal` and
+  `trim` take each element of the subject under the step in force and
+  ask whether that string is in the set: under `with &graphemes do`,
+  `many(${"a".."z"})` passes over an "e" with a combining accent, one
+  grapheme lying between "a" and "z". Outside a `with` they read bytes,
+  as everywhere, and a uset is the cset of its one-byte strings.
+- **A cset is a set of strings too**, its one-byte strings: `c ++ u` is
+  a uset, and a cset given where a uset is wanted is taken so. Under a
+  step, a string given for a set is the set of its elements:
+  `with &codepoints do upto("éü", s)`.
+- **A range is not finite:** "a".."z" holds "ab" and "abc" too. `*u`,
+  `?u` and `!u` of a uset that is not finite are run-time errors, and
+  `string(u)` fails.
 
 ```icon
 link unicode
 
 procedure main()
    letters := uclass("L")
-   "naïve café, 1 €" ? while tab(upto(letters)) do
-      write(tab(many(letters)))
+   with &graphemes do
+      "naïve café, 1 €" ? while tab(upto(letters)) do
+         write(tab(many(letters)))
 end
 ```
 
@@ -62,8 +68,8 @@ naïve
 café
 ```
 
-The letters, each a whole UTF-8 character: the euro sign and the digit
-are not letters.
+The letters, each a whole grapheme: the euro sign and the digit are not
+letters.
 
 ## Code points
 
@@ -86,8 +92,8 @@ are not letters.
   a few (a text symbol followed by U+FE0F, some scripts' conjuncts);
   `uwidth` follows Unicode's tables of the version gcon carries.
 
-A byte that is not part of valid UTF-8 is read as Go reads it: in a
-uset it is that byte, and `uord` gives U+FFFD.
+A byte that is not part of valid UTF-8 is read as Go reads it: as a
+step it is an element of one byte, and `uord` gives U+FFFD.
 
 ## A step over one character
 
@@ -105,11 +111,10 @@ each reads from. So the whole space is in mirror image:
 | step forward in a scan | `tab(uend())` |
 | step back in a scan | `tab(ustart())` |
 
-With [umember](ref/unicode.md#umember)`(u, s)`, whether the one
-character `s` is in the uset `u`, they are what the uset scanning
-functions are made of: `tab(any(&uset))` is `tab(uend())`. In Icon `tab`
-to a lower position produces the substring passed over, so stepping
-back reverses a string's characters:
+As a step, `with uend do` reads a string by character, so there
+`tab(any(&U))` is `tab(uend())`. In Icon `tab` to a lower position
+produces the substring passed over, so stepping back reverses a
+string's characters:
 
 ```icon
 link gcon
@@ -220,7 +225,7 @@ end
 
 # word is written for any step: it matches by the scan's.
 procedure word()
-   return tab(many(uset(&letters) ++ $'é'))
+   return tab(many(uset(&letters) ++ ${"é"}))
 end
 ```
 
@@ -270,6 +275,8 @@ not language: `uclass("L")`, `uclass("Nd")` or `uclass("Greek")` is
 that general category or script as a uset, from the Unicode Character
 Database Gcon was built with (Unicode 17.0.0). The names are those of
 Go's `unicode` package; [the reference](ref/uclass.md) lists them all.
+A class holds the strings that begin with one of its code points, so
+that under `&graphemes` a letter with its marks is a letter.
 
 `uupper(s)` and `ulower(s)` map the case of UTF-8 text by the
 database's simple mappings, one character to one, as Go's
@@ -299,12 +306,13 @@ database, and they travel only in programs that link `unicode`.
 Strings and csets are written exactly as in 9.5; what Gcon adds are two
 literals of its own, both marked by `$`.
 
-- **Uset literals**, `$'...'`, with **ranges** in Pascal's `..`:
-  `$'a..zA..Z_'`, `$'α..ω'`. In a cset, as in 9.5, `..` is only the
-  member `.`: `'a..z'` is the three members `.`, `a` and `z`. `uset(c)`
-  converts a cset to a uset.
+- **Uset literals**, `${...}`: strings, each written as a `$"..."`
+  string is, and ranges, `"a".."z"` or `"z"..`, or in interval
+  notation, `["a", "m")`, `("a", "m"]`, `["z",)`. In a cset, as in 9.5,
+  `..` is only the member `.`: `'a..z'` is the three members `.`, `a`
+  and `z`.
 - **`\[hex]` escapes** give a code point, in 1 to 6 hex digits closed
-  by `]`: `$'caf\[e9]'` is `$'café'`, and `$'\[1f600]'` is 😀. A
+  by `]`: `$"caf\[e9]"` is `"café"`, and `${"\[1f600]"}` holds 😀. A
   surrogate or a value above `10ffff` is a compile-time error.
 - **`$"..."` strings** are ordinary strings, of bytes, whose literal
   also takes `\[hex]`, giving the code point's UTF-8 bytes:
@@ -322,7 +330,7 @@ procedure main()
    s := $"caf\[e9]"
    write(s, ", ", *s, " bytes")
    if s == "café" then write("the same bytes as \"café\"")
-   write(image($'a..f\[e9]\[1f600]'))
+   write(image(${"a".."f", "\[e9]", "\[1f600]"}))
 end
 ```
 
@@ -332,13 +340,14 @@ Output:
 cafu00e9
 café, 5 bytes
 the same bytes as "café"
-$'abcdefé😀'
+${["a", "f"], "é", "😀"}
 ```
 
 ## image
 
 **`image`** of a string or cset is exactly 9.5's: a literal of its
 bytes, so `image("café")` is `"caf\xc3\xa9"`, as under iconx. A string
-is bytes, whatever they encode. A uset's members are characters, so its
-image shows a printable code point as itself: `image($'café')` is
-`$'acfé'`.
+is bytes, whatever they encode. A uset's image is its `${...}` literal,
+its ranges in interval notation and its single strings bare, a
+printable code point written as itself: `image(${"café", "a".."z"})` is
+`${["a", "z"], "café"}`.

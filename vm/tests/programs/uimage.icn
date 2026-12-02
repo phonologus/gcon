@@ -11,7 +11,7 @@ procedure main()
          "caf\xe9" | "\xe2\x82" | "\xc0\xaf" | $"e\[301]" | $"a\[202e]b" |
          $"x\[200d]y" | $"\[ad]\[85]\[a0]" | $"\[10ffff]\[e000]" do
       write(uimage(s), "  ", image(s))
-   every x := 42 | 2^70 | 3.5 | &null | 'é' | $'é..ê' | [1] | main | &uset | uimage do
+   every x := 42 | 2^70 | 3.5 | &null | 'é' | ${"é".."ê"} | [1] | main | &U | uimage do
       image(x) == uimage(x) | stop("FAIL ", image(x))
    write(uimage(42), " ", uimage('é'), " ", uimage(uimage))
    write(uimage("é") == "\"é\"")

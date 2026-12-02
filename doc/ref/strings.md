@@ -347,7 +347,7 @@ trim(s1, c) produces a string consisting of the characters of s1 up to the trail
 | 103 | s1 not string |
 | 104 | c not cset |
 
-**Gcon:** given a uset, `trim` removes whole UTF-8 characters.
+**Gcon:** c may be a uset; under a step, trim removes elements that are members.
 
 ```icon
 link gcon
@@ -355,7 +355,7 @@ link gcon
 procedure main()
    write("[", trim("abc   "), "]")
    write("[", trim("12.5000", '0'), "]")
-   write("[", trim("café", $'é'), "]")
+   with &codepoints do write("[", trim("café", ${"é"}), "]")
 end
 ```
 

@@ -176,6 +176,9 @@ If X is a set, member(X, x) succeeds if x is a member of X but fails otherwise. 
 |---|---|
 | 122 | X not set or table |
 
+**Gcon:** X may also be a uset: x, a string, is a member if the uset
+holds it ([uset()](unicode.md#uset)). A cset is error 122, as in 9.5.
+
 ```icon
 procedure main()
    S := set([1, 2, 3])

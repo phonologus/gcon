@@ -5038,11 +5038,30 @@
       "required": false,
       "types": [
         {
-          "type": "escape_sequence",
+          "type": "string",
           "named": true
         },
         {
+          "type": "uset_range",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "uset_range",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
           "type": "range_operator",
+          "named": true
+        },
+        {
+          "type": "string",
           "named": true
         }
       ]
@@ -5303,10 +5322,6 @@
     "named": false
   },
   {
-    "type": "$'",
-    "named": false
-  },
-  {
     "type": "$(",
     "named": false
   },
@@ -5320,6 +5335,10 @@
   },
   {
     "type": "$>",
+    "named": false
+  },
+  {
+    "type": "${",
     "named": false
   },
   {

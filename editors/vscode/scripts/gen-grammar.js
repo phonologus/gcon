@@ -22,14 +22,14 @@ const escapes = {
   match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|.)",
 };
 
-// Gcon's literals, $'...' and $"...": also \[hex], 1 to 6 hex digits closed
+// Gcon's literals, ${...} and $"...": also \[hex], 1 to 6 hex digits closed
 // by ].
 const gconEscapes = {
   name: "constant.character.escape.icon",
   match: "\\\\(\\^.|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|\\[[0-9A-Fa-f]{1,6}\\]|.)",
 };
 
-// gcon's uset ranges, a..z (an escape comes first, so "\." is not one).
+// gcon's uset ranges, "a".."z", between a uset's strings.
 const range = { name: "keyword.operator.range.icon", match: "\\.\\." };
 
 // A literal continues past a line end only after "_" or "\" (approximate:
@@ -84,10 +84,22 @@ const grammar = {
     expression: {
       patterns: [
         { include: "#comment" },
-        // gcon's string and uset literals, $"..." and $'...', before 9.5's
+        // gcon's string and uset literals, $"..." and ${...}, before 9.5's
         { ...literal('"', "string.quoted.double.icon", [], gconEscapes), begin: "\\$\"" },
         literal('"', "string.quoted.double.icon"),
-        { ...literal("'", "string.quoted.single.uset.icon", [range], gconEscapes), begin: "\\$'" },
+        {
+          name: "meta.uset.icon",
+          begin: "\\$\\{",
+          end: "\\}",
+          beginCaptures: { 0: { name: "punctuation.definition.uset.begin.icon" } },
+          endCaptures: { 0: { name: "punctuation.definition.uset.end.icon" } },
+          patterns: [
+            literal('"', "string.quoted.double.icon", [], gconEscapes),
+            range,
+            { name: "punctuation.separator.icon", match: "," },
+            { name: "punctuation.definition.interval.icon", match: "[\\[\\]()]" },
+          ],
+        },
         literal("'", "string.quoted.single.cset.icon"),
         {
           name: "keyword.control.icon",

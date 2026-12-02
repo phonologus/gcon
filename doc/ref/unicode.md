@@ -141,8 +141,8 @@ position i1 of s, the step forward over one character (as Go's
 utf8.DecodeRune), but fails at the end of s or if i1 is out of range.
 A byte that is not part of valid UTF-8, or a position inside a
 character, is a character of one byte. [ustart()](#ustart) is its
-mirror, the step back; with a uset, the scanning functions step by
-uend(), so tab(any(&uset)) is tab(uend()).
+mirror, the step back. As a step, `with uend do` reads text by
+character, so tab(any(&U)) is tab(uend()) there.
 
 | Defaults | |
 |---|---|
@@ -263,45 +263,6 @@ Output:
 
 **See also:** [image()](values.md#image) and [uvalid()](#uvalid)
 
-## umember
-
-```
-umember(u, s) : s                       test character for membership
-```
-
-umember(u, s) produces s if s, one UTF-8 character, is a member of the
-uset u, but fails otherwise. A byte that is not part of valid UTF-8 is
-that byte. With [uend()](#uend), it is all the uset scanning functions
-are made of: any(u, s, i) is uend(s, i) when umember(u, s\[i:uend(s,
-i)]) succeeds.
-
-| Errors | |
-|---|---|
-| 103 | s not string |
-| 127 | u not uset |
-| 128 | u a cset |
-| 205 | s not one character |
-
-```icon
-link gcon
-
-procedure main()
-   write(umember($'α..ω', "β") | "no", " ", umember($'α..ω', "b") | "no")
-   s := "naïve"
-   s ? while c := tab(uend()) do writes(if umember($'aeiouï', c) then "*" else c)
-   write()
-end
-```
-
-Output:
-
-```
-β no
-n**v*
-```
-
-**See also:** [any()](scanning.md#any) and [uset()](#uset)
-
 ## uord
 
 ```
@@ -338,17 +299,35 @@ Output:
 ## uset
 
 ```
-uset(x) : u                             convert to uset
+uset(x, s) : u                          convert to uset
 ```
 
 uset(x) produces a uset resulting from converting x, but fails if the
-conversion is not possible. A uset is a set of characters drawn from
-the ASCII characters, the 128 bytes from 0x80 and every Unicode code
-point. A string's characters are read as UTF-8 (a byte that is not part
-of valid UTF-8 is that byte); a cset converts exactly. A uset literal is
-written `$'...'`, with ranges (`$'α..ω'`), and ~, ++, --, \*\* and \*
-work on usets as on csets; a cset and a uset never mix (run-time error
-128).
+conversion is not possible; uset(s1, s2) produces the range of strings
+from s1 to s2, both included. A uset is a set of strings: a uset is
+itself; a cset is the set of its one-byte strings; a list is the set of
+its strings; a string is the set of its elements under the step in
+force (its bytes outside a `with`).
+
+A uset literal, `${...}`, lists strings and ranges of strings, in byte
+order (the order of `<<`), each string written as in `$"..."`:
+`"a".."z"` is every string from "a" to "z", both included, and `"z"..`
+every string from "z" on. Interval notation says which ends are
+included: `["a", "m")` is from "a" up to but not including "m",
+`("a", "m"]` from just after "a" to "m", and `["z",)` every string from
+"z" on. image() writes a uset in that notation, its single strings
+bare. ~, ++, --, \*\* work on usets, a cset or a string converting as
+uset(x) does; [member()](structures.md#member) tests a string.
+
+A uset of ranges is not finite: "a".."z" holds "ab", "abc" and so on.
+\*u, ?u and !u of a uset that is not finite are run-time errors 112, 113
+and 116, and string(u) and cset(u) fail. A range's single strings are
+those of `"s".."s\x00"`.
+
+The scanning functions test each element of the subject, under the step
+in force, as a string: under `with &graphemes do`, many(${"a".."z"}) is
+a run of graphemes from "a" to "z", "e" with its accent among them;
+outside a `with`, the uset's one-byte strings, as a cset.
 
 ```icon
 link gcon
@@ -356,18 +335,27 @@ link gcon
 procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
-   write(image(uset('abc') ++ $'é'))
+   with &codepoints do write(image(uset("héllo")))
+   write(image(${"a".."z"} -- ${"m"}), " ", image(~${"b".."c"}))
+   write(member(${"a".."z"}, "zebra") | "no", " ", member(${"a".."z"}, "apple"))
+   with &graphemes do
+      $"cafe\[301]!" ? write(image(tab(many(${"a".."z"}))))
 end
 ```
 
 Output:
 
 ```
-$'hloé' 4
-$'abcé'
+${"h", "l", "o", "\xa9", "\xc3"} 5
+${"h", "l", "o", "é"}
+${["a", "m"), ("m", "z"]} ${["", "b"), ("c",)}
+no apple
+"cafe\xcc\x81"
 ```
 
-**See also:** [&uset](keywords.md#uset) and [cset()](values.md#cset)
+**Gcon:** errors 112, 113 and 116 for a uset that is not finite.
+
+**See also:** [&U](keywords.md#u) and [cset()](values.md#cset)
 
 ## ustart
 

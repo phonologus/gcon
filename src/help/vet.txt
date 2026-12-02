@@ -13,10 +13,10 @@ the files it links (but not the library in Gcon's root), as
 	name is an undeclared local (106)
 	string invocation of a procedure or record that the linker
 	discards, being neither reached from main nor invocable (106)
-	a cset and a uset mixed (128), or compared with === or ~===
+	a cset and a uset compared with === or ~===, never identical
 	a link declaration naming the program's own file
 	\u or \U in a string or cset, which, as in Icon 9.5, is the
-	letter u or U: a code point is written \[hex], in $"..." or $'...'
+	letter u or U: a code point is written \[hex], in $"..." or ${...}
 
 The checks of the whole program (fields, string invocation) are made
 only for a complete program, one that declares main.

@@ -2,8 +2,9 @@
 
 A [tree-sitter](https://tree-sitter.github.io/) grammar for Icon as Gcon
 reads it: Icon 9.5, with Gcon's two lexical additions, the uset literal
-(`$'...'`, a `uset` node: a cset's parts, `\[hex]` escapes and ranges,
-`$'a..z'`) and the string `$"..."`, which takes `\[hex]` too; plain strings
+(`${...}`, a `uset` node: strings with `\[hex]` escapes, and `uset_range`
+nodes, `"a".."z"` or `["a", "m")`) and the string `$"..."`, which takes
+`\[hex]` too; plain strings
 and csets are 9.5's. The editors' extensions in `../zed` use it.
 
 It is a fork of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-icon)

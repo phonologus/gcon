@@ -206,7 +206,7 @@ Output:
 256
 ```
 
-**See also:** [&ascii](#ascii), [&uset](#uset).
+**See also:** [&ascii](#ascii), [&U](#u).
 
 ## &current
 
@@ -1091,25 +1091,26 @@ hello
 
 **See also:** [&lcase](#lcase).
 
-## &uset
+## &U
 
 ```
-&uset : u                               all characters
+&U : u                                  every string
 ```
 
-&uset is the uset of every character: the ASCII characters, the 128 bytes from
-0x80, and every Unicode code point but the surrogates. A Gcon addition,
-not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
-subject.
+&U is the uset of every string: `~${}`. A Gcon addition, not in Icon
+9.5. As with any uset, its members are tested as the elements of the
+step in force: under `with &graphemes do`, `tab(any(&U))` is the next
+grapheme of the subject; outside a `with`, the next byte.
 
 ```icon
 link gcon
 
 procedure main()
-   "é!" ? {
-      write(tab(any(&uset)))
+   with &graphemes do "é!" ? {
+      write(tab(any(&U)))
       write(&pos)
    }
+   write(image(~&U))
 end
 ```
 
@@ -1117,7 +1118,8 @@ Output:
 
 ```
 é
-3
+2
+${}
 ```
 
 **See also:** [uset](unicode.md#uset).

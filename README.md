@@ -15,9 +15,10 @@ Gcon:
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
 - **Has opt-in Unicode:** a source file that says `link gcon` also
-  gets usets, the Unicode counterpart of csets, written `$'...'`. Given
-  a uset, the string scanning functions read the subject as UTF-8. A
-  handful of new built-ins support them, and `link unicode` adds the
+  gets usets, sets of strings, written `${...}`, and `with`, which
+  reads text by code point, by grapheme or by a step of its own: the
+  string functions and scanning then work by character. A handful of
+  new built-ins support them, and `link unicode` adds the
   Unicode character classes ([Strings and Unicode](doc/unicode.md)).
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries

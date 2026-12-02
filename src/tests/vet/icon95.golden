@@ -4,7 +4,7 @@ icon95.icn:7: uvalid: a Gcon built-in function, not in Icon 9.5
 icon95.icn:7: uchar: a Gcon built-in function, not in Icon 9.5
 icon95.icn:8: uset literal: not in Icon 9.5
 icon95.icn:8: uord: a Gcon built-in function, not in Icon 9.5
-icon95.icn:8: &uset: a Gcon keyword, not in Icon 9.5
+icon95.icn:8: &U: a Gcon keyword, not in Icon 9.5
 icon95.icn:9: $"..." string: not in Icon 9.5
 icon95.icn:10: with: a Gcon control structure, not in Icon 9.5
 icon95.icn:10: &codepoints: a Gcon keyword, not in Icon 9.5

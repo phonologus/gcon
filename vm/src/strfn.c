@@ -289,47 +289,26 @@ FN(f_reverse) {
 
 static Cset *trimspace;
 
-/* lastchar reads the UTF-8 character ending at byte offset end of s, as
- * Go's utf8.DecodeLastRuneInString: its width, and the code point, or
- * the byte (*byte) if the bytes before end are not a whole sequence. */
-static int32_t lastchar(String s, int64_t end, int *w, bool *byte) {
-	int32_t r = utf8decodelast((const uint8_t *)s.s, (size_t)end, w);
-	*byte = r < 0x80 || (r == RuneError && *w == 1);
-	return *byte ? (uint8_t)s.s[end - 1] : r;
-}
-
-/* trim removes the trailing characters in c: bytes with a cset, UTF-8
- * characters with a uset (an ASCII byte tested with no decoding). */
+/* trim removes the trailing elements of s that are members of c (a set,
+ * step_set): bytes outside a `with`. */
 FN(f_trim) {
 	(void)b;
 	String s = muststr(ARG(0));
-	int64_t end = s.n;
 	int st = curstep();
-	if (st != StepBytes) { /* trailing elements that are members of c */
-		Cset *cs = VKIND(ARG(1)) == KUset ? NULL : ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
-		Uset *u = VKIND(ARG(1)) == KUset ? a[1].w.p : NULL;
+	Cset *c;
+	Uset *u;
+	step_set(ARG(1), st, trimspace, &c, &u);
+	if (st != StepBytes) {
 		Bounds bd = step_bounds(s, st);
 		int64_t k = bd.n;
-		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], cs, u))
+		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], c, u))
 			k--;
 		*out = strval(slice(s, 1, bd.off[k] + 1));
 		return true;
 	}
-	if (VKIND(ARG(1)) == KUset) {
-		Uset *u = a[1].w.p;
-		while (end > 0) {
-			int w;
-			bool byte;
-			int32_t r = lastchar(s, end, &w, &byte);
-			if (!(byte ? uset_hasbyte(u, r) : uset_hasrune(u, r)))
-				break;
-			end -= w;
-		}
-	} else {
-		Cset *c = ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
-		while (end > 0 && cset_has(c, (uint8_t)s.s[end - 1]))
-			end--;
-	}
+	int64_t end = s.n;
+	while (end > 0 && cset_has(c, (uint8_t)s.s[end - 1]))
+		end--;
 	*out = strval(slice(s, 1, end + 1));
 	return true;
 }

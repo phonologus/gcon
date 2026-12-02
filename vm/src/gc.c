@@ -431,10 +431,16 @@ static void trace(Work w) {
 	case T_CSET:
 		markptr(((Cset *)w.p)->str);
 		break;
-	case T_USET:
-		markptr(((Uset *)w.p)->ranges);
-		markptr(((Uset *)w.p)->str);
+	case T_USET: {
+		Uset *u = (Uset *)w.p;
+		markptr(u->ranges);
+		for (int i = 0; i < u->nranges; i++) {
+			markptr(u->ranges[i].lo.s);
+			markptr(u->ranges[i].hi.s);
+		}
+		markptr(u->str);
 		break;
+	}
 	case T_STRHDR:
 		markptr(((String *)w.p)->s);
 		break;

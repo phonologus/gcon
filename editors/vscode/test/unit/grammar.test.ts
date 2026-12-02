@@ -77,17 +77,18 @@ suite("TextMate grammar", () => {
 
   test("gcon's uset literal", async () => {
     const g = await loadGrammar();
-    const s = scopes(g, `   x := $'a..z' ++ uset(c)`);
-    assert.strictEqual(s.get("$'"), "string.quoted.single.uset.icon");
+    const s = scopes(g, `   x := \${"a".."z", ["m", "p")} ++ uset(c)`);
+    assert.strictEqual(s.get("${"), "punctuation.definition.uset.begin.icon");
     assert.strictEqual(s.get(".."), "keyword.operator.range.icon");
+    assert.strictEqual(s.get("["), "punctuation.definition.interval.icon");
     assert.strictEqual(s.get("uset"), "entity.name.function.call.icon");
   });
 
-  test("gcon's additions: \\[hex] escapes in $'...' and $\"...\", ranges; its built-ins plain", async () => {
+  test("gcon's additions: \\[hex] escapes in ${...} and $\"...\", ranges; its built-ins plain", async () => {
     const g = await loadGrammar();
     const bs = "\\";
     const e = bs + "[e9]", E = bs + "[1F600]", s8 = bs + "[1f923]";
-    const s = scopes(g, `   write(uvalid("x"), uchar(233), $'caf${e}', $'a..z', $'${E}', $'${bs}...z', $"x${s8}")`);
+    const s = scopes(g, `   write(uvalid("x"), uchar(233), \${"caf${e}", "a".."z", "${E}"}, $"x${s8}")`);
     // Gcon's built-ins are names only with link unicode, which a grammar
     // cannot see: plain calls here (gcon lsp's semantic tokens mark them)
     const want: [string, string][] = [
@@ -97,7 +98,6 @@ suite("TextMate grammar", () => {
       [E, "constant.character.escape.icon"],
       [s8, "constant.character.escape.icon"],
       ["..", "keyword.operator.range.icon"],
-      [bs + ".", "constant.character.escape.icon"],
     ];
     for (const [text, scope] of want) {
       assert.strictEqual(s.get(text), scope, `scope of ${text}`);

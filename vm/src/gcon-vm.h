@@ -77,17 +77,8 @@ typedef struct Cset {
 	void *str; /* run time: the cset as a string, once made (a cset never changes) */
 } Cset;
 
-/* Uset: the ASCII characters and the non-ASCII bytes in bits, as a
- * cset, and code points from 0x80 in ranges (sorted, disjoint, not
- * adjacent, no surrogates). str comes first after the bits, at the offset
- * a Cset's has, so that the collector marks both alike (gc.c). */
-typedef struct Uset {
-	uint64_t bits[4];
-	void *str; /* run time: the uset as a string, once made */
-	int nranges;
-	uint32_t (*ranges)[2];
-} Uset;
-_Static_assert(offsetof(Cset, str) == offsetof(Uset, str), "the collector marks a cset and a uset alike");
+/* Uset: a set of strings (vm.h). */
+typedef struct Uset Uset;
 
 /* Big: a large integer, sign and magnitude in base 2^32 digits, least
  * significant first, with no leading zero digits. */
@@ -180,6 +171,7 @@ void quoteutf8(Buf *b, const char *s, size_t n);
 void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q);
 void imagecset(Buf *b, const Cset *c);
 void imageuset(Buf *b, const Uset *c);
+void imageusetmax(Buf *b, const Uset *c, int max);
 void rtos(Buf *b, double f);
 void bigimage(Buf *b, const Big *x);
 void constimage(Buf *b, const Program *p, Value v);

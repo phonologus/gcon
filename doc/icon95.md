@@ -9,18 +9,18 @@ the toolchain.
 A file that says `link gcon` gets Gcon's Unicode support, for that
 file alone ([Strings and Unicode](unicode.md)):
 
-- **usets**, sets of Unicode characters, written `$'...'`. A uset
-  literal may hold ranges, `$'a..z'`, and code points as `\[hex]`:
-  `$'caf\[e9]\[1f600]'`.
+- **usets**, sets of strings, written `${...}`. A uset literal holds
+  strings and ranges of strings, `"a".."z"`, which take code points as
+  `\[hex]`: `${"caf\[e9]", "\[1f600]"}`.
 - **`$"..."` strings**, ordinary strings whose literal also takes
   `\[hex]`: `$"caf\[e9]"`.
-- **The keyword `&uset`**, every Unicode character.
+- **The keyword `&U`**, every string.
 - **`with p do e`**, which reads strings within e by the step p, and
   the steps `&bytes`, `&codepoints` and `&graphemes` ([`with`](ref/control.md#with-expr1-do-expr2));
   `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
   the step over one character, `uend` and `ustart`, and over one grapheme,
-  `gend` and `gstart`, with `ufull` and `umember`; `uwidth`, the width in
+  `gend` and `gstart`, with `ufull`; `uwidth`, the width in
   terminal columns;
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).
@@ -29,7 +29,7 @@ Without the link, a file is exactly 9.5's:
 
 - Those names, `with` among them, are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
-- `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
+- `${...}`, `$"..."` and `&U` are errors, as they are in 9.5.
 
 Strings and csets are 9.5's everywhere, with or without the link, their
 literals and images included: `"\u00e9"` is the letters `u00e9`,

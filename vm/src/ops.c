@@ -336,6 +336,8 @@ GENFN(o_bang) {
 	case KTable: return omapgen(&((Table *)x.w.p)->m, x.w.p, 0);
 	case KSet: return omapgen(&((Set *)x.w.p)->m, NULL, 1);
 	case KUset: {
+		if (uset_size(x.w.p) < 0) /* not finite */
+			runerrv(116, x);
 		UsetGen *g = gcnew(sizeof *g, T_GEN);
 		g->g.next = usetnext;
 		g->g.mark = usetmark;
@@ -414,6 +416,8 @@ FN(o_random) {
 		return randomchar(cset_string(x.w.p), out, StepBytes);
 	case KUset: {
 		int64_t k = uset_size(x.w.p);
+		if (k < 0) /* not finite */
+			runerrv(113, x);
 		if (k == 0)
 			return false;
 		*out = strval(uset_nth(x.w.p, randindex(k)));
