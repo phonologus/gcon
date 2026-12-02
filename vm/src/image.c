@@ -96,6 +96,34 @@ void quote(Buf *b, const char *s, size_t n, char q) {
 	bufputc(b, q);
 }
 
+/* quoteutf8 writes s between double quotes as quote does, except that a
+ * printable UTF-8 character from 0x80 (Go's strconv.IsPrint) is written
+ * as itself: uimage's string. Any other, and any byte that is not part
+ * of valid UTF-8, is written as quote writes its bytes, so that the
+ * image is still a plain Icon 9.5 literal for the same string, and an
+ * invisible or format character (a bidirectional override, a joiner) is
+ * still seen. */
+void quoteutf8(Buf *b, const char *s, size_t n) {
+	const uint8_t *p = (const uint8_t *)s;
+	bufputc(b, '"');
+	for (size_t i = 0; i < n;) {
+		if (p[i] < RuneSelf) {
+			quotebyte(b, p[i], '"');
+			i++;
+			continue;
+		}
+		int w;
+		int32_t r = utf8decode(p + i, n - i, &w);
+		if (!(r == RuneError && w == 1) && isprint_rune(r))
+			bufadd(b, p + i, (size_t)w);
+		else
+			for (int k = 0; k < w; k++)
+				quotebyte(b, p[i + k], '"');
+		i += (size_t)w;
+	}
+	bufputc(b, '"');
+}
+
 /* quoteuset writes the members of a uset, s their UTF-8, between q
  * quotes: bytes as iconx escapes them, except that (unless bytes is
  * set: s holds only byte members) a valid UTF-8 sequence is a code

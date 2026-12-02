@@ -5,8 +5,8 @@ support, for that file alone:
 	usets, written $'...', with ranges ($'a..z') and code points as
 	\[hex] ($'caf\[e9]'), and $"..." strings, which take \[hex] too, and
 	the keyword &uset
-	the built-ins uchar, uord, uset, uvalid, uend, ustart, ufull and
-	umember, the procedures ureverse, uleft, uright, ucenter, umap,
+	the built-ins uchar, uord, uset, uvalid, uimage, uend, ustart, ufull
+	and umember, the procedures ureverse, uleft, uright, ucenter, umap,
 	udetab and uentab, and with "link unicode" (which gives all of this
 	too)
 	uclass, the Unicode character classes

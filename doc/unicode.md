@@ -11,7 +11,7 @@ library, split as Go splits `unicode/utf8` from `unicode`:
 
 - **`link utf8`** gives a file whatever needs no Unicode tables: usets,
   `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
-  `uord` and `uvalid`.
+  `uord`, `uvalid` and `uimage`.
 - **`link unicode`** gives all of that too, and what needs the Unicode
   Character Database: `uclass`, the character classes, and `uupper` and
   `ulower`, case mapping. It is written in Gcon, on `utf8`.
@@ -70,6 +70,10 @@ are not letters.
 - `uchar(i)` is the UTF-8 encoding of the code point `i`: `uchar(233)`
   is `"é"`, two bytes. `char(i)` keeps its 9.5 meaning, one byte.
 - `uvalid(s)` produces `s` if it is valid UTF-8, and fails otherwise.
+- `uimage(x)` is `image(x)`, but a string's printable characters are
+  written as themselves: `uimage("é")` is `"é"` where `image` gives
+  `"\xc3\xa9"`. Invalid bytes and invisible characters keep their
+  escapes.
 
 A byte that is not part of valid UTF-8 is read as Go reads it: in a
 uset it is that byte, and `uord` gives U+FFFD.

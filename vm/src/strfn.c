@@ -390,6 +390,21 @@ FN(f_uord) {
 	return true;
 }
 
+/* uimage(x) is image(x), but for a string a printable UTF-8 character
+ * is written as itself, not as \x escapes of its bytes (quoteutf8). */
+FN(f_uimage) {
+	(void)b;
+	Value v = deref(ARG(0));
+	Buf r = {0};
+	if (VKIND(v) == KString) {
+		String s = vstr(v);
+		quoteutf8(&r, s.s, (size_t)s.n);
+	} else
+		image(&r, v);
+	*out = strval(bufstring(&r));
+	return true;
+}
+
 static Builtin fns[] = {
 	{.name = "left", .fn = f_left}, {.name = "right", .fn = f_right},
 	{.name = "center", .fn = f_center}, {.name = "repl", .fn = f_repl},
@@ -398,6 +413,7 @@ static Builtin fns[] = {
 	{.name = "entab", .fn = f_entab},
 	{.name = "uvalid", .fn = f_uvalid}, {.name = "uchar", .fn = f_uchar},
 	{.name = "char", .fn = f_char}, {.name = "ord", .fn = f_ord}, {.name = "uord", .fn = f_uord},
+	{.name = "uimage", .fn = f_uimage},
 };
 
 void strfn_init(void) {

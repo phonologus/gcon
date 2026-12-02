@@ -175,6 +175,7 @@ Buf *decode(const uint8_t *b, size_t n, Program **pp);
 void builtinref(Buf *b, const BuiltinRef *r);
 void goquote(Buf *b, const char *s, size_t n);
 void quote(Buf *b, const char *s, size_t n, char q);
+void quoteutf8(Buf *b, const char *s, size_t n);
 void quoteuset(Buf *b, const char *s, size_t n, bool bytes, char q);
 void imagecset(Buf *b, const Cset *c);
 void imageuset(Buf *b, const Uset *c);

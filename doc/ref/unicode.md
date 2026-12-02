@@ -140,6 +140,42 @@ scan(carry)      # at the end of the file, a cut-off tail is invalid bytes
 
 **See also:** [uend()](#uend) and [uvalid()](#uvalid)
 
+## uimage
+
+```
+uimage(x) : s                           produce UTF-8 string image
+```
+
+uimage(x) produces a string image of x, as image() does, except that
+in the image of a string a printable UTF-8 character (as Go's
+strconv.IsPrint) is written as itself instead of as escapes of its
+bytes. A byte that is not part of valid UTF-8 and a character that is
+not printable (a control or format character, a bidirectional
+override, a zero-width joiner) keep image()'s escapes, so the image is
+still a 9.5 string literal for the same bytes, and nothing invisible is
+hidden. The image of any other value is image()'s.
+
+```icon
+link utf8
+
+procedure main()
+   s := "naïve café"
+   write(image(s))
+   write(uimage(s))
+   write(uimage("caf\xe9"), " ", uimage($"a\[202e]b"), " ", uimage(42))
+end
+```
+
+Output:
+
+```
+"na\xc3\xafve caf\xc3\xa9"
+"naïve café"
+"caf\xe9" "a\xe2\x80\xaeb" 42
+```
+
+**See also:** [image()](values.md#image) and [uvalid()](#uvalid)
+
 ## umember
 
 ```

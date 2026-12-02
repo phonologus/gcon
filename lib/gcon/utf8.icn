@@ -14,8 +14,9 @@
 #     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
 #     the string literal $"...", which takes \[hex] escapes too;
 #     the keyword &uset, every character;
-#     the built-in functions uset, uchar, uord and uvalid, and the step
-#     over one character, uend(s, i) forwards and ustart(s, i) back,
+#     the built-in functions uset, uchar, uord, uvalid and uimage (a
+#     string's image with its printable characters as themselves), and
+#     the step over one character, uend(s, i) forwards and ustart(s, i) back,
 #     ufull(s), where a character cut off at the end of s begins, and
 #     umember(u, s), whether the one character s is in the uset u;
 #     and the procedures below, Icon 9.5's string functions by

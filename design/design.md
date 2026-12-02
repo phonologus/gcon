@@ -804,9 +804,12 @@ the code as it stands until each step lands.
 **Two modules**, split by Go's rule that `unicode/utf8` has no tables:
 
 - **`link utf8`**: whatever needs no Unicode tables: the uset, `$'...'`,
-  `&uset`, `$"..."`, `uchar`, `uord`, `uvalid`, `uset`, `uend`,
-  `ustart`, `ufull`, `umember`, the UTF-8 paths of the scanning
-  functions, and the code-point-level string functions.
+  `&uset`, `$"..."`, `uchar`, `uord`, `uvalid`, `uimage`, `uset`,
+  `uend`, `ustart`, `ufull`, `umember`, the UTF-8 paths of the
+  scanning functions, and the code-point-level string functions.
+  (`uimage` reads gcon-vm's table of printable characters, which the
+  image of a uset already uses: as Go's `strconv` carries its own
+  `IsPrint` table, not `unicode/utf8`.)
 - **`link unicode`**: whatever needs the Unicode Character Database:
   `uclass`, case mapping (`uupper`, `ulower`). For the file that says
   it, `link unicode` is a superset of `link utf8`.
@@ -1138,6 +1141,18 @@ substring cannot:
   `utf8.Valid`. Whether the character at `&pos` is valid is a
   scanner's question: `tab(any(&uset))` takes a whole sequence, or a
   single byte (which `uord` gives as U+FFFD).
+- `uimage(x)` (asked for on the Icon list, 2026-12-02): `image(x)`,
+  but in a string's image a printable UTF-8 character (Go's
+  `strconv.IsPrint`) is itself, not `\x` escapes of its bytes.
+  `image` stays exactly 9.5's, under the link too (the Arizona
+  Principle). The image is still a 9.5 string literal for the same
+  bytes, so it
+  needs no link to read back: invalid bytes and characters that are
+  not printable keep `image`'s byte escapes (not `\[hex]`, which only
+  `$"..."` reads), and nothing invisible hides in it (a bidirectional
+  override, a zero-width joiner, a soft hyphen: so an emoji ZWJ
+  sequence shows its joiners, as Go's `%q` does). Any other value's
+  image is `image`'s: a cset's members are bytes.
 - `uset(x)`, `$'...'` and `&uset`, beside `cset(x)`, `'...'` and
   `&cset`.
 

@@ -151,6 +151,7 @@ static const BuiltinFunc functions[] = {
 	{"uchar", 1, "uchar(i)", "produce the UTF-8 encoding of code point i", false, true},
 	{"uend", 2, "uend(s,i)", "produce the end of the UTF-8 character that begins at i in s", false, true},
 	{"ufull", 1, "ufull(s)", "produce the position where a UTF-8 character cut off at the end of s begins, or *s+1", false, true},
+	{"uimage", 1, "uimage(x)", "produce the image of x, a string's printable UTF-8 characters as themselves", false, true},
 	{"umember", 2, "umember(u,s)", "produce s if it is one UTF-8 character and a member of the uset u, else fail", false, true},
 	{"uord", 1, "uord(s)", "produce the code point of the one UTF-8 character s", false, true},
 	{"upto", 4, "upto(c,s,i1,i2)", "generates the sequence of integer positions in s up to a character in c in s[i2:i2], but fails if there is no such position.", false, false},
