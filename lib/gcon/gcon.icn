@@ -10,7 +10,8 @@
 #   what Gcon adds to Icon 9.5 that needs no Unicode tables:
 #
 #     `with p do e`, which reads strings within e by the step p:
-#     &codepoints, a code point of UTF-8 (or else a byte), or &bytes,
+#     &codepoints, a code point of UTF-8 (or else a byte), &graphemes,
+#     an extended grapheme cluster (UAX #29), or &bytes,
 #     Icon 9.5's byte (&null); `with` is a reserved word here;
 #     the uset, a set of characters for UTF-8 text, written $'...', with
 #     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');

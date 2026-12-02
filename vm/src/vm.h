@@ -548,7 +548,15 @@ void strfn_init(void);
 
 /* ---- The step (step.c): what an element of a string is, set by `with` */
 
-enum { StepBytes, StepCodepoints };
+enum { StepBytes, StepCodepoints, StepGraphemes };
+
+/* The grapheme classes (UAX #29's Grapheme_Cluster_Break, Extend split
+ * by Indic_Conjunct_Break, with Extended_Pictographic and InCB=Consonant):
+ * gen_gbclass (grapheme.c, from tools/mkgrapheme.sh) gives all but Other. */
+enum { GbOther, GbCR, GbLF, GbControl, GbExtend, GbLinker, GbExtendOther, GbZWJ,
+	GbRI, GbPrepend, GbSpacing, GbL, GbV, GbT, GbLV, GbLVT, GbPict, GbConsonant };
+extern const uint32_t gen_gbclass[][3];
+extern const int gen_ngbclass;
 
 /* Bounds: the byte offsets (from 0) of a string's n elements, off[n]
  * its length. */
@@ -561,7 +569,9 @@ void step_init(void);
 void step_forget(void);              /* a collection: strings may be freed */
 int step_kind(Value v);              /* -1 if v is not a step */
 Bounds step_bounds(String s, int kind); /* valid until 8 more are made */
-int64_t step_cpwidth(String s, int64_t off);
+int64_t step_width(String s, int64_t off, int kind); /* of the element at off; one byte at least */
+int64_t step_gend(const char *s, int64_t n, int64_t off);   /* the grapheme at off ends */
+int64_t step_gstart(const char *s, int64_t n, int64_t off); /* the grapheme ending at off starts */
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */

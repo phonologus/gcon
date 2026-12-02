@@ -810,6 +810,41 @@ FN(f_ustart) {
 	return true;
 }
 
+
+/* gend(s, i) is the end of the grapheme (an extended grapheme cluster,
+ * UAX #29) that begins at i, and gstart(s, i) the start of the one that
+ * ends at i, s cut off at i (step.c), as uend and ustart are of a
+ * character, their defaults theirs: &graphemes is gend. */
+FN(f_gend) {
+	(void)b;
+	String s;
+	int64_t i, j;
+	if (!scanargs(a, n, 0, &s, &i, &j) || i > s.n)
+		return false;
+	*out = intval(step_gend(s.s, s.n, i - 1) + 1);
+	return true;
+}
+
+FN(f_gstart) {
+	(void)b;
+	Value sv = ARG(0), iv = ARG(1);
+	String s;
+	int64_t i;
+	if (ISNULL(sv)) {
+		s = vm.subject;
+		i = vm.pos;
+	} else {
+		s = muststr(sv);
+		i = s.n + 1;
+	}
+	if (!ISNULL(iv) && !cvpos(mustint(iv), s.n, &i))
+		return false;
+	if (i <= 1)
+		return false;
+	*out = intval(step_gstart(s.s, s.n, i - 1) + 1);
+	return true;
+}
+
 /* ufull(s) is the position where a character cut off at the end of s
  * begins, or *s + 1 if none is: only the last lead byte, within the last
  * three, can begin one. s defaults to &subject. */
@@ -861,6 +896,8 @@ static Builtin fns[] = {
 	{.name = "many", .fn = f_many},
 	{.name = "any", .fn = f_any},
 	{.name = "bal", .gen = f_bal},
+	{.name = "gend", .fn = f_gend},
+	{.name = "gstart", .fn = f_gstart},
 	{.name = "uend", .fn = f_uend},
 	{.name = "ustart", .fn = f_ustart},
 	{.name = "ufull", .fn = f_ufull},

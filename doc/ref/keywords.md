@@ -84,7 +84,7 @@ Output:
 &null
 ```
 
-**See also:** [&codepoints](#codepoints), [`with`](control.md#with-expr1-do-expr2).
+**See also:** [&codepoints](#codepoints), [&graphemes](#graphemes), [`with`](control.md#with-expr1-do-expr2).
 
 ## &clock
 
@@ -135,7 +135,7 @@ Output:
 function uend
 ```
 
-**See also:** [&bytes](#bytes), [`with`](control.md#with-expr1-do-expr2).
+**See also:** [&bytes](#bytes), [&graphemes](#graphemes), [`with`](control.md#with-expr1-do-expr2).
 
 ## &collections
 
@@ -582,6 +582,41 @@ Output:
 ```
 
 **See also:** [&line](#line).
+
+## &graphemes
+
+```
+&graphemes : p                          the step by grapheme
+```
+
+&graphemes is the step by grapheme: an element is an extended grapheme
+cluster (Unicode's UAX #29, of the version gcon's tables were made
+from), what a reader takes for one character: a letter and its
+combining marks, a CR LF, a flag, an emoji sequence. Its value is the
+function [gend](unicode.md#gend). Csets and usets still match single
+characters: under &graphemes a grapheme of several code points is a
+member of neither. A Gcon addition, not in Icon 9.5.
+
+```icon
+link gcon
+
+procedure main()
+   s := $"cafe\[301] \[1f1ec]\[1f1e7]"
+   write(*s, " ", with &codepoints do *s, " ", with &graphemes do *s)
+   with &graphemes do write(reverse(s))
+   write(image(&graphemes))
+end
+```
+
+Output:
+
+```
+15 8 6
+🇬🇧 éfac
+function gend
+```
+
+**See also:** [&bytes](#bytes), [&codepoints](#codepoints), [`with`](control.md#with-expr1-do-expr2).
 
 ## &host
 

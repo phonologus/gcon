@@ -225,7 +225,7 @@ typedef struct IdxGen {
 /* elemwidth is the width of the element of s at byte offset i under step
  * k: a generator walks, keeping no boundary array across resumptions. */
 static int64_t elemwidth(String s, int64_t i, int k) {
-	return k == StepBytes ? 1 : step_cpwidth(s, i);
+	return k == StepBytes ? 1 : step_width(s, i, k);
 }
 
 static bool listnext(Gen *gg, Value *out) {

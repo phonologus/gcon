@@ -16,10 +16,11 @@ file alone ([Strings and Unicode](unicode.md)):
   `\[hex]`: `$"caf\[e9]"`.
 - **The keyword `&uset`**, every Unicode character.
 - **`with p do e`**, which reads strings within e by the step p, and
-  the steps `&bytes` and `&codepoints` ([`with`](ref/control.md#with-expr1-do-expr2));
+  the steps `&bytes`, `&codepoints` and `&graphemes` ([`with`](ref/control.md#with-expr1-do-expr2));
   `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
-  the step over one character, `uend` and `ustart`, with `ufull` and `umember`;
+  the step over one character, `uend` and `ustart`, and over one grapheme,
+  `gend` and `gstart`, with `ufull` and `umember`;
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).
 

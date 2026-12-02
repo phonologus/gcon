@@ -127,10 +127,12 @@ const char *const gen_functions[] = {
 	"find",
 	"flush",
 	"function",
+	"gend",
 	"get",
 	"getch",
 	"getche",
 	"getenv",
+	"gstart",
 	"iand",
 	"icom",
 	"image",
@@ -200,4 +202,4 @@ const char *const gen_functions[] = {
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 99;
+const int gen_nfunctions = 101;

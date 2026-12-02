@@ -10,6 +10,93 @@ that must also run under Arizona Icon. The Unicode character classes,
 `uclass("L")` or `uclass("Greek")`, given by `link unicode` alone, have
 [a page of their own](uclass.md).
 
+## gend
+
+```
+gend(s, i1) : i2                        step forward one grapheme
+```
+
+gend(s, i1) produces the end of the grapheme that begins at position
+i1 of s, the step forward over one grapheme, but fails at the end of s
+or if i1 is out of range. A grapheme is an extended grapheme cluster,
+Unicode's user-perceived character (UAX #29): a letter and its
+combining marks, a CR LF, a flag's two regional indicators, an emoji
+sequence joined by ZWJs. A byte that is not part of valid UTF-8 is a
+character of one byte, as uend reads it. gend is &graphemes's step, as
+[uend()](#uend) is &codepoints's; [gstart()](#gstart) is its mirror,
+the step back. Positions are bytes, as uend's.
+
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
+
+```icon
+link gcon
+
+procedure main()
+   s := $"e\[301]\[1f1ec]\[1f1e7]!"
+   write(gend(s), " ", gend(s, 4))
+   s ? while writes("<", tab(gend()), ">")
+   write()
+end
+```
+
+Output:
+
+```
+4 12
+<é><🇬🇧><!>
+```
+
+**See also:** [gstart()](#gstart), [&graphemes](keywords.md#graphemes) and [uend()](#uend)
+
+## gstart
+
+```
+gstart(s, i1) : i2                      step back one grapheme
+```
+
+gstart(s, i1) produces the start of the grapheme that ends at position
+i1 of s, s read as if it ended there: the step back over one grapheme,
+[gend()](#gend)'s mirror. It fails at the start of s or if i1 is out
+of range.
+
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 0 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
+
+```icon
+link gcon
+
+procedure main()
+   s := $"cafe\[301]"
+   write(gstart(s), " ", s[gstart(s):0])
+   s ? { tab(0); while writes("<", tab(gstart()), ">") }
+   write()
+end
+```
+
+Output:
+
+```
+4 é
+<é><f><a><c>
+```
+
+**See also:** [gend()](#gend) and [ustart()](#ustart)
+
 ## uchar
 
 ```

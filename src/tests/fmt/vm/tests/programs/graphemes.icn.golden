@@ -1,0 +1,36 @@
+# &graphemes (Gcon): the step by extended grapheme cluster (UAX #29),
+# the function gend: the built-ins and scanning by grapheme, and gend
+# and gstart; vm/tests/graphemes.sh checks Unicode's own test.
+link gcon
+
+procedure main()
+   local s, t, flag, fam, i
+   s := $"cafe\[301] nai\[308]ve"              # combining marks: 14 bytes, 12 code points, 10 graphemes
+   flag := $"\[1f1ec]\[1f1e7]\[1f1eb]\[1f1f7]" # two flags
+   fam := $"\[1f468]\[200d]\[1f469]\[200d]\[1f467]"
+   write(*s, " ", with &codepoints do *s, " ", with &graphemes do *s)
+   with &graphemes do {
+      write(*flag, " ", *fam, " ", *(flag || fam))
+      write(reverse(s))
+      write("[", left(s, 6), "] [", right(s, 12, "."), "] [", center("e\xcc\x81", 5), "]")
+      every writes(image(!"x\r\ny"), " "); write()
+      write(s[4], " ", s[-4:0], " ", image(s[5]))
+      write(find("e", s) | "no e", " ", find($"e\[301]", s))
+      write(map(s, $"e\[301]", "E"))
+      write(trim(s || "  "), "|")
+      write(detab($"a\[301]\tb", 5))
+      s ? {
+         write(tab(upto(' ')), " ", &pos)
+         move(1)
+         write(tab(0), " ", &pos)
+      }
+      s ? write(tab(many(&lcase)), " ", &pos)
+      every i := gend(s) | gstart(s) do writes(i, " "); write()
+   }
+   # a byte procedure leaves &pos inside a grapheme: entering the step is error 220
+   &error := -1
+   s ? { tab(5); with &graphemes do write("not reached") }
+   write(&errornumber, " ", &errortext, " ", &errorvalue)
+   write(image(&graphemes), " ", image(&codepoints))
+end
+status 0

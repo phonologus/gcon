@@ -1045,11 +1045,12 @@ static Res keyword(PComp *p, Node *e, Label fail, Label succ) {
 	Compiler *c = p->c;
 	if (streq(name, "null") || streq(name, "bytes")) /* &bytes, Gcon's step by byte, is &null */
 		return res3(succ, fail, null(p));
-	if (streq(name, "codepoints")) { /* Gcon's step by code point: the function uend */
+	if (streq(name, "codepoints") || streq(name, "graphemes")) { /* Gcon's steps: the functions uend, gend */
 		Value v = {0};
 		v.kind = V_BUILTIN;
-		v.builtin = function_builtin("uend", 4);
-		return res3(succ, fail, constz(c, "&codepoints", v));
+		const char *fn = name[0] == 'c' ? "uend" : "gend";
+		v.builtin = function_builtin(fn, 4);
+		return res3(succ, fail, constz(c, name[0] == 'c' ? "&codepoints" : "&graphemes", v));
 	}
 	if (streq(name, "fail"))
 		return res3(fail, fail, null(p));

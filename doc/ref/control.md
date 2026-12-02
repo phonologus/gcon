@@ -148,8 +148,9 @@ with expr1 do expr2                     evaluate with a step
 expr1 produces: what an element of a string is. It produces the results
 of expr2, and fails if expr1 fails. expr1 is evaluated once, before
 expr2, and is not resumed. Its value must be a step: `&bytes` (`&null`,
-Icon 9.5's byte) or `&codepoints` (a code point of UTF-8, or else a
-single byte). Anything else is run-time error 156. The `do` clause is
+Icon 9.5's byte), `&codepoints` (a code point of UTF-8, or else a
+single byte) or `&graphemes` (an extended grapheme cluster, UAX #29).
+Anything else is run-time error 156. The `do` clause is
 required. `with` is a Gcon addition, not in Icon 9.5, and a reserved
 word only in a file that links gcon.
 
@@ -203,7 +204,7 @@ naïve 6
 naïve 7
 ```
 
-**See also:** [`&bytes`](keywords.md#bytes), [`&codepoints`](keywords.md#codepoints).
+**See also:** [`&bytes`](keywords.md#bytes), [`&codepoints`](keywords.md#codepoints), [`&graphemes`](keywords.md#graphemes).
 
 ## expr1 \| expr2
 

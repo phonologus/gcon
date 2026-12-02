@@ -6,8 +6,10 @@
 #
 #   deps/update.sh unicode [VERSION]
 #
-# fetches the Unicode Character Database files gcon uses, UnicodeData.txt
-# and Scripts.txt, from unicode.org, with Unicode's licence (license.txt,
+# fetches the Unicode Character Database files gcon uses, UnicodeData.txt,
+# Scripts.txt, and for the grapheme step GraphemeBreakProperty.txt,
+# emoji-data.txt and DerivedCoreProperties.txt, with GraphemeBreakTest.txt
+# (vm/tests/graphemes.sh), from unicode.org, with Unicode's licence (license.txt,
 # kept as LICENSE: the Unicode License v3 asks that its notice go with
 # copies of the data): of VERSION (as 17.0.0), or the
 # latest, whose version is read from Scripts.txt's header so that the
@@ -15,8 +17,9 @@
 # and SHA-256s in deps/deps.lock, and regenerates from the new files
 # gcon-vm's table of printable characters (vm/tools/mkunicode.sh) and
 # the classes of uclass (tools/unicode.sh: lib/gcon/unicode.icn and
-# doc/ref/uclass.md). Commit deps/, those files and
-# vm/src/unicode.c together.
+# doc/ref/uclass.md), and the grapheme classes (vm/tools/mkgrapheme.sh:
+# vm/src/grapheme.c). Commit deps/, those files and vm/src/unicode.c
+# together.
 #
 #   deps/update.sh stb [COMMIT]
 #
@@ -74,8 +77,10 @@ unicode)
 	else
 		base="https://www.unicode.org/Public/UCD/latest/ucd"
 	fi
-	for f in UnicodeData.txt Scripts.txt; do
-		fetch "$base/$f" "$tmp/$f"
+	# the UCD files gcon uses, under ucd/; kept flat in deps/unicode
+	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt"
+	for p in $ucd; do
+		fetch "$base/$p" "$tmp/${p##*/}"
 	done
 	# Scripts.txt begins "# Scripts-17.0.0.txt"
 	got=$(sed -n '1s/^# Scripts-\([0-9][0-9.]*\)\.txt.*/\1/p' "$tmp/Scripts.txt")
@@ -86,17 +91,21 @@ unicode)
 	fetch https://www.unicode.org/license.txt "$tmp/LICENSE"
 	grep -q "UNICODE LICENSE V3" "$tmp/LICENSE" || die "license.txt is not the Unicode License v3: read it before going on"
 	mkdir -p "$here/unicode"
-	mv "$tmp/UnicodeData.txt" "$tmp/Scripts.txt" "$tmp/LICENSE" "$here/unicode/"
-	for f in UnicodeData.txt Scripts.txt; do
+	for p in $ucd; do
+		mv "$tmp/${p##*/}" "$here/unicode/"
+	done
+	mv "$tmp/LICENSE" "$here/unicode/"
+	for p in $ucd; do
 		printf '%-24s %-8s %s https://www.unicode.org/Public/@V@/ucd/%s\n' \
-			"unicode/$f" "$ver" "$(sha256 "$here/unicode/$f")" "$f"
+			"unicode/${p##*/}" "$ver" "$(sha256 "$here/unicode/${p##*/}")" "$p"
 	done >"$tmp/lines"
 	printf '%-24s %-8s %s https://www.unicode.org/license.txt\n' unicode/LICENSE "$ver" \
 		"$(sha256 "$here/unicode/LICENSE")" >>"$tmp/lines"
 	relock unicode "$tmp/lines"
 	sh "$here/../vm/tools/mkunicode.sh"
 	sh "$here/../tools/unicode.sh"
-	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, lib/gcon/unicode.icn and doc/ref/uclass.md updated"
+	sh "$here/../vm/tools/mkgrapheme.sh"
+	echo "Unicode $ver: deps/unicode, deps/deps.lock, vm/src/unicode.c, vm/src/grapheme.c, lib/gcon/unicode.icn and doc/ref/uclass.md updated"
 	;;
 stb)
 	if [ -z "$ver" ]; then

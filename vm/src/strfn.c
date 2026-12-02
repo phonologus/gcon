@@ -430,7 +430,7 @@ static String tabs(Value *a, int n, bool entab) {
 	t.last = 1, t.interval = 8;
 	SB b = {0};
 	sbgrow(&b, (size_t)s.n + 16);
-	int64_t col = 1;
+	int64_t col = 1, w;
 	for (int64_t k = 0; k < s.n;) {
 		char ch = s.s[k++];
 		if (ch == '\b') {
@@ -474,9 +474,10 @@ static String tabs(Value *a, int n, bool entab) {
 			for (; col < target; col++)
 				sbputc(&b, ' ');
 			col = target;
-		} else if (st != StepBytes && (uint8_t)ch >= 0x80) {
-			/* under a `with`'s step, an element past ASCII is a column */
-			int64_t w = step_cpwidth(s, k - 1);
+		} else if (st != StepBytes && ((uint8_t)ch >= 0x80 || (st == StepGraphemes && (w = step_width(s, k - 1, st)) > 1))) {
+			/* under a `with`'s step, an element past ASCII, or joined to it, is a column */
+			if ((uint8_t)ch >= 0x80)
+				w = step_width(s, k - 1, st);
 			sbadd(&b, s.s + k - 1, (size_t)w);
 			k += w - 1;
 			col++;

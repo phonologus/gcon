@@ -150,8 +150,11 @@ newline is never inside a UTF-8 sequence.
 
 `with p do e` (a file that links `gcon`) reads strings within e by the
 step p: `&codepoints`, by code point (valid UTF-8, or else a single
-byte), or `&bytes`, Icon 9.5's byte. Within e, `*s`, `s[i]`, `s[i:j]`,
-`!s`, `?s` and the string functions that place or rearrange characters,
+byte), `&graphemes`, by grapheme (an extended grapheme cluster, what
+a reader takes for one character: a letter and its combining marks, a
+flag, an emoji sequence; Unicode's UAX #29), or `&bytes`, Icon 9.5's
+byte. Within e, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s` and the string
+functions that place or rearrange characters,
 `left`, `right`, `center`, `reverse`, `map`, `trim`, `detab` and
 `entab`, work on elements, and positions count them. The step is
 lexical: it applies to the code written in e, not to the procedures e
