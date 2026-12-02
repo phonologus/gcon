@@ -1,7 +1,7 @@
 # Unicode
 
 Gcon's additions for UTF-8 text, which Icon 9.5 lacks, in a file that
-says `link utf8` or `link unicode` ([Strings and Unicode](../unicode.md)
+says `link gcon` or `link unicode` ([Strings and Unicode](../unicode.md)
 explains them). Strings stay bytes; a uset is what reads UTF-8, in the
 scanning functions ([any](scanning.md#any), [bal](scanning.md#bal),
 [many](scanning.md#many), [upto](scanning.md#upto)) and in
@@ -26,7 +26,7 @@ above 0x10FFFF) gives U+FFFD, the replacement character.
 | 101 | i not integer |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write("h", uchar(233), "llo")
@@ -68,7 +68,7 @@ uend(), so tab(any(&uset)) is tab(uend()).
 | 103 | s not string |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    s := "aé世😀"
@@ -110,7 +110,7 @@ sequence.
 | 103 | s not string |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    b := "café" || "\xe2\x82"     # "café" and the start of "€"
@@ -156,7 +156,7 @@ still a 9.5 string literal for the same bytes, and nothing invisible is
 hidden. The image of any other value is image()'s.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    s := "naïve café"
@@ -196,7 +196,7 @@ i)]) succeeds.
 | 205 | s not one character |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write(umember($'α..ω', "β") | "no", " ", umember($'α..ω', "b") | "no")
@@ -231,7 +231,7 @@ as Go reads it; [ord()](strings.md#ord) gives a byte's value.
 | 205 | s not one character |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write(uord("é"), " ", uord("A"))
@@ -264,7 +264,7 @@ work on usets as on csets; a cset and a uset never mix (run-time error
 128).
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    u := uset("héllo")
@@ -307,7 +307,7 @@ characters.
 | 103 | s not string |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    s := "aé世😀"
@@ -343,7 +343,7 @@ uvalid(s) produces s if it is valid UTF-8, but fails otherwise.
 | 103 | s not string |
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write(uvalid("café"))

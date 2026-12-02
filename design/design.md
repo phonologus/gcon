@@ -957,6 +957,17 @@ the code as it stands until each step lands.
     `ucenter` wins, string invocation of either),
     `src/tests/lsp/libgate.icn` (hover, definition, completion).
 
+### Decision (Sean, 2026-12-02): `link gcon`, not `link utf8`
+
+`link gcon` declares intent: this file is Gcon source. It is the one
+guard for Gcon's syntax and keywords, and gives what `link utf8` gave
+(the module is `lib/gcon/gcon.icn`, the built-ins' module `gcon`, the
+program's info key `gcon`; gcon-vm still reads v0.9's `utf8` key).
+`link unicode` implies it. `utf8` is gone, not kept as a synonym: its
+link no longer resolves, and the driver's error, and the language
+server's (through vet, `VetLinkMissing`), say "Gcon's utf8 is now link
+gcon". The sections above keep their history's names.
+
 ### Withdrawn (Sean, 2026-12-02): `&step`
 
 `&step`, a per-procedure keyword naming the step (what a character

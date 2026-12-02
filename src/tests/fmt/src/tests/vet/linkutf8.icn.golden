@@ -1,10 +1,7 @@
-# link utf8 gives uset, uchar, uord and uvalid, but not uclass, which
-# needs the Unicode Character Database and link unicode: here an
-# undeclared uclass is a local.
+# v0.9's link utf8 is now link gcon: the error says so.
 link utf8
 
 procedure main()
-   write(uord("é"), image($'a..c')) # fine: utf8's
-   write(image(uclass("Lu")))       # reported: run-time error 106
+   write(uord("a"))
 end
 status 0

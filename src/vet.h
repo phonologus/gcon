@@ -38,8 +38,10 @@ typedef VEC(VetFinding) VetFindings;
 /* How a link declaration's file resolved, as the caller's linker sees
  * it: VetLinkSelf, to the program's own main file (already part of the
  * program, so nothing is linked, as in icont); VetLinkGcon, to gcon's
- * own library (lib/gcon), which is not Icon 9.5's. */
-typedef enum VetLinkKind { VetLinkOther, VetLinkSelf, VetLinkGcon } VetLinkKind;
+ * own library (lib/gcon), which is not Icon 9.5's; VetLinkMissing, to no
+ * file found (the language server's, which builds nothing: the driver
+ * reports a missing file itself). */
+typedef enum VetLinkKind { VetLinkOther, VetLinkSelf, VetLinkGcon, VetLinkMissing } VetLinkKind;
 typedef VetLinkKind VetLink(void *ctx, SemaInfo *from, Token *name);
 
 typedef struct VetOptions {

@@ -426,6 +426,8 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
 					Buf m = {0};
 					bufprintf(&m, "cannot resolve reference to file '%s.icn'", name);
+					if (!strcmp(name, "utf8")) /* v0.9's name for gcon */
+						bufputs(&m, " (Gcon's utf8 is now link gcon)");
 					VPUSH(*errs, errline(file, line, m.b));
 				} else if (found) {
 					char *af = pathabs(found->path);
@@ -482,8 +484,8 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	if (errs->n)
 		return NULL;
 	for (size_t i = 0; i < f->prog->nfiles; i++) {
-		if (f->prog->files[i]->utf8)
-			prog->utf8 = true;
+		if (f->prog->files[i]->gcon)
+			prog->gcon = true;
 		if (f->prog->files[i]->unicode)
 			prog->unicode = true;
 	}

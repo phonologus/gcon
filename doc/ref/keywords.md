@@ -1006,7 +1006,7 @@ not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
 subject.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    "é!" ? {

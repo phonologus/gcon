@@ -257,6 +257,9 @@ static void visit(void *ctx, Node *n) {
 				bufprintf(&m, "link %s: this is the program's own file, so nothing is linked", quoted(v, t));
 			else if (k == VetLinkGcon && v->opts.icon95)
 				bufprintf(&m, "link %s: a Gcon library module, not in Icon 9.5", quoted(v, t));
+			else if (k == VetLinkMissing && t->kind == T_IDENT && t->len == 4 && !memcmp(ttext(v, t), "utf8", 4))
+				/* v0.9's name for gcon: as the driver says it (driver.c) */
+				bufputs(&m, "cannot resolve reference to file 'utf8.icn' (Gcon's utf8 is now link gcon)");
 			else
 				continue;
 			report(v, t, m.b);
@@ -564,7 +567,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		const char *what = g->kind == S_PROCEDURE ? "procedure" : g->kind == S_RECORD ? "record constructor"
 												 : "built-in function";
 		/* an undeclared name is a local only where the file does not
-		 * link the module of a Gcon built-in (utf8 or unicode) */
+		 * link the module of a Gcon built-in (gcon or unicode) */
 		bool unicode = g->kind == S_BUILTIN && g->builtin && g->builtin->gcon;
 		if (u->sym->kind == S_IMPLICIT && !unicode)
 			continue;

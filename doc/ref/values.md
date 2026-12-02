@@ -341,7 +341,7 @@ type(x) produces a string corresponding to the type of x.
 **Gcon:** a uset's type is `"uset"`.
 
 ```icon
-link utf8
+link gcon
 
 record point(x, y)
 procedure main()

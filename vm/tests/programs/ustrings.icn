@@ -1,10 +1,10 @@
-# utf8.icn's string functions by character, checked against Icon 9.5's
+# gcon.icn's string functions by character, checked against Icon 9.5's
 # by bytes: each is 9.5's function applied to the same text with every
 # character renamed to a byte of its own, and the result renamed back.
-# So on ASCII they are 9.5's exactly. Also: their names are utf8's,
+# So on ASCII they are 9.5's exactly. Also: their names are gcon's,
 # hidden by a program's own declaration, and its private helpers are not
 # names here (lib/gcon gating, design.md "utf8 and unicode").
-link utf8
+link gcon
 
 global pool
 
@@ -119,7 +119,7 @@ procedure count(s)
    return n
 end
 
-# The program's own _join, as utf8 has a private one: each sees its own.
+# The program's own _join, as gcon has a private one: each sees its own.
 procedure _join(L)
    return "the program's _join"
 end

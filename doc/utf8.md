@@ -5,8 +5,8 @@ failure, and substrings that cost nothing. What it adds is small: the
 uset, a set of characters for UTF-8 text, and a step over one character
 in each direction, [uend](ref/unicode.md#uend) and
 [ustart](ref/unicode.md#ustart). Everything below is built from those,
-in a file that says `link utf8` (or `link unicode`, which gives all of
-utf8 and the Unicode Character Database). Strings stay bytes, as in
+in a file that says `link gcon` (or `link unicode`, which gives all of
+gcon and the Unicode Character Database). Strings stay bytes, as in
 Icon 9.5 and Go: [Strings and Unicode](unicode.md) says why.
 
 ## A character at a time
@@ -18,7 +18,7 @@ characters. `s[1:uend(s)]` is the first character and `s[ustart(s):0]`
 the last.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    s := "Ἐν ἀρχῇ ἦν ὁ λόγος"
@@ -50,7 +50,7 @@ arguments, defaults and ranges as the built-ins do, and agree with them
 on every range of positions over UTF-8 text, an invalid byte included:
 
 ```icon
-link utf8
+link gcon
 
 record span(t, i, j)
 
@@ -173,7 +173,7 @@ at most three bytes, goes to the next block. (Reading by lines needs
 nothing: a newline is never inside a UTF-8 sequence.)
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    f := open("/tmp/gcon-doc-blocks.txt", "w")
@@ -205,7 +205,7 @@ each a substring that copies no text, is the buffer to change, with
 Icon's list operations, and `:=:` to swap two:
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    L := []
@@ -228,7 +228,7 @@ The step back reads a string from its end, a character at a time, with
 no scan from the start:
 
 ```icon
-link utf8
+link gcon
 
 # lastword is the last word of s: back from its end, a character at a
 # time, to the space before it.
@@ -260,7 +260,7 @@ Stráße
 `fmt` pads):
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    every s := "Zoë" | "Đorđe" | "Σωκράτης" do
@@ -315,7 +315,7 @@ Latin 3  Greek 8  Han 2
 
 ## Unicode in Gcon
 
-`link unicode` is itself written in Gcon, on `utf8`:
+`link unicode` is itself written in Gcon, on `gcon`:
 `lib/gcon/unicode.icn`, generated from the database. Its classes are
 uset literals, as readable as the ranges they hold:
 

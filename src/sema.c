@@ -76,23 +76,23 @@ static char *linkedname(SemaFile *f, Token *t) {
 	return xstrndup(s, n);
 }
 
-/* linkmodule records that f links the file name: utf8 and unicode give
- * their built-ins and syntax, and unicode gives utf8's too. */
+/* linkmodule records that f links the file name: gcon and unicode give
+ * their built-ins and syntax, and unicode gives gcon's too. */
 static void linkmodule(SemaFile *f, const char *name) {
 	if (!name)
 		return;
 	VPUSH(f->linknames, xstrndup(name, strlen(name)));
-	if (!strcmp(name, "utf8"))
-		f->utf8 = true;
+	if (!strcmp(name, "gcon"))
+		f->gcon = true;
 	if (!strcmp(name, "unicode"))
-		f->utf8 = f->unicode = true;
+		f->gcon = f->unicode = true;
 }
 
 bool sema_links(const SemaFile *f, const char *module) {
 	if (!module)
 		return true;
-	if (!strcmp(module, "utf8"))
-		return f->utf8;
+	if (!strcmp(module, "gcon"))
+		return f->gcon;
 	if (!strcmp(module, "unicode"))
 		return f->unicode;
 	if (f->module && !strcmp(f->module, module))
@@ -138,9 +138,9 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->complete = complete;
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* a module of Gcon's library sees its own names, and utf8 and
+		/* a module of Gcon's library sees its own names, and gcon and
 		 * unicode their own built-ins and syntax */
-		f->utf8 = f->unicode = false;
+		f->gcon = f->unicode = false;
 		for (size_t k = 0; k < f->linknames.n; k++)
 			free((char *)f->linknames.v[k]);
 		f->linknames.n = 0;
@@ -341,7 +341,7 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 /* global finds a global name as the resolver's file sees it: the
  * program's own declarations first, as a declaration hides a built-in;
  * then the procedures and globals of the library modules the file links;
- * then the built-ins, gcon's only if the file links their module (utf8
+ * then the built-ins, gcon's only if the file links their module (gcon
  * or unicode). In a module's own file its modules' names come first, so
  * that a program cannot reach inside it. */
 static Symbol *global(Resolver *r, Token *t) {
@@ -447,11 +447,11 @@ static void expr(Resolver *r, Node *x) {
 			continue;
 		}
 		case N_LITERAL:
-			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->utf8)
-				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link utf8");
-			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->utf8 &&
+			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->gcon)
+				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link gcon");
+			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->gcon &&
 			    text(r->f, n->literal.tok)[0] == '$')
-				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link utf8");
+				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link gcon");
 			continue;
 		case N_FIELD:
 			if (n->field.name) {

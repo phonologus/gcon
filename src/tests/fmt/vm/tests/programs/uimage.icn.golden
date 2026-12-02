@@ -4,7 +4,7 @@
 # joiner, C1 controls, a soft hyphen) keep image's byte escapes, so the
 # image is still a 9.5 literal for the same bytes; other values' images
 # are image's. Without the link, uimage is no name (lib/gcon gating).
-link utf8
+link gcon
 
 procedure main()
    every s := "" | "abc" | "café" | "日本語" | "😀👍🏽" | "naïve\tq\"\\\n\e\d" |

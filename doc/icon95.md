@@ -4,9 +4,9 @@ Gcon's language is Icon 9.5's. It differs in four places: an opt-in
 Unicode extension, graphics, a few corners of how a program runs, and
 the toolchain.
 
-## Unicode, by `link utf8` and `link unicode`
+## Unicode, by `link gcon` and `link unicode`
 
-A file that says `link utf8` gets Gcon's Unicode support, for that
+A file that says `link gcon` gets Gcon's Unicode support, for that
 file alone ([Strings and Unicode](unicode.md)):
 
 - **usets**, sets of Unicode characters, written `$'...'`. A uset

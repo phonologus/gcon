@@ -1,5 +1,5 @@
 Gcon's language is Icon 9.5's: a 9.5 program behaves under Gcon as it
-does under iconx. A file that says "link utf8" adds Gcon's Unicode
+does under iconx. A file that says "link gcon" adds Gcon's Unicode
 support, for that file alone:
 
 	usets, written $'...', with ranges ($'a..z') and code points as

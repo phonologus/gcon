@@ -58,7 +58,7 @@ for f in "$probes"/*.icn; do
 	echo "status $?" >>"$tmp/out"
 	golden "$name" "$tmp/out"
 	# each finding, as the server reports it ("LINE # MESSAGE")
-	grep -v '^status ' "$tmp/out" | sed 's/^[^:]*:\([0-9]*\): /\1 # /' >"$tmp/cli"
+	grep -v '^status ' "$tmp/out" | sed -e 's/^File [^;]*; Line \([0-9]*\) # /\1 # /' -e 's/^[^:]*:\([0-9]*\): /\1 # /' >"$tmp/cli"
 	if [ "$flag" ]; then
 		LSPICON95=1 "$tmp/lspsession" basic "$f" 1
 	else

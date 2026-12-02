@@ -540,7 +540,7 @@ static Builtin ops[] = {
 	{.name = "~", .key = "u~", .fn = o_compl},
 };
 
-/* ---- The step over one character (link utf8): uend and ustart, in
+/* ---- The step over one character (link gcon): uend and ustart, in
  * mirror image, as Go's utf8.DecodeRune and DecodeLastRune; ufull, as
  * its FullRune asked of the end; and umember, a character's membership
  * of a uset. The uset scanning functions are, by definition, a step and

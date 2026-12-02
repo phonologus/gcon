@@ -4,7 +4,7 @@
 # own (lib/gcon gating, design.md "utf8 and unicode"). String
 # invocation finds the program's, and a module's procedure only where
 # the program has none of its name.
-link utf8
+link gcon
 invocable "uright"
 
 procedure main()
@@ -12,7 +12,7 @@ procedure main()
    write(uleft("é", 3, "·"), "|")
    write(image(proc("ucenter")), " ", proc("ucenter")("x"))
    write(image(proc("uright")), " ", proc("uright")("é", 3), "|")
-   write(image(proc("utf8.uright")) | "no utf8.uright")
+   write(image(proc("gcon.uright")) | "no gcon.uright")
 end
 
 procedure ucenter(s, i)

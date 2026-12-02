@@ -29,7 +29,7 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 **Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write(any('ab', "banana"))

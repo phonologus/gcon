@@ -1,4 +1,4 @@
-icon95.icn:2: link utf8: a Gcon library module, not in Icon 9.5
+icon95.icn:2: link gcon: a Gcon library module, not in Icon 9.5
 icon95.icn:4: uset literal: not in Icon 9.5
 icon95.icn:7: uvalid: a Gcon built-in function, not in Icon 9.5
 icon95.icn:7: uchar: a Gcon built-in function, not in Icon 9.5

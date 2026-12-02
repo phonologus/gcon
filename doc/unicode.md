@@ -9,12 +9,12 @@ Unicode is kept to one addition, the **uset**, and everything
 Unicode-aware follows from it. It comes in two modules of Gcon's
 library, split as Go splits `unicode/utf8` from `unicode`:
 
-- **`link utf8`** gives a file whatever needs no Unicode tables: usets,
+- **`link gcon`** gives a file whatever needs no Unicode tables: usets,
   `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
   `uord`, `uvalid` and `uimage`.
 - **`link unicode`** gives all of that too, and what needs the Unicode
   Character Database: `uclass`, the character classes, and `uupper` and
-  `ulower`, case mapping. It is written in Gcon, on `utf8`.
+  `ulower`, case mapping. It is written in Gcon, on `gcon`.
 
 Without either, the file is exactly Icon 9.5's (those names are
 ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
@@ -101,7 +101,7 @@ to a lower position produces the substring passed over, so stepping
 back reverses a string's characters:
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    s := "naïve café"
@@ -122,7 +122,7 @@ each a substring that copies nothing, is the buffer to change, with
 `push`, `pop`, `put`, `pull` and `L[i] :=: L[j]`:
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    L := []
@@ -146,17 +146,17 @@ newline is never inside a UTF-8 sequence.
 
 ## String functions by character
 
-`link utf8` also gives Icon's string functions that place or rearrange
+`link gcon` also gives Icon's string functions that place or rearrange
 characters, by character: `ureverse`, `uleft`, `uright`, `ucenter`,
 `umap`, `udetab` and `uentab`. Each is its 9.5 counterpart with a
 character, not a byte, as the unit, and a column a character (Go's
 `fmt` pads so too): combining marks and wide characters are not told
 apart. They are written in Gcon, on the step and usets
-(`gcon doc lib/gcon/utf8.icn`); a program's own declaration of one of
+(`gcon doc lib/gcon/gcon.icn`); a program's own declaration of one of
 their names wins, as a declaration hides a built-in.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    every s := "café" | "日本" | "naïve" do
@@ -202,7 +202,7 @@ GRÜßE, ΩΜΈΓΑ àéî i
 ```
 
 The module is Gcon's own `lib/gcon/unicode.icn`, written in Gcon on
-`utf8`: its tables are uset and string literals, generated from the
+`gcon`: its tables are uset and string literals, generated from the
 database, and they travel only in programs that link `unicode`.
 
 ## Literals
@@ -226,7 +226,7 @@ literals of its own, both marked by `$`.
   file, or made by `uchar`.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9

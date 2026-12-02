@@ -25,7 +25,7 @@ the SDL backend; it stops if upstream has changed a line it replaces).
 | `vm/` | gcon-vm, the runtime ([vm/README.md](../vm/README.md)) |
 | `graphics/` | gcon-graphics, the display server |
 | `lib/ipl` | the Icon Program Library's source (public domain), searched after `IPATH`/`LPATH` |
-| `lib/gcon` | Gcon's own library, searched after the IPL's: `utf8.icn` and `unicode.icn`, what `link utf8` and `link unicode` link (documentation only) |
+| `lib/gcon` | Gcon's own library, searched after the IPL's: `gcon.icn` and `unicode.icn`, what `link gcon` and `link unicode` link (documentation only) |
 | `deps/` | vendored data, pinned in `deps/deps.lock`: the Unicode Character Database (`deps/unicode`); only `deps/update.sh` downloads (below, "Unicode") |
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
 | `tools/iconx` | builds the reference icont and iconx; generates expected test output |

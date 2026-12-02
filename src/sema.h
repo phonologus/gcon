@@ -84,12 +84,12 @@ struct SemaFile {
 	/* set when syn is the preprocessor's output, in which no identifier
 	 * is a preprocessor symbol any longer */
 	bool preprocessed;
-	/* set by sema_program when the file says "link utf8" (utf8) or "link
-	 * unicode" (both: unicode is a superset): only then are Gcon's
+	/* set by sema_program when the file says "link gcon" (gcon) or "link
+	 * unicode" (both: unicode implies gcon): only then are Gcon's
 	 * built-ins of that module (builtin_module) names in it, and, with
-	 * utf8, &uset, uset literals and $"..." strings allowed (Icon 9.5
+	 * gcon, &uset, uset literals and $"..." strings allowed (Icon 9.5
 	 * otherwise) */
-	bool utf8, unicode;
+	bool gcon, unicode;
 	/* set by the caller (sema_modulename) for a file of Gcon's library,
 	 * lib/gcon: the module's name, its base name less .icn */
 	const char *module;
@@ -154,7 +154,7 @@ typedef struct SemaInfo {
 /* sema_program collects the global declarations of files. */
 Program *sema_program(SemaFile **files, size_t n, bool complete);
 
-/* sema_links reports whether f has the names of module ("utf8" or
+/* sema_links reports whether f has the names of module ("gcon" or
  * "unicode", as builtin_module gives it; NULL, Icon 9.5's, always). */
 bool sema_links(const SemaFile *f, const char *module);
 

@@ -267,16 +267,17 @@ static bool hasinfo(const char *key) {
 }
 
 /* hidden reports whether the function name is one of gcon's functions
- * (utf8's, as unicode gives them too) that no file of
- * the program links (its info has no "utf8" or "unicode"): there, as in
+ * (gcon's, as unicode gives them too) that no file of
+ * the program links (its info has no "gcon" or "unicode"; "utf8", v0.9's
+ * name for gcon, is read as it): there, as in
  * Icon 9.5, no name made at run time (proc, string invocation) finds it,
  * and function() does not generate it. */
 static bool hidden(const char *name, size_t n) {
-	static const char *const utf8[] = {"uchar", "uend", "ufull", "uimage", "umember",
+	static const char *const gcon[] = {"uchar", "uend", "ufull", "uimage", "umember",
 		"uord", "uset", "ustart", "uvalid"};
-	for (size_t i = 0; i < sizeof utf8 / sizeof utf8[0]; i++)
-		if (strlen(utf8[i]) == n && !memcmp(utf8[i], name, n))
-			return !hasinfo("utf8") && !hasinfo("unicode");
+	for (size_t i = 0; i < sizeof gcon / sizeof gcon[0]; i++)
+		if (strlen(gcon[i]) == n && !memcmp(gcon[i], name, n))
+			return !hasinfo("gcon") && !hasinfo("utf8") && !hasinfo("unicode");
 	return false;
 }
 

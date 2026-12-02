@@ -103,7 +103,7 @@ character on each side, three dots, a descending range, or one that
 mixes a code point and a byte; a `\[hex]` escape without 1 to 6 hex
 digits and a closing `]`, or naming no code point; `u'...'`, `\u` and
 `\U`, which name their new forms; and a uset literal, `$"..."` string or
-`&uset` in a file that links neither `utf8` nor `unicode`.
+`&uset` in a file that links neither `gcon` nor `unicode`.
 
 ## Linking error
 

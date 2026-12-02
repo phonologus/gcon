@@ -893,7 +893,7 @@ static SemaInfo *vetresolve(void *ctx, SemaFile *f) { return resolved(ctx, docof
 /* vet's link resolver here: where the workspace finds a link
  * declaration's file. VetLinkSelf if it is a file of the program that
  * defines main (the program's own main file); VetLinkGcon if it is in
- * the root's lib/gcon. */
+ * the root's lib/gcon; VetLinkMissing if none is found. */
 typedef struct VetLinkCtx {
 	Workspace *w;
 	DocVec *order;
@@ -910,7 +910,7 @@ static VetLinkKind wslink(void *ctx, SemaInfo *from, Token *name) {
 		n--;
 	Doc *x = findlink(c->w, xstrndup(s, n), d);
 	if (!x)
-		return VetLinkOther;
+		return VetLinkMissing;
 	for (size_t i = 0; i < c->order->n; i++)
 		if (c->order->v[i] == x && definesmain(x))
 			return VetLinkSelf;
@@ -1897,7 +1897,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf f = {0};
-		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link utf8)" : "Keyword", kn.b);
+		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link gcon)" : "Keyword", kn.b);
 		addpart(&parts, f.b);
 		return joinparts(&parts);
 	}
@@ -1919,7 +1919,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	}
 	Buf l = {0};
 	if (k->gcon)
-		bufputs(&l, "Gcon keyword (link utf8) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufputs(&l, "Gcon keyword (link gcon) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufputs(&l, "Keyword");
 	addpart(&parts, l.b);
@@ -2466,7 +2466,7 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 	const BuiltinFunc *fs = builtin_functions(&nf);
 	for (size_t i = 0; i < nf; i++) {
 		if (fs[i].gcon && !(c->info && sema_links(c->info->file, builtin_module(&fs[i]))))
-			continue; /* gcon's built-ins: names only with link utf8 or unicode */
+			continue; /* gcon's built-ins: names only with link gcon or unicode */
 		Item it = {sdup(fs[i].name), sdup(fs[i].signature), capitalize(fs[i].summary), cat2("2", fs[i].name), 3};
 		ADDITEM(it);
 	}
@@ -2875,7 +2875,7 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 
 /* semantictokens marks Gcon's Unicode built-ins (uchar, uord,
  * uset, uvalid, ...) where a file's names resolve to them, which is only with
- * link utf8 or unicode: the tree-sitter and TextMate grammars cannot see the
+ * link gcon or unicode: the tree-sitter and TextMate grammars cannot see the
  * link, so they leave the names plain and a file without it is coloured
  * as Icon 9.5 (design/design.md, "Csets and usets"). The legend is
  * "function" with "defaultLibrary". */

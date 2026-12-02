@@ -14,7 +14,7 @@ Gcon:
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
-- **Has opt-in Unicode:** a source file that says `link utf8` also
+- **Has opt-in Unicode:** a source file that says `link gcon` also
   gets usets, the Unicode counterpart of csets, written `$'...'`. Given
   a uset, the string scanning functions read the subject as UTF-8. A
   handful of new built-ins support them, and `link unicode` adds the
@@ -22,7 +22,7 @@ Gcon:
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
-- **Serves Arizona Icon's programmers too:** without `link utf8`, a
+- **Serves Arizona Icon's programmers too:** without `link gcon`, a
   file is exactly Icon 9.5, and the compiler, `gcon vet`, the language
   server and the tree-sitter grammar treat it so. Gcon's
   [editor support](doc/editors.md) (Zed, VS Code, any language-server
@@ -30,7 +30,7 @@ Gcon:
 
 ```
 $ cat hello.icn
-link utf8
+link gcon
 
 procedure main()
    local s

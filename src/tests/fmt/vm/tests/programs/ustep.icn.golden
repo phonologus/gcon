@@ -12,7 +12,7 @@
 #     unicode");
 #   - ufull marks a cut only where decoding to the end gives a lone
 #     invalid byte and the bytes from it begin a valid sequence.
-link utf8
+link gcon
 
 global bytes, sets
 

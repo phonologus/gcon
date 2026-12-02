@@ -1,2 +1,2 @@
-linkutf8.icn:8: call of "uclass", here an undeclared local, never assigned: run-time error 106 (Gcon's uclass needs link unicode)
-status 1
+File linkutf8.icn; Line 2 # cannot resolve reference to file 'utf8.icn' (Gcon's utf8 is now link gcon)
+status 2

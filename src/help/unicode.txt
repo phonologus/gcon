@@ -2,7 +2,7 @@ Strings are bytes, and csets are sets of the 256 byte values, exactly as
 in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are always in bytes.
 
-Unicode is one addition, the uset, in a file that says "link utf8" or
+Unicode is one addition, the uset, in a file that says "link gcon" or
 "link unicode" (without either, the file is exactly Icon 9.5's): a set
 of characters for UTF-8 text, drawn from the ASCII characters, the 128
 bytes from \x80 and every Unicode code point.
@@ -31,11 +31,11 @@ uset(c) is the one conversion.
 	umember(u,s) s, if the one character s is a member of the uset u
 
 Icon's string functions by character, written in Gcon (gcon doc
-lib/gcon/utf8.icn): ureverse, uleft, uright, ucenter, umap, udetab and
+lib/gcon/gcon.icn): ureverse, uleft, uright, ucenter, umap, udetab and
 uentab, each its 9.5 counterpart with a character, and a column, for a
 byte.
 
-With "link unicode", which gives all of utf8's too, the Unicode
+With "link unicode", which gives all of gcon's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
 that general category or script as a uset, and uupper(s) and ulower(s)
 map the case of UTF-8 text. They are written in Gcon (gcon doc

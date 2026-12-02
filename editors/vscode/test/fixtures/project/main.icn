@@ -1,4 +1,4 @@
-link utf8
+link gcon
 
 procedure main()
   local p

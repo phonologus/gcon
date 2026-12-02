@@ -1,8 +1,8 @@
-# A module of Gcon's library, utf8: its procedures are names in a file
+# A module of Gcon's library, gcon: its procedures are names in a file
 # that links it (hover shows their doc comments, definition goes to
-# lib/gcon/utf8.icn, completion offers them), its private ones (_chars)
+# lib/gcon/gcon.icn, completion offers them), its private ones (_chars)
 # are not, and the program's own declaration of a name wins (ucenter).
-link utf8
+link gcon
 
 procedure main()
    s := ureverse("naïve")

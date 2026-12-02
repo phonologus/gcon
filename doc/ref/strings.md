@@ -350,7 +350,7 @@ trim(s1, c) produces a string consisting of the characters of s1 up to the trail
 **Gcon:** given a uset, `trim` removes whole UTF-8 characters.
 
 ```icon
-link utf8
+link gcon
 
 procedure main()
    write("[", trim("abc   "), "]")

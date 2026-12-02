@@ -5,7 +5,7 @@ Server Protocol on standard input and output, and gives diagnostics as
 you type (translation errors and gcon vet's findings), hover
 documentation, go to definition, references, completion, signature
 help, rename, formatting (as gcon fmt), and semantic tokens marking
-Gcon's built-in functions where a file says link utf8 or unicode
+Gcon's built-in functions where a file says link gcon or unicode
 (without it, a file is Icon 9.5's, and so is everything lsp reports).
 
 The flags are:
