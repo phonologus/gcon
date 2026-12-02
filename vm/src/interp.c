@@ -701,6 +701,8 @@ static char *fromstr(Frame *f) {
 #define NEXT continue
 #endif
 
+static Frame *unfill(Frame *f, Value v);
+
 static void loop(Frame *f) {
 	vm.cur = f;
 	Instr *in;
@@ -999,6 +1001,10 @@ static void loop(Frame *f) {
 		}
 		CASE(OpReturn) {
 			Value v = retderef(f, ref(f, in->x));
+			if (__builtin_expect(f->proc == vm.fillproc, 0)) { /* boundaries filled: run the asker again */
+				f = unfill(f, v);
+				NEXT;
+			}
 			vm.level--;
 			if (tracing()) {
 				Buf b = {0};
@@ -1026,6 +1032,10 @@ static void loop(Frame *f) {
 			NEXT;
 		}
 		CASE(OpFail) {
+			if (__builtin_expect(f->proc == vm.fillproc, 0)) {
+				f = unfill(f, NONE);
+				NEXT;
+			}
 			vm.level--;
 			if (tracing()) {
 				Buf b = {0};
@@ -1106,11 +1116,45 @@ static void loop(Frame *f) {
 	}
 }
 
+/* fillframe is a frame of gcon._stepfill(p, s) (step.c, step_bounds:
+ * a built-in under a user's step p wants s's boundaries), called by the
+ * frame whose instruction asked: once it returns, that instruction runs
+ * again (OpReturn). */
+static Frame *fillframe(void) {
+	Frame *c = vm.cur, *nf = allocframe(vm.fillproc);
+	nf->locals[0] = vm.needstep;
+	nf->locals[1] = vm.needstr;
+	vm.needstep = vm.needstr = NULLV;
+	deepen(nf, c);
+	vm.level++;
+	nf->caller = c;
+	vm.cur = nf;
+	return nf;
+}
+
+/* unfill leaves the fill frame f, which returned v (NONE if it failed),
+ * for its caller, installing the boundaries; the caller's instruction
+ * runs again, or raises error 205 for the step (step_install). */
+static Frame *unfill(Frame *f, Value v) {
+	Frame *c = f->caller;
+	Value step = f->locals[0], s = f->locals[1];
+	vm.level--;
+	recycle(f, NONE);
+	vm.cur = c;
+	step_install(step, s, VKIND(v) == KNone ? NULLV : v);
+	return c;
+}
+
 static void run(Frame *f) {
 	for (;;) {
-		if (setjmp(vm.jmp) == 0) {
+		int why = setjmp(vm.jmp);
+		if (why == 0) {
 			loop(f);
 			return;
+		}
+		if (why == 2) { /* boundaries to fill, in Gcon */
+			f = fillframe();
+			continue;
 		}
 		if (!convert())
 			report();

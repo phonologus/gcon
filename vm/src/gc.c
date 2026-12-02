@@ -527,6 +527,9 @@ void gc_collect(void) {
 	markptr(vm.subject.s);
 	markvalue(vm.scanstep);
 	markvalue(vm.step);
+	markvalue(vm.needstep);
+	markvalue(vm.needstr);
+	step_mark();
 	markptr(vm.progname.s);
 	if (vm.scratch)
 		markvalues(vm.scratch, (size_t)vm.nscratch);

@@ -36,8 +36,11 @@ uset(c) is the one conversion.
 In a file that links gcon, "with p do e" reads strings within e by the
 step p: &codepoints, by code point (valid UTF-8, or else a single
 byte), &graphemes, by grapheme (a letter and its combining marks, a
-flag, an emoji sequence: an extended grapheme cluster, UAX #29), or
-&bytes, 9.5's byte (its value is &null). Within e, *s, s[i],
+flag, an emoji sequence: an extended grapheme cluster, UAX #29),
+&bytes, 9.5's byte (its value is &null), or a procedure p(s, i) of
+your own giving the end of the element that begins at i (markedly
+slower: gcon-vm calls it along each string the first time it is read
+by it). Within e, *s, s[i],
 s[i:j], !s, ?s, left, right, center, reverse, map, trim, detab and
 entab work on elements, and positions count them. The step applies to
 the code written in e, not to the procedures e calls; a cset's members

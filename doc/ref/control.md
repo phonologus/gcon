@@ -149,7 +149,8 @@ expr1 produces: what an element of a string is. It produces the results
 of expr2, and fails if expr1 fails. expr1 is evaluated once, before
 expr2, and is not resumed. Its value must be a step: `&bytes` (`&null`,
 Icon 9.5's byte), `&codepoints` (a code point of UTF-8, or else a
-single byte) or `&graphemes` (an extended grapheme cluster, UAX #29).
+single byte), `&graphemes` (an extended grapheme cluster, UAX #29), or a
+procedure of the program's own: a step written in Gcon (below).
 Anything else is run-time error 156. The `do` clause is
 required. `with` is a Gcon addition, not in Icon 9.5, and a reserved
 word only in a file that links gcon.
@@ -202,6 +203,47 @@ Output:
 naïve café··|
 naïve 6
 naïve 7
+```
+
+A step can be written in Gcon: a procedure p(s, i) that produces the
+end of the element of s that begins at byte position i, as
+[uend](unicode.md#uend) does for a code point. gcon-vm calls it along
+a string once, the first time an operation within expr2 reads that
+string by it, and keeps the boundaries it gives, so it is called about
+once per element, but each call is a procedure call: a step in Gcon is
+markedly slower than the built-in ones, there only on a string's first
+reading. Within p, strings are read by bytes, unless p says otherwise.
+It must be a segmentation of s: each end after the last, the last
+`*s + 1`, the same for the same string, else run-time error 205, at the
+operation that read the string.
+
+```icon
+link gcon
+
+# word: a run of letters, or one other character
+procedure word(s, i)
+   s ? {
+      tab(i) | fail
+      tab(many(&letters)) | move(1) | fail
+      return .&pos
+   }
+end
+
+procedure main()
+   s := "the quick, brown fox"
+   with word do {
+      write(*s, " ", s[3], " ", reverse(s))
+      every writes("[", !s, "]")
+      write()
+   }
+end
+```
+
+Output:
+
+```
+8 quick fox brown ,quick the
+[the][ ][quick][,][ ][brown][ ][fox]
 ```
 
 **See also:** [`&bytes`](keywords.md#bytes), [`&codepoints`](keywords.md#codepoints), [`&graphemes`](keywords.md#graphemes).

@@ -61,6 +61,6 @@
 {"jsonrpc":"2.0","id":60,"result":null}
 {"jsonrpc":"2.0","id":61,"error":{"code":-32803,"message":"nothing here that can be renamed"}}
 {"jsonrpc":"2.0","id":62,"error":{"code":-32803,"message":"nothing here that can be renamed"}}
-{"jsonrpc":"2.0","id":63,"result":[{"name":"main","kind":12,"location":{"uri":"file://ROOT/src/tests/lit/literals.icn","range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}},"containerName":"literals.icn"}]}
-{"jsonrpc":"2.0","id":64,"result":[]}
+{"jsonrpc":"2.0","id":63,"result":[{"name":"main","kind":12,"location":{"uri":"file://ROOT/src/tests/lit/literals.icn","range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}},"containerName":"literals.icn"},{"name":"_stepfill","kind":12,"location":{"uri":"file://ROOT/lib/gcon/gcon.icn","range":{"start":{"line":48,"character":10},"end":{"line":48,"character":19}}},"containerName":"gcon.icn"}]}
+{"jsonrpc":"2.0","id":64,"result":[{"name":"_stepfill","kind":12,"location":{"uri":"file://ROOT/lib/gcon/gcon.icn","range":{"start":{"line":48,"character":10},"end":{"line":48,"character":19}}},"containerName":"gcon.icn"}]}
 {"jsonrpc":"2.0","id":65,"result":null}

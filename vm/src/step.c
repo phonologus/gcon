@@ -20,6 +20,16 @@
 
 static Builtin *uendb, *gendb; /* the functions uend (&codepoints) and gend (&graphemes) */
 
+/* The procedures used as steps, a user's (StepUser + index): a few, kept
+ * for the life of the program, so that a kind is a small integer. */
+static Value *usersteps;
+static int nusersteps, capusersteps;
+
+void step_mark(void) {
+	for (int i = 0; i < nusersteps; i++)
+		markvalue(usersteps[i]);
+}
+
 int step_kind(Value v) {
 	if (ISNULL(v))
 		return StepBytes;
@@ -27,7 +37,17 @@ int step_kind(Value v) {
 		return StepCodepoints;
 	if (VKIND(v) == KBuiltin && v.w.p == gendb)
 		return StepGraphemes;
-	return -1;
+	if (VKIND(v) != KProc)
+		return -1;
+	for (int i = 0; i < nusersteps; i++)
+		if (usersteps[i].w.p == v.w.p)
+			return StepUser + i;
+	if (nusersteps == capusersteps) {
+		capusersteps = capusersteps ? 2 * capusersteps : 8;
+		usersteps = xrealloc(usersteps, (size_t)capusersteps * sizeof *usersteps);
+	}
+	usersteps[nusersteps] = v;
+	return StepUser + nusersteps++;
 }
 
 /* `with`(x) produces x if it is a step, else run-time error 156: the
@@ -64,15 +84,21 @@ int64_t step_gstart(const char *s, int64_t n, int64_t off) {
 	return (int64_t)u8gstart(s, (size_t)off);
 }
 
-/* step_width is the width of the element at off under the step kind. */
+/* step_width is the width of the element at off under the step kind
+ * (one byte where off is not a boundary of a user's step). */
 int64_t step_width(String s, int64_t off, int kind) {
 	switch (kind) {
+	case StepBytes:
+		return 1;
 	case StepCodepoints:
 		return step_cpwidth(s, off);
 	case StepGraphemes:
 		return step_gend(s.s, s.n, off) - off;
-	default:
-		return 1;
+	default: {
+		Bounds b = step_bounds(s, kind);
+		int64_t e = step_at(b, off + 1);
+		return e && e <= b.n ? b.off[e] - off : 1;
+	}
 	}
 }
 
@@ -80,48 +106,127 @@ int64_t step_width(String s, int64_t off, int kind) {
  *
  * A small cache, by the string's bytes (address and length) and the
  * step: strings do not change, but the collector may free one and
- * another take its place, so a collection forgets the keys (step_forget).
- * An array is freed only when its slot is reused, never by a
- * collection, and the slot reused is the least recently used, so that a
- * built-in may hold the arrays of the few strings it reads (map's three;
- * fewer than NCACHE) across later calls and allocations. */
+ * another take its place, so a collection forgets the addresses
+ * (step_forget). An array is freed only when its slot is reused, never
+ * by a collection, and the slot reused is the least recently used, so
+ * that a built-in may hold the arrays of the few strings it reads (map's
+ * three; fewer than NCACHE) across later calls and allocations.
+ *
+ * A user's step (a procedure) fills its arrays in Gcon: where one is
+ * missing, step_bounds leaves the built-in (longjmp, before it has
+ * changed anything) for run() (interp.c), which calls gcon._stepfill
+ * (lib/gcon/gcon.icn) on the step and the string, and once that returns
+ * the boundaries (step_install) runs the interrupted instruction again;
+ * this time the array is here. Its entry keeps a copy of the string, so
+ * that a collection does not lose it, and a string made afresh by each
+ * try (a conversion) finds it again. */
 
 enum { NCACHE = 8 };
 
 static struct {
-	const char *s;
+	const char *s; /* the string's address, until a collection */
 	int64_t n;
 	int kind;
+	char *key;     /* a user's step's: a copy of the string */
 	int64_t *off, nel;
 	uint64_t used; /* when last returned, kept across step_forget */
 } cache[NCACHE];
 static uint64_t tick;
 
 void step_forget(void) {
-	for (int i = 0; i < NCACHE; i++)
-		cache[i].s = NULL, cache[i].n = -1;
+	for (int i = 0; i < NCACHE; i++) {
+		cache[i].s = NULL;
+		if (!cache[i].key)
+			cache[i].n = -1;
+	}
+}
+
+/* lookup is the slot holding s's array under kind, or -1; *lru the slot
+ * least recently used. */
+static int lookup(String s, int kind, int *lru) {
+	*lru = 0;
+	for (int i = 0; i < NCACHE; i++) {
+		if (cache[i].off && cache[i].n == s.n && cache[i].kind == kind &&
+		    (cache[i].s == s.s || (cache[i].key && !memcmp(cache[i].key, s.s, (size_t)s.n)))) {
+			cache[i].s = s.s;
+			cache[i].used = ++tick;
+			return i;
+		}
+		if (cache[i].used < cache[*lru].used)
+			*lru = i;
+	}
+	return -1;
+}
+
+static void store(int slot, String s, int kind, char *key, int64_t *off, int64_t nel) {
+	free(cache[slot].off);
+	free(cache[slot].key);
+	cache[slot].s = s.s, cache[slot].n = s.n, cache[slot].kind = kind, cache[slot].key = key;
+	cache[slot].off = off, cache[slot].nel = nel, cache[slot].used = ++tick;
 }
 
 Bounds step_bounds(String s, int kind) {
-	int slot = 0;
-	for (int i = 0; i < NCACHE; i++) {
-		if (cache[i].off && cache[i].s == s.s && cache[i].n == s.n && cache[i].kind == kind) {
-			cache[i].used = ++tick;
-			return (Bounds){cache[i].off, cache[i].nel};
+	static const int64_t none[1] = {0};
+	int slot, i = lookup(s, kind, &slot);
+	if (i >= 0)
+		return (Bounds){cache[i].off, cache[i].nel};
+	if (kind >= StepUser) {
+		if (s.n == 0)
+			return (Bounds){none, 0};
+		Value p = usersteps[kind - StepUser];
+		if (!vm.fillproc) {
+			Program *pg = vm.prog;
+			for (int g = 0; g < pg->nglobals; g++)
+				if (pg->globalnames[g].n == 14 && !memcmp(pg->globalnames[g].s, "gcon._stepfill", 14) &&
+				    VKIND(vm.globals[g]) == KProc)
+					vm.fillproc = vm.globals[g].w.p;
+			if (!vm.fillproc) /* the program does not hold lib/gcon/gcon.icn's */
+				runerrv(156, p);
 		}
-		if (cache[i].used < cache[slot].used)
-			slot = i;
+		vm.needstep = p;
+		vm.needstr = strval(s);
+		longjmp(vm.jmp, 2);
 	}
 	int64_t *off = xmalloc((size_t)(s.n + 1) * sizeof *off), k = 0;
-	for (int64_t i = 0; i < s.n; i += step_width(s, i, kind))
-		off[k++] = i;
+	for (int64_t j = 0; j < s.n; j += step_width(s, j, kind))
+		off[k++] = j;
 	off[k] = s.n;
-	free(cache[slot].off);
-	cache[slot].s = s.s, cache[slot].n = s.n, cache[slot].kind = kind;
-	cache[slot].off = off, cache[slot].nel = k, cache[slot].used = ++tick;
+	store(slot, s, kind, NULL, off, k);
 	return (Bounds){off, k};
 }
 
+/* step_install takes the boundaries of the string sv under the user's
+ * step, the list gcon._stepfill made of the positions where its
+ * elements end: integers, increasing, the last the end of the string,
+ * else run-time error 205 (the step is not a segmentation of it). */
+void step_install(Value step, Value sv, Value lv) {
+	String s = vstr(sv);
+	int kind = step_kind(step), slot;
+	if (VKIND(lv) != KList)
+		runerrv(205, lv);
+	List *l = lv.w.p;
+	int64_t *off = xmalloc((size_t)(l->n + 1) * sizeof *off), prev = 1;
+	off[0] = 0;
+	for (int64_t k = 0; k < l->n; k++) {
+		Value v = *list_at(l, k);
+		if (VKIND(v) != KInt || v.w.i <= prev || v.w.i > s.n + 1) {
+			free(off);
+			runerrv(205, v);
+		}
+		off[k + 1] = (prev = v.w.i) - 1;
+	}
+	if (prev != s.n + 1) {
+		free(off);
+		runerrv(205, intval(prev));
+	}
+	if (lookup(s, kind, &slot) >= 0) { /* already (a step that fills a string under itself) */
+		free(off);
+		return;
+	}
+	char *key = xmalloc((size_t)s.n + 1);
+	memcpy(key, s.s, (size_t)s.n);
+	store(slot, s, kind, key, off, l->n);
+}
 /* step_slice is s's elements i to j (positions, i <= j) under b. */
 String step_slice(String s, Bounds b, int64_t i, int64_t j) {
 	return slice(s, b.off[i - 1] + 1, b.off[j - 1] + 1);

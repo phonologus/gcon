@@ -1055,8 +1055,28 @@ copied into other programs (Sean's editors). `left`, `right`, `center`,
 `detab` and `entab` keep counting elements: whether they should count
 columns is left to the users (Sean: start conservatively).
 
-**Next:** a step written in Gcon (slower: it is
-called once per element to build the array), then sets of strings
+**Built (steps in Gcon):** a procedure p(s, i), producing the end of
+the element that begins at byte position i, is a step (decision D in
+`notes/step.txt`): the built-ins never call it, they read the boundary
+array as for the built-in steps. Where one is missing, `step_bounds`
+leaves the built-in by `longjmp` (code 2; every step-aware operation
+asks for its arrays before it changes anything, and `detab`/`entab`
+asks first under such a step), and `run()` pushes an ordinary frame of
+`gcon._stepfill(p, s)` (`lib/gcon/gcon.icn`, linked wherever `with`
+can be written), whose caller is the interrupted frame. It calls p
+along s and returns the list of ends; its return (or failure) is
+caught in `OpReturn`/`OpFail` (one comparison, `f->proc ==
+vm.fillproc`), which installs the array (`step_install`: increasing,
+the last `*s + 1`, else error 205, raised at the interrupted
+instruction) and runs that instruction again. Nothing recurses in C; a
+step may itself use steps written in Gcon, its fills nested as calls.
+A user step's array is cached with a copy of its string as key, so a
+collection does not lose it and a string converted afresh on each try
+finds it. A procedure used as a step gets a small kind number
+(`StepUser` + index; `step.c`). An error in p shows in the traceback
+under `_stepfill(p, s)`.
+
+**Next:** sets of strings
 (S1-S4 in `notes/step.txt`: one set-of-strings type; `'...'` stays
 9.5's cset; a string converts to the set of its elements; `${...}` the
 only set literal).

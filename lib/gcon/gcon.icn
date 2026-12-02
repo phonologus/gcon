@@ -7,12 +7,14 @@
 ############################################################################
 #
 #   link gcon declares a file Gcon source, and gives it, and only it,
-#   what Gcon adds to Icon 9.5 that needs no Unicode tables:
+#   what Gcon adds to Icon 9.5's language:
 #
 #     `with p do e`, which reads strings within e by the step p:
 #     &codepoints, a code point of UTF-8 (or else a byte), &graphemes,
-#     an extended grapheme cluster (UAX #29), or &bytes,
-#     Icon 9.5's byte (&null); `with` is a reserved word here;
+#     an extended grapheme cluster (UAX #29), &bytes, Icon 9.5's byte
+#     (&null), or a procedure of the program's own, p(s, i) producing
+#     the end of the element of s that begins at i; `with` is a reserved
+#     word here;
 #     the uset, a set of characters for UTF-8 text, written $'...', with
 #     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
 #     the string literal $"...", which takes \[hex] escapes too;
@@ -20,20 +22,38 @@
 #     the built-in functions uset, uchar, uord, uvalid and uimage (a
 #     string's image with its printable characters as themselves), and
 #     the step over one character, uend(s, i) forwards and ustart(s, i) back,
-#     ufull(s), where a character cut off at the end of s begins, and
-#     umember(u, s), whether the one character s is in the uset u.
+#     and over one grapheme, gend(s, i) and gstart(s, i);
+#     ufull(s), where a character cut off at the end of s begins;
+#     umember(u, s), whether the one character s is in the uset u; and
+#     uwidth(s, i), the width of s in terminal columns.
 #
 #   Under `with &codepoints do`, *s, s[i], !s, left, right, center,
-#   reverse, map, trim, detab, entab and the rest read code points; a
-#   code point is a column, combining marks and wide characters are not
-#   told apart. Given a uset, the scanning functions any, many, upto,
-#   bal and trim step over whole characters.
+#   reverse, map, trim, detab, entab and the rest read code points.
+#   Given a uset, the scanning functions any, many, upto, bal and trim
+#   step over whole characters.
 #
 #   Without the link a file is exactly Icon 9.5's: those names are
 #   ordinary identifiers, `with` among them, and $'...', $"..." and &uset
 #   are errors. Each file that uses them links gcon itself, as a Go file
 #   imports what it uses; linking it twice links it once. link unicode
 #   gives all of this too. All of it is gcon's and gcon-vm's own: this
-#   file declares nothing.
+#   file declares only _stepfill, which gcon-vm calls.
 #
 ############################################################################
+
+# _stepfill(p, s) is the list of the positions where the elements of s
+# end under the user's step p: gcon-vm calls it where a built-in under
+# `with p do` reads a string whose boundaries it does not yet have
+# (vm/src/step.c), and checks the list (run-time error 205 unless the
+# positions increase to *s + 1). Here s is read by byte.
+procedure _stepfill(p, s)
+   local L, i, j
+   L := []
+   i := 1
+   while j := p(s, i) do {
+      put(L, j)
+      if not (i < integer(j) <= *s) then break
+      i := j
+   }
+   return L
+end

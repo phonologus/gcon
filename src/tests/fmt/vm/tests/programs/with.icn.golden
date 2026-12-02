@@ -27,7 +27,7 @@ procedure errors()
    &error := -1
    with 3 do write("not reached")
    write(&errornumber, " ", &errortext, " ", image(&errorvalue))
-   with main do write("not reached")
+   with upto do write("not reached") # a function, but not a step
    write(&errornumber, " ", image(&errorvalue))
    with &codepoints do map("aé", "é", "xyz")
    write(&errornumber, " ", &errortext)

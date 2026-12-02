@@ -161,11 +161,13 @@ newline is never inside a UTF-8 sequence.
 step p: `&codepoints`, by code point (valid UTF-8, or else a single
 byte), `&graphemes`, by grapheme (an extended grapheme cluster, what
 a reader takes for one character: a letter and its combining marks, a
-flag, an emoji sequence; Unicode's UAX #29), or `&bytes`, Icon 9.5's
-byte. Within e, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s` and the string
-functions that place or rearrange characters,
-`left`, `right`, `center`, `reverse`, `map`, `trim`, `detab` and
-`entab`, work on elements, and positions count them. The step is
+flag, an emoji sequence; Unicode's UAX #29), `&bytes`, Icon 9.5's byte,
+or a step of your own, a procedure p(s, i) giving the end of the
+element that begins at i (slower: [`with`](ref/control.md#with-expr1-do-expr2)
+says how it is called). Within e, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s`
+and the string functions that place or rearrange characters, `left`,
+`right`, `center`, `reverse`, `map`, `trim`, `detab` and `entab`, work
+on elements, and positions count them. The step is
 lexical: it applies to the code written in e, not to the procedures e
 calls, so a library written for bytes still reads bytes. A cset's
 members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.

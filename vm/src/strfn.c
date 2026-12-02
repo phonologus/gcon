@@ -418,6 +418,8 @@ static int64_t tabafter(Tabs *t, int64_t col) {
 static String tabs(Value *a, int n, bool entab) {
 	String s = muststr(ARG(0));
 	int st = curstep();
+	if (st >= StepUser) /* its boundaries now, not halfway (step.c) */
+		step_bounds(s, st);
 	Tabs t = {0};
 	int64_t local[16];
 	t.stops = n + 1 <= 16 ? local : gcnew((size_t)(n + 1) * sizeof(int64_t), T_RAW);
@@ -474,7 +476,7 @@ static String tabs(Value *a, int n, bool entab) {
 			for (; col < target; col++)
 				sbputc(&b, ' ');
 			col = target;
-		} else if (st != StepBytes && ((uint8_t)ch >= 0x80 || (st == StepGraphemes && (w = step_width(s, k - 1, st)) > 1))) {
+		} else if (st != StepBytes && ((uint8_t)ch >= 0x80 || (st >= StepGraphemes && (w = step_width(s, k - 1, st)) > 1))) {
 			/* under a `with`'s step, an element past ASCII, or joined to it, is a column */
 			if ((uint8_t)ch >= 0x80)
 				w = step_width(s, k - 1, st);

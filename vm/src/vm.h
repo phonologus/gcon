@@ -290,6 +290,8 @@ typedef struct VM {
 	int64_t lastcharpos;
 	Value step; /* the step of the operation running: a `with`'s (step.c), or &null */
 	Value scanstep; /* the step of the scan in progress (beside &subject, &pos): a `with`'s, or &null */
+	Value needstep, needstr; /* a user step and string whose boundaries a built-in asked for (step.c) */
+	struct Proc *fillproc; /* gcon._stepfill, which fills them in Gcon, once found */
 	int64_t trace;
 	int64_t level;
 	int64_t dump;
@@ -548,7 +550,9 @@ void strfn_init(void);
 
 /* ---- The step (step.c): what an element of a string is, set by `with` */
 
-enum { StepBytes, StepCodepoints, StepGraphemes };
+/* A step's kind: bytes, code points, graphemes, or a user's step, a
+ * procedure (StepUser + its index among those used as steps: step.c). */
+enum { StepBytes, StepCodepoints, StepGraphemes, StepUser };
 
 /* Bounds: the byte offsets (from 0) of a string's n elements, off[n]
  * its length. */
@@ -567,6 +571,8 @@ int64_t step_gstart(const char *s, int64_t n, int64_t off); /* the grapheme endi
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+void step_mark(void);                 /* the collector: the procedures used as steps */
+void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */
 void step_check(Value step);          /* &pos on a boundary of step in &subject, or error 220 */
 /* curstep: the step of the operation running (vm.step, interp.c) */
 static inline int curstep(void) { return ISNULL(vm.step) ? StepBytes : step_kind(vm.step); }
