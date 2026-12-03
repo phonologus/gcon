@@ -16,6 +16,11 @@ where the call is written. Under any step but `&bytes`, positions,
 match that begins and ends on boundaries. A cset's members stay bytes,
 so under `&codepoints` a cset matches only single-byte characters;
 give a uset for the rest.
+`&graphemes` and a step of your own cut a string into strings, not
+into the letters of an alphabet, so under them `any`, `many`, `upto`,
+`bal` and `trim`, which test an element against a cset or uset, are
+run-time error 157: test such elements with a procedure ([matching
+procedures](../intro.md#your-own-matching-procedures)).
 
 ## any
 
@@ -82,7 +87,7 @@ bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s prec
 | 103 | s not string |
 | 104 | c1, c2, or c3 not cset |
 
-**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under a step but `&bytes`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element.
+**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under `&codepoints`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element; under `&graphemes` or a step of your own, `bal` is run-time error 157.
 
 ```icon
 procedure main()

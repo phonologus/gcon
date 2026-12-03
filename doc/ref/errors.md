@@ -163,7 +163,10 @@ attribute cannot be read or written as requested. 160, bad file
 attribute, is `fattrib`'s, which Gcon does not provide.
 
 **Gcon:** usets add 127, uset expected, and 128, cset and uset mixed;
-`with` adds 156, step expected ([`with`](control.md#with-expr1-do-expr2)).
+`with` adds 156, step expected ([`with`](control.md#with-expr1-do-expr2)),
+and 157, no alphabet under this step: `any`, `many`, `upto`, `bal` or
+`trim` under `&graphemes` or a procedure's step, which cut a string
+into strings, not into letters a cset or uset could hold.
 
 ### Category 2: Invalid Value or Computation
 

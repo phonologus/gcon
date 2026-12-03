@@ -347,7 +347,8 @@ trim(s1, c) produces a string consisting of the characters of s1 up to the trail
 | 103 | s1 not string |
 | 104 | c not cset |
 
-**Gcon:** given a uset, `trim` removes whole UTF-8 characters.
+**Gcon:** given a uset, `trim` removes whole UTF-8 characters. Under `&graphemes` or a step of your own it is run-time error 157: a
+grapheme is a string, not a letter a cset or uset could hold.
 
 ```icon
 link gcon

@@ -44,7 +44,10 @@ by it). Within e, *s, s[i],
 s[i:j], !s, ?s, left, right, center, reverse, map, trim, detab and
 entab work on elements, and positions count them. The step applies to
 the code written in e, not to the procedures e calls; a cset's members
-stay bytes. "with" fails if p does; a p that is not a step is run-time
+stay bytes. &graphemes and a procedure's step only segment a
+string, into strings, not letters: under them any, many, upto, bal and
+trim, which test an element against a cset or uset, are run-time
+error 157. "with" fails if p does; a p that is not a step is run-time
 error 156.
 
 A scan reads its subject by the step where its ? is written, and while

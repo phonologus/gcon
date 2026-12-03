@@ -135,9 +135,12 @@ through whole. The last line is Icon's own reversal by scanning,
 ### Scanning text
 
 Icon's string scanning carries over to steps unchanged: under a
-`with`, `tab`, `move`, `upto`, `many`, `find` and `bal` count
-elements, and a uset says which elements to look for. The classic
-idioms read the same; they now read characters.
+`with`, `tab`, `move`, `find` and the rest count elements. Under
+`&codepoints` the elements are characters, the letters of an alphabet,
+and a uset says which to look for with `upto`, `many`, `any`, `bal` and
+`trim`. Graphemes are not letters but strings, so those five are an
+error under `&graphemes` ([below](#your-own-matching-procedures)). The
+classic idioms read the same; they now read characters.
 
 Words, and how often each occurs: a uset of letters, from ranges
 (`\[c0]..\[24f]` is the Latin letters with accents, and a couple of
@@ -145,14 +148,14 @@ signs taken out with `--`), and `upto` and `many` to pick the words out
 of each line:
 
 ```icon
-link gcon
+link unicode
 
 procedure main()
    letters := $'a..zA..Z\[c0]..\[24f]' -- $'×÷'
    count := table(0)
    lines := ["Ich weiß, daß Ödön Käse aß.", $"Käse? Ja, Ka\[308]se!"]
-   with &graphemes do
-      every !lines ? while tab(upto(letters)) do
+   with &codepoints do
+      every unormal(!lines, "NFC") ? while tab(upto(letters)) do
          count[tab(many(letters))] +:= 1
    every w := !sort(count) do write(w[1], " ", w[2])
 end
@@ -163,19 +166,18 @@ Output:
 ```
 Ich 1
 Ja 1
-Käse 1
-Käse 2
+Käse 3
 aß 1
 daß 1
 weiß 1
 Ödön 1
 ```
 
-Under `&graphemes`, `many` takes the decomposed "ä", an "a" and a
-combining diaeresis, as one letter: a uset tests a grapheme by its
-first code point, its base, here "a". The table keeps the two spellings of "Käse" apart, as
-`==` does; [normalizing](#one-text-two-spellings) the lines first
-counts them together.
+The second line spells one "Käse" decomposed, an "a" and a combining
+diaeresis, and by code point the diaeresis, not a letter, would end
+the word. [Normalizing](#one-text-two-spellings) to `"NFC"` first
+composes it into one code point, "ä", and the two spellings count as
+one word.
 
 Fields, split at a separator, and set in columns. Splitting needs no
 step, since a comma is never part of a UTF-8 sequence; padding does,
@@ -270,6 +272,66 @@ f(a, b)
 z
 ```
 
+### Your own matching procedures
+
+Icon extends its scanning by procedures: a *matching procedure* moves
+`&pos` with `move` and `tab` and returns a position, as `many` does.
+Here the step works for you. The `with` in `replace` had to be written
+inside it, but a matching procedure has no scan of its own: it moves
+through the scan it is called in, and `move(1)` there takes one element
+of *that* scan's step. Written once, `manyp` below walks bytes, code
+points or graphemes, whichever its caller scans by:
+
+```icon
+link gcon
+
+procedure main()
+   with &graphemes do
+      $"Ka\[308]se, Zoë und Mu\[308]ller!" ? until pos(0) do
+         write(tab(manyp(letter))) | move(1)
+end
+
+# manyp is many with a test: the position after the elements, one or
+# more, for which p succeeds.
+procedure manyp(p)
+   local i, j
+   i := &pos
+   while p(move(1))
+   j := &pos
+   &pos := i
+   if j > i then return j
+end
+
+# letter succeeds if g begins with a letter.
+procedure letter(g)
+   static letters
+   initial letters := $'a..zA..Z\[c0]..\[24f]' -- $'×÷'
+   with &codepoints do return any(letters, g)
+end
+```
+
+Output:
+
+```
+Käse
+Zoë
+und
+Müller
+```
+
+`manyp` has no `with` and knows nothing of Unicode; called under
+`&graphemes`, it hands `letter` a whole grapheme, the decomposed "ä"
+as one, and `letter` looks at its first code point. A test that is a
+procedure can be anything Icon can say, and the scan still walks by
+the step.
+
+This is how graphemes are tested at all. A grapheme is a string, not a
+letter of an alphabet, so `any`, `many`, `upto`, `bal` and `trim`,
+which ask whether one element is in a cset or uset, are run-time error
+157 under `&graphemes`, as under a step of your own. What to ask of a
+grapheme is the procedure's to say: its base, as `letter` does, or
+whether it is one of a set of exact strings, `member(S, g)`.
+
 ### One text, two spellings
 
 `&graphemes` counts both spellings of "ï" as one element, but they are
@@ -301,10 +363,10 @@ naïve
 "na\xc3\xafve" "nai\xcc\x88ve"
 ```
 
-Decomposed, a letter's accents follow it, and under `&graphemes` a uset
-tests a grapheme by its base, so a vowel with any marks is a vowel. A
-search that ignores accents normalizes to `"NFD"` and looks by
-grapheme:
+Decomposed, a letter's accents follow it as code points of their own.
+A search that ignores accents normalizes to `"NFD"`, finds the bare
+vowel by code point, and then takes the whole grapheme, its marks
+with it:
 
 ```icon
 link unicode
@@ -312,11 +374,12 @@ link unicode
 procedure main()
    vowels := $'aeiou'
    s := unormal("Zoë und Jürgen öffnen die Tür", "NFD")
-   with &graphemes do {
+   with &codepoints do {
       n := 0
       every upto(vowels, s) do n +:= 1
       write(n, " vowels")
-      s ? while tab(upto(vowels)) do writes("[", move(1), "]")
+      s ? while tab(upto(vowels)) do
+         with &graphemes do writes("[", move(1), "]")
       write()
    }
 end

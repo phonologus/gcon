@@ -251,19 +251,31 @@ int64_t step_at(Bounds b, int64_t p) {
 
 /* step_member reports whether the element p[0..n) is a member of the
  * cset c or the uset u (one is given): of a cset, a single byte in it;
- * of a uset, if its first character is, a code point or a byte that is
- * not valid UTF-8 (as the uset functions read them). So a grapheme is in
- * a uset if its base is: a decomposed "ä" is a letter, as its "a" is
- * (Sean, 2026-12-03; design.md, "Usets are sets of code points"), and
- * an element of a user's step likewise. */
+ * of a uset, a character in it, a code point or a byte that is not
+ * valid UTF-8 (as the uset functions read them). Only an alphabet's
+ * steps, &bytes and &codepoints, test elements (step_alphabet). */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
 	if (!u)
 		return n == 1 && cset_has(c, (uint8_t)p[0]);
 	int w;
 	int32_t r = utf8decode((const uint8_t *)p, (size_t)n, &w);
-	if (w == 1)
+	if (w != n)
+		return false;
+	if (n == 1)
 		return uset_hasbyte(u, (uint8_t)p[0]);
 	return r != RuneError && uset_hasrune(u, r);
+}
+
+/* step_alphabet is run-time error 157 unless the step kind st has an
+ * alphabet: &bytes and &codepoints cut a string into the letters of
+ * one, bytes or characters, which a cset or uset may hold; &graphemes
+ * and a user's step only segment it, into strings, and to ask whether
+ * a segment is in a set of letters is a category error (Sean,
+ * 2026-12-03; design.md, "Decision (Sean, 2026-12-03): steps that
+ * segment"). The offending value is the step. */
+void step_alphabet(int st, Value step) {
+	if (st >= StepGraphemes)
+		runerrv(157, step);
 }
 
 /* step_check is run-time error 220 unless &pos lies on a boundary of
