@@ -90,6 +90,47 @@ own byte. The step is lexical: it applies to the code written in e,
 not to the procedures e calls, so a library written for bytes still
 reads bytes.
 
+### Reversing
+
+`reverse(s)` reverses s's elements, so what it reverses is up to the
+step. Here are a decomposed "ï", a flag (two regional indicators), a
+family (three people joined by zero-width joiners) and a waving hand
+with a skin tone:
+
+```icon
+link gcon
+
+procedure main()
+   s := $"nai\[308]ve \[1f1ef]\[1f1f5] \[1f469]\[200d]\[1f469]\[200d]\[1f467] \[1f44b]\[1f3fd]!"
+   write(*s, " ", s)
+   with &codepoints do write(*s, " ", reverse(s))
+   with &graphemes do {
+      write(*s, " ", reverse(s))
+      s ? { r := ""; tab(0); while r ||:= move(-1) }
+      write(*r, " ", r)
+   }
+end
+```
+
+Output:
+
+```
+45 naïve 🇯🇵 👩‍👩‍👧 👋🏽!
+19 !🏽👋 👧‍👩‍👩 🇵🇯 ev̈ian
+12 !👋🏽 👩‍👩‍👧 🇯🇵 evïan
+12 !👋🏽 👩‍👩‍👧 🇯🇵 evïan
+```
+
+By bytes, Icon 9.5's `reverse` would turn each UTF-8 sequence back to
+front, and the result would not be text at all. By code points, each
+character survives, but what was built from several comes apart: the
+diaeresis lands on the "v", the flag's two letters swap and spell a
+code no country has, the family is rejoined in the wrong order, and
+the skin tone comes loose from the hand. By graphemes, each comes
+through whole. The last line is Icon's own reversal by scanning,
+`tab(0)` and then `move(-1)` back to the start, unchanged: under
+`&graphemes` it moves a grapheme at a time.
+
 ### Scanning text
 
 Icon's string scanning carries over to steps unchanged: under a
