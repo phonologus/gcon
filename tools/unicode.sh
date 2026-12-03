@@ -164,31 +164,11 @@ function literal(prefix, q, np,   i, line, out) {
 	}
 	return out line q
 }
-# A class holds the strings that begin with one of its code points:
-# each range of code points a..b is the strings from a up to, but not
-# including, the code point after b (U+E000 after U+D7FF, the surrogates
-# between; the bytes F4 90 after U+10FFFF). So a letter with its marks,
-# one grapheme, is a letter, at the top of a range as at the bottom.
-function after(b) { return b == 55295 ? esc(57344) : b == 1114111 ? "\\xf4\\x90" : esc(b + 1) }
-function range(a, b) { return "[\"" esc(a) "\", \"" after(b) "\")" }
-# setlit writes a ${...} literal of the ranges p[1..np], across lines of
-# at most 72 columns
-function setlit(prefix, np,   i, line, out) {
-	line = prefix "${"
-	out = ""
-	for (i = 1; i <= np; i++) {
-		if (i > 1 && length(line) + length(p[i]) + 3 > 72) {
-			out = out line ",\n"
-			line = "      " p[i]
-		} else
-			line = line (i > 1 ? ", " : "") p[i]
-	}
-	return out line "}"
-}
+function range(a, b) { return a == b ? esc(a) : esc(a) ".." esc(b) }
 function flush(   s) {
 	if (name == "") return
 	if (rlo >= 0) p[++np] = range(rlo, rhi)
-	cls[++nc] = setlit("   t[\"" name "\"] := ", np)
+	cls[++nc] = literal("   t[\"" name "\"] := ", "'"'"'", np)
 }
 $1 != name { flush(); name = $1; rlo = $2; rhi = $3; np = 0; next }
 $2 < 0 { next }
@@ -213,7 +193,7 @@ END {
 	print "#"
 	print "#   link unicode gives a file Gcon'"'"'s Unicode support, which Icon 9.5"
 	print "#   lacks, and only that file: everything link gcon gives (usets,"
-	print "#   ${...}, $\"...\", &U, uset, uchar, uord, uvalid, the step and the"
+	print "#   $'"'"'...'"'"', $\"...\", &uset, uset, uchar, uord, uvalid, the step and the"
 	print "#   string functions by character), and what needs the Unicode"
 	print "#   Character Database:"
 	print "#"
@@ -233,7 +213,7 @@ END {
 	print "#   (deps/unicode/LICENSE in gcon); do not edit."
 	print "#"
 	print "#   Without the link a file is exactly Icon 9.5'"'"'s: those names are"
-	print "#   ordinary identifiers, and ${...}, $\"...\" and &U are errors."
+	print "#   ordinary identifiers, and $'"'"'...'"'"', $\"...\" and &uset are errors."
 	print "#   Each file that uses them links unicode (or, for gcon'"'"'s alone, gcon)"
 	print "#   itself, as a Go file imports what it uses; linking it twice links"
 	print "#   it once (gcon doc unicode)."
@@ -247,9 +227,8 @@ END {
 	print "# uclass(s) produces the uset of the general category or script s, but"
 	print "# fails for any other name: a category of two letters (\"Lu\"), a major"
 	print "# category of one, the union of its subcategories (\"L\"), or a script"
-	print "# (\"Greek\"): the strings that begin with one of its code points, so"
-	print "# that a letter with its marks is a letter. Surrogates, which UTF-8"
-	print "# cannot hold, are left out, so \"Cs\" is empty."
+	print "# (\"Greek\"). Surrogates, which no uset holds, are left out, so \"Cs\" is"
+	print "# empty."
 	print "#"
 	print "# Error:    103 s not string"
 	print "# See also: uset(), many() and upto()"
@@ -578,11 +557,9 @@ END {
 	print "uclass(s) produces the uset of the general category or script s, but"
 	print "fails for any other name: a category of two letters (\"Lu\"), a major"
 	print "category of one, the union of its subcategories (\"L\"), or a script"
-	print "(\"Greek\"): the strings that begin with one of its code points, so that"
-	print "a letter with its marks is a letter. Surrogates, which UTF-8 cannot"
-	print "hold, are left out, so \"Cs\" is empty. Under `with &graphemes` the"
-	print "scanning functions test whole graphemes, under `with &codepoints`"
-	print "code points; outside a `with` they read bytes, as everywhere."
+	print "(\"Greek\"). Surrogates, which no uset holds, are left out, so \"Cs\" is"
+	print "empty. With a uset, the scanning functions step over whole UTF-8"
+	print "characters, so uclass() classifies the characters of UTF-8 text."
 	print ""
 	print "| Error | |"
 	print "|---|---|"
@@ -592,10 +569,9 @@ END {
 	print "link unicode"
 	print ""
 	print "procedure main()"
-	print "   with &graphemes do"
-	print "      \"Ωμέγα, 42 €\" ? while tab(upto(uclass(\"L\"))) do"
-	print "         write(tab(many(uclass(\"L\"))))"
-	print "   with &codepoints do write(member(uclass(\"Nd\"), \"٤\"), \" \", member(uclass(\"Greek\"), \"Ω\"))"
+	print "   \"Ωμέγα, 42 €\" ? while tab(upto(uclass(\"L\"))) do"
+	print "      write(tab(many(uclass(\"L\"))))"
+	print "   write(*uclass(\"Nd\"), \" \", *uclass(\"Greek\"))"
 	print "   write(uclass(\"Klingon\") | \"no such class\")"
 	print "end"
 	print "```"
@@ -604,7 +580,7 @@ END {
 	print ""
 	print "```"
 	print "Ωμέγα"
-	print "٤ Ω"
+	print n["Nd"] " " n["Greek"]
 	print "no such class"
 	print "```"
 	print ""

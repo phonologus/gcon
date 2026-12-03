@@ -219,6 +219,45 @@ Output:
 
 **See also:** [image()](values.md#image) and [uvalid()](#uvalid)
 
+## umember
+
+```
+umember(u, s) : s                       test character for membership
+```
+
+umember(u, s) produces s if s, one UTF-8 character, is a member of the
+uset u, but fails otherwise. A byte that is not part of valid UTF-8 is
+that byte. With [unext()](#unext), it is all the uset scanning functions
+are made of: any(u, s, i) is unext(s, i) when umember(u, s\[i:unext(s,
+i)]) succeeds.
+
+| Errors | |
+|---|---|
+| 103 | s not string |
+| 127 | u not uset |
+| 128 | u a cset |
+| 205 | s not one character |
+
+```icon
+link gcon
+
+procedure main()
+   write(umember($'α..ω', "β") | "no", " ", umember($'α..ω', "b") | "no")
+   s := "naïve"
+   s ? while c := tab(unext()) do writes(if umember($'aeiouï', c) then "*" else c)
+   write()
+end
+```
+
+Output:
+
+```
+β no
+n**v*
+```
+
+**See also:** [any()](scanning.md#any) and [uset()](#uset)
+
 ## unext
 
 ```
@@ -230,8 +269,9 @@ position i1 of s, the step forward over one character (as Go's
 utf8.DecodeRune), but fails at the end of s or if i1 is out of range.
 A byte that is not part of valid UTF-8, or a position inside a
 character, is a character of one byte. [uprev()](#uprev) is its
-mirror, the step back. As a step, `with unext do` reads text by
-character, so tab(any(&U)) is tab(unext()) there.
+mirror, the step back. With a uset, the scanning functions step by
+unext(), so tab(any(&uset)) is tab(unext()); as a step, `with unext do`
+reads text by character.
 
 | Defaults | |
 |---|---|
@@ -262,6 +302,7 @@ a 4
 ```
 
 **See also:** [uprev()](#uprev) and [any()](scanning.md#any)
+
 
 ## uord
 
@@ -347,44 +388,17 @@ so stepping back from the end reverses the characters.
 ## uset
 
 ```
-uset(x, s) : u                          convert to uset
+uset(x) : u                             convert to uset
 ```
 
 uset(x) produces a uset resulting from converting x, but fails if the
-conversion is not possible; uset(s1, s2) produces the range of strings
-from s1 to s2, both included. A uset is a set of strings: a uset is
-itself; a cset is the set of its one-byte strings; a list is the set of
-its strings; a string is the set of its elements under the step in
-force (its bytes outside a `with`).
-
-A uset literal, `${...}`, lists strings and ranges of strings, in byte
-order (the order of `<<`), each string written as in `$"..."`:
-`"a".."z"` is every string from "a" to "z", both included, and `"z"..`
-every string from "z" on. Interval notation says which ends are
-included: `["a", "m")` is from "a" up to but not including "m",
-`("a", "m"]` from just after "a" to "m", and `["z",)` every string from
-"z" on. image() writes a uset in that notation, its single strings
-bare. ~, ++, --, \*\* work on usets, a cset or a string converting as
-uset(x) does; [member()](structures.md#member) tests a string as one
-element under the step in force.
-
-A range of strings is not finite: "a".."z" holds "ab", "abc" and so on.
-But the step in force gives the alphabet, and \*u, !u, ?u and string(u)
-take the uset's elements, its members that are one element under the
-step, in byte order:
-outside a `with` its one-byte strings (\*${"a".."z"} is 26), under
-`&codepoints` its code points (\*${"α".."ω"} is 25; \*&U is 1,112,064,
-the Unicode scalar values; a byte of invalid UTF-8 is tested as U+FFFD
-and not counted apart). Under `&graphemes` and a step of your own the elements are not
-finite: there a uset with a range is run-time error 112, 113 or 116,
-and string(u) fails, while a uset of single strings has those of them
-that are one element (under your own step, all but ""). cset(u) is the
-uset's one-byte strings.
-
-The scanning functions test each element of the subject, under the step
-in force, as a string: under `with &graphemes do`, many(${"a".."z"}) is
-a run of graphemes from "a" to "z", "e" with its accent among them;
-outside a `with`, the uset's one-byte strings, as a cset.
+conversion is not possible. A uset is a set of characters drawn from
+the ASCII characters, the 128 bytes from 0x80 and every Unicode code
+point. A string's characters are read as UTF-8 (a byte that is not part
+of valid UTF-8 is that byte); a cset converts exactly. A uset literal is
+written `$'...'`, with ranges (`$'α..ω'`), and ~, ++, --, \*\* and \*
+work on usets as on csets; a cset and a uset never mix (run-time error
+128).
 
 ```icon
 link gcon
@@ -392,30 +406,18 @@ link gcon
 procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
-   with &codepoints do write(image(uset("héllo")))
-   with &codepoints do write(*${"α".."ω"}, " ", *${"a".."z"})
-   write(image(${"a".."z"} -- ${"m"}), " ", image(~${"b".."c"}))
-   write(member(${"a".."z"}, "apple") | "no", " ", member(${"a".."z"}, "z"))
-   with &graphemes do
-      $"cafe\[301]!" ? write(image(tab(many(${"a".."z"}))))
+   write(image(uset('abc') ++ $'é'))
 end
 ```
 
 Output:
 
 ```
-${"h", "l", "o", "\xa9", "\xc3"} 5
-${"h", "l", "o", "é"}
-25 26
-${["a", "m"), ("m", "z"]} ${["", "b"), ("c",)}
-no z
-"cafe\xcc\x81"
+$'hloé' 4
+$'abcé'
 ```
 
-**Gcon:** errors 112, 113 and 116 for a uset that is not finite under
-the step in force.
-
-**See also:** [&U](keywords.md#u) and [cset()](values.md#cset)
+**See also:** [&uset](keywords.md#uset) and [cset()](values.md#cset)
 
 ## uvalid
 

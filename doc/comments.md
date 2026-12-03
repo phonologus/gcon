@@ -72,7 +72,7 @@ items one to a line:
 # ucount(s, c) produces the number of elements of s, under the step in
 # force, that are in c.
 #
-# Default:  c &U
+# Default:  c &uset
 # Errors:   103 s not string
 #           127 c not uset
 # See also: unext()

@@ -40,6 +40,3 @@ tests-general/kwds       (2026-11-30) "Gcon graphics" and _GCON_GRAPHICS
                          Gcon draws with its own servers, not only SDL
 ipl-progs/irunerr        (2026-12-02) gcon's errors 156 (step expected) and
                          220 (position not on a boundary), with's
-ipl-progs/irunerr        (2026-12-02) gcon's error 128 (cset and uset
-                         mixed) is gone: a cset is a set of strings
-                         wherever a uset is

@@ -89,9 +89,9 @@ static bool begins_expression(TSLexer *lexer) {
   if (is_digit(c) || c == '"' || c == '\'' || c == '(' || c == '[' || c == '{') {
     return true;
   }
-  if (c == '$') { // digraphs $( $< begin, as ${...} and $"..." do; $) $> do not
+  if (c == '$') { // digraphs $( $< begin; $) $> do not
     next(lexer);
-    return lexer->lookahead == '(' || lexer->lookahead == '<' || lexer->lookahead == '{' || lexer->lookahead == '"';
+    return lexer->lookahead == '(' || lexer->lookahead == '<';
   }
   if (!is_op_char(c)) return false;
   // Longest operator that is a prefix of the input, without backtracking
@@ -138,9 +138,9 @@ bool tree_sitter_gcon_external_scanner_scan(void *payload, TSLexer *lexer,
           while (lexer->lookahead && lexer->lookahead != '\n' && !lexer->eof(lexer)) skip(lexer);
           continue;
         }
-        // A digraph, "$(" or "$<", or a literal, ${...} or $"...", begins an expression.
+        // A digraph: "$(" or "$<" begins an expression.
         if (!newline) return false;
-        return lexer->lookahead == '(' || lexer->lookahead == '<' || lexer->lookahead == '{' || lexer->lookahead == '"';
+        return lexer->lookahead == '(' || lexer->lookahead == '<';
       }
       continue;
     }

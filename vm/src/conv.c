@@ -409,10 +409,7 @@ bool cvnum(Value v, Value *out) {
 	case KCset:
 		return str2num(cset_string(v.w.p), out);
 	case KUset:
-		{
-			String s;
-			return uset_string(v.w.p, curstep(), &s) && str2num(s, out);
-		}
+		return str2num(uset_string(v.w.p), out);
 	}
 	return false;
 }
@@ -511,18 +508,17 @@ bool cvstr(Value v, String *out) {
 		*out = cset_string(v.w.p);
 		return true;
 	case KUset:
-		return uset_string(v.w.p, curstep(), out);
+		*out = uset_string(v.w.p);
+		return true;
 	}
 	return false;
 }
 
-/* cvcset converts v to a cset: a uset to the cset of its one-byte
- * members, its elements under &bytes. */
+/* cvcset converts v to a cset; never a uset, which no conversion makes
+ * a cset. */
 bool cvcset(Value v, Cset **out) {
-	if (VKIND(v) == KUset) {
-		*out = uset_cset(v.w.p);
-		return true;
-	}
+	if (VKIND(v) == KUset)
+		return false;
 	if (VKIND(v) == KCset) {
 		*out = v.w.p;
 		return true;
@@ -570,27 +566,28 @@ String muststr_(Value v) {
 	return s;
 }
 
-/* cvuset converts v to a uset: a uset is itself; a cset the set of its
- * one-byte strings; a string the set of its elements under the step in
- * force (bytes outside a `with`). */
+/* cvuset converts v to a uset: a uset is itself; a string its
+ * characters, read as UTF-8. Never a cset, which only uset(c) makes a
+ * uset (no silent conversion between csets and usets, as in Go). */
 bool cvuset(Value v, Uset **out) {
 	switch (VKIND(v)) {
 	case KUset:
 		*out = v.w.p;
 		return true;
 	case KCset:
-		*out = usetofcset(v.w.p);
-		return true;
+		return false;
 	}
 	String s;
 	if (!cvstr(v, &s))
 		return false;
-	*out = usetof(s, curstep());
+	*out = usetof(s);
 	return true;
 }
 
 Uset *mustuset(Value v) {
 	Uset *c;
+	if (VKIND(v) == KCset)
+		runerrv(128, v);
 	if (!cvuset(v, &c))
 		runerrv(127, v);
 	return c;
@@ -598,6 +595,8 @@ Uset *mustuset(Value v) {
 
 Cset *mustcset_(Value v) {
 	Cset *c;
+	if (VKIND(v) == KUset)
+		runerrv(128, v);
 	if (!cvcset(v, &c))
 		runerrv(104, v);
 	return c;

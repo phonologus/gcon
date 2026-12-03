@@ -98,13 +98,12 @@ and the program is not linked.
 
 **Gcon:** `gcon build` produces no ucode, but the same holds: a program
 with an error is not built. Gcon's own literals add errors of their
-own, each naming what is wrong: in a uset literal, `${...}`, a member
-or range that is not a string, a missing comma or bracket, or a
-descending range; a `\[hex]` escape without 1 to 6 hex digits and a
-closing `]`, or naming no code point; `u'...'`, `$'...'`, `\u` and
-`\U`, which name their new forms; and a uset literal, `$"..."` string
-or a Gcon keyword (`&U`, `&codepoints`, ...) in a file that links
-neither `gcon` nor `unicode`.
+own, each naming what is wrong: in a uset literal, a range without a
+character on each side, three dots, a descending range, or one that
+mixes a code point and a byte; a `\[hex]` escape without 1 to 6 hex
+digits and a closing `]`, or naming no code point; `u'...'`, `\u` and
+`\U`, which name their new forms; and a uset literal, `$"..."` string or
+`&uset` in a file that links neither `gcon` nor `unicode`.
 
 ## Linking error
 
@@ -163,8 +162,7 @@ incorrect number of arguments to drawing function; and 147, window
 attribute cannot be read or written as requested. 160, bad file
 attribute, is `fattrib`'s, which Gcon does not provide.
 
-**Gcon:** usets add 127, uset expected (and 112, 113 and 116 apply to a
-uset that is not finite under the step in force: [uset()](unicode.md#uset));
+**Gcon:** usets add 127, uset expected, and 128, cset and uset mixed;
 `with` adds 156, step expected ([`with`](control.md#with-expr1-do-expr2)).
 
 ### Category 2: Invalid Value or Computation

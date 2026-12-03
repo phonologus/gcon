@@ -2,7 +2,7 @@
 
 Gcon reads UTF-8 with Icon's own means: string scanning, generators,
 failure, and substrings that cost nothing. What it adds is small: the
-uset, a set of strings, and a step over one character
+uset, a set of characters for UTF-8 text, and a step over one character
 in each direction, [unext](ref/unicode.md#unext) and
 [uprev](ref/unicode.md#uprev). Everything below is built from those,
 in a file that says `link gcon` (or `link unicode`, which gives all of
@@ -41,58 +41,106 @@ Output:
 
 ## The scanning functions, defined
 
-Under a step, `any`, `many` and `upto` take each element of the subject
-and ask whether that string is in the set: [member](ref/structures.md#member),
-under the same step.
-They are built into gcon-vm, being hot, but each is a few lines of Gcon
-from the elements; Icon 9.5's cset scanning has the same shape, with a
-byte as the element. Over a list of the elements, positions counting
-them, these definitions agree with the built-ins under `with unext do`,
-an invalid byte included:
+Given a uset, `any`, `many`, `upto`, `bal` and `trim` read whole UTF-8
+characters. They are built into gcon-vm, being hot, but each is a few
+lines of Gcon from the step and [umember](ref/unicode.md#umember),
+whether one character is in a uset; Icon 9.5's cset scanning has the
+same shape, with a byte as the step. These definitions take their
+arguments, defaults and ranges as the built-ins do, and agree with them
+on every range of positions over UTF-8 text, an invalid byte included:
 
 ```icon
 link gcon
 
-# chars is the list of the characters of s, by the step unext.
-procedure chars(s)
-   local L
-   L := []
-   s ? while put(L, tab(unext()))
-   return L
+record span(t, i, j)
+
+# region gives the text a scanning function reads, and its range, as
+# the built-ins take them: s defaults to &subject and then i1 to &pos,
+# else to 1, and i2 to 0; the range may be given either way round; out
+# of range, it fails. The text ends where the range does, so that a
+# character the range's end cuts is read as bytes.
+procedure region(s, i1, i2)
+   local i, j
+   if /s then { s := &subject; /i1 := &pos } else /i1 := 1
+   /i2 := 0
+   i := *s[1:i1] + 1 | fail
+   j := *s[1:i2] + 1 | fail
+   if i > j then i :=: j
+   return span(s[1:j], i, j)
 end
 
-procedure Any(c, L, i)
-   if with unext do member(c, L[i]) then return i + 1
+procedure Any(c, s, i1, i2)
+   local r, e
+   r := region(s, i1, i2) | fail
+   e := unext(r.t, r.i) | fail
+   if umember(c, r.t[r.i:e]) then return e
 end
 
-procedure Many(c, L, i)
-   local j
-   j := i
-   while with unext do member(c, L[j]) do j +:= 1
-   if j > i then return j
+procedure Many(c, s, i1, i2)
+   local r, p, e
+   r := region(s, i1, i2) | fail
+   p := r.i
+   while e := unext(r.t, p) & umember(c, r.t[p:e]) do p := e
+   if p > r.i then return p
 end
 
-procedure Upto(c, L, i)
-   every i := i to *L do
-      if with unext do member(c, L[i]) then suspend i
+procedure Upto(c, s, i1, i2)
+   local r, p, e
+   r := region(s, i1, i2) | fail
+   p := r.i
+   while e := unext(r.t, p) do {
+      if umember(c, r.t[p:e]) then suspend p
+      p := e
+   }
+end
+
+procedure Bal(c1, c2, c3, s, i1, i2)
+   local r, p, e, ch, n, here
+   /c1 := &uset; /c2 := $'('; /c3 := $')'
+   r := region(s, i1, i2) | fail
+   p := r.i
+   n := 0
+   while e := unext(r.t, p) do {
+      ch := r.t[p:e]
+      here := &null
+      if n = 0 & umember(c1, ch) then here := p
+      if umember(c2, ch) then n +:= 1
+      else if umember(c3, ch) then n -:= 1
+      if \here then {
+         suspend here
+         if n < 0 then fail
+      }
+      else if n < 0 then fail
+      p := e
+   }
+end
+
+procedure Trim(s, c)
+   local j, b
+   /c := $' '
+   j := *s + 1
+   while b := uprev(s, j) & umember(c, s[b:j]) do j := b
+   return s[1:j]
 end
 
 procedure main()
-   local n, bad, s, c, L, i
+   local u, s, i1, i2, n, bad
    n := bad := 0
-   every s := "naïve café" | "(α+β)×γ, (δ)" | "x\xffy" | "" &
-         c := ${"a", "e", "i", "o", "u", "ï", "é"} | ${"α".."ω"} | ~${" "} do {
-      L := chars(s)
-      with unext do
-         every i := 1 to *L + 1 do {
-            n +:= 3
-            if Any(c, L, i) ~=== any(c, s, i) then bad +:= 1
-            if Many(c, L, i) ~=== many(c, s, i) then bad +:= 1
-            if all{Upto(c, L, i)} ~== all{upto(c, s, i)} then bad +:= 1
-         }
+   every s := "naïve café" | "(α+β)×γ, (δ)" | "é)(ü)" | "x\xffy" | "" &
+         u := $'aeiouïé' | $'α..ω' | ~$' ' | $'(' &
+         i1 := -3 to 12 & i2 := -3 to 12 do {
+      n +:= 4
+      if Any(u, s, i1, i2) ~=== any(u, s, i1, i2) then bad +:= 1
+      if Many(u, s, i1, i2) ~=== many(u, s, i1, i2) then bad +:= 1
+      if all{Upto(u, s, i1, i2)} ~== all{upto(u, s, i1, i2)} then bad +:= 1
+      if all{Bal(u, $'(', $')', s, i1, i2)} ~== all{bal(u, $'(', $')', s, i1, i2)} then bad +:= 1
+   }
+   every s := "naïve café   " | "1.50€€" | "" & u := $' ' | $'€' do {
+      n +:= 1
+      if Trim(s, u) ~== trim(s, u) then bad +:= 1
    }
    write(n, " results, ", bad, " differ")
-   with unext do "naïve café" ? write(tab(upto(${"é"})), "|", tab(many(${"é"})), "|", tab(0))
+   "naïve café" ? write(tab(Upto($'é')), "|", tab(Many($'é')), "|", tab(0))
 end
 
 procedure all(c)
@@ -106,13 +154,15 @@ end
 Output:
 
 ```
-261 results, 0 differ
+20486 results, 0 differ
 naïve caf|é|
 ```
 
-Outside a `with` the same functions read bytes, and a uset is the cset
-of its one-byte strings: `upto(${"é"}, s)` finds nothing, "é" being two
-bytes.
+`region` finds the range with Icon's own subscripting: `*s[1:i1] + 1`
+converts a position as the built-ins do (0 and negative ones count from
+the end), and fails if it is out of range. The text ends where the
+range does, so that a character the range cuts is read as bytes, as by
+the built-ins.
 
 ## Reading UTF-8 in blocks
 
@@ -184,7 +234,7 @@ link gcon
 # time, to the space before it.
 procedure lastword(s)
    local j, b
-   s := trim(s)
+   s := trim(s, $' ')
    j := *s + 1
    while b := uprev(s, j) & s[b:j] ~== " " do j := b
    return s[j:0]
@@ -230,8 +280,8 @@ Output:
 ## Classes and case
 
 With `link unicode`, [uclass](ref/uclass.md#uclass) gives a class of
-the Unicode Character Database as a uset, for the scanning functions
-under a step, and `uupper` and `ulower` map case:
+the Unicode Character Database as a uset, for the scanning functions,
+and `uupper` and `ulower` map case:
 
 ```icon
 link unicode
@@ -239,16 +289,18 @@ link unicode
 procedure main()
    L := uclass("L")
    r := ""
-   with &graphemes do
-      "élan vital, ωμέγα" ? while r ||:= tab(upto(L)) do {
-         w := tab(many(L))
-         r ||:= uupper(w[1]) || w[2:0]
-      }
+   "élan vital, ωμέγα" ? while r ||:= tab(upto(L)) do {
+      w := tab(many(L))
+      r ||:= uupper(w[1:unext(w)]) || w[unext(w):0]
+   }
    write(r)
    s := "Zoë, Σωκράτης, 李白"
    every n := "Latin" | "Greek" | "Han" do {
       c := 0
-      with &graphemes do every upto(uclass(n), s) do c +:= 1
+      s ? while tab(upto(uclass(n))) do {
+         tab(unext())
+         c +:= 1
+      }
       writes(n, " ", c, "  ")
    }
    write()
@@ -266,12 +318,11 @@ Latin 3  Greek 8  Han 2
 
 `link unicode` is itself written in Gcon, on `gcon`:
 `lib/gcon/unicode.icn`, generated from the database. Its classes are
-uset literals, each range of code points the strings that begin with
-one of them (so that a letter with its marks is a letter):
+uset literals, as readable as the ranges they hold:
 
 ```
-t["Lu"] := ${["\[41]", "\[5b]"), ["\[c0]", "\[d7]"),
-   ["\[d8]", "\[df]"), ["\[100]", "\[101]"), ["\[102]", "\[103]"),
+t["Lu"] := $'\[41]..\[5a]\[c0]..\[d6]\[d8]..\[de]\[100]\[102]\[104]_
+   \[106]\[108]\[10a]\[10c]\[10e]\[110]\[112]\[114]\[116]\[118]_
 ```
 
 and its case mapping is a table built a character at a time, with the

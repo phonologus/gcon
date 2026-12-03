@@ -70,7 +70,7 @@ cset(x) : c                             convert to cset
 
 cset(x) produces a cset resulting from converting x, but fails if the conversion is not possible.
 
-**Gcon:** a uset converts if its members are all one-byte strings, else cset fails; [uset](unicode.md#uset) converts the other way.
+**Gcon:** a uset given to `cset` is run-time error 128; [uset](unicode.md#uset) reads a string's characters as UTF-8 instead.
 
 ```icon
 procedure main()
@@ -121,7 +121,7 @@ image(x) : s                            produce string image
 
 image(x) produces the string image for x.
 
-**Gcon:** a string's image is exactly Icon 9.5's, its bytes: `image("café")` is `"caf\xc3\xa9"`. A uset's image is a `${...}` literal.
+**Gcon:** a string's image is exactly Icon 9.5's, its bytes: `image("café")` is `"caf\xc3\xa9"`. A uset's image is a `$'...'` literal.
 
 ```icon
 record point(x, y)
@@ -345,7 +345,7 @@ link gcon
 
 record point(x, y)
 procedure main()
-   every writes(type(1 | 1.0 | "s" | 'c' | ${"c"} | &null | [] | point(1, 2) | write), " ")
+   every writes(type(1 | 1.0 | "s" | 'c' | $'c' | &null | [] | point(1, 2) | write), " ")
    write()
 end
 ```

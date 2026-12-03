@@ -5,7 +5,6 @@
 #include "doccomment.h"
 
 #include "lit.h"
-#include "../vm/src/wcwidth.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -62,8 +61,6 @@ typedef struct Vet {
 	Node *proc;           /* the procedure being walked */
 	VEC(Token *) fields;  /* field names no record has */
 	VEC(Node *) fieldprocs; /* the procedure of each */
-	VEC(Token *) withlits; /* uset literals inside a `with`, innermost last */
-	VEC(int) withsteps;   /* the step of each: WithBuiltin, WithGraphemes, WithUser */
 	VetResolver *resolve;
 	void *ctx;
 } Vet;
@@ -140,7 +137,7 @@ static bool nonnumeric(Vet *v, Token *t) {
 	return true;
 }
 
-/* ---- setmix: a cset and a uset compared for identity ---- */
+/* ---- setmix: a cset and a uset mixed ---- */
 
 enum { SetUnknown, SetCset, SetUset };
 
@@ -152,7 +149,7 @@ static bool builtinnamed(Vet *v, Node *n, const char *name) {
 }
 
 /* settype gives the kind of set n certainly produces, if it is a cset
- * or a uset: literals, the cset keywords and &U, cset(...) and
+ * or a uset: literals, the cset keywords and &uset, cset(...) and
  * uset(...), and ~, ++, -- and ** of these (a string literal takes the
  * kind of the other operand). */
 static int settype(Vet *v, Node *n) {
@@ -173,7 +170,7 @@ static int settype(Vet *v, Node *n) {
 		for (size_t i = 0; i < sizeof csets / sizeof csets[0]; i++)
 			if (t->len == strlen(csets[i]) && !memcmp(ttext(v, t), csets[i], t->len))
 				return SetCset;
-		if (t->len == 1 && ttext(v, t)[0] == 'U')
+		if (t->len == 4 && !memcmp(ttext(v, t), "uset", 4))
 			return SetUset;
 		return SetUnknown;
 	}
@@ -205,93 +202,42 @@ static int settype(Vet *v, Node *n) {
 
 static bool mixed(int a, int b) { return (a == SetCset && b == SetUset) || (a == SetUset && b == SetCset); }
 
-/* setmix reports === or ~=== of a cset and a uset, which compare values
- * that can never be identical (a cset and a uset of the same strings
- * are equal sets, but not the same value). */
+/* setmix reports a cset and a uset that meet where gcon raises run-time
+ * error 128 (++, --, **, their assignments, bal's arguments, cset of a
+ * uset), and === or ~=== of the two, which compare values that can
+ * never be identical. */
 static void setmix(Vet *v, Node *n) {
-	if (n->kind != N_BINARY || !n->binary.op)
+	if (n->kind == N_BINARY && n->binary.op) {
+		TokKind op = n->binary.op->kind;
+		int x = settype(v, n->binary.x), y = settype(v, n->binary.y);
+		if (!mixed(x, y))
+			return;
+		if (op == T_UNION || op == T_INTER || op == T_DIFF || op == T_AUGUNION || op == T_AUGINTER ||
+		    op == T_AUGDIFF)
+			report(v, n->binary.op, xstrndup("a cset and a uset mixed: run-time error 128 (uset(c) converts a cset)", strlen("a cset and a uset mixed: run-time error 128 (uset(c) converts a cset)")));
+		else if (op == T_EQUIV || op == T_NEQUIV)
+			report(v, n->binary.op, xstrndup("a cset and a uset are never identical", strlen("a cset and a uset are never identical")));
 		return;
-	TokKind op = n->binary.op->kind;
-	if ((op == T_EQUIV || op == T_NEQUIV) && mixed(settype(v, n->binary.x), settype(v, n->binary.y)))
-		report(v, n->binary.op, xstrndup("a cset and a uset are never identical", strlen("a cset and a uset are never identical")));
-}
-
-/* ---- uset members a step can match ---- */
-
-enum { WithBuiltin, WithGraphemes, WithUser };
-
-/* withmark notes the uset literals written in the body of the `with`
- * n, and its step: &bytes, &codepoints (or &null), &graphemes, or one
- * of the program's own, which vet cannot read. Parents are walked
- * before children, so an inner `with`'s mark comes later. */
-static void withmark(Vet *v, Node *n) {
-	int step = WithUser;
-	Node *p = n->with.step;
-	if (p && p->kind == N_KEYWORD && p->keyword.name) {
-		Token *k = p->keyword.name;
-		const char *s = ttext(v, k);
-		if (k->len == 9 && !memcmp(s, "graphemes", 9))
-			step = WithGraphemes;
-		else if ((k->len == 10 && !memcmp(s, "codepoints", 10)) || (k->len == 5 && !memcmp(s, "bytes", 5)) ||
-			 (k->len == 4 && !memcmp(s, "null", 4)))
-			step = WithBuiltin;
 	}
-	KidStack stk = {0}, kids = {0};
-	if (n->with.body)
-		VPUSH(stk, ((Kid){NULL, n->with.body}));
-	while (stk.n) {
-		Node *m = stk.v[--stk.n].n;
-		if (m->kind == N_LITERAL && m->literal.tok && m->literal.tok->kind == T_USETLIT) {
-			VPUSH(v->withlits, m->literal.tok);
-			VPUSH(v->withsteps, step);
+	if (n->kind != N_CALL)
+		return;
+	NodeVec *args = &n->call.args.elems;
+	if (builtinnamed(v, n->call.fun, "cset") && args->n >= 1 && settype(v, args->v[0]) == SetUset) {
+		report(v, n->call.fun->ident.name, xstrndup("cset of a uset: run-time error 128", strlen("cset of a uset: run-time error 128")));
+		return;
+	}
+	if (builtinnamed(v, n->call.fun, "bal")) {
+		int seen = SetUnknown;
+		for (size_t i = 0; i < args->n && i < 3; i++) {
+			int t = settype(v, args->v[i]);
+			if (mixed(seen, t)) {
+				report(v, n->call.fun->ident.name, xstrndup("bal with a cset and a uset: run-time error 128", strlen("bal with a cset and a uset: run-time error 128")));
+				return;
+			}
+			if (t != SetUnknown)
+				seen = t;
 		}
-		kids.n = 0;
-		syn_children(m, push, &kids);
-		for (size_t i = 0; i < kids.n; i++)
-			if (kids.v[i].n)
-				VPUSH(stk, kids.v[i]);
 	}
-	free(stk.v);
-	free(kids.v);
-}
-
-/* withstep is the step of the innermost `with` around the uset literal
- * t, or WithBuiltin outside any. */
-static int withstep(Vet *v, Token *t) {
-	for (size_t i = v->withlits.n; i-- > 0;)
-		if (v->withlits.v[i] == t)
-			return v->withsteps.v[i];
-	return WithBuiltin;
-}
-
-/* member writes a uset member as a $"..." literal would spell it:
- * printable ASCII as itself, other code points as \[hex], a byte of
- * invalid UTF-8 as \xNN, so a decomposed letter shows its mark. */
-static void member(Buf *b, const char *s, size_t n) {
-	bufputc(b, '"');
-	for (size_t j = 0; j < n;) {
-		uint8_t c = (uint8_t)s[j];
-		int w = 1;
-		if (c == '"' || c == '\\')
-			bufprintf(b, "\\%c", c);
-		else if (c == '\n')
-			bufputs(b, "\\n");
-		else if (c == '\r')
-			bufputs(b, "\\r");
-		else if (c == '\t')
-			bufputs(b, "\\t");
-		else if (c >= 0x20 && c < 0x7f)
-			bufputc(b, (char)c);
-		else {
-			int32_t r = utf8decode((const uint8_t *)s + j, n - j, &w);
-			if (w > 1 || (c < 0x80))
-				bufprintf(b, "\\[%x]", (unsigned)r);
-			else
-				bufprintf(b, "\\x%02x", c), w = 1;
-		}
-		j += w > 0 ? (size_t)w : 1;
-	}
-	bufputc(b, '"');
 }
 
 static void visit(void *ctx, Node *n) {
@@ -382,7 +328,6 @@ static void visit(void *ctx, Node *n) {
 		break;
 	}
 	case N_WITH:
-		withmark(v, n);
 		if (v->opts.icon95) {
 			Buf m = {0};
 			bufputs(&m, "with: a Gcon control structure, not in Icon 9.5");
@@ -419,7 +364,7 @@ static void literals95(Vet *v) {
 
 /* uescapes reports \u or \U in a string or cset literal: as in 9.5, it
  * is the letter, not an escape, so "café" is likely meant as Go's
- * (Gcon writes a code point \[hex], in $"..." or ${...}). */
+ * (Gcon writes a code point \[hex], in $"..." or $'...'). */
 static void uescapes(Vet *v) {
 	for (size_t i = 0; i < v->syn->toks.n; i++) {
 		Token *t = &v->syn->toks.v[i];
@@ -430,7 +375,7 @@ static void uescapes(Vet *v) {
 			if (s[j] == '\\') {
 				if (s[j + 1] == 'u' || s[j + 1] == 'U') {
 					Buf m = {0};
-					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: a code point is written \\[hex], in $\"...\" or ${...}",
+					bufprintf(&m, "\\%c in a %s is the letter %c, as in Icon 9.5: a code point is written \\[hex], in $\"...\" or $'...'",
 						s[j + 1], t->kind == T_STRINGLIT ? "string" : "cset", s[j + 1]);
 					report(v, t, m.b);
 					break;
@@ -438,49 +383,6 @@ static void uescapes(Vet *v) {
 				j++; /* the escaped character */
 			}
 		}
-	}
-}
-
-/* usetmembers reports a uset literal's single strings that no step in
- * force where it is written can match: a member is tested as one element
- * under the step (member, any, many), so "ab" never matches under a
- * built-in step, and a decomposed "e\[301]" (two code points, one
- * grapheme) only under &graphemes, a trap where text comes composed.
- * Inside `with &graphemes do` the second is fine, and inside a `with` of
- * the program's own step both are. */
-static void usetmembers(Vet *v) {
-	for (size_t i = 0; i < v->syn->toks.n; i++) {
-		Token *t = &v->syn->toks.v[i];
-		LitUset u;
-		if (t->implicit || t->kind != T_USETLIT)
-			continue;
-		int step = withstep(v, t);
-		if (step == WithUser || lit_uset(ttext(v, t), t->len, &u))
-			continue;
-		for (size_t k = 0; k < u.nranges; k++) {
-			LitUrange *r = &u.ranges[k];
-			if (r->end != LitEndClosed || r->nlo != r->nhi || r->nlo == 0 || memcmp(r->lo, r->hi, r->nlo))
-				continue;
-			size_t ng = 0, ncp = 0;
-			for (size_t j = 0; j < r->nlo; j = u8gnext(r->lo, r->nlo, j))
-				ng++;
-			for (size_t j = 0; j < r->nlo; ncp++) {
-				int w;
-				utf8decode((const uint8_t *)r->lo + j, r->nlo - j, &w);
-				j += w > 0 ? (size_t)w : 1;
-			}
-			if (ng < 2 && (ncp < 2 || step == WithGraphemes))
-				continue;
-			Buf m = {0};
-			bufputs(&m, "uset member ");
-			member(&m, r->lo, r->nlo);
-			if (ng > 1)
-				bufprintf(&m, " is %zu graphemes: one element under no built-in step, so it never matches", ng);
-			else
-				bufprintf(&m, " is one grapheme of %zu code points: it matches only under &graphemes", ncp);
-			report(v, t, m.b);
-		}
-		lit_usetfree(&u);
 	}
 }
 
@@ -722,7 +624,6 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	}
 	docwarnings(&v);
 	uescapes(&v);
-	usetmembers(&v);
 	if (opts.icon95)
 		literals95(&v);
 	if (mine.n)

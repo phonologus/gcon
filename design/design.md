@@ -124,8 +124,8 @@ run time:
   parameters are passed values, so are not reported;
 - string invocation of a procedure or record constructor that
   icont's linker (and Gcon's) discards (106);
-- (2026-11-27) a cset and a uset compared with `===` or `~===`, which
-  can never succeed (until 2026-12-02 also their mixes, error 128);
+- (2026-11-27) a cset and a uset that certainly meet (error 128, or
+  `===` that can never succeed; "Csets and usets");
 - (2026-11-27) a link declaration that resolves to the program's own
   main file, which is already part of the program, so that nothing is
   linked, silently, as in icont: `link unicode` in a program named
@@ -1080,113 +1080,8 @@ finds it. A procedure used as a step gets a small kind number
 (`StepUser` + index; `step.c`). An error in p shows in the traceback
 under `_stepfill(p, s)`.
 
-**Built (sets of strings; Sean, 2026-12-02):** the uset is a set of
-strings (S1 to S4 in `notes/step.txt`), a union of ranges of strings in
-byte order, kept canonical (sorted, disjoint, not touching; every lower
-end included, since `s || "\x00"` is `s`'s least successor, and an open
-upper end at `s\x00` closed at `s`), so equal sets are equal arrays and
-`===`, hashing and `sort` compare them directly. Its literal is
-`${...}`, one token (the lexer runs to the first `}` outside its
-strings, which take `\[hex]` as `$"..."` does): strings, ranges
-`"a".."z"` and `"z"..`, and interval notation `["a", "m")`, `("a",
-"m"]`, `["z",)`; `image` writes the bracket forms and bare single
-strings, a lower end ending in `\x00` as an open one. `&U` is every
-string (Sean: `~${}` needed a name; `&U` is free in 9.5, Unicon and
-Object Icon). `$'...'`, `u'...'`, `&uset`, `umember` and error 128 are
-gone; the old literals still lex, so their errors name `${...}`.
-Format 5 encodes a uset as its ranges, made canonical by gcon-vm.
-Membership is by element: outside a `with` a uset is read as the cset
-of its one-byte strings (its `bits`, at a cset's offset, so the byte
-paths take it unchanged); under a step each element is looked up by
-binary search. A cset is a set of strings wherever a uset is wanted
-(`c ++ u`, `uset(c)`), and under a step a string given for a set is
-the set of its elements. `*`, `?`, `!`, `string` and `cset` take its
-elements under the step in force (below, "usets by the step"; at first
-its strings, errors 112, 113 and 116 for any range). `member(u, s)` tests a string; a cset stays
-9.5's error 122 there, since gcon-vm cannot tell a 9.5 file's call
-from a Gcon one's. `uclass`'s classes are generated as half-open
-ranges, `[a, b+1)`: the strings that begin with one of their code
-points, so that a letter with its combining marks is a letter at the
-top of a range as at the bottom. Predicates (a procedure as a set)
-are deferred.
-
-### Decision (Sean, 2026-12-03): usets by the step
-
-A uset is a set of strings, independent of any step, which keeps the
-algebra exact; but a program sees it through the step in force, as it
-sees a string. The step defines the alphabet: a string is a sequence
-of its elements, and a uset, as the program reads it, the subset of
-them it holds. Membership already worked so (`any`, `many`, `upto`
-test elements); `*u`, `!u`, `?u` and `string(u)` now do too, where
-they counted the strings, so that `*${"a".."z"}` was error 112 even
-under `&codepoints` (Sean: a programmer sees a finite subset of their
-alphabet, and an error there is unexpected; `notes/step.txt`, "Usets
-by the step").
-
-- **`&bytes`** (outside a `with`): the one-byte members, as the cset
-  of them; `*${"a".."z"}` is 26, `*${"α".."ω"}` 1 (the byte `\xcf` lies
-  between `"\xce\xb1"` and `"\xcf\x89"`), `*&U` 256.
-- **`&codepoints`**: the Unicode scalar values that are members, in
-  byte order, which is code point order; `*&U` is 1,112,064. A stray
-  byte of invalid UTF-8 is an element where `&codepoints` reads a
-  string, but not a code point: a uset does not count or generate one
-  (else `"α".."ω"` would hold `"\xcf"`); for membership it is U+FFFD
-  (below, "the step gives the alphabet").
-- **`&graphemes`** and a user's step: the alphabet is not finite (a
-  base and any number of marks), so a uset with an infinite range is
-  error 112, 113 or 116, and `string(u)` fails; a finite one has those
-  of its strings that are one element (under a user's step all but
-  `""`, since gcon-vm cannot call the procedure on each without
-  Gcon's help).
-- `cset(u)` is the one-byte members, always: it no longer fails.
-  `image(u)`, `===`, `member(u, s)` and the algebra stay the set of
-  strings.
-
-`vm/src/uset.c`: under bytes and code points the alphabet is numbered
-in byte order (`rankel`, `nthel`; code points by lead byte, each lead
-byte's sequences contiguous in code point order), so a range's
-elements are an interval of numbers: counting is arithmetic, `!u`
-walks the intervals, `?u` indexes them. `vm/tests/programs/uset.icn`
-records the cases.
-
-### Decision (Sean, 2026-12-03): the step gives the alphabet
-
-The uset value and the alphabet are two things: the value is a set of
-strings, a description ("the elements between "a" and "z""); the step
-gives the alphabet, and a set means something only in one. Restriction
-to an alphabet A, u ↦ u ∩ A, keeps union, intersection and complement
-relative to A, so the algebra on strings, interpreted at use, is the
-algebra in the alphabet: the representation stays (ranges of strings,
-canonical), and a literal is ranges over the alphabet, not over `&U`.
-`&U` is the whole alphabet. `image` and `===` see the description: two
-usets can differ by `===` and be equal under every built-in step.
-Bytes and code points are alphabets in the strict sense, finite;
-graphemes are words over code points (UAX #29), infinitely many, and a
-user's step's elements are what it says (`notes/step.txt`, "Usets and
-alphabets").
-
-- **`member(u, s)`** succeeds only if s is one element under the step
-  in force and lies in u (`uset_member`): `member(${"a".."z"},
-  "apple")` fails under every built-in step, and `member(${"é"}, "é")`
-  outside a `with`. Under a user's step it asks the step of that one
-  string (`step_bounds`, which may leave for `_stepfill` first).
-- **Malformed elements**: under `&codepoints` and `&graphemes` a byte
-  of invalid UTF-8 is an element alone, and for membership it is
-  U+FFFD (`step_member`), as Go's `utf8.DecodeRune` gives `(RuneError,
-  1)`: `many(&U)` passes every element, `upto(${"\[fffd]"}, s)` finds
-  damaged text, and `*`, `!`, `?` never produce a stray byte. A user's
-  step keeps its elements as they are (it may read bytes that are not
-  text). Rejected: the step failing (an error for real text such as
-  Latin-1 file names) and a stray byte that is never a member
-  (`many(&U)` would stop at it).
-- **Malformed members**: a literal's single string that is not one
-  element under the step fails at run time, as Icon would, and `gcon
-  vet` reports one the step where the literal is written cannot match
-  (`usetmembers`): several graphemes, under a built-in step; one
-  grapheme of several code points, outside `with &graphemes do` (the
-  decomposed-letter trap); nothing inside a `with` of the program's
-  own step, which vet cannot read. bin/gcon carries gcon-vm's grapheme
-  segmentation for it (`src/graphemes.c` includes `vm/src/wcwidth.c`).
+Sets of strings followed (`${...}`, 8ae3c8e) and were reverted: see
+"Decision (Sean, 2026-12-03): usets are sets of code points".
 
 ### Decision (Sean, 2026-12-03): `unext`, `uprev`, `gnext`, `gprev`
 
@@ -1476,10 +1371,6 @@ decodes it at a byte position.
   `tab(any(&uset))` cannot.
 
 ### Csets and usets
-
-*Superseded (2026-12-02): the uset is now a set of strings, its literal
-`${...}` ("Built (sets of strings)", above). What follows is the code
-point uset it replaced, kept as the record.*
 
 **Csets** are 9.5's: sets of the 256 byte values, stored as a 256-bit
 set, with 9.5's literals, conversions, operations, keywords, `image`
@@ -3073,3 +2964,35 @@ so there was nothing to open), and examples had no Run button, which a
 
 Decided (Sean, 2026-11-27): the internal notes are in `design/` (and
 `vm/design/`, `graphics/design/`), so that `doc/` is only what ships.
+
+### Decision (Sean, 2026-12-03): usets are sets of code points
+
+The uset was made a set of strings (8ae3c8e: `${...}`, ranges of
+strings and interval notation, `&U`), then read by the step (5d62974,
+52a172b: the step gave the alphabet). All three are reverted, on the
+branch `predicates`. A code point is a letter of the alphabet and a
+string a word over it: one set holding both made the set infinite,
+its complement unable to keep its strings, and membership dependent on
+the step (the workspace's `notes/step.txt`, "Usets are sets of code
+points again", and "Holding it wrong" before it).
+
+- **A uset is a set of characters**: code points, and the bytes that
+  are not valid UTF-8, as before 8ae3c8e. It is written `$'...'`, with
+  Pascal ranges (`$'a..z'`); `&uset` is every character, as `&cset` is
+  every byte (Sean preferred `&U`, but the parallel wins). Complement
+  is relative to `&uset`, and exact: `~~u === u`.
+- **Under `&graphemes`, a uset tests a grapheme's first code point**,
+  its base: a decomposed "ä" is a letter, as its "a" is
+  (`vm/src/step.c`, `step_member`). Complement stays exact: `~u` is
+  the graphemes whose base is not in `u`. Under a user's step an
+  element is tested likewise. What is left is normalization's
+  subtlety: precomposed "é" is not in `$'e'`, a decomposed one is;
+  NFD (`unormal`) makes them alike.
+- **A set of exact graphemes** (é in either spelling, a flag, an emoji
+  with its skin tone) is Icon's own `set` of strings: union,
+  intersection and difference, and rightly no complement. Scanning
+  with one is a matching procedure (`if member(S, move(1)) ...`).
+- Unchanged: `$"..."` strings, `\[hex]` (also in `$'...'`), `with`
+  and the steps, and their names (`unext`, `uprev`, `gnext`, `gprev`).
+- Built programs are format 4 again, which is exactly these usets:
+  format 5 (string ranges) is refused, not misread.

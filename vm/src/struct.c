@@ -111,7 +111,8 @@ static uint64_t hashval(Value v) {
 	}
 	case KUset: {
 		Uset *c = v.w.p;
-		return uset_hash(c);
+		uint64_t h = hashbytes(c->bits, sizeof c->bits, 0x4321);
+		return hashbytes(c->ranges, (size_t)c->nranges * 8, h);
 	}
 	}
 	return mix((uint64_t)(uintptr_t)v.w.p ^ (uint64_t)VKIND(v) << 56 ^ VN(v));
@@ -410,7 +411,8 @@ int anycmp(Value x, Value y) {
 		return cmpbytes(a.s, a.n, b.s, b.n);
 	}
 	case KUset: {
-		return uset_compare(x.w.p, y.w.p);
+		String a = uset_string(x.w.p), b = uset_string(y.w.p);
+		return cmpbytes(a.s, a.n, b.s, b.n);
 	}
 	case KFile: {
 		File *a = x.w.p, *b = y.w.p;
@@ -630,19 +632,10 @@ FN(f_delete) {
 	return true;
 }
 
-/* member(S, x) produces x if it is a member of S: a set or a table's
- * keys, as 9.5; or a uset, x a string that is one element under the
- * step in force and lies in it (Gcon: uset_member). A cset stays 9.5's error
- * 122: a file without link gcon is exactly 9.5 (uset(c) converts one). */
 FN(f_member) {
 	(void)b;
 	Value x = ARG(0);
 	OMap *m;
-	if (VKIND(x) == KUset) {
-		String s = muststr(ARG(1));
-		*out = strval(s);
-		return uset_member(x.w.p, s, curstep());
-	}
 	if (VKIND(x) == KSet)
 		m = &((Set *)x.w.p)->m;
 	else if (VKIND(x) == KTable)
@@ -839,14 +832,18 @@ FN(o_listlit) {
 }
 
 /* x ++ y, x ** y, x -- y: two sets; else, if either is a uset, two
- * usets (a cset as its one-byte strings, a string as its elements under
- * the step in force); else two csets. */
+ * usets (a string converted); else two csets. A cset and a uset never
+ * mix (error 128): only uset(c) makes a cset a uset. */
 static bool setcset(int op, Value *a, Value *out) {
 	if (VKIND(a[0]) == KSet && VKIND(a[1]) == KSet) {
 		*out = ptrval(KSet, setop(op, a[0].w.p, a[1].w.p));
 		return true;
 	}
 	if (VKIND(a[0]) == KUset || VKIND(a[1]) == KUset) {
+		if (VKIND(a[0]) == KCset)
+			runerrv(128, a[0]);
+		if (VKIND(a[1]) == KCset)
+			runerrv(128, a[1]);
 		Uset *x, *y;
 		if (!cvuset(a[0], &x))
 			runerrv(120, a[0]);

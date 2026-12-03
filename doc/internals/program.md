@@ -2,7 +2,7 @@
 
 `gcon build` writes a program as one executable file; `gcon run`
 writes the same encoding to a temporary file and hands it to gcon-vm.
-This page describes the encoding, format version 5: what the front end
+This page describes the encoding, format version 4: what the front end
 writes (`src/compile.c`, `src/driver.c`) and what gcon-vm's loader
 reads (`vm/src/load.c`), both defined in `vm/src/format.h`. [The
 instructions](instructions.md) describes the code in it, and `gcon dis
@@ -50,7 +50,7 @@ many bytes.
 1. **Magic**, eight bytes: `\x89GCN\r\n\x1a\n`, PNG's device: a first
    byte that is not ASCII, and line endings that a text-mode copy would
    mangle.
-2. **Format version**, a varint: 5. gcon-vm reads exactly one version
+2. **Format version**, a varint: 4. gcon-vm reads exactly one version
    and refuses any other with "program built by a newer (older) Gcon
    ...: rebuild it". The version changes with any change to the
    encoding, the instruction set or what an instruction does.
@@ -134,7 +134,7 @@ byte and its data:
 | 6 | a built-in | a varint, its index in `Bltn` |
 | 7 | a procedure | a varint, its index in `Proc` |
 | 8 | a record constructor | a varint, its index in `Recd` |
-| 9 | a uset | a count, then that many ranges of strings, each its lower end (a string, included), a byte for its upper end (0 included, 1 not included, 2 none) and, unless none, that end (a string); in any order, overlapping or not: gcon-vm makes them a set |
+| 9 | a uset | a cset's 32 bytes (the ASCII characters and the bytes from 0x80), then a count and that many ranges of code points from 0x80, each two varints, low and high: sorted, disjoint, not adjacent, no surrogates |
 
 **`Glob`**: a count, then for each global its name and its initial value
 (a procedure, built-in or record constructor; `&null` for a variable).

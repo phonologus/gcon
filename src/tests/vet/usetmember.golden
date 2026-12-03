@@ -1,7 +1,0 @@
-usetmember.icn:10: uset member "ab" is 2 graphemes: one element under no built-in step, so it never matches
-usetmember.icn:11: uset member "e\[301]" is one grapheme of 2 code points: it matches only under &graphemes
-usetmember.icn:12: uset member "\r\n" is one grapheme of 2 code points: it matches only under &graphemes
-usetmember.icn:12: uset member "\[1f1ef]\[1f1f5]" is one grapheme of 2 code points: it matches only under &graphemes
-usetmember.icn:17: uset member "ab" is 2 graphemes: one element under no built-in step, so it never matches
-usetmember.icn:18: uset member "e\[301]" is one grapheme of 2 code points: it matches only under &graphemes
-status 1

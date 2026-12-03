@@ -6,5 +6,5 @@ offending value: "x"
 Traceback:
 main()
 _stepfill(procedure bad,"abc") from line 11 in steperr.icn
-bad("abc",1) from line 52 in gcon.icn
+bad("abc",1) from line 53 in gcon.icn
 {1 + "x"} from line 6 in steperr.icn

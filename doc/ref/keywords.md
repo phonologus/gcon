@@ -206,7 +206,7 @@ Output:
 256
 ```
 
-**See also:** [&ascii](#ascii), [&U](#u).
+**See also:** [&ascii](#ascii), [&uset](#uset).
 
 ## &current
 
@@ -1091,30 +1091,25 @@ hello
 
 **See also:** [&lcase](#lcase).
 
-## &U
+## &uset
 
 ```
-&U : u                                  every element
+&uset : u                               all characters
 ```
 
-&U is `~${}`, the uset of every string: under the step in force, every
-element, the whole alphabet. A Gcon addition, not in Icon 9.5. Outside
-a `with` it is the 256 bytes, as &cset; under `&codepoints` every code
-point (\*&U is 1,112,064, the Unicode scalar values); under
-`&graphemes` every grapheme, which is not finite. As with any uset, its
-members are tested as the elements of the step in force: under
-`with &graphemes do`, `tab(any(&U))` is the next grapheme of the
-subject; outside a `with`, the next byte.
+&uset is the uset of every character: the ASCII characters, the 128 bytes from
+0x80, and every Unicode code point but the surrogates. A Gcon addition,
+not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
+subject.
 
 ```icon
 link gcon
 
 procedure main()
-   with &graphemes do "é!" ? {
-      write(tab(any(&U)))
+   "é!" ? {
+      write(tab(any(&uset)))
       write(&pos)
    }
-   write(image(~&U))
 end
 ```
 
@@ -1122,8 +1117,7 @@ Output:
 
 ```
 é
-2
-${}
+3
 ```
 
 **See also:** [uset](unicode.md#uset).

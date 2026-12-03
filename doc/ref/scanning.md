@@ -15,10 +15,7 @@ where the call is written. Under any step but `&bytes`, positions,
 `&pos` among them, count elements, and `find` and `match` count only a
 match that begins and ends on boundaries. A cset's members stay bytes,
 so under `&codepoints` a cset matches only single-byte characters;
-give a uset for the rest: its members are strings, each element is
-tested as one ([uset()](unicode.md#uset)). Outside a `with`, a uset
-is the cset of its one-byte members. Under a step, a string given for a
-set is the set of its elements.
+give a uset for the rest.
 
 ## any
 
@@ -40,7 +37,7 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset; under a step, any tests one element as a string.
+**Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it.
 
 ```icon
 link gcon
@@ -48,7 +45,7 @@ link gcon
 procedure main()
    write(any('ab', "banana"))
    write(any('xy', "banana") | "no")
-   with &codepoints do "é!" ? write(tab(any(${"é"})))
+   "é!" ? write(tab(any($'é')))
 end
 ```
 
@@ -85,7 +82,7 @@ bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s prec
 | 103 | s not string |
 | 104 | c1, c2, or c3 not cset |
 
-**Gcon:** `c1`, `c2` and `c3` may be usets. Under a step but `&bytes`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element.
+**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under a step but `&bytes`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element.
 
 ```icon
 procedure main()
@@ -164,7 +161,7 @@ many(c, s, i1, i2) succeeds and produces the position in s after the longest ini
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset, its members tested as the elements of the step.
+**Gcon:** given a uset, `many` steps over whole UTF-8 characters.
 
 ```icon
 procedure main()
@@ -335,7 +332,7 @@ upto(c, s, i1, i2) generates the sequence of integer positions in s preceding a 
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset, its members tested as the elements of the step.
+**Gcon:** given a uset, `upto` reads whole UTF-8 characters.
 
 ```icon
 procedure main()

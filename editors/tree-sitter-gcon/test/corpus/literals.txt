@@ -5,7 +5,7 @@ Escapes in strings: Icon 9.5's (\u is the letter u)
 procedure main()
    s := "a\nb\x41\101\^c\"\\"
    t := "caf\u00e9 \U01F600"
-   v := ${"caf\[e9]\[1F600]"}
+   v := $'caf\[e9]\[1F600]'
    w := $"caf\[e9]"
    x := "caf\[e9]"
    u := "no # comment here"
@@ -34,9 +34,8 @@ end
     (assignment_expression
       left: (identifier)
       right: (uset
-        (string
-          (escape_sequence)
-          (escape_sequence))))
+        (escape_sequence)
+        (escape_sequence)))
     (assignment_expression
       left: (identifier)
       right: (string
@@ -87,13 +86,13 @@ end
       right: (cset))))
 
 ================================================================================
-Uset ranges and interval notation
+Uset ranges, a lone dot and an escaped dot
 ================================================================================
 
 procedure main()
-   c := ${"a".."z", "A".."Z", "_"}
-   e := ${["a", "m"), ("m", "z"], ["z",)}
-   f := ${"z"..}
+   c := $'a..zA..Z_'
+   e := $'a.b'
+   f := $'\...z'
 end
 
 --------------------------------------------------------------------------------
@@ -105,32 +104,16 @@ end
     (assignment_expression
       left: (identifier)
       right: (uset
-        (uset_range
-          (string)
-          (range_operator)
-          (string))
-        (uset_range
-          (string)
-          (range_operator)
-          (string))
-        (string)))
+        (range_operator)
+        (range_operator)))
+    (assignment_expression
+      left: (identifier)
+      right: (uset))
     (assignment_expression
       left: (identifier)
       right: (uset
-        (uset_range
-          (string)
-          (string))
-        (uset_range
-          (string)
-          (string))
-        (uset_range
-          (string))))
-    (assignment_expression
-      left: (identifier)
-      right: (uset
-        (uset_range
-          (string)
-          (range_operator))))))
+        (escape_sequence)
+        (range_operator)))))
 
 ================================================================================
 Continued literals and literals at line ends
@@ -166,11 +149,9 @@ Uset literals
 ================================================================================
 
 procedure main()
-   u := ${"a", "é", "\x80".."\xff"}
-   x := u ++ ${"α".."ω"}
-   write(u, ${})
-   y :=
-   ${"b"}
+   u := $'aé\x80..\xff'
+   x := u ++ $'α..ω'
+   write(u, $'')
 end
 
 --------------------------------------------------------------------------------
@@ -182,29 +163,17 @@ end
     (assignment_expression
       left: (identifier)
       right: (uset
-        (string)
-        (string)
-        (uset_range
-          (string
-            (escape_sequence))
-          (range_operator)
-          (string
-            (escape_sequence)))))
+        (escape_sequence)
+        (range_operator)
+        (escape_sequence)))
     (assignment_expression
       left: (identifier)
       right: (binary_expression
         left: (identifier)
         right: (uset
-          (uset_range
-            (string)
-            (range_operator)
-            (string)))))
+          (range_operator))))
     (call_expression
       function: (identifier)
       arguments: (argument_list
         (identifier)
-        (uset)))
-    (assignment_expression
-      left: (identifier)
-      right: (uset
-        (string)))))
+        (uset)))))
