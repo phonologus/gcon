@@ -15,7 +15,7 @@
 # is 3.
 # Default: c &uset
 # Errors: 103 s not string; 127 c not uset; 205 a very long and winding description of an error that goes on and on past the edge
-# See also: uend(), ustart(), umember(), and a great many other functions that one might want to read about
+# See also: unext(), uprev(), umember(), and a great many other functions that one might want to read about
 procedure ucount(s, c)
    return 0
 end
@@ -28,7 +28,7 @@ end
 #           i2 0
 # Errors:   101 i1 or i2 not integer
 #           103 s not string
-# See also: uend()
+# See also: unext()
 procedure uwidth(s, i1, i2)
    return 0
 end

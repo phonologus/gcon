@@ -93,7 +93,7 @@ end
 procedure _mapchars(s, t)
    local r, c
    r := ""
-   s ? while c := tab(uend()) do r ||:= (\t[c] | c)
+   s ? while c := tab(unext()) do r ||:= (\t[c] | c)
    return r
 end
 
@@ -102,7 +102,7 @@ procedure _casemap(from, into)
    local t, i, j, k, l
    t := table()
    i := j := 1
-   while k := uend(from, i) & l := uend(into, j) do {
+   while k := unext(from, i) & l := unext(into, j) do {
       t[from[i:k]] := into[j:l]
       i := k
       j := l

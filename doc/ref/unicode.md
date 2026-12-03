@@ -10,21 +10,21 @@ that must also run under Arizona Icon. The Unicode character classes,
 `uclass("L")` or `uclass("Greek")`, given by `link unicode` alone, have
 [a page of their own](uclass.md).
 
-## gend
+## gnext
 
 ```
-gend(s, i1) : i2                        step forward one grapheme
+gnext(s, i1) : i2                       step forward one grapheme
 ```
 
-gend(s, i1) produces the end of the grapheme that begins at position
+gnext(s, i1) produces the end of the grapheme that begins at position
 i1 of s, the step forward over one grapheme, but fails at the end of s
 or if i1 is out of range. A grapheme is an extended grapheme cluster,
 Unicode's user-perceived character (UAX #29): a letter and its
 combining marks, a CR LF, a flag's two regional indicators, an emoji
 sequence joined by ZWJs. A byte that is not part of valid UTF-8 is a
-character of one byte, as uend reads it. gend is &graphemes's step, as
-[uend()](#uend) is &codepoints's; [gstart()](#gstart) is its mirror,
-the step back. Positions are bytes, as uend's.
+character of one byte, as unext reads it. gnext is &graphemes's step, as
+[unext()](#unext) is &codepoints's; [gprev()](#gprev) is its mirror,
+the step back. Positions are bytes, as unext's.
 
 | Defaults | |
 |---|---|
@@ -41,8 +41,8 @@ link gcon
 
 procedure main()
    s := $"e\[301]\[1f1ec]\[1f1e7]!"
-   write(gend(s), " ", gend(s, 4))
-   s ? while writes("<", tab(gend()), ">")
+   write(gnext(s), " ", gnext(s, 4))
+   s ? while writes("<", tab(gnext()), ">")
    write()
 end
 ```
@@ -54,17 +54,17 @@ Output:
 <é><🇬🇧><!>
 ```
 
-**See also:** [gstart()](#gstart), [&graphemes](keywords.md#graphemes) and [uend()](#uend)
+**See also:** [gprev()](#gprev), [&graphemes](keywords.md#graphemes) and [unext()](#unext)
 
-## gstart
+## gprev
 
 ```
-gstart(s, i1) : i2                      step back one grapheme
+gprev(s, i1) : i2                       step back one grapheme
 ```
 
-gstart(s, i1) produces the start of the grapheme that ends at position
+gprev(s, i1) produces the start of the grapheme that ends at position
 i1 of s, s read as if it ended there: the step back over one grapheme,
-[gend()](#gend)'s mirror. It fails at the start of s or if i1 is out
+[gnext()](#gnext)'s mirror. It fails at the start of s or if i1 is out
 of range.
 
 | Defaults | |
@@ -82,8 +82,8 @@ link gcon
 
 procedure main()
    s := $"cafe\[301]"
-   write(gstart(s), " ", s[gstart(s):0])
-   s ? { tab(0); while writes("<", tab(gstart()), ">") }
+   write(gprev(s), " ", s[gprev(s):0])
+   s ? { tab(0); while writes("<", tab(gprev()), ">") }
    write()
 end
 ```
@@ -95,7 +95,7 @@ Output:
 <é><f><a><c>
 ```
 
-**See also:** [gend()](#gend) and [ustart()](#ustart)
+**See also:** [gnext()](#gnext) and [uprev()](#uprev)
 
 ## uchar
 
@@ -129,50 +129,6 @@ héllo
 ```
 
 **See also:** [uord()](#uord) and [char()](strings.md#char)
-
-## uend
-
-```
-uend(s, i1) : i2                        step forward one character
-```
-
-uend(s, i1) produces the end of the UTF-8 character that begins at
-position i1 of s, the step forward over one character (as Go's
-utf8.DecodeRune), but fails at the end of s or if i1 is out of range.
-A byte that is not part of valid UTF-8, or a position inside a
-character, is a character of one byte. [ustart()](#ustart) is its
-mirror, the step back. As a step, `with uend do` reads text by
-character, so tab(any(&U)) is tab(uend()) there.
-
-| Defaults | |
-|---|---|
-| `s` | &subject |
-| `i1` | &pos if s is defaulted, otherwise 1 |
-
-| Errors | |
-|---|---|
-| 101 | i1 not integer |
-| 103 | s not string |
-
-```icon
-link gcon
-
-procedure main()
-   s := "aé世😀"
-   write(s[1:uend(s)], " ", uend(s, 2))
-   s ? while writes("<", tab(uend()), ">")
-   write()
-end
-```
-
-Output:
-
-```
-a 4
-<a><é><世><😀>
-```
-
-**See also:** [ustart()](#ustart) and [any()](scanning.md#any)
 
 ## ufull
 
@@ -225,7 +181,7 @@ while b := carry || reads(f, 4096) do {
 scan(carry)      # at the end of the file, a cut-off tail is invalid bytes
 ```
 
-**See also:** [uend()](#uend) and [uvalid()](#uvalid)
+**See also:** [unext()](#unext) and [uvalid()](#uvalid)
 
 ## uimage
 
@@ -263,6 +219,50 @@ Output:
 
 **See also:** [image()](values.md#image) and [uvalid()](#uvalid)
 
+## unext
+
+```
+unext(s, i1) : i2                       step forward one character
+```
+
+unext(s, i1) produces the end of the UTF-8 character that begins at
+position i1 of s, the step forward over one character (as Go's
+utf8.DecodeRune), but fails at the end of s or if i1 is out of range.
+A byte that is not part of valid UTF-8, or a position inside a
+character, is a character of one byte. [uprev()](#uprev) is its
+mirror, the step back. As a step, `with unext do` reads text by
+character, so tab(any(&U)) is tab(unext()) there.
+
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 1 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
+
+```icon
+link gcon
+
+procedure main()
+   s := "aé世😀"
+   write(s[1:unext(s)], " ", unext(s, 2))
+   s ? while writes("<", tab(unext()), ">")
+   write()
+end
+```
+
+Output:
+
+```
+a 4
+<a><é><世><😀>
+```
+
+**See also:** [uprev()](#uprev) and [any()](scanning.md#any)
+
 ## uord
 
 ```
@@ -295,6 +295,54 @@ Output:
 ```
 
 **See also:** [uchar()](#uchar) and [ord()](strings.md#ord)
+
+## uprev
+
+```
+uprev(s, i1) : i2                       step back one character
+```
+
+uprev(s, i1) produces the start of the UTF-8 character that ends at
+position i1 of s, the step back over one character (as Go's
+utf8.DecodeLastRune) and the mirror of [unext()](#unext), but fails at
+the start of s or if i1 is out of range. A byte that is not part of
+valid UTF-8, or a position inside a character, is a character of one
+byte, as unext() reads it, so the two split any string into the same
+characters.
+
+| Defaults | |
+|---|---|
+| `s` | &subject |
+| `i1` | &pos if s is defaulted, otherwise 0 |
+
+| Errors | |
+|---|---|
+| 101 | i1 not integer |
+| 103 | s not string |
+
+```icon
+link gcon
+
+procedure main()
+   s := "aé世😀"
+   write(s[uprev(s):0], " ", uprev(s, 4))
+   r := ""
+   s ? { tab(0); while r ||:= tab(uprev()) }
+   write(r)
+end
+```
+
+Output:
+
+```
+😀 2
+😀世éa
+```
+
+In Icon `tab` to a lower position produces the substring passed over,
+so stepping back from the end reverses the characters.
+
+**See also:** [unext()](#unext) and [tab()](scanning.md#tab)
 
 ## uset
 
@@ -356,54 +404,6 @@ no apple
 **Gcon:** errors 112, 113 and 116 for a uset that is not finite.
 
 **See also:** [&U](keywords.md#u) and [cset()](values.md#cset)
-
-## ustart
-
-```
-ustart(s, i1) : i2                      step back one character
-```
-
-ustart(s, i1) produces the start of the UTF-8 character that ends at
-position i1 of s, the step back over one character (as Go's
-utf8.DecodeLastRune) and the mirror of [uend()](#uend), but fails at
-the start of s or if i1 is out of range. A byte that is not part of
-valid UTF-8, or a position inside a character, is a character of one
-byte, as uend() reads it, so the two split any string into the same
-characters.
-
-| Defaults | |
-|---|---|
-| `s` | &subject |
-| `i1` | &pos if s is defaulted, otherwise 0 |
-
-| Errors | |
-|---|---|
-| 101 | i1 not integer |
-| 103 | s not string |
-
-```icon
-link gcon
-
-procedure main()
-   s := "aé世😀"
-   write(s[ustart(s):0], " ", ustart(s, 4))
-   r := ""
-   s ? { tab(0); while r ||:= tab(ustart()) }
-   write(r)
-end
-```
-
-Output:
-
-```
-😀 2
-😀世éa
-```
-
-In Icon `tab` to a lower position produces the substring passed over,
-so stepping back from the end reverses the characters.
-
-**See also:** [uend()](#uend) and [tab()](scanning.md#tab)
 
 ## uvalid
 
@@ -484,4 +484,4 @@ Output:
 a tab: no width
 ```
 
-**See also:** [gend()](#gend) and [detab()](strings.md#detab)
+**See also:** [gnext()](#gnext) and [detab()](strings.md#detab)

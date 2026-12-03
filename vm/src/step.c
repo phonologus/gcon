@@ -8,9 +8,9 @@
  * reads its string through a boundary array: the byte offsets of the
  * string's elements, made once per string and step and cached here.
  *
- * The steps: &bytes (&null), &codepoints (the function uend: a code
- * point of valid UTF-8, or else a single byte, as uend steps) and
- * &graphemes (the function gend: an extended grapheme cluster, UAX #29).
+ * The steps: &bytes (&null), &codepoints (the function unext: a code
+ * point of valid UTF-8, or else a single byte, as unext steps) and
+ * &graphemes (the function gnext: an extended grapheme cluster, UAX #29).
  */
 #include "vm.h"
 #include "wcwidth.h"
@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static Builtin *uendb, *gendb; /* the functions uend (&codepoints) and gend (&graphemes) */
+static Builtin *unextb, *gnextb; /* the functions unext (&codepoints) and gnext (&graphemes) */
 
 /* The procedures used as steps, a user's (StepUser + index): a few, kept
  * for the life of the program, so that a kind is a small integer. */
@@ -33,9 +33,9 @@ void step_mark(void) {
 int step_kind(Value v) {
 	if (ISNULL(v))
 		return StepBytes;
-	if (VKIND(v) == KBuiltin && v.w.p == uendb)
+	if (VKIND(v) == KBuiltin && v.w.p == unextb)
 		return StepCodepoints;
-	if (VKIND(v) == KBuiltin && v.w.p == gendb)
+	if (VKIND(v) == KBuiltin && v.w.p == gnextb)
 		return StepGraphemes;
 	if (VKIND(v) != KProc)
 		return -1;
@@ -63,7 +63,7 @@ static bool o_with(Builtin *b, Value *a, int n, Value *out) {
 }
 
 /* step_cpwidth is the width of the element at off under &codepoints: a
- * valid UTF-8 sequence, or one byte (uend's step). */
+ * valid UTF-8 sequence, or one byte (unext's step). */
 static int64_t step_cpwidth(String s, int64_t off) {
 	if ((uint8_t)s.s[off] < 0x80)
 		return 1;
@@ -72,16 +72,16 @@ static int64_t step_cpwidth(String s, int64_t off) {
 	return w;
 }
 
-/* ---- Graphemes: &graphemes's step, gend, and its mirror gstart, are
+/* ---- Graphemes: &graphemes's step, gnext, and its mirror gprev, are
  * wcwidth.c's (extended grapheme clusters, UAX #29). */
 
-int64_t step_gend(const char *s, int64_t n, int64_t off) {
-	return (int64_t)u8gend(s, (size_t)n, (size_t)off);
+int64_t step_gnext(const char *s, int64_t n, int64_t off) {
+	return (int64_t)u8gnext(s, (size_t)n, (size_t)off);
 }
 
-int64_t step_gstart(const char *s, int64_t n, int64_t off) {
+int64_t step_gprev(const char *s, int64_t n, int64_t off) {
 	(void)n;
-	return (int64_t)u8gstart(s, (size_t)off);
+	return (int64_t)u8gprev(s, (size_t)off);
 }
 
 /* step_width is the width of the element at off under the step kind
@@ -93,7 +93,7 @@ int64_t step_width(String s, int64_t off, int kind) {
 	case StepCodepoints:
 		return step_cpwidth(s, off);
 	case StepGraphemes:
-		return step_gend(s.s, s.n, off) - off;
+		return step_gnext(s.s, s.n, off) - off;
 	default: {
 		Bounds b = step_bounds(s, kind);
 		int64_t e = step_at(b, off + 1);
@@ -293,8 +293,8 @@ static Builtin ops[] = {
 };
 
 void step_init(void) {
-	uendb = findfn("uend", 4);
-	gendb = findfn("gend", 4);
+	unextb = findfn("unext", 5);
+	gnextb = findfn("gnext", 5);
 	for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++)
 		reg(&ops[i], BuiltinOp);
 }

@@ -181,9 +181,9 @@ static const struct {
 	{"stop", -1}, {"string", 1}, {"system", 1}, {"tab", 1}, {"table", 1}, {"tan", 1},
 	{"trim", 2}, {"type", 1}, {"upto", 4}, {"variable", 1}, {"where", 1}, {"write", -1},
 	{"writes", -1},
-	{"gend", 2}, {"gstart", 2},
-	{"uchar", 1}, {"uend", 2}, {"ufull", 1}, {"uimage", 1}, {"uord", 1},
-	{"uset", 2}, {"ustart", 2}, {"uvalid", 1}, {"uwidth", 2},
+	{"gnext", 2}, {"gprev", 2},
+	{"uchar", 1}, {"ufull", 1}, {"uimage", 1}, {"unext", 2}, {"uord", 1},
+	{"uprev", 2}, {"uset", 2}, {"uvalid", 1}, {"uwidth", 2},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
 	{"ColorValue", -1}, {"CopyArea", -1}, {"Couple", 2}, {"DrawArc", -1}, {"DrawCircle", -1},
@@ -274,8 +274,8 @@ static bool hasinfo(const char *key) {
  * Icon 9.5, no name made at run time (proc, string invocation) finds it,
  * and function() does not generate it. */
 static bool hidden(const char *name, size_t n) {
-	static const char *const gcon[] = {"gend", "gstart", "uchar", "uend", "ufull", "uimage",
-		"uord", "uset", "ustart", "uvalid", "uwidth"};
+	static const char *const gcon[] = {"gnext", "gprev", "uchar", "ufull", "uimage", "unext",
+		"uord", "uprev", "uset", "uvalid", "uwidth"};
 	for (size_t i = 0; i < sizeof gcon / sizeof gcon[0]; i++)
 		if (strlen(gcon[i]) == n && !memcmp(gcon[i], name, n))
 			return !hasinfo("gcon") && !hasinfo("utf8") && !hasinfo("unicode");

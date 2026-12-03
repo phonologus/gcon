@@ -6,7 +6,7 @@ link gcon
 procedure chars(s)
    local L
    L := []
-   s ? while put(L, tab(uend()))
+   s ? while put(L, tab(unext()))
    return L
 end
 

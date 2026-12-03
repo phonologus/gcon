@@ -6,7 +6,7 @@
  *
  * Graphemes (UAX #29): a grapheme ends where the rules GB3 to GB13
  * allow a break. GB9c, GB11 and GB12/13 read further back than the
- * pair either side, which u8gend carries forward as state and u8gstart
+ * pair either side, which u8gnext carries forward as state and u8gprev
  * settles by first stepping back to a boundary no earlier text can
  * undo, then forward.
  */
@@ -160,7 +160,7 @@ static bool gbsure(int p, int c) {
 	return gbbreak(p, c, 0, 0, 0);
 }
 
-size_t u8gend(const char *s, size_t n, size_t i) {
+size_t u8gnext(const char *s, size_t n, size_t i) {
 	size_t w, j, ri = 0;
 	int p = gbclass(s, n, i, &w), pict = 0, conj = 0;
 	for (j = i + w;; j += w) {
@@ -188,7 +188,7 @@ size_t u8gend(const char *s, size_t n, size_t i) {
 	}
 }
 
-size_t u8gstart(const char *s, size_t i) {
+size_t u8gprev(const char *s, size_t i) {
 	const unsigned char *u = (const unsigned char *)s;
 	/* ASCII after ASCII: always a boundary, but CR LF (GB3) */
 	if (u[i - 1] < 0x80 && (i == 1 || (u[i - 2] < 0x80 && !(u[i - 2] == '\r' && u[i - 1] == '\n'))))
@@ -206,7 +206,7 @@ size_t u8gstart(const char *s, size_t i) {
 		}
 		j = k;
 	}
-	while ((q = u8gend(s, i, b)) < i)
+	while ((q = u8gnext(s, i, b)) < i)
 		b = q;
 	return b;
 }
@@ -263,7 +263,7 @@ long u8width(const char *s, size_t n, int ambig) {
 			j = i + 1;
 			continue;
 		}
-		j = u8gend(s, n, i);
+		j = u8gnext(s, n, i);
 		int x = u8gwidth(s + i, j - i, ambig);
 		if (x < 0)
 			return -1;

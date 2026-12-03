@@ -7,8 +7,8 @@ support, for that file alone:
 	take \[hex] too, and the keyword &U
 	"with p do e", which reads strings within e by the step p, and the
 	steps &bytes, &codepoints and &graphemes ("with" is a reserved word)
-	the built-ins uchar, uord, uset, uvalid, uimage, uend, ustart, gend,
-	gstart, ufull and uwidth, and with "link unicode" (which gives
+	the built-ins uchar, uord, uset, uvalid, uimage, unext, uprev, gnext,
+	gprev, ufull and uwidth, and with "link unicode" (which gives
 	all of this too)
 	uclass, the Unicode character classes
 

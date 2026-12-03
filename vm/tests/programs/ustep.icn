@@ -1,13 +1,13 @@
-# The step over one character, uend and ustart, and ufull, checked
+# The step over one character, unext and uprev, and ufull, checked
 # against each other and against the scanning functions with a uset
 # over every string of up to five bytes drawn from bytes that stand for
 # every kind (ASCII, continuation bytes at the edges of the ranges that
 # follow E0, ED, F0 and F4, every kind of lead byte, bytes that never
 # begin a sequence), and a few longer strings of valid UTF-8:
 #
-#   - uend forwards and ustart backwards split a string into the same
+#   - unext forwards and uprev backwards split a string into the same
 #     characters, invalid bytes included;
-#   - under `with uend do`, *s counts the characters, and any, many and
+#   - under `with unext do`, *s counts the characters, and any, many and
 #     upto with a uset are their definitions from the characters and
 #     member (design.md, "Sets of strings");
 #   - ufull marks a cut only where decoding to the end gives a lone
@@ -39,26 +39,26 @@ end
 
 procedure check(s)
    local fwd, bwd, i, j, u, c
-   # forwards, by uend
+   # forwards, by unext
    fwd := []
-   s ? while put(fwd, tab(uend()))
-   with uend do
+   s ? while put(fwd, tab(unext()))
+   with unext do
       if *s ~= *fwd then failed("*s", s)
-   # backwards, by ustart
+   # backwards, by uprev
    bwd := []
-   s ? { tab(0); while push(bwd, tab(ustart())) }
+   s ? { tab(0); while push(bwd, tab(uprev())) }
    if *fwd ~= *bwd then failed("count", s)
    every i := 1 to *fwd do
       if fwd[i] ~== bwd[i] then failed("split", s, i)
-   # the mirror at every position: ustart(s, uend(s, i)) = i at each
+   # the mirror at every position: uprev(s, unext(s, i)) = i at each
    # character's start
    i := 1
    every c := !fwd do {
-      if ustart(s, i + *c) ~= i then failed("mirror", s, i)
+      if uprev(s, i + *c) ~= i then failed("mirror", s, i)
       i +:= *c
    }
    # the scanning functions with a uset, against their definitions
-   with uend do every u := !sets do {
+   with unext do every u := !sets do {
       every i := 1 to *fwd + 1 do {
          if any(u, s, i) ~=== uany(u, fwd, i) then failed("any", s, i)
          if many(u, s, i) ~=== umany(u, fwd, i) then failed("many", s, i)
@@ -70,7 +70,7 @@ procedure check(s)
    if j <= *s then {
       if uvalid(s[j:0]) then failed("ufull: valid", s, j)
       if *s[j:0] > 3 then failed("ufull: too long", s, j)
-      if uend(s, j) ~= j + 1 then failed("ufull: not a lone byte", s, j)
+      if unext(s, j) ~= j + 1 then failed("ufull: not a lone byte", s, j)
    }
    # appending what completes it makes it a character
    if j <= *s & not uvalid(s[j:0] || complete(s[j:0])) then

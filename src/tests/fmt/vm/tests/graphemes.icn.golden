@@ -1,5 +1,5 @@
 # Runs Unicode's GraphemeBreakTest.txt (standard input) against the
-# grapheme step: gend forward, gstart backward, and !s, *s and s[i]
+# grapheme step: gnext forward, gprev backward, and !s, *s and s[i]
 # under `with &graphemes do`, each against the test's boundaries.
 link gcon
 
@@ -17,11 +17,11 @@ procedure main()
       }
       n +:= 1
       got := [1]
-      s ? while tab(gend()) do put(got, &pos)
-      bad +:= check("gend", line, got, want)
+      s ? while tab(gnext()) do put(got, &pos)
+      bad +:= check("gnext", line, got, want)
       got := [*s + 1]
-      s ? { tab(0); while tab(gstart()) do push(got, &pos) }
-      bad +:= check("gstart", line, got, want)
+      s ? { tab(0); while tab(gprev()) do push(got, &pos) }
+      bad +:= check("gprev", line, got, want)
       got := [1]
       with &graphemes do every e := !s do put(got, got[-1] + bytes(e))
       bad +:= check("!s", line, got, want)

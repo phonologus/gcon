@@ -64,7 +64,7 @@ procedure tabs(name, r, f, args[])
    t := table()
    back := table()
    k := 0
-   args[1] ? while c := tab(uend()) do
+   args[1] ? while c := tab(unext()) do
       if not (c << "\x80") & /t[c] then {
          while upto(pool[k +:= 1], args[1])
          t[c] := pool[k]
@@ -79,7 +79,7 @@ end
 procedure rename(t, back, x)
    local c
    if type(x) == "string" then
-      x ? while c := tab(uend()) do
+      x ? while c := tab(unext()) do
          if /t[c] then {
             t[c] := pool[*t + 1]
             back[t[c]] := c
@@ -93,7 +93,7 @@ procedure map_args(t, args)
    every x := !args do {
       if type(x) == "string" then {
          r := ""
-         x ? while c := tab(uend()) do r ||:= (\t[c] | c)
+         x ? while c := tab(unext()) do r ||:= (\t[c] | c)
          put(a, r)
       }
       else put(a, x)
@@ -113,7 +113,7 @@ end
 procedure count(s)
    local n
    n := 0
-   s ? while tab(uend()) do n +:= 1
+   s ? while tab(unext()) do n +:= 1
    return n
 end
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the grapheme step (&graphemes, gend, gstart; vm/src/wcwidth.c)
+# Checks the grapheme step (&graphemes, gnext, gprev; vm/src/wcwidth.c)
 # against Unicode's own test, deps/unicode/GraphemeBreakTest.txt, of
 # the version the classes were made from (vm/tools/mkwcwidth.sh):
 # tests/graphemes.icn reads it and reports every line it splits

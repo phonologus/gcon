@@ -21,8 +21,8 @@
 #     the keyword &U, every string;
 #     the built-in functions uset, uchar, uord, uvalid and uimage (a
 #     string's image with its printable characters as themselves), and
-#     the step over one character, uend(s, i) forwards and ustart(s, i) back,
-#     and over one grapheme, gend(s, i) and gstart(s, i);
+#     the step over one character, unext(s, i) forwards and uprev(s, i) back,
+#     and over one grapheme, gnext(s, i) and gprev(s, i);
 #     ufull(s), where a character cut off at the end of s begins; and
 #     uwidth(s, i), the width of s in terminal columns.
 #

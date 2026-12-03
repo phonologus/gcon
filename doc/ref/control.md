@@ -207,7 +207,7 @@ naïve 7
 
 A step can be written in Gcon: a procedure p(s, i) that produces the
 end of the element of s that begins at byte position i, as
-[uend](unicode.md#uend) does for a code point. gcon-vm calls it along
+[unext](unicode.md#unext) does for a code point. gcon-vm calls it along
 a string once, the first time an operation within expr2 reads that
 string by it, and keeps the boundaries it gives, so it is called about
 once per element, but each call is a procedure call: a step in Gcon is

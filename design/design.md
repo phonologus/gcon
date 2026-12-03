@@ -775,7 +775,7 @@ the repository) and decided as a whole. It supersedes the passages below
 that it contradicts, each marked; where they disagree, this section
 rules. **Status:** being implemented, step by step (done: the literals,
 `$'...'`, `$"..."` and `\[hex]`; `link utf8`, with `link unicode` its
-superset, `uclass` alone needing unicode; `uend`, `ustart`, `ufull`,
+superset, `uclass` alone needing unicode; `unext`, `uprev`, `ufull`,
 `umember`, with `vm/tests/programs/ustep.icn`; `lib/gcon` gated as built-ins,
 and `utf8.icn`'s string functions in Gcon; `unicode.icn` generated in
 Gcon from the UCD, with `uclass`, `uupper` and `ulower`, and gcon-vm's
@@ -803,13 +803,13 @@ the code as it stands until each step lands.
   program's own declarations win over a library module's names, `_`
   names are private, and nothing already written reads differently
   (the `$`, below). Only a call of an undeclared name that a link
-  makes a built-in (`uend`, say) can change.
+  makes a built-in (`unext`, say) can change.
 
 **Two modules**, split by Go's rule that `unicode/utf8` has no tables:
 
 - **`link utf8`**: whatever needs no Unicode tables: the uset, `$'...'`,
   `&uset`, `$"..."`, `uchar`, `uord`, `uvalid`, `uimage`, `uset`,
-  `uend`, `ustart`, `ufull`, `umember`, the UTF-8 paths of the
+  `unext`, `uprev`, `ufull`, `umember`, the UTF-8 paths of the
   scanning functions, and the code-point-level string functions.
   (`uimage` reads gcon-vm's table of printable characters, which the
   image of a uset already uses: as Go's `strconv` carries its own
@@ -853,23 +853,23 @@ the code as it stands until each step lands.
 
 - **One operation, a step over one character, in two directions** (Go's
   `utf8.DecodeRune` and `DecodeLastRune`):
-  - `uend(s, i)`: the end of the character that begins at `i`;
-  - `ustart(s, i)`: the start of the character that ends at `i`.
+  - `unext(s, i)`: the end of the character that begins at `i`;
+  - `uprev(s, i)`: the start of the character that ends at `i`.
 
   O(1). Defaults as the scanning functions': `&subject` and `&pos`;
-  given `s`, `i` defaults to the end `s` is read from, 1 for `uend` and
-  0 for `ustart`. `uend` fails at the end of `s`, `ustart` at its start.
+  given `s`, `i` defaults to the end `s` is read from, 1 for `unext` and
+  0 for `uprev`. `unext` fails at the end of `s`, `uprev` at its start.
   The whole space, in mirror image:
 
   | | |
   |---|---|
-  | first character | `s[1:uend(s)]` |
-  | last character | `s[ustart(s):0]` |
-  | step forward in a scan | `tab(uend())` |
-  | step back in a scan | `tab(ustart())` |
+  | first character | `s[1:unext(s)]` |
+  | last character | `s[uprev(s):0]` |
+  | step forward in a scan | `tab(unext())` |
+  | step back in a scan | `tab(uprev())` |
 
   A position inside a character is read as Go reads it, the same both
-  ways: `uend` reads one invalid byte forward, `ustart` one back.
+  ways: `unext` reads one invalid byte forward, `uprev` one back.
   Neither snaps a position to a boundary. Both directions split any
   text into the same characters, invalid bytes included: checked over
   every string of up to 5 bytes drawn from 11 that stand for every kind
@@ -894,8 +894,8 @@ the code as it stands until each step lands.
   otherwise, as `uord`) and a member of the uset `u`, else failure. A
   `u` function, not `member` extended: no overloading.
 - **The uset scanner is defined by them.** The building blocks are two,
-  a step and membership: `any(u, s, i)` is `uend(s, i)` when
-  `umember(u, s[i:uend(s, i)])` succeeds, and `many`, `upto`, `bal` and
+  a step and membership: `any(u, s, i)` is `unext(s, i)` when
+  `umember(u, s[i:unext(s, i)])` succeeds, and `many`, `upto`, `bal` and
   `trim` likewise. 9.5's cset scanning has the same shape with a byte
   step; a uset changes only the step. The built-ins stay in the VM,
   being hot, and their Gcon definitions are their specification and the
@@ -906,7 +906,7 @@ the code as it stands until each step lands.
   no text.
 
   ```
-  L := []; s ? while put(L, tab(uend()))
+  L := []; s ? while put(L, tab(unext()))
   every (t := "") ||:= !L
   ```
 
@@ -1001,8 +1001,8 @@ are e's; it fails if p does. p is checked by the operator `with`
 hidden local (`create` copies it); every `oper` and `call` compiled
 within e names that local as its step (format 4's `step` operand), and
 gcon-vm sets `vm.step` from it before the built-in runs. `&bytes`
-(`&null`), `&codepoints` (the function `uend`) and `&graphemes` (the
-function `gend`) are the steps.
+(`&null`), `&codepoints` (the function `unext`) and `&graphemes` (the
+function `gnext`) are the steps.
 Under a step, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s`, `left`, `right`,
 `center`, `reverse`, `map`, `trim`, `detab` and `entab` work on
 elements (`vm/src/step.c`: a boundary array per string and step, eight
@@ -1027,12 +1027,12 @@ inside and is read and assigned as an element position. `tab`, `move`,
 `pos`, `any`, `many`, `upto`, `find`, `match`, `bal` and `=s` read the
 subject by the scan's step and a string argument by the lexical one;
 `find` and `match` take only a match that begins and ends on
-boundaries (Q4). Under bytes each is 9.5's, by its old code. `uend`,
-`ustart`, `ufull` and `umember` stay bytes.
+boundaries (Q4). Under bytes each is 9.5's, by its old code. `unext`,
+`uprev`, `ufull` and `umember` stay bytes.
 
 **Built (graphemes):** `&graphemes` is the step by extended grapheme
-cluster (UAX #29); its value is the function `gend`, with `gstart` its
-mirror (byte positions, as `uend` and `ustart`). The classes the rules
+cluster (UAX #29); its value is the function `gnext`, with `gprev` its
+mirror (byte positions, as `unext` and `uprev`). The classes the rules
 read (Grapheme_Cluster_Break, Extend split by Indic_Conjunct_Break,
 Extended_Pictographic, InCB=Consonant) are in one table of ranges
 with the widths (below), `vm/src/wctab.h`, generated by
@@ -1041,7 +1041,7 @@ vendored UCD (`deps/update.sh unicode` fetches the property files and
 `GraphemeBreakTest.txt`); `wcwidth.c` holds the rules, forward with the
 state GB9c, GB11 and GB12/13 need, and backward to a boundary no
 earlier text can undo, then forward. `vm/tests/graphemes.sh` passes
-all of Unicode 17's test, by `gend`, `gstart`, `!s` and `s[i]`. Csets
+all of Unicode 17's test, by `gnext`, `gprev`, `!s` and `s[i]`. Csets
 and usets match single characters still; `detab` and `entab` count a
 grapheme as a column.
 
@@ -1109,6 +1109,18 @@ ranges, `[a, b+1)`: the strings that begin with one of their code
 points, so that a letter with its combining marks is a letter at the
 top of a range as at the bottom. Predicates (a procedure as a set)
 are deferred.
+
+### Decision (Sean, 2026-12-03): `unext`, `uprev`, `gnext`, `gprev`
+
+The steps were named for where they land in the string (`uend`, the
+end of the character that begins at `i`; `ustart`, the start of the
+one that ends there; `gend` and `gstart` the same for graphemes), but
+a programmer reaches for them to move: `tab(uend())` takes the *next*
+character, `tab(ustart())` the *previous* one. They are renamed for
+that use: `uend` is `unext`, `ustart` `uprev`, `gend` `gnext` and
+`gstart` `gprev`, before v0.10.0, with no synonyms (only v0.9's
+`uend` and `ustart` were released). Their meanings are unchanged;
+this document's earlier sections use the new names throughout.
 
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
@@ -2632,7 +2644,7 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   ("utf8 and unicode", above): `$'...'` usets, `$"..."` strings and
   `\[hex]` escapes, a clean break from `u'...'`, `\u` and `\U`; `link
   utf8` (no tables) and `link unicode` (the UCD, in Gcon); the step
-  `uend`/`ustart`, `ufull`, `umember`; `lib/gcon` modules gated as
+  `unext`/`uprev`, `ufull`, `umember`; `lib/gcon` modules gated as
   built-ins, `utf8.icn`'s string functions by character and the
   generated `unicode.icn` (`uclass`, `uupper`, `ulower`) in Gcon,
   gcon-vm without `uclass.c`; the reference the Icon books' text, `gcon

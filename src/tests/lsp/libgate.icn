@@ -7,7 +7,7 @@ link unicode
 
 procedure main()
    s := ulower("NAÏVE")
-   write(uclass("L"), uupper(s), uend(s))
+   write(uclass("L"), uupper(s), unext(s))
    L := _mapchars(s)
 end
 

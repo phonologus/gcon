@@ -19,8 +19,8 @@ file alone ([Strings and Unicode](unicode.md)):
   the steps `&bytes`, `&codepoints` and `&graphemes` ([`with`](ref/control.md#with-expr1-do-expr2));
   `with` is a reserved word.
 - **Built-ins:** `uchar`, `uord`, `uset`, `uvalid` and `uimage`, and
-  the step over one character, `uend` and `ustart`, and over one grapheme,
-  `gend` and `gstart`, with `ufull`; `uwidth`, the width in
+  the step over one character, `unext` and `uprev`, and over one grapheme,
+  `gnext` and `gprev`, with `ufull`; `uwidth`, the width in
   terminal columns;
   with `link unicode`, which gives all of this too, `uclass` (the
   Unicode character classes).

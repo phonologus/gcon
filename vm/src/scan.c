@@ -668,13 +668,13 @@ static Builtin ops[] = {
 	{.name = "~", .key = "u~", .fn = o_compl},
 };
 
-/* ---- The step over one character (link gcon): uend and ustart, in
+/* ---- The step over one character (link gcon): unext and uprev, in
  * mirror image, as Go's utf8.DecodeRune and DecodeLastRune; ufull, as
  * its FullRune asked of the end. */
 
-/* uend(s, i) is the end of the character that begins at i: s defaults
+/* unext(s, i) is the end of the character that begins at i: s defaults
  * to &subject and then i to &pos, else to 1. It fails at the end of s. */
-FN(f_uend) {
+FN(f_unext) {
 	(void)b;
 	String s;
 	int64_t i, j;
@@ -686,10 +686,10 @@ FN(f_uend) {
 	return true;
 }
 
-/* ustart(s, i) is the start of the character that ends at i: s defaults
+/* uprev(s, i) is the start of the character that ends at i: s defaults
  * to &subject and then i to &pos, else to 0 (the end). It fails at the
  * start of s. */
-FN(f_ustart) {
+FN(f_uprev) {
 	(void)b;
 	Value sv = ARG(0), iv = ARG(1);
 	String s;
@@ -712,21 +712,21 @@ FN(f_ustart) {
 }
 
 
-/* gend(s, i) is the end of the grapheme (an extended grapheme cluster,
- * UAX #29) that begins at i, and gstart(s, i) the start of the one that
- * ends at i, s cut off at i (step.c), as uend and ustart are of a
- * character, their defaults theirs: &graphemes is gend. */
-FN(f_gend) {
+/* gnext(s, i) is the end of the grapheme (an extended grapheme cluster,
+ * UAX #29) that begins at i, and gprev(s, i) the start of the one that
+ * ends at i, s cut off at i (step.c), as unext and uprev are of a
+ * character, their defaults theirs: &graphemes is gnext. */
+FN(f_gnext) {
 	(void)b;
 	String s;
 	int64_t i, j;
 	if (!scanargs(a, n, 0, &s, &i, &j) || i > s.n)
 		return false;
-	*out = intval(step_gend(s.s, s.n, i - 1) + 1);
+	*out = intval(step_gnext(s.s, s.n, i - 1) + 1);
 	return true;
 }
 
-FN(f_gstart) {
+FN(f_gprev) {
 	(void)b;
 	Value sv = ARG(0), iv = ARG(1);
 	String s;
@@ -742,7 +742,7 @@ FN(f_gstart) {
 		return false;
 	if (i <= 1)
 		return false;
-	*out = intval(step_gstart(s.s, s.n, i - 1) + 1);
+	*out = intval(step_gprev(s.s, s.n, i - 1) + 1);
 	return true;
 }
 
@@ -795,11 +795,11 @@ static Builtin fns[] = {
 	{.name = "many", .fn = f_many},
 	{.name = "any", .fn = f_any},
 	{.name = "bal", .gen = f_bal},
-	{.name = "gend", .fn = f_gend},
-	{.name = "gstart", .fn = f_gstart},
-	{.name = "uend", .fn = f_uend},
+	{.name = "gnext", .fn = f_gnext},
+	{.name = "gprev", .fn = f_gprev},
+	{.name = "unext", .fn = f_unext},
 	{.name = "uwidth", .fn = f_uwidth},
-	{.name = "ustart", .fn = f_ustart},
+	{.name = "uprev", .fn = f_uprev},
 	{.name = "ufull", .fn = f_ufull},
 };
 

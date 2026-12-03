@@ -24,12 +24,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* u8gend is the offset where the grapheme beginning at i (< n) ends. */
-size_t u8gend(const char *s, size_t n, size_t i);
+/* u8gnext is the offset where the grapheme beginning at i (< n) ends. */
+size_t u8gnext(const char *s, size_t n, size_t i);
 
-/* u8gstart is the offset where the grapheme ending at i (> 0) begins,
+/* u8gprev is the offset where the grapheme ending at i (> 0) begins,
  * s read as if it ended at i. */
-size_t u8gstart(const char *s, size_t i);
+size_t u8gprev(const char *s, size_t i);
 
 /* u8cpwidth is the width of the code point r: 0, 1 or 2, or -1 for a
  * control character. */

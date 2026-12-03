@@ -3,18 +3,18 @@
 Gcon reads UTF-8 with Icon's own means: string scanning, generators,
 failure, and substrings that cost nothing. What it adds is small: the
 uset, a set of strings, and a step over one character
-in each direction, [uend](ref/unicode.md#uend) and
-[ustart](ref/unicode.md#ustart). Everything below is built from those,
+in each direction, [unext](ref/unicode.md#unext) and
+[uprev](ref/unicode.md#uprev). Everything below is built from those,
 in a file that says `link gcon` (or `link unicode`, which gives all of
 gcon and the Unicode Character Database). Strings stay bytes, as in
 Icon 9.5 and Go: [Strings and Unicode](unicode.md) says why.
 
 ## A character at a time
 
-`tab(uend())` is the next character of the subject, `tab(ustart())` the
+`tab(unext())` is the next character of the subject, `tab(uprev())` the
 one before; in Icon, `tab` to a lower position produces the substring
 passed over, so stepping back from the end reverses a string's
-characters. `s[1:uend(s)]` is the first character and `s[ustart(s):0]`
+characters. `s[1:unext(s)]` is the first character and `s[uprev(s):0]`
 the last.
 
 ```icon
@@ -22,12 +22,12 @@ link gcon
 
 procedure main()
    s := "Ἐν ἀρχῇ ἦν ὁ λόγος"
-   s ? while writes("[", tab(uend()), "]")
+   s ? while writes("[", tab(unext()), "]")
    write()
    r := ""
-   s ? { tab(0); while r ||:= tab(ustart()) }
+   s ? { tab(0); while r ||:= tab(uprev()) }
    write(r)
-   write(s[1:uend(s)], " ... ", s[ustart(s):0])
+   write(s[1:unext(s)], " ... ", s[uprev(s):0])
 end
 ```
 
@@ -46,17 +46,17 @@ and ask whether that string is in the set: [member](ref/structures.md#member).
 They are built into gcon-vm, being hot, but each is a few lines of Gcon
 from the elements; Icon 9.5's cset scanning has the same shape, with a
 byte as the element. Over a list of the elements, positions counting
-them, these definitions agree with the built-ins under `with uend do`,
+them, these definitions agree with the built-ins under `with unext do`,
 an invalid byte included:
 
 ```icon
 link gcon
 
-# chars is the list of the characters of s, by the step uend.
+# chars is the list of the characters of s, by the step unext.
 procedure chars(s)
    local L
    L := []
-   s ? while put(L, tab(uend()))
+   s ? while put(L, tab(unext()))
    return L
 end
 
@@ -82,7 +82,7 @@ procedure main()
    every s := "naïve café" | "(α+β)×γ, (δ)" | "x\xffy" | "" &
          c := ${"a", "e", "i", "o", "u", "ï", "é"} | ${"α".."ω"} | ~${" "} do {
       L := chars(s)
-      with uend do
+      with unext do
          every i := 1 to *L + 1 do {
             n +:= 3
             if Any(c, L, i) ~=== any(c, s, i) then bad +:= 1
@@ -91,7 +91,7 @@ procedure main()
          }
    }
    write(n, " results, ", bad, " differ")
-   with uend do "naïve café" ? write(tab(upto(${"é"})), "|", tab(many(${"é"})), "|", tab(0))
+   with unext do "naïve café" ? write(tab(upto(${"é"})), "|", tab(many(${"é"})), "|", tab(0))
 end
 
 procedure all(c)
@@ -158,7 +158,7 @@ link gcon
 
 procedure main()
    L := []
-   "naïev" ? while put(L, tab(uend()))
+   "naïev" ? while put(L, tab(unext()))
    L[-2] :=: L[-1]
    every (t := "") ||:= !L
    write(t, " ", *L, " characters in ", *t, " bytes")
@@ -185,7 +185,7 @@ procedure lastword(s)
    local j, b
    s := trim(s)
    j := *s + 1
-   while b := ustart(s, j) & s[b:j] ~== " " do j := b
+   while b := uprev(s, j) & s[b:j] ~== " " do j := b
    return s[j:0]
 end
 
@@ -281,7 +281,7 @@ procedure _casemap(from, into)
    local t, i, j, k, l
    t := table()
    i := j := 1
-   while k := uend(from, i) & l := uend(into, j) do {
+   while k := unext(from, i) & l := unext(into, j) do {
       t[from[i:k]] := into[j:l]
       i := k
       j := l

@@ -75,7 +75,7 @@ items one to a line:
 # Default:  c &U
 # Errors:   103 s not string
 #           127 c not uset
-# See also: uend()
+# See also: unext()
 procedure ucount(s, c)
 ```
 

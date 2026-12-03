@@ -98,21 +98,21 @@ step it is an element of one byte, and `uord` gives U+FFFD.
 ## A step over one character
 
 One operation, in two directions, as Go's `utf8.DecodeRune` and
-`DecodeLastRune`: [uend](ref/unicode.md#uend)`(s, i)` is the end of the
-character that begins at `i`, and [ustart](ref/unicode.md#ustart)`(s, i)`
+`DecodeLastRune`: [unext](ref/unicode.md#unext)`(s, i)` is the end of the
+character that begins at `i`, and [uprev](ref/unicode.md#uprev)`(s, i)`
 the start of the character that ends at `i`. They default as the
 scanning functions do, to `&subject` and `&pos`; given `s`, to the end
 each reads from. So the whole space is in mirror image:
 
 | | |
 |---|---|
-| first character | `s[1:uend(s)]` |
-| last character | `s[ustart(s):0]` |
-| step forward in a scan | `tab(uend())` |
-| step back in a scan | `tab(ustart())` |
+| first character | `s[1:unext(s)]` |
+| last character | `s[uprev(s):0]` |
+| step forward in a scan | `tab(unext())` |
+| step back in a scan | `tab(uprev())` |
 
-As a step, `with uend do` reads a string by character, so there
-`tab(any(&U))` is `tab(uend())`. In Icon `tab` to a lower position
+As a step, `with unext do` reads a string by character, so there
+`tab(any(&U))` is `tab(unext())`. In Icon `tab` to a lower position
 produces the substring passed over, so stepping back reverses a
 string's characters:
 
@@ -122,7 +122,7 @@ link gcon
 procedure main()
    s := "naïve café"
    r := ""
-   s ? { tab(0); while r ||:= tab(ustart()) }
+   s ? { tab(0); while r ||:= tab(uprev()) }
    write(r)
 end
 ```
@@ -142,7 +142,7 @@ link gcon
 
 procedure main()
    L := []
-   "smörgåsbord" ? while put(L, tab(uend()))
+   "smörgåsbord" ? while put(L, tab(unext()))
    L[1] :=: L[-1]
    every (t := "") ||:= !L
    write(t)

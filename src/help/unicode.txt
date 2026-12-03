@@ -30,8 +30,8 @@ one-byte strings.
 	uord(s)     the code point of the one UTF-8 character s
 	uvalid(s)   s, if it is valid UTF-8
 	uimage(x)   image(x), a string's printable characters as themselves
-	uend(s,i)   the end of the character that begins at i: tab(uend())
-	ustart(s,i) the start of the character that ends at i: tab(ustart())
+	unext(s,i)  the end of the character that begins at i: tab(unext())
+	uprev(s,i)  the start of the character that ends at i: tab(uprev())
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
 	uwidth(s,i) the width of s in terminal columns, a grapheme at a time;
 	            fails if s holds a control character (detab first)

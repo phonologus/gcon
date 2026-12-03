@@ -115,8 +115,8 @@ Output:
 ```
 
 &codepoints is the step by code point: an element is a code point of
-valid UTF-8, or else a single byte, as [uend](unicode.md#uend) steps.
-Its value is the function uend. A Gcon addition, not in Icon 9.5.
+valid UTF-8, or else a single byte, as [unext](unicode.md#unext) steps.
+Its value is the function unext. A Gcon addition, not in Icon 9.5.
 
 ```icon
 link gcon
@@ -132,7 +132,7 @@ Output:
 
 ```
 日 本 語 
-function uend
+function unext
 ```
 
 **See also:** [&bytes](#bytes), [&graphemes](#graphemes), [`with`](control.md#with-expr1-do-expr2).
@@ -593,7 +593,7 @@ Output:
 cluster (Unicode's UAX #29, of the version gcon's tables were made
 from), what a reader takes for one character: a letter and its
 combining marks, a CR LF, a flag, an emoji sequence. Its value is the
-function [gend](unicode.md#gend). Csets and usets still match single
+function [gnext](unicode.md#gnext). Csets and usets still match single
 characters: under &graphemes a grapheme of several code points is a
 member of neither. A Gcon addition, not in Icon 9.5.
 
@@ -613,7 +613,7 @@ Output:
 ```
 15 8 6
 🇬🇧 éfac
-function gend
+function gnext
 ```
 
 **See also:** [&bytes](#bytes), [&codepoints](#codepoints), [`with`](control.md#with-expr1-do-expr2).

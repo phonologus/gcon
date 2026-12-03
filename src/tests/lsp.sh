@@ -220,8 +220,8 @@ grep -q 'general category or script' "$tmp/hover2" && grep -q 'gcon doc uclass' 
 	fail=$((fail + 1))
 }
 # A module of Gcon's library opened under another root (an editor's
-# gcon from another checkout) is still a module: gcon.icn's uend and
-# ustart are names in it, and it has no diagnostics.
+# gcon from another checkout) is still a module: gcon.icn's unext and
+# uprev are names in it, and it has no diagnostics.
 mkdir "$tmp/otherroot"
 "$tmp/lspsession" basic "$here/lib/gcon/gcon.icn" 1 |
 	GCONROOT=$tmp/otherroot "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" diags >"$tmp/otherroot.diags"
