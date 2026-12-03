@@ -1288,3 +1288,93 @@ first write to memory not in the cache, which any allocator pays; a
 generational, bump-pointer collector ("Where performance stands")
 would keep a nursery in the cache but must move objects, and is still a
 project of its own.
+
+## Planned (Sean, 2026-12-03): built-ins that call back
+
+Not built. Predicates (procedures as sets, `notes/step.txt`, "Predicates:
+sets by intension") need `any`, `many`, `upto`, `bal`, `trim` and
+`member` to call a Gcon procedure per element. A user's step avoided
+the need (`_stepfill`: the built-in leaves by `longjmp`, the step fills
+its boundaries in Gcon, the built-in runs again from the start); this is
+the general mechanism.
+
+**Rejected: a re-entrant interpreter** (a built-in calls
+`vm_call(p, args)`, a nested `run()` until p's frame returns). A
+co-expression activated in the callback would run another chain's
+frames on the outer chain's C stack, and a transfer back could arrive
+out of order: iconx avoids that with a C stack per co-expression,
+switched in assembly, and gcon's frame-chain co-expressions are why
+`@C` is about a hundred times faster than iconx's. It would also break
+the collector's safe points (a collection during the callback, with
+heap pointers on the built-in's C stack) and let nested predicates and
+steps overflow the C stack. Nothing in gcon-vm recurses in C.
+
+**Planned: resumable built-ins, by continuation** (as Lua 5.2's
+`lua_callk`, whose continuation lets a coroutine yield across a call
+from C). A built-in that needs a call asks the interpreter for it and is
+resumed with the result; its state is a heap object, the callee an
+ordinary frame on the current chain, so co-expressions, errors, tracing
+and the collector are unchanged.
+
+- **Asking.** The built-in's signature stays `bool`. It fills
+  `vm.callreq` (procedure, arguments, continuation), sets `vm.pending`
+  and returns false; the interpreter tests `vm.pending` on a built-in's
+  failure path only, so the success path and built-ins that never call
+  back cost nothing.
+- **The continuation is a `Gen`** (already a heap struct with `next`
+  and `mark`, reached from the frame that holds it): the built-in as a
+  small state machine holding its arguments as Values, its position,
+  and the last callback's result (`cbval`, `cbok`). A one-shot function
+  (`any`) gets a one-shot Gen; a generator (`upto`) is one.
+- **The interpreter.** On `vm.pending` it pushes p's frame with the
+  arguments, marks it `f->cont = g` (a new `Frame` field, in place of
+  the test `f->proc == vm.fillproc`), and leaves the calling
+  instruction's pc where it is. `OpReturn`, `OpFail` and `OpSuspend`
+  test `f->cont` (one comparison, as `fillproc` costs now); on a
+  callback frame they store the result in `g->cbval`/`g->cbok`, pop the
+  frame, and call `g->next(g, &out)` again in place of the instruction:
+  true completes the instruction with `out`, false with `vm.pending`
+  starts the next call, false otherwise fails it.
+- **Bounded.** A callback gives at most one result, as `with`'s step
+  expression: a suspending callee counts as returning, and its
+  suspended frame is dropped, as in any bounded expression.
+- **Errors** propagate as usual; the traceback shows the built-in
+  (`any(letter, ...)`) above the callee (`letter(g)`).
+- **Co-expressions**: the callback's frames are on the current chain;
+  if control never comes back, the continuation is garbage.
+- **The collector** may run during a callback (between its
+  instructions, as always): the paused built-in's state is a reachable,
+  marked Gen. A boundary array may be evicted meanwhile (`step.c`'s
+  eight-entry cache), so a resumed built-in fetches its `Bounds` again,
+  by key, and never keeps the pointer across a call.
+- **Captured state.** A built-in captures `&subject` and its positions
+  when it starts: a callee that changes `&pos` does not disturb a
+  `many` in progress, and its effect after the call is what any
+  procedure called during a scan has.
+- **The limit.** Only a built-in invoked directly by an instruction can
+  ask for a call: C helpers inside conversions (`cvstr`) cannot pause.
+  Predicates are taken only at the top level of the built-ins that take
+  a set, which is where they are wanted.
+
+**Payoff.** Predicates in `any`, `many`, `upto`, `bal`, `trim` and
+`member`. A user's step without restarts, if wanted: `_stepfill` could
+resume instead of rerunning, filling boundaries a piece at a time, so
+`*`, `!` and `?` could ask the step about each member of a uset (today
+a user's step takes a uset's strings as they are, design.md, "the step
+gives the alphabet"); the fill-and-retry path works, so moving it is
+optional. Higher-order built-ins for Gcon files, as Go's library has:
+`sort(L, less)` (`sort.Slice`), `map` with a procedure (`strings.Map`),
+splitting by a predicate (`strings.FieldsFunc`), none touching Icon
+9.5's built-ins. One documented interface in place of the `fillproc`
+tests and `longjmp` code 2.
+
+**Cost.** In the interpreter, the `pending` test, the `cont` field and
+the three hooks (benchmarks should show nothing). Each built-in that
+calls back becomes a state machine, a loop over elements, keeping its
+C fast path when no argument is a procedure: half a dozen to begin. Per
+element, a procedure call and a resume dispatch, as a user's step costs
+now: documented as slower than a set.
+
+**Order.** The mechanism, with `member(p, x)` its first and smallest
+client; `any`, `many` and `upto`; `bal` and `trim`; `_stepfill` only if
+a reason appears.
