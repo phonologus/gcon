@@ -14,8 +14,9 @@ library, split as Go splits `unicode/utf8` from `unicode`:
   `${...}`, `$"..."`, `&U`, and the built-ins `uset`, `uchar`,
   `uord`, `uvalid`, `uimage` and `uwidth`.
 - **`link unicode`** gives all of that too, and its library from the Unicode
-  Character Database: `uclass`, the character classes, and `uupper` and
-  `ulower`, case mapping. It is written in Gcon, on `gcon`.
+  Character Database: `uclass`, the character classes, `uupper` and
+  `ulower`, case mapping, and `unormal`, normalization. It is written in
+  Gcon, on `gcon`.
 
 Without either, the file is exactly Icon 9.5's (those names are
 ordinary identifiers, and `${...}`, `$"..."` and `&U` are errors).
@@ -300,6 +301,49 @@ GRÜßE, ΩΜΈΓΑ àéî i
 The module is Gcon's own `lib/gcon/unicode.icn`, written in Gcon on
 `gcon`: its tables are uset and string literals, generated from the
 database, and they travel only in programs that link `unicode`.
+
+## Normalization
+
+Text that looks the same can be spelled with different code points:
+"é" is one, U+00E9, or two, an "e" and a combining acute accent,
+U+0301. The two spellings are different bytes, so `==`, `find`,
+tables and usets tell them apart, and text from different sources
+mixes them: macOS stores file names decomposed, and most typed text is
+composed. `unormal(s, form)` puts text in one of Unicode's
+normalization forms (UAX #15), in which every spelling of the same
+text is the same string. `"NFC"`, the default, composes what can be
+composed; `"NFD"` decomposes. `"NFKC"` and `"NFKD"` also replace
+compatibility characters by their plain equivalents, "ﬁ" by "fi" and
+"²" by "2": for searching and comparing, not for display. Normalize
+text once, as it is read, and compare it freely after.
+
+```icon
+link unicode
+
+procedure main()
+   a := $"caf\[e9]"
+   b := $"cafe\[301]"
+   write(a == b | "different bytes")
+   write(unormal(a) == unormal(b))
+   write(image(unormal(a, "NFD")))
+   write(unormal($"\[fb01]le\[b2]", "NFKC"))
+end
+```
+
+Output:
+
+```
+different bytes
+café
+"cafe\xcc\x81"
+file2
+```
+
+ASCII is the same in every form, and is returned at once; a byte that
+is not part of valid UTF-8 is kept, combining with nothing. `unormal`
+is written in Gcon, from the database's decompositions, combining
+classes and composition exclusions, and passes Unicode's own
+`NormalizationTest.txt`.
 
 ## Literals
 

@@ -66,8 +66,10 @@ wide characters are not told apart.
 With "link unicode", which gives all of gcon's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
 that general category or script as a uset, and uupper(s) and ulower(s)
-map the case of UTF-8 text. They are written in Gcon (gcon doc
-lib/gcon/unicode.icn).
+map the case of UTF-8 text; unormal(s, form) puts it in a Unicode
+normalization form ("NFC", the default, "NFD", "NFKC" or "NFKD"), so
+that two spellings of the same text are the same string. They are
+written in Gcon (gcon doc unicode).
 
 In ${...} and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
 plain string or cset, as in 9.5, \[ is [ and \u the letter u. The

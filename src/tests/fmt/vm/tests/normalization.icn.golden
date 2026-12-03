@@ -1,0 +1,67 @@
+# Runs Unicode's NormalizationTest.txt (standard input) against
+# unormal: for each line c1;c2;c3;c4;c5 the invariants the file states,
+# and for every code point that Part 1 does not list, that each form
+# leaves it unchanged.
+link unicode
+
+procedure main()
+   local line, c, n, bad, part, listed, cp, s, f
+   n := bad := 0
+   listed := set()
+   while line := read() do {
+      if line ? ="@Part" then {
+         line ? part := tab(upto(" ") | 0)
+         next
+      }
+      line ? { line := tab(upto('#') | 0) }
+      if not upto(&digits ++ 'ABCDEF', line) then next
+      c := []
+      line ? while put(c, field(tab(upto(';')))) do move(1)
+      if *c ~= 5 then {
+         write("malformed: ", line)
+         bad +:= 1
+         next
+      }
+      if part == "@Part1" then
+         insert(listed, uord(c[1]))
+      n +:= 1
+      bad +:= check(line, c, "NFC", [2, 2, 2, 4, 4])
+      bad +:= check(line, c, "NFD", [3, 3, 3, 5, 5])
+      bad +:= check(line, c, "NFKC", [4, 4, 4, 4, 4])
+      bad +:= check(line, c, "NFKD", [5, 5, 5, 5, 5])
+   }
+   # the rest of the code points, each on a line of its own: a newline
+   # combines with nothing, so each form must give back the whole
+   s := ""
+   every cp := (0 to 16rD7FF) | (16rE000 to 16r10FFFF) do
+      if not member(listed, cp) then
+         s ||:= uchar(cp) || "\n"
+   every f := "NFC" | "NFD" | "NFKC" | "NFKD" do
+      if unormal(s, f) ~== s then {
+         write(f, " changes a code point Part 1 does not list")
+         bad +:= 1
+      }
+   write(n, " lines, ", bad, " failures")
+   if bad > 0 then exit(1)
+end
+
+# field is the string of the code points (hex, space-separated) in s.
+procedure field(s)
+   local r
+   r := ""
+   s ? while tab(many(' ')) | (r ||:= uchar(integer("16r" || tab(many(&digits ++ 'ABCDEF')))))
+   return r
+end
+
+# check is 0 if unormal(c[i], form) is c[want[i]] for each i, else 1.
+procedure check(line, c, form, want)
+   local i, got
+   every i := 1 to 5 do
+      if (got := unormal(c[i], form)) ~== c[want[i]] then {
+         write(form, "(c", i, "): ", line, "\n  got ", image(got),
+            " want ", image(c[want[i]]))
+         return 1
+      }
+   return 0
+end
+status 0

@@ -46,12 +46,13 @@ Gcon.
   `uwidth`, `ufull`, and the steps by hand, `unext`, `uprev`, `gnext`
   and `gprev` ([the reference](ref/unicode.md)).
 
-`link unicode` gives all of that too, and the Unicode character
-classes, `uclass`. The link is per file: a library written for Icon
-9.5 stays 9.5's when a Gcon file links it, and in a file without the
-link those names are ordinary identifiers. [Differences from Icon
-9.5](icon95.md) has the rest: graphics, the toolchain, and the few
-corners where running differs.
+`link unicode` gives all of that too, and what needs the Unicode
+Character Database: `uclass`, the character classes, `uupper` and
+`ulower`, case mapping, and `unormal`, normalization (below). The link
+is per file: a library written for Icon 9.5 stays 9.5's when a Gcon
+file links it, and in a file without the link those names are ordinary
+identifiers. [Differences from Icon 9.5](icon95.md) has the rest:
+graphics, the toolchain, and the few corners where running differs.
 
 ## Stepping
 
@@ -88,6 +89,37 @@ diaeresis, two code points but one grapheme. `&bytes` is Icon 9.5's
 own byte. The step is lexical: it applies to the code written in e,
 not to the procedures e calls, so a library written for bytes still
 reads bytes.
+
+### One text, two spellings
+
+`&graphemes` counts both spellings of "ï" as one element, but they are
+still different strings: `==`, `find`, tables and usets compare bytes.
+Text from outside a program can come either way (macOS stores file
+names decomposed; most typed text is composed), so normalize it as it
+is read, with `unormal` from `link unicode`, and the spellings become
+one ([Normalization](unicode.md#normalization)):
+
+```icon
+link unicode
+
+procedure main()
+   a := $"na\[ef]ve"
+   b := $"nai\[308]ve"
+   with &graphemes do write(*a, " ", *b)
+   write(a == b | "different strings")
+   write(unormal(a) == unormal(b))
+   write(image(unormal(a)), " ", image(unormal(b, "NFD")))
+end
+```
+
+Output:
+
+```
+5 5
+different strings
+naïve
+"na\xc3\xafve" "nai\xcc\x88ve"
+```
 
 ### Stepping by hand
 

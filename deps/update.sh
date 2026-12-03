@@ -10,7 +10,9 @@
 # Scripts.txt, and for graphemes and display widths (vm/src/wcwidth.c)
 # GraphemeBreakProperty.txt, emoji-data.txt, DerivedCoreProperties.txt
 # and EastAsianWidth.txt, with GraphemeBreakTest.txt
-# (vm/tests/graphemes.sh), from unicode.org, with Unicode's licence (license.txt,
+# (vm/tests/graphemes.sh), and for unormal CompositionExclusions.txt,
+# with NormalizationTest.txt (vm/tests/normalization.sh), from
+# unicode.org, with Unicode's licence (license.txt,
 # kept as LICENSE: the Unicode License v3 asks that its notice go with
 # copies of the data): of VERSION (as 17.0.0), or the
 # latest, whose version is read from Scripts.txt's header so that the
@@ -79,7 +81,7 @@ unicode)
 		base="https://www.unicode.org/Public/UCD/latest/ucd"
 	fi
 	# the UCD files gcon uses, under ucd/; kept flat in deps/unicode
-	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt EastAsianWidth.txt"
+	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt EastAsianWidth.txt CompositionExclusions.txt NormalizationTest.txt"
 	for p in $ucd; do
 		fetch "$base/$p" "$tmp/${p##*/}"
 	done

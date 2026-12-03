@@ -1122,6 +1122,33 @@ that use: `uend` is `unext`, `ustart` `uprev`, `gend` `gnext` and
 `uend` and `ustart` were released). Their meanings are unchanged;
 this document's earlier sections use the new names throughout.
 
+### Decision (Sean, 2026-12-03): `unormal`, normalization in `unicode`
+
+Two spellings of one text (U+00E9, or "e" and U+0301) are different
+bytes, and `==`, `find`, tables and usets compare bytes; steps do not
+help, since `&graphemes` counts both alike but its elements still
+compare as bytes. (Found when a doc example's decomposed output came
+back composed through an editor.) `link unicode` gains `unormal(s,
+form)`: s in normalization form "NFC" (the default), "NFD", "NFKC" or
+"NFKD" (UAX #15); a string argument for the form, as `uclass` takes a
+name, where Go has `norm.NFC.String(s)`; any other form is error 205.
+The `u` prefix is the module's, as `uupper` and `ulower`; whether text
+is normal is `s == unormal(s)`, no predicate. It is Gcon, generated
+into `lib/gcon/unicode.icn` by `tools/unicode.sh`, as case mapping is
+(gcon-vm keeps no tables but the steps'): string literals of the
+combining classes, the full canonical and compatibility decompositions
+(precomputed, so no recursion at run time) and the primary composites,
+made from `UnicodeData.txt` and `CompositionExclusions.txt`, built into
+tables on first use (2 ms); Hangul syllables by arithmetic. Decompose,
+order each run of marks by class (stable), then compose by UAX #15's
+algorithm. ASCII returns at once; an invalid byte is kept, a starter
+that combines with nothing. About 5 MB/s for NFC on mixed European
+text; a program linking `unicode` grows by about 60 KB.
+`vm/tests/normalization.sh` runs Unicode's `NormalizationTest.txt` (all
+20,034 lines, and every code point Part 1 does not list unchanged in
+every form), vendored with `CompositionExclusions.txt` in
+`deps/unicode` (2.8 MB, by far the largest file there).
+
 ### Decision (revised 2026-11-27): strings are bytes; UTF-8 is asked for
 
 The first design (2026-11-25, "one representation, two units") gave

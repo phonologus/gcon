@@ -31,4 +31,6 @@ unicode/GraphemeBreakTest.txt 17.0.0   e2d134d2c52919bace503ebb6a551c1855fe1a1fa
 unicode/emoji-data.txt   17.0.0   2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b https://www.unicode.org/Public/@V@/ucd/emoji/emoji-data.txt
 unicode/DerivedCoreProperties.txt 17.0.0   24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08 https://www.unicode.org/Public/@V@/ucd/DerivedCoreProperties.txt
 unicode/EastAsianWidth.txt 17.0.0   ea7ce50f3444a050333448dffef1cadd9325af55cbb764b4a2280faf52170a33 https://www.unicode.org/Public/@V@/ucd/EastAsianWidth.txt
+unicode/CompositionExclusions.txt 17.0.0   2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f https://www.unicode.org/Public/@V@/ucd/CompositionExclusions.txt
+unicode/NormalizationTest.txt 17.0.0   5019ffd530751a741900c849c0e010332f142a3612234639bd200b82138a87db https://www.unicode.org/Public/@V@/ucd/NormalizationTest.txt
 unicode/LICENSE          17.0.0   e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96 https://www.unicode.org/license.txt
