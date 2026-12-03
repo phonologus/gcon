@@ -90,6 +90,144 @@ own byte. The step is lexical: it applies to the code written in e,
 not to the procedures e calls, so a library written for bytes still
 reads bytes.
 
+### Scanning text
+
+Icon's string scanning carries over to steps unchanged: under a
+`with`, `tab`, `move`, `upto`, `many`, `find` and `bal` count
+elements, and a uset says which elements to look for. The classic
+idioms read the same; they now read characters.
+
+Words, and how often each occurs: a uset of letters, from ranges
+(`"\[c0]".."\[24f]"` is the Latin letters with accents, and a couple of
+signs taken out with `--`), and `upto` and `many` to pick the words out
+of each line:
+
+```icon
+link gcon
+
+procedure main()
+   letters := ${"a".."z", "A".."Z", "\[c0]".."\[24f]"} -- ${"×", "÷"}
+   count := table(0)
+   lines := ["Ich weiß, daß Ödön Käse aß.", $"Käse? Ja, Ka\[308]se!"]
+   with &graphemes do
+      every !lines ? while tab(upto(letters)) do
+         count[tab(many(letters))] +:= 1
+   every w := !sort(count) do write(w[1], " ", w[2])
+end
+```
+
+Output:
+
+```
+Ich 1
+Ja 1
+Käse 1
+Käse 2
+aß 1
+daß 1
+weiß 1
+Ödön 1
+```
+
+Under `&graphemes`, `many` takes the decomposed "ä", an "a" and a
+combining diaeresis, as one letter, since that one string lies between
+"a" and "z". The table keeps the two spellings of "Käse" apart, as
+`==` does; [normalizing](#one-text-two-spellings) the lines first
+counts them together.
+
+Fields, split at a separator, and set in columns. Splitting needs no
+step, since a comma is never part of a UTF-8 sequence; padding does,
+since `left` counts what it pads. By graphemes, each column lines up
+however the accents are spelled:
+
+```icon
+link gcon
+
+procedure main()
+   lines := ["Zoë,Brontë,1847", $"Cafe\[301],Mu\[308]ller,9.50", "Ana,Ruiz,12"]
+   every line := !lines do {
+      L := []
+      line ? while put(L, tab(upto(',') | 0)) do move(1) | break
+      with &graphemes do write(left(L[1], 8), left(L[2], 8), L[3])
+   }
+end
+```
+
+Output:
+
+```
+Zoë     Brontë  1847
+Café    Müller  9.50
+Ana     Ruiz    12
+```
+
+Replacing a substring, the book's way. The step can be a parameter,
+so one procedure serves any step, and under `&graphemes` `find` passes
+over an "e" that is only the start of an "é":
+
+```icon
+link gcon
+
+procedure main()
+   s := $"cafe\[301] ole\[301], ce\[301]pe"
+   write(replace(s, "e", "E", &bytes))
+   write(replace(s, "e", "E", &graphemes))
+end
+
+# replace replaces each old in s by new, reading s by step.
+procedure replace(s, old, new, step)
+   local r
+   r := ""
+   with step do s ? {
+      while r ||:= tab(find(old)) do {
+         r ||:= new
+         move(*old)
+      }
+      return r || tab(0)
+   }
+end
+```
+
+Output:
+
+```
+cafÉ olÉ, cÉpE
+café olé, cépE
+```
+
+By bytes, each accent lands on the capital. The `with` is written in
+`replace` itself: the step is lexical, so a `with` around the call
+would not reach the scan inside.
+
+Balanced brackets, with `bal`: here guillemets bracket as parentheses
+do, a uset holding both. Outside a `with` a uset is read by bytes, and
+"«", two of them, would never match; under `&codepoints` it is one
+element:
+
+```icon
+link gcon
+
+procedure main()
+   open := ${"(", "«"}
+   close := ${")", "»"}
+   with &codepoints do "f(a, b), «x, y», z" ? {
+      while write(tab(bal(',', open, close))) do {
+         move(1)
+         tab(many(' '))
+      }
+      write(tab(0))
+   }
+end
+```
+
+Output:
+
+```
+f(a, b)
+«x, y»
+z
+```
+
 ### One text, two spellings
 
 `&graphemes` counts both spellings of "ï" as one element, but they are
@@ -119,6 +257,34 @@ Output:
 different strings
 naïve
 "na\xc3\xafve" "nai\xcc\x88ve"
+```
+
+Decomposed, a letter's accents follow it, and interval notation makes
+a uset of everything that begins with a letter: `["a", "b")`, from "a"
+up to but not including "b", is "a" with any marks. A search that
+ignores accents normalizes to `"NFD"` and looks by grapheme:
+
+```icon
+link unicode
+
+procedure main()
+   vowels := ${["a", "b"), ["e", "f"), ["i", "j"), ["o", "p"), ["u", "v")}
+   s := unormal("Zoë und Jürgen öffnen die Tür", "NFD")
+   with &graphemes do {
+      n := 0
+      every upto(vowels, s) do n +:= 1
+      write(n, " vowels")
+      s ? while tab(upto(vowels)) do writes("[", move(1), "]")
+      write()
+   }
+end
+```
+
+Output:
+
+```
+10 vowels
+[o][ë][u][ü][e][ö][e][i][e][ü]
 ```
 
 ### Stepping by hand
