@@ -292,25 +292,25 @@ x1 ++ x2 produces the cset or set union of x1 and x2.
 |---|---|
 | 120 | x1 and x2 not both cset or both set |
 
-### x1 - - x2
+### x1 -- x2
 
 ```
-x1 - - x2 : x3                          compute cset or set difference
+x1 -- x2 : x3                           compute cset or set difference
 ```
 
-x1 - - x2 produces the cset or set difference of x1 and x2.
+x1 -- x2 produces the cset or set difference of x1 and x2.
 
 | Error | |
 |---|---|
 | 120 | x1 and x2 not both cset or both set |
 
-### x1 \* x2
+### x1 \*\* x2
 
 ```
-x1 * x2 : x3                            cset or set intersection
+x1 ** x2 : x3                           cset or set intersection
 ```
 
-x1 \* x2 produces the cset or set intersection of x1 and x2.
+x1 \*\* x2 produces the cset or set intersection of x1 and x2.
 
 | Error | |
 |---|---|
