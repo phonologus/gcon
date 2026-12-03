@@ -7,8 +7,11 @@ link unicode
 procedure main()
    local L, s, n
    L := uclass("L")
-   write(type(L), " ", member(L, "a"), " ", member(L, "Ω"), " ", member(L, "1") | "no",
-      " ", member(L, $"e\[301]"), " ", member(L, "étude"))
+   # member by the step: one element, and in the class
+   write(type(L), " ", member(L, "a"), " ", member(L, "Ω") | "no", " ", member(L, "1") | "no")
+   with &codepoints do
+      write(member(L, "Ω"), " ", member(L, $"e\[301]") | "no", " ", member(L, "étude") | "no")
+   with &graphemes do write(member(L, $"e\[301]"), " ", member(L, "étude") | "no")
    write(image(uclass("Zs")))
    write(image(uclass("Nd") ** ${"0".."9"}), " ", image(uclass("Lu") ** ${"A".."Z"}))
    every n := "Nope" | "l" | "Cs" | "" | "Lu" do writes(n, ":", (uclass(n) & "found") | "fails", " ")

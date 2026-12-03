@@ -1130,7 +1130,8 @@ by the step").
   byte order, which is code point order; `*&U` is 1,112,064. A stray
   byte of invalid UTF-8 is an element where `&codepoints` reads a
   string, but not a code point: a uset does not count or generate one
-  (else `"α".."ω"` would hold `"\xcf"`), though `any` still matches it.
+  (else `"α".."ω"` would hold `"\xcf"`); for membership it is U+FFFD
+  (below, "the step gives the alphabet").
 - **`&graphemes`** and a user's step: the alphabet is not finite (a
   base and any number of marks), so a uset with an infinite range is
   error 112, 113 or 116, and `string(u)` fails; a finite one has those
@@ -1147,6 +1148,45 @@ byte's sequences contiguous in code point order), so a range's
 elements are an interval of numbers: counting is arithmetic, `!u`
 walks the intervals, `?u` indexes them. `vm/tests/programs/uset.icn`
 records the cases.
+
+### Decision (Sean, 2026-12-03): the step gives the alphabet
+
+The uset value and the alphabet are two things: the value is a set of
+strings, a description ("the elements between "a" and "z""); the step
+gives the alphabet, and a set means something only in one. Restriction
+to an alphabet A, u ↦ u ∩ A, keeps union, intersection and complement
+relative to A, so the algebra on strings, interpreted at use, is the
+algebra in the alphabet: the representation stays (ranges of strings,
+canonical), and a literal is ranges over the alphabet, not over `&U`.
+`&U` is the whole alphabet. `image` and `===` see the description: two
+usets can differ by `===` and be equal under every built-in step.
+Bytes and code points are alphabets in the strict sense, finite;
+graphemes are words over code points (UAX #29), infinitely many, and a
+user's step's elements are what it says (`notes/step.txt`, "Usets and
+alphabets").
+
+- **`member(u, s)`** succeeds only if s is one element under the step
+  in force and lies in u (`uset_member`): `member(${"a".."z"},
+  "apple")` fails under every built-in step, and `member(${"é"}, "é")`
+  outside a `with`. Under a user's step it asks the step of that one
+  string (`step_bounds`, which may leave for `_stepfill` first).
+- **Malformed elements**: under `&codepoints` and `&graphemes` a byte
+  of invalid UTF-8 is an element alone, and for membership it is
+  U+FFFD (`step_member`), as Go's `utf8.DecodeRune` gives `(RuneError,
+  1)`: `many(&U)` passes every element, `upto(${"\[fffd]"}, s)` finds
+  damaged text, and `*`, `!`, `?` never produce a stray byte. A user's
+  step keeps its elements as they are (it may read bytes that are not
+  text). Rejected: the step failing (an error for real text such as
+  Latin-1 file names) and a stray byte that is never a member
+  (`many(&U)` would stop at it).
+- **Malformed members**: a literal's single string that is not one
+  element under the step fails at run time, as Icon would, and `gcon
+  vet` reports one the step where the literal is written cannot match
+  (`usetmembers`): several graphemes, under a built-in step; one
+  grapheme of several code points, outside `with &graphemes do` (the
+  decomposed-letter trap); nothing inside a `with` of the program's
+  own step, which vet cannot read. bin/gcon carries gcon-vm's grapheme
+  segmentation for it (`src/graphemes.c` includes `vm/src/wcwidth.c`).
 
 ### Decision (Sean, 2026-12-03): `unext`, `uprev`, `gnext`, `gprev`
 

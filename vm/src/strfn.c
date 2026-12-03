@@ -301,7 +301,7 @@ FN(f_trim) {
 	if (st != StepBytes) {
 		Bounds bd = step_bounds(s, st);
 		int64_t k = bd.n;
-		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], c, u))
+		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], st, c, u))
 			k--;
 		*out = strval(slice(s, 1, bd.off[k] + 1));
 		return true;

@@ -17,7 +17,9 @@ A range runs in byte order (that of <<): "a".."z" holds "ab" too; in
 interval notation ["a", "m") stops short of "m", ("a", "m"] begins
 just after "a", and "z".. or ["z",) has no end. ~, ++, -- and ** work
 as on csets, a cset being the set of its one-byte strings, and
-member(u, s) tests a string. *u, !u, ?u and string(u) take the
+member(u, s) tests s as one element under the step in force (under
+&codepoints and &graphemes a byte of invalid UTF-8 as U+FFFD), so
+member(${"a".."z"}, "apple") fails. *u, !u, ?u and string(u) take the
 uset's elements under the step in force: outside a "with" its
 one-byte strings (*${"a".."z"} is 26), under &codepoints its code
 points (*&U is 1112064). Under &graphemes or a step of your own a

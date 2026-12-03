@@ -631,7 +631,8 @@ FN(f_delete) {
 }
 
 /* member(S, x) produces x if it is a member of S: a set or a table's
- * keys, as 9.5; or a uset, x a string (Gcon). A cset stays 9.5's error
+ * keys, as 9.5; or a uset, x a string that is one element under the
+ * step in force and lies in it (Gcon: uset_member). A cset stays 9.5's error
  * 122: a file without link gcon is exactly 9.5 (uset(c) converts one). */
 FN(f_member) {
 	(void)b;
@@ -640,7 +641,7 @@ FN(f_member) {
 	if (VKIND(x) == KUset) {
 		String s = muststr(ARG(1));
 		*out = strval(s);
-		return uset_has(x.w.p, s.s, s.n);
+		return uset_member(x.w.p, s, curstep());
 	}
 	if (VKIND(x) == KSet)
 		m = &((Set *)x.w.p)->m;

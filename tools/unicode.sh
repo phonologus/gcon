@@ -595,7 +595,7 @@ END {
 	print "   with &graphemes do"
 	print "      \"Ωμέγα, 42 €\" ? while tab(upto(uclass(\"L\"))) do"
 	print "         write(tab(many(uclass(\"L\"))))"
-	print "   write(member(uclass(\"Nd\"), \"٤\"), \" \", member(uclass(\"Greek\"), \"Ω\"))"
+	print "   with &codepoints do write(member(uclass(\"Nd\"), \"٤\"), \" \", member(uclass(\"Greek\"), \"Ω\"))"
 	print "   write(uclass(\"Klingon\") | \"no such class\")"
 	print "end"
 	print "```"

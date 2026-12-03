@@ -249,12 +249,17 @@ int64_t step_at(Bounds b, int64_t p) {
 	return 0;
 }
 
-/* step_member reports whether the element p[0..n) is a member of the
- * cset c or the uset u (one is given): of a cset, a single byte in it;
- * of a uset, a string in it. */
-bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
+/* step_member reports whether the element p[0..n), read under the step
+ * kind, is a member of the cset c or the uset u (one is given): of a
+ * cset, a single byte in it; of a uset, a string in it. Under
+ * &codepoints and &graphemes a byte of invalid UTF-8, an element alone
+ * under both, is read as U+FFFD, as Go's utf8.DecodeRune reads it: the
+ * alphabet is the scalar values, and &U still holds every element. */
+bool step_member(const char *p, int64_t n, int kind, const Cset *c, const Uset *u) {
 	if (!u)
 		return n == 1 && cset_has(c, (uint8_t)p[0]);
+	if ((kind == StepCodepoints || kind == StepGraphemes) && n == 1 && (uint8_t)p[0] >= 0x80)
+		return uset_has(u, "\xef\xbf\xbd", 3);
 	return uset_has(u, p, n);
 }
 

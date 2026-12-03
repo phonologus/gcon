@@ -10,7 +10,12 @@ ${["a", "b"]} ${("a", "b"]} ${["a", "b"], "c"} ${["a", "c")} ${["a", "b"), ("b",
 3
 112 113 116 fails 
 &lcase 'a'
-apple z no "" b no
+no z no no b no no
+é no no
+"e\xcc\x81" no
+"\xe9" "\xe9" no 3 2 1
+2 1
+"\xe9" no
 16 17
 1 2 5 
 "ab\xc3\xa9" no

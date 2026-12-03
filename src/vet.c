@@ -5,6 +5,7 @@
 #include "doccomment.h"
 
 #include "lit.h"
+#include "../vm/src/wcwidth.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -61,6 +62,8 @@ typedef struct Vet {
 	Node *proc;           /* the procedure being walked */
 	VEC(Token *) fields;  /* field names no record has */
 	VEC(Node *) fieldprocs; /* the procedure of each */
+	VEC(Token *) withlits; /* uset literals inside a `with`, innermost last */
+	VEC(int) withsteps;   /* the step of each: WithBuiltin, WithGraphemes, WithUser */
 	VetResolver *resolve;
 	void *ctx;
 } Vet;
@@ -213,6 +216,84 @@ static void setmix(Vet *v, Node *n) {
 		report(v, n->binary.op, xstrndup("a cset and a uset are never identical", strlen("a cset and a uset are never identical")));
 }
 
+/* ---- uset members a step can match ---- */
+
+enum { WithBuiltin, WithGraphemes, WithUser };
+
+/* withmark notes the uset literals written in the body of the `with`
+ * n, and its step: &bytes, &codepoints (or &null), &graphemes, or one
+ * of the program's own, which vet cannot read. Parents are walked
+ * before children, so an inner `with`'s mark comes later. */
+static void withmark(Vet *v, Node *n) {
+	int step = WithUser;
+	Node *p = n->with.step;
+	if (p && p->kind == N_KEYWORD && p->keyword.name) {
+		Token *k = p->keyword.name;
+		const char *s = ttext(v, k);
+		if (k->len == 9 && !memcmp(s, "graphemes", 9))
+			step = WithGraphemes;
+		else if ((k->len == 10 && !memcmp(s, "codepoints", 10)) || (k->len == 5 && !memcmp(s, "bytes", 5)) ||
+			 (k->len == 4 && !memcmp(s, "null", 4)))
+			step = WithBuiltin;
+	}
+	KidStack stk = {0}, kids = {0};
+	if (n->with.body)
+		VPUSH(stk, ((Kid){NULL, n->with.body}));
+	while (stk.n) {
+		Node *m = stk.v[--stk.n].n;
+		if (m->kind == N_LITERAL && m->literal.tok && m->literal.tok->kind == T_USETLIT) {
+			VPUSH(v->withlits, m->literal.tok);
+			VPUSH(v->withsteps, step);
+		}
+		kids.n = 0;
+		syn_children(m, push, &kids);
+		for (size_t i = 0; i < kids.n; i++)
+			if (kids.v[i].n)
+				VPUSH(stk, kids.v[i]);
+	}
+	free(stk.v);
+	free(kids.v);
+}
+
+/* withstep is the step of the innermost `with` around the uset literal
+ * t, or WithBuiltin outside any. */
+static int withstep(Vet *v, Token *t) {
+	for (size_t i = v->withlits.n; i-- > 0;)
+		if (v->withlits.v[i] == t)
+			return v->withsteps.v[i];
+	return WithBuiltin;
+}
+
+/* member writes a uset member as a $"..." literal would spell it:
+ * printable ASCII as itself, other code points as \[hex], a byte of
+ * invalid UTF-8 as \xNN, so a decomposed letter shows its mark. */
+static void member(Buf *b, const char *s, size_t n) {
+	bufputc(b, '"');
+	for (size_t j = 0; j < n;) {
+		uint8_t c = (uint8_t)s[j];
+		int w = 1;
+		if (c == '"' || c == '\\')
+			bufprintf(b, "\\%c", c);
+		else if (c == '\n')
+			bufputs(b, "\\n");
+		else if (c == '\r')
+			bufputs(b, "\\r");
+		else if (c == '\t')
+			bufputs(b, "\\t");
+		else if (c >= 0x20 && c < 0x7f)
+			bufputc(b, (char)c);
+		else {
+			int32_t r = utf8decode((const uint8_t *)s + j, n - j, &w);
+			if (w > 1 || (c < 0x80))
+				bufprintf(b, "\\[%x]", (unsigned)r);
+			else
+				bufprintf(b, "\\x%02x", c), w = 1;
+		}
+		j += w > 0 ? (size_t)w : 1;
+	}
+	bufputc(b, '"');
+}
+
 static void visit(void *ctx, Node *n) {
 	Vet *v = ctx;
 	setmix(v, n);
@@ -301,6 +382,7 @@ static void visit(void *ctx, Node *n) {
 		break;
 	}
 	case N_WITH:
+		withmark(v, n);
 		if (v->opts.icon95) {
 			Buf m = {0};
 			bufputs(&m, "with: a Gcon control structure, not in Icon 9.5");
@@ -356,6 +438,49 @@ static void uescapes(Vet *v) {
 				j++; /* the escaped character */
 			}
 		}
+	}
+}
+
+/* usetmembers reports a uset literal's single strings that no step in
+ * force where it is written can match: a member is tested as one element
+ * under the step (member, any, many), so "ab" never matches under a
+ * built-in step, and a decomposed "e\[301]" (two code points, one
+ * grapheme) only under &graphemes, a trap where text comes composed.
+ * Inside `with &graphemes do` the second is fine, and inside a `with` of
+ * the program's own step both are. */
+static void usetmembers(Vet *v) {
+	for (size_t i = 0; i < v->syn->toks.n; i++) {
+		Token *t = &v->syn->toks.v[i];
+		LitUset u;
+		if (t->implicit || t->kind != T_USETLIT)
+			continue;
+		int step = withstep(v, t);
+		if (step == WithUser || lit_uset(ttext(v, t), t->len, &u))
+			continue;
+		for (size_t k = 0; k < u.nranges; k++) {
+			LitUrange *r = &u.ranges[k];
+			if (r->end != LitEndClosed || r->nlo != r->nhi || r->nlo == 0 || memcmp(r->lo, r->hi, r->nlo))
+				continue;
+			size_t ng = 0, ncp = 0;
+			for (size_t j = 0; j < r->nlo; j = u8gnext(r->lo, r->nlo, j))
+				ng++;
+			for (size_t j = 0; j < r->nlo; ncp++) {
+				int w;
+				utf8decode((const uint8_t *)r->lo + j, r->nlo - j, &w);
+				j += w > 0 ? (size_t)w : 1;
+			}
+			if (ng < 2 && (ncp < 2 || step == WithGraphemes))
+				continue;
+			Buf m = {0};
+			bufputs(&m, "uset member ");
+			member(&m, r->lo, r->nlo);
+			if (ng > 1)
+				bufprintf(&m, " is %zu graphemes: one element under no built-in step, so it never matches", ng);
+			else
+				bufprintf(&m, " is one grapheme of %zu code points: it matches only under &graphemes", ncp);
+			report(v, t, m.b);
+		}
+		lit_usetfree(&u);
 	}
 }
 
@@ -597,6 +722,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	}
 	docwarnings(&v);
 	uescapes(&v);
+	usetmembers(&v);
 	if (opts.icon95)
 		literals95(&v);
 	if (mine.n)

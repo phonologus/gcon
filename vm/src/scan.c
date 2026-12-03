@@ -193,8 +193,8 @@ static bool elargs(Value *a, int n, int k, int st, String *s, Bounds *bd, int64_
 }
 
 /* elin reports whether s's element e (from 0) is in the cset c or uset u. */
-static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Uset *u) {
-	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], c, u);
+static inline bool elin(String s, Bounds bd, int64_t e, int st, const Cset *c, const Uset *u) {
+	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], st, c, u);
 }
 
 /* ---- Keywords and operators ---- */
@@ -455,7 +455,7 @@ static bool uptonext(Gen *gg, Value *out) {
 	if (g->st != StepBytes) {
 		Bounds bd = step_bounds(g->s, g->st);
 		for (int64_t e = g->off; e < g->end; e++)
-			if (elin(g->s, bd, e, g->c, g->u)) {
+			if (elin(g->s, bd, e, g->st, g->c, g->u)) {
 				g->off = e + 1;
 				*out = intval(e + 1);
 				return true;
@@ -522,7 +522,7 @@ FN(f_many) {
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
 			return false;
 		int64_t e = i - 1;
-		while (e < j - 1 && elin(s, bd, e, c, u))
+		while (e < j - 1 && elin(s, bd, e, st, c, u))
 			e++;
 		*out = intval(e + 1);
 		return e > i - 1;
@@ -550,7 +550,7 @@ FN(f_any) {
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j) || i >= j)
 			return false;
 		*out = intval(i + 1);
-		return elin(s, bd, i - 1, c, u);
+		return elin(s, bd, i - 1, st, c, u);
 	}
 	if (!scanargs(a, n, 1, &s, &i, &j) || i >= j)
 		return false;
@@ -602,8 +602,8 @@ static bool balelnext(Gen *gg, Value *out) {
 	Bounds bd = step_bounds(g->s, g->st);
 	while (g->off < g->end) {
 		int64_t e = g->off++;
-		bool in1 = g->any1 || elin(g->s, bd, e, g->c1, g->u1);
-		bool in2 = elin(g->s, bd, e, g->c2, g->u2), in3 = elin(g->s, bd, e, g->c3, g->u3);
+		bool in1 = g->any1 || elin(g->s, bd, e, g->st, g->c1, g->u1);
+		bool in2 = elin(g->s, bd, e, g->st, g->c2, g->u2), in3 = elin(g->s, bd, e, g->st, g->c3, g->u3);
 		bool suspend = g->cnt == 0 && in1;
 		if (in2)
 			g->cnt++;

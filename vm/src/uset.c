@@ -216,6 +216,22 @@ bool uset_has(const Uset *c, const char *p, int64_t n) {
 	return i >= 0 && below((String){p, n}, &c->ranges[i]);
 }
 
+/* uset_member reports whether s is a member of c as member(c, s) sees
+ * it: one element under the step kind, and in c (a stray byte as
+ * U+FFFD, step_member). Under a user's step, step_bounds may leave for
+ * _stepfill, so it comes first. */
+bool uset_member(const Uset *c, String s, int kind) {
+	if (s.n == 0)
+		return false;
+	if (kind >= StepUser) {
+		Bounds b = step_bounds(s, kind);
+		return b.n == 1 && uset_has(c, s.s, s.n);
+	}
+	if (step_width(s, 0, kind) != s.n)
+		return false;
+	return step_member(s.s, s.n, kind, NULL, c);
+}
+
 /* ---- The algebra ---- */
 
 static Uset *complementof(const URange *r, int n) {
@@ -447,8 +463,8 @@ static bool iselement(String x, int kind) {
 		return false;
 	if (kind >= StepUser)
 		return true;
-	if (kind == StepCodepoints && x.n == 1)
-		return (uint8_t)x.s[0] < 0x80;
+	if ((kind == StepCodepoints || kind == StepGraphemes) && x.n == 1 && (uint8_t)x.s[0] >= 0x80)
+		return false; /* a stray byte: read as U+FFFD (step_member) */
 	return step_width(x, 0, kind) == x.n;
 }
 

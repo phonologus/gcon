@@ -17,6 +17,10 @@ the files it links (but not the library in Gcon's root), as
 	a link declaration naming the program's own file
 	\u or \U in a string or cset, which, as in Icon 9.5, is the
 	letter u or U: a code point is written \[hex], in $"..." or ${...}
+	a uset literal's single string that the step where it is written
+	cannot match: several graphemes, never one element under a
+	built-in step; one grapheme of several code points (a decomposed
+	letter), outside with &graphemes do
 
 The checks of the whole program (fields, string invocation) are made
 only for a complete program, one that declares main.

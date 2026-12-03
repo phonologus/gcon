@@ -35,29 +35,39 @@ few lines of Gcon from the step over one character.
   stops short of "m", `("a", "m"]` begins just after "a", and `"z"..`,
   or `["z",)`, has no upper end. `uset(x)` converts a string, a cset or
   a list of strings, `uset(s1, s2)` is a range made at run time, `&U`
-  is every string, `~`, `++`, `--` and `**` work as on csets, and
-  `member(u, s)` tests a string.
+  is `~${}`, and `~`, `++`, `--` and `**` work as on csets.
+- **The step gives the alphabet.** A uset says which strings; the step
+  in force says what one element is, and a program sees a uset's
+  *elements*: its members that are one element under the step. So a
+  literal is ranges over the alphabet. Under `&codepoints`,
+  `"α".."ω"` is the 25 Greek letters; under `&graphemes`, graphemes in
+  byte order, an "e" with a combining accent lying between "a" and "z";
+  outside a `with` bytes, as everywhere, a uset being the cset of its
+  one-byte strings. `&U` is the whole alphabet. `image`, `===` and the
+  algebra see the set of strings itself, whatever the step.
 - **Members are tested as elements.** `any`, `many`, `upto`, `bal` and
-  `trim` take each element of the subject under the step in force and
-  ask whether that string is in the set: under `with &graphemes do`,
-  `many(${"a".."z"})` passes over an "e" with a combining accent, one
-  grapheme lying between "a" and "z". Outside a `with` they read bytes,
-  as everywhere, and a uset is the cset of its one-byte strings.
+  `trim` test each element of the subject, and `member(u, s)` succeeds
+  if s is one element under the step and lies in u:
+  `member(${"a".."z"}, "apple")` fails under every built-in step, and
+  outside a `with` `member(${"é"}, "é")` fails too, "é" being two
+  bytes. Under `&codepoints` and `&graphemes` a byte of invalid UTF-8,
+  read as an element of its own, is tested as U+FFFD, the replacement
+  character, as Go reads it: `many(&U)` passes every element, and
+  `upto(${"\[fffd]"}, s)` finds damaged text. `gcon vet` reports a
+  literal's member that the step where it is written cannot match: `"ab"`,
+  or a decomposed `"e\[301]"` outside `with &graphemes do`.
 - **A cset is a set of strings too**, its one-byte strings: `c ++ u` is
   a uset, and a cset given where a uset is wanted is taken so. Under a
   step, a string given for a set is the set of its elements:
   `with &codepoints do upto("éü", s)`.
-- **Counted by the step.** As a set of strings a range is not finite:
-  "a".."z" holds "ab" and "abc" too. But a program sees a uset through
-  the step in force, as it sees a string: `*u`, `!u`, `?u` and
-  `string(u)` take its *elements*, its members that are one element
-  under the step, in byte order. Outside a `with` those are its
-  one-byte strings, so `*${"a".."z"}` is 26, as `*&lcase` is; under
-  `&codepoints` its code points, so `*${"α".."ω"}` is 25 and `*&U`
-  1,112,064, every Unicode scalar value (a stray byte of invalid UTF-8
-  is read as an element, but is not a code point, and is not counted).
-  Under `&graphemes` a range really is not finite, since a letter can
-  carry any number of marks: there, and under a step of your own,
+- **Counted by the step.** `*u`, `!u`, `?u` and `string(u)` take the
+  elements, in byte order. Outside a `with` they are the one-byte
+  strings: `*${"a".."z"}` is 26, and `*&U` 256, as `*&cset` is. Under
+  `&codepoints` they are code points: `*${"α".."ω"}` is 25, and `*&U`
+  1,112,064, every Unicode scalar value. Bytes and code points are
+  alphabets in the strict sense, finite. A grapheme is a sequence of
+  code points, and there are infinitely many (a letter can carry any
+  number of marks): under `&graphemes`, and under a step of your own,
   `*`, `!` and `?` of a uset with a range are run-time errors and
   `string(u)` fails, while a uset of single strings counts those that
   are one element (under your own step, all but ""). `cset(u)` is its

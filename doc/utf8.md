@@ -42,7 +42,8 @@ Output:
 ## The scanning functions, defined
 
 Under a step, `any`, `many` and `upto` take each element of the subject
-and ask whether that string is in the set: [member](ref/structures.md#member).
+and ask whether that string is in the set: [member](ref/structures.md#member),
+under the same step.
 They are built into gcon-vm, being hot, but each is a few lines of Gcon
 from the elements; Icon 9.5's cset scanning has the same shape, with a
 byte as the element. Over a list of the elements, positions counting
@@ -61,19 +62,19 @@ procedure chars(s)
 end
 
 procedure Any(c, L, i)
-   if member(c, L[i]) then return i + 1
+   if with unext do member(c, L[i]) then return i + 1
 end
 
 procedure Many(c, L, i)
    local j
    j := i
-   while member(c, L[j]) do j +:= 1
+   while with unext do member(c, L[j]) do j +:= 1
    if j > i then return j
 end
 
 procedure Upto(c, L, i)
    every i := i to *L do
-      if member(c, L[i]) then suspend i
+      if with unext do member(c, L[i]) then suspend i
 end
 
 procedure main()

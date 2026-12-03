@@ -365,15 +365,17 @@ included: `["a", "m")` is from "a" up to but not including "m",
 `("a", "m"]` from just after "a" to "m", and `["z",)` every string from
 "z" on. image() writes a uset in that notation, its single strings
 bare. ~, ++, --, \*\* work on usets, a cset or a string converting as
-uset(x) does; [member()](structures.md#member) tests a string.
+uset(x) does; [member()](structures.md#member) tests a string as one
+element under the step in force.
 
 A range of strings is not finite: "a".."z" holds "ab", "abc" and so on.
-But \*u, !u, ?u and string(u) take the uset's elements under the step in
-force, its members that are one element under the step, in byte order:
+But the step in force gives the alphabet, and \*u, !u, ?u and string(u)
+take the uset's elements, its members that are one element under the
+step, in byte order:
 outside a `with` its one-byte strings (\*${"a".."z"} is 26), under
 `&codepoints` its code points (\*${"α".."ω"} is 25; \*&U is 1,112,064,
-the Unicode scalar values, a stray byte of invalid UTF-8 not among
-them). Under `&graphemes` and a step of your own the elements are not
+the Unicode scalar values; a byte of invalid UTF-8 is tested as U+FFFD
+and not counted apart). Under `&graphemes` and a step of your own the elements are not
 finite: there a uset with a range is run-time error 112, 113 or 116,
 and string(u) fails, while a uset of single strings has those of them
 that are one element (under your own step, all but ""). cset(u) is the
@@ -393,7 +395,7 @@ procedure main()
    with &codepoints do write(image(uset("héllo")))
    with &codepoints do write(*${"α".."ω"}, " ", *${"a".."z"})
    write(image(${"a".."z"} -- ${"m"}), " ", image(~${"b".."c"}))
-   write(member(${"a".."z"}, "zebra") | "no", " ", member(${"a".."z"}, "apple"))
+   write(member(${"a".."z"}, "apple") | "no", " ", member(${"a".."z"}, "z"))
    with &graphemes do
       $"cafe\[301]!" ? write(image(tab(many(${"a".."z"}))))
 end
@@ -406,7 +408,7 @@ ${"h", "l", "o", "\xa9", "\xc3"} 5
 ${"h", "l", "o", "é"}
 25 26
 ${["a", "m"), ("m", "z"]} ${["", "b"), ("c",)}
-no apple
+no z
 "cafe\xcc\x81"
 ```
 

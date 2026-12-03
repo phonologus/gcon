@@ -471,6 +471,7 @@ Uset *usetrange(String lo, String hi); /* uset(lo, hi) */
 Uset *usetop(int op, const Uset *a, const Uset *b); /* '+', '*', '-' */
 Uset *ucomplement(const Uset *c);
 bool uset_has(const Uset *c, const char *p, int64_t n);
+bool uset_member(const Uset *c, String s, int step); /* member(c, s): one element under step, in c */
 int64_t uset_size(const Uset *c); /* its strings, -1 if not finite */
 int64_t uset_count(const Uset *c, int step); /* its elements under step, -1 if not finite */
 bool uset_equal(const Uset *a, const Uset *b);
@@ -596,7 +597,7 @@ int64_t step_gnext(const char *s, int64_t n, int64_t off);   /* the grapheme at 
 int64_t step_gprev(const char *s, int64_t n, int64_t off); /* the grapheme ending at off starts */
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
-bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+bool step_member(const char *p, int64_t n, int kind, const Cset *c, const Uset *u); /* an element in a cset or uset */
 void step_set(Value v, int st, Cset *d, Cset **c, Uset **u);
 void step_mark(void);                 /* the collector: the procedures used as steps */
 void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */

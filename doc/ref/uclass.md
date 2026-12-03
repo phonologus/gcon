@@ -32,7 +32,7 @@ procedure main()
    with &graphemes do
       "Ωμέγα, 42 €" ? while tab(upto(uclass("L"))) do
          write(tab(many(uclass("L"))))
-   write(member(uclass("Nd"), "٤"), " ", member(uclass("Greek"), "Ω"))
+   with &codepoints do write(member(uclass("Nd"), "٤"), " ", member(uclass("Greek"), "Ω"))
    write(uclass("Klingon") | "no such class")
 end
 ```

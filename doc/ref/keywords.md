@@ -1094,13 +1094,17 @@ hello
 ## &U
 
 ```
-&U : u                                  every string
+&U : u                                  every element
 ```
 
-&U is the uset of every string: `~${}`. A Gcon addition, not in Icon
-9.5. As with any uset, its members are tested as the elements of the
-step in force: under `with &graphemes do`, `tab(any(&U))` is the next
-grapheme of the subject; outside a `with`, the next byte.
+&U is `~${}`, the uset of every string: under the step in force, every
+element, the whole alphabet. A Gcon addition, not in Icon 9.5. Outside
+a `with` it is the 256 bytes, as &cset; under `&codepoints` every code
+point (\*&U is 1,112,064, the Unicode scalar values); under
+`&graphemes` every grapheme, which is not finite. As with any uset, its
+members are tested as the elements of the step in force: under
+`with &graphemes do`, `tab(any(&U))` is the next grapheme of the
+subject; outside a `with`, the next byte.
 
 ```icon
 link gcon

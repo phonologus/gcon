@@ -93,9 +93,9 @@ procedure complete(t)
 end
 
 # uany, umany and uupto are any, many and upto by their definitions,
-# over the characters c of a string.
+# over the characters c of a string, member under the same step.
 procedure uany(u, c, i)
-   if member(u, c[i]) then return i + 1
+   if with unext do member(u, c[i]) then return i + 1
 end
 
 procedure umany(u, c, i)
@@ -108,7 +108,7 @@ end
 procedure uupto(u, c)
    local i
    every i := 1 to *c do
-      if member(u, c[i]) then suspend i
+      if with unext do member(u, c[i]) then suspend i
 end
 
 procedure failed(what, s, i)

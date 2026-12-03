@@ -7,6 +7,6 @@ procedure main()
    write("caf\u00e9")                # reported: "cafu00e9"
    write('\U01F600')                 # reported: a cset
    write("\\u00e9", "\x41")         # fine: an escaped backslash; \x
-   write(${"caf\[e9]"}, "café")    # fine: a uset; UTF-8 in the source
+   write(${"\[e9]"}, "café")       # fine: a uset; UTF-8 in the source
    write($"caf\[e9]", "\[e9]")       # fine: Gcon's string; 9.5's "[e9]"
 end

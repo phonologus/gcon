@@ -39,8 +39,22 @@ procedure main()
    write(image(cset(S)), " ", image(cset(${"a", "é"})))
 
    # membership: member(), and the scanning functions by element
-   write(member(S, "apple"), " ", member(S, "z"), " ", member(S, "zebra") | "no",
-      " ", image(member(&U, "")), " ", member(uset('abc'), "b"), " ", member(uset('abc'), "bc") | "no")
+   # member(u, s): s one element under the step, and in u
+   write(member(S, "apple") | "no", " ", member(S, "z"), " ", member(S, "zebra") | "no",
+      " ", member(&U, "") | "no", " ", member(uset('abc'), "b"), " ", member(uset('abc'), "bc") | "no",
+      " ", member(${"é"}, "é") | "no")
+   with &codepoints do
+      write(member(${"é"}, "é"), " ", member(S, "apple") | "no", " ", member(${"ab"}, "ab") | "no")
+   with &graphemes do
+      write(image(member(S, $"e\[301]")), " ", member(${"ab"}, "ab") | "no")
+   # a byte of invalid UTF-8, under &codepoints and &graphemes, is U+FFFD
+   with &codepoints do
+      write(image(member(&U, "\xe9")), " ", image(member(${"\[fffd]"}, "\xe9")),
+         " ", member(${"\xe9"}, "\xe9") | "no", " ", "a\xe9b" ? *tab(many(&U)),
+         " ", upto(${"\[fffd]"}, "a\xe9\xffb\[fffd]"), " ", *${"\xe9", "\[fffd]"})
+   with &graphemes do
+      write(upto(${"\[fffd]"}, "a\xe9b"), " ", *${"\xe9", "e\[301]"})
+   write(image(member(${"\xe9"}, "\xe9")), " ", member(${"\[fffd]"}, "\xe9") | "no")
    # bytes outside a `with`: a uset's one-byte members
    s ? write(*tab(many(&U)), " ", &pos)
    every writes(upto(${"é", "a".."c"}, s), " ")
