@@ -309,13 +309,14 @@ static Gen *idxgen(bool (*next)(Gen *, Value *), void *p, Value v) {
 typedef struct UsetGen {
 	Gen g;
 	Uset *u;
+	int step;
 	UsetIter it;
 } UsetGen;
 
 static bool usetnext(Gen *gg, Value *out) {
 	UsetGen *g = (UsetGen *)gg;
 	String s;
-	if (!uset_next(g->u, &g->it, &s))
+	if (!uset_next(g->u, g->step, &g->it, &s))
 		return false;
 	*out = strval(s);
 	return true;
@@ -336,9 +337,10 @@ GENFN(o_bang) {
 	case KTable: return omapgen(&((Table *)x.w.p)->m, x.w.p, 0);
 	case KSet: return omapgen(&((Set *)x.w.p)->m, NULL, 1);
 	case KUset: {
-		if (uset_size(x.w.p) < 0) /* not finite */
+		if (uset_count(x.w.p, curstep()) < 0) /* not finite under the step */
 			runerrv(116, x);
 		UsetGen *g = gcnew(sizeof *g, T_GEN);
+		g->step = curstep();
 		g->g.next = usetnext;
 		g->g.mark = usetmark;
 		g->u = x.w.p;
@@ -415,12 +417,12 @@ FN(o_random) {
 	case KCset:
 		return randomchar(cset_string(x.w.p), out, StepBytes);
 	case KUset: {
-		int64_t k = uset_size(x.w.p);
-		if (k < 0) /* not finite */
+		int64_t k = uset_count(x.w.p, curstep());
+		if (k < 0) /* not finite under the step */
 			runerrv(113, x);
 		if (k == 0)
 			return false;
-		*out = strval(uset_nth(x.w.p, randindex(k)));
+		*out = strval(uset_nth(x.w.p, curstep(), randindex(k)));
 		return true;
 	}
 	case KList: {

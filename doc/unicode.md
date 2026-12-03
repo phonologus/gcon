@@ -47,9 +47,21 @@ few lines of Gcon from the step over one character.
   a uset, and a cset given where a uset is wanted is taken so. Under a
   step, a string given for a set is the set of its elements:
   `with &codepoints do upto("éü", s)`.
-- **A range is not finite:** "a".."z" holds "ab" and "abc" too. `*u`,
-  `?u` and `!u` of a uset that is not finite are run-time errors, and
-  `string(u)` fails.
+- **Counted by the step.** As a set of strings a range is not finite:
+  "a".."z" holds "ab" and "abc" too. But a program sees a uset through
+  the step in force, as it sees a string: `*u`, `!u`, `?u` and
+  `string(u)` take its *elements*, its members that are one element
+  under the step, in byte order. Outside a `with` those are its
+  one-byte strings, so `*${"a".."z"}` is 26, as `*&lcase` is; under
+  `&codepoints` its code points, so `*${"α".."ω"}` is 25 and `*&U`
+  1,112,064, every Unicode scalar value (a stray byte of invalid UTF-8
+  is read as an element, but is not a code point, and is not counted).
+  Under `&graphemes` a range really is not finite, since a letter can
+  carry any number of marks: there, and under a step of your own,
+  `*`, `!` and `?` of a uset with a range are run-time errors and
+  `string(u)` fails, while a uset of single strings counts those that
+  are one element (under your own step, all but ""). `cset(u)` is its
+  one-byte strings.
 
 ```icon
 link unicode

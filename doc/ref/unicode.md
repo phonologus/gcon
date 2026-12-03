@@ -367,10 +367,17 @@ included: `["a", "m")` is from "a" up to but not including "m",
 bare. ~, ++, --, \*\* work on usets, a cset or a string converting as
 uset(x) does; [member()](structures.md#member) tests a string.
 
-A uset of ranges is not finite: "a".."z" holds "ab", "abc" and so on.
-\*u, ?u and !u of a uset that is not finite are run-time errors 112, 113
-and 116, and string(u) and cset(u) fail. A range's single strings are
-those of `"s".."s\x00"`.
+A range of strings is not finite: "a".."z" holds "ab", "abc" and so on.
+But \*u, !u, ?u and string(u) take the uset's elements under the step in
+force, its members that are one element under the step, in byte order:
+outside a `with` its one-byte strings (\*${"a".."z"} is 26), under
+`&codepoints` its code points (\*${"α".."ω"} is 25; \*&U is 1,112,064,
+the Unicode scalar values, a stray byte of invalid UTF-8 not among
+them). Under `&graphemes` and a step of your own the elements are not
+finite: there a uset with a range is run-time error 112, 113 or 116,
+and string(u) fails, while a uset of single strings has those of them
+that are one element (under your own step, all but ""). cset(u) is the
+uset's one-byte strings.
 
 The scanning functions test each element of the subject, under the step
 in force, as a string: under `with &graphemes do`, many(${"a".."z"}) is
@@ -384,6 +391,7 @@ procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
    with &codepoints do write(image(uset("héllo")))
+   with &codepoints do write(*${"α".."ω"}, " ", *${"a".."z"})
    write(image(${"a".."z"} -- ${"m"}), " ", image(~${"b".."c"}))
    write(member(${"a".."z"}, "zebra") | "no", " ", member(${"a".."z"}, "apple"))
    with &graphemes do
@@ -396,12 +404,14 @@ Output:
 ```
 ${"h", "l", "o", "\xa9", "\xc3"} 5
 ${"h", "l", "o", "é"}
+25 26
 ${["a", "m"), ("m", "z"]} ${["", "b"), ("c",)}
 no apple
 "cafe\xcc\x81"
 ```
 
-**Gcon:** errors 112, 113 and 116 for a uset that is not finite.
+**Gcon:** errors 112, 113 and 116 for a uset that is not finite under
+the step in force.
 
 **See also:** [&U](keywords.md#u) and [cset()](values.md#cset)
 

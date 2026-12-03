@@ -1100,15 +1100,53 @@ of its one-byte strings (its `bits`, at a cset's offset, so the byte
 paths take it unchanged); under a step each element is looked up by
 binary search. A cset is a set of strings wherever a uset is wanted
 (`c ++ u`, `uset(c)`), and under a step a string given for a set is
-the set of its elements. A set of ranges is infinite unless each range
-is `[s, s\x00...]`: `*`, `?` and `!` raise 112, 113 and 116, and
-`string` and `cset` fail. `member(u, s)` tests a string; a cset stays
+the set of its elements. `*`, `?`, `!`, `string` and `cset` take its
+elements under the step in force (below, "usets by the step"; at first
+its strings, errors 112, 113 and 116 for any range). `member(u, s)` tests a string; a cset stays
 9.5's error 122 there, since gcon-vm cannot tell a 9.5 file's call
 from a Gcon one's. `uclass`'s classes are generated as half-open
 ranges, `[a, b+1)`: the strings that begin with one of their code
 points, so that a letter with its combining marks is a letter at the
 top of a range as at the bottom. Predicates (a procedure as a set)
 are deferred.
+
+### Decision (Sean, 2026-12-03): usets by the step
+
+A uset is a set of strings, independent of any step, which keeps the
+algebra exact; but a program sees it through the step in force, as it
+sees a string. The step defines the alphabet: a string is a sequence
+of its elements, and a uset, as the program reads it, the subset of
+them it holds. Membership already worked so (`any`, `many`, `upto`
+test elements); `*u`, `!u`, `?u` and `string(u)` now do too, where
+they counted the strings, so that `*${"a".."z"}` was error 112 even
+under `&codepoints` (Sean: a programmer sees a finite subset of their
+alphabet, and an error there is unexpected; `notes/step.txt`, "Usets
+by the step").
+
+- **`&bytes`** (outside a `with`): the one-byte members, as the cset
+  of them; `*${"a".."z"}` is 26, `*${"α".."ω"}` 1 (the byte `\xcf` lies
+  between `"\xce\xb1"` and `"\xcf\x89"`), `*&U` 256.
+- **`&codepoints`**: the Unicode scalar values that are members, in
+  byte order, which is code point order; `*&U` is 1,112,064. A stray
+  byte of invalid UTF-8 is an element where `&codepoints` reads a
+  string, but not a code point: a uset does not count or generate one
+  (else `"α".."ω"` would hold `"\xcf"`), though `any` still matches it.
+- **`&graphemes`** and a user's step: the alphabet is not finite (a
+  base and any number of marks), so a uset with an infinite range is
+  error 112, 113 or 116, and `string(u)` fails; a finite one has those
+  of its strings that are one element (under a user's step all but
+  `""`, since gcon-vm cannot call the procedure on each without
+  Gcon's help).
+- `cset(u)` is the one-byte members, always: it no longer fails.
+  `image(u)`, `===`, `member(u, s)` and the algebra stay the set of
+  strings.
+
+`vm/src/uset.c`: under bytes and code points the alphabet is numbered
+in byte order (`rankel`, `nthel`; code points by lead byte, each lead
+byte's sequences contiguous in code point order), so a range's
+elements are an interval of numbers: counting is arithmetic, `!u`
+walks the intervals, `?u` indexes them. `vm/tests/programs/uset.icn`
+records the cases.
 
 ### Decision (Sean, 2026-12-03): `unext`, `uprev`, `gnext`, `gprev`
 

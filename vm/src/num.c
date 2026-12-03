@@ -232,8 +232,8 @@ FN(o_size) {
 	case KCoexp: *out = intval(((Coexp *)x.w.p)->results); return true;
 	case KCset: *out = intval(cset_size(x.w.p)); return true;
 	case KUset: {
-		int64_t k = uset_size(x.w.p);
-		if (k < 0) /* not finite */
+		int64_t k = uset_count(x.w.p, curstep());
+		if (k < 0) /* not finite under the step */
 			runerrv(112, x);
 		*out = intval(k);
 		return true;

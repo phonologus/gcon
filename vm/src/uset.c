@@ -335,7 +335,8 @@ static String member(String lo, int64_t k) {
 	return sbstring(&b);
 }
 
-bool uset_next(const Uset *c, UsetIter *it, String *out) {
+/* strnext is the next of a finite set's strings, in order. */
+static bool strnext(const Uset *c, UsetIter *it, String *out) {
 	while (it->ri < c->nranges) {
 		const URange *r = &c->ranges[it->ri];
 		if (it->k < rangesize(r)) {
@@ -348,48 +349,214 @@ bool uset_next(const Uset *c, UsetIter *it, String *out) {
 	return false;
 }
 
-String uset_nth(const Uset *c, int64_t k) {
-	for (int i = 0; i < c->nranges; i++) {
-		int64_t n = rangesize(&c->ranges[i]);
-		if (k < n)
-			return member(c->ranges[i].lo, k);
-		k -= n;
-	}
-	return (String){"", 0};
+/* ---- Elements under a step ----
+ *
+ * What a program counts, generates and picks from a uset, and what it
+ * converts to a string, is its elements under the step in force
+ * (design/design.md, "Usets by the step"): its members that are one
+ * element of a string under the step. Under &bytes and &codepoints the
+ * elements, the alphabet, are finite, and numbered in byte order:
+ * rankel(x) is how many lie below x and nthel the k'th, so a range's
+ * elements are an interval of numbers. Bytes: the 256 one-byte strings.
+ * Code points: the Unicode scalar values, each valid UTF-8 sequence,
+ * those of two to four bytes with the lead byte L in code point order
+ * (after L itself if L is ASCII). A byte of invalid UTF-8 is an element
+ * where &codepoints reads a string, but it is not a code point: a uset
+ * does not count or generate it (a range of code points would otherwise
+ * hold stray lead bytes: "\xcf" lies between "α" and "ω"). Under &graphemes and a user's step the
+ * alphabet is not finite: a uset is finite there only where its strings
+ * are, and its elements are those of them that are one element (under a
+ * user's step, each but "": Gcon cannot ask the procedure without
+ * calling it). */
+
+static int64_t cpstart[257]; /* the number of the first code point with the lead byte L; cpstart[256] all of them */
+
+/* leadn is how many valid sequences of two to four bytes begin with the
+ * byte L, the first of them *first's. */
+static int64_t leadn(int L, int32_t *first) {
+	*first = 0;
+	if (L >= 0xC2 && L <= 0xDF)
+		return *first = (L & 0x1F) << 6, 64;
+	if (L == 0xE0)
+		return *first = 0x800, 32 * 64;
+	if (L >= 0xE1 && L <= 0xEF) /* ED: no surrogates */
+		return *first = (L & 0x0F) << 12, L == 0xED ? 32 * 64 : 64 * 64;
+	if (L == 0xF0)
+		return *first = 0x10000, 48 * 4096;
+	if (L >= 0xF1 && L <= 0xF4)
+		return *first = (L & 0x07) << 18, L == 0xF4 ? 16 * 4096 : 64 * 4096;
+	return 0;
 }
 
-bool uset_string(const Uset *c, String *out) {
-	if (c->str) {
+static bool alphabetic(int kind) { return kind == StepBytes || kind == StepCodepoints; }
+
+static int64_t alphn(int kind) { return kind == StepBytes ? 256 : cpstart[256]; }
+
+/* rankel is how many elements lie below x, in byte order. */
+static int64_t rankel(int kind, String x) {
+	if (x.n == 0)
+		return 0;
+	int L = (uint8_t)x.s[0];
+	if (kind == StepBytes)
+		return L + (x.n > 1);
+	int64_t r = cpstart[L];
+	if (x.n == 1)
+		return r;
+	r += L < 0x80;
+	int32_t first;
+	int64_t lo = 0, hi = leadn(L, &first);
+	while (lo < hi) {
+		int64_t m = lo + (hi - lo) / 2;
+		uint8_t b[4];
+		int n = utf8encode(b, first + (int32_t)m);
+		if (scmp((String){(const char *)b, n}, x) < 0)
+			lo = m + 1;
+		else
+			hi = m;
+	}
+	return r + lo;
+}
+
+/* nthel is element k, from 0. */
+static String nthel(int kind, int64_t k) {
+	if (kind == StepBytes)
+		return bytestr((int)k);
+	int lo = 0, hi = 255;
+	while (lo < hi) {
+		int m = (lo + hi + 1) / 2;
+		if (cpstart[m] <= k)
+			lo = m;
+		else
+			hi = m - 1;
+	}
+	int64_t j = k - cpstart[lo];
+	if (lo < 0x80)
+		return bytestr(lo);
+	int32_t first;
+	leadn(lo, &first);
+	uint8_t b[4];
+	int n = utf8encode(b, first + (int32_t)j);
+	SB s = {0};
+	sbadd(&s, (const char *)b, (size_t)n);
+	return sbstring(&s);
+}
+
+/* iselement reports whether x is one element under the step kind. */
+static bool iselement(String x, int kind) {
+	if (x.n == 0)
+		return false;
+	if (kind >= StepUser)
+		return true;
+	if (kind == StepCodepoints && x.n == 1)
+		return (uint8_t)x.s[0] < 0x80;
+	return step_width(x, 0, kind) == x.n;
+}
+
+/* rangeels is the numbers [*a, *b) of the elements in r. */
+static void rangeels(const URange *r, int kind, int64_t *a, int64_t *b) {
+	*a = rankel(kind, r->lo);
+	if (r->end == UEndNone)
+		*b = alphn(kind);
+	else
+		*b = rankel(kind, r->hi) + (r->end == UEndClosed && iselement(r->hi, kind));
+	if (*b < *a)
+		*b = *a;
+}
+
+int64_t uset_count(const Uset *c, int kind) {
+	int64_t n = 0;
+	if (alphabetic(kind)) {
+		for (int i = 0; i < c->nranges; i++) {
+			int64_t a, b;
+			rangeels(&c->ranges[i], kind, &a, &b);
+			n += b - a;
+		}
+		return n;
+	}
+	if (uset_size(c) < 0)
+		return -1;
+	UsetIter it = {0};
+	String s;
+	while (strnext(c, &it, &s))
+		n += iselement(s, kind);
+	return n;
+}
+
+bool uset_next(const Uset *c, int kind, UsetIter *it, String *out) {
+	if (!alphabetic(kind)) {
+		String s;
+		while (strnext(c, it, &s))
+			if (iselement(s, kind)) {
+				*out = s;
+				return true;
+			}
+		return false;
+	}
+	while (it->ri < c->nranges) {
+		if (!it->started) {
+			rangeels(&c->ranges[it->ri], kind, &it->k, &it->end);
+			it->started = true;
+		}
+		if (it->k < it->end) {
+			*out = nthel(kind, it->k++);
+			return true;
+		}
+		it->ri++;
+		it->started = false;
+	}
+	return false;
+}
+
+String uset_nth(const Uset *c, int kind, int64_t k) {
+	String s = {"", 0};
+	if (alphabetic(kind)) {
+		for (int i = 0; i < c->nranges; i++) {
+			int64_t a, b;
+			rangeels(&c->ranges[i], kind, &a, &b);
+			if (k < b - a)
+				return nthel(kind, a + k);
+			k -= b - a;
+		}
+		return s;
+	}
+	UsetIter it = {0};
+	while (uset_next(c, kind, &it, &s) && k-- > 0)
+		;
+	return s;
+}
+
+bool uset_string(const Uset *c, int kind, String *out) {
+	if (kind == StepBytes && c->str) {
 		*out = *(String *)c->str;
 		return true;
 	}
-	if (uset_size(c) < 0)
+	if (uset_count(c, kind) < 0)
 		return false;
 	SB b = {0};
 	UsetIter it = {0};
 	String s;
-	while (uset_next(c, &it, &s))
+	while (uset_next(c, kind, &it, &s))
 		sbadd(&b, s.s, (size_t)s.n);
 	*out = sbstring(&b);
-	String *keep = gcnew(sizeof *keep, T_STRHDR);
-	*keep = *out;
-	((Uset *)c)->str = keep;
+	if (kind == StepBytes) {
+		String *keep = gcnew(sizeof *keep, T_STRHDR);
+		*keep = *out;
+		((Uset *)c)->str = keep;
+	}
 	return true;
 }
 
-bool uset_cset(const Uset *c, Cset **out) {
-	int64_t n = uset_size(c), ones = 0;
-	for (int i = 0; i < 4; i++)
-		ones += __builtin_popcountll(c->bits[i]);
-	if (n != ones)
-		return false;
+Cset *uset_cset(const Uset *c) {
 	Cset *r = gcnew(sizeof *r, T_CSET);
 	memcpy(r->bits, c->bits, sizeof r->bits);
-	*out = r;
-	return true;
+	return r;
 }
 
 void uset_init(void) {
+	for (int L = 0; L < 256; L++) {
+		int32_t first;
+		cpstart[L + 1] = cpstart[L] + (L < 0x80) + leadn(L, &first);
+	}
 	URange all = {{"", 0}, {"", 0}, UEndNone};
 	UsetUniv = uset_make(&all, 1);
 	gcroot((void **)&UsetUniv);

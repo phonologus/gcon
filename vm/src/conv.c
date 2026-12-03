@@ -411,7 +411,7 @@ bool cvnum(Value v, Value *out) {
 	case KUset:
 		{
 			String s;
-			return uset_string(v.w.p, &s) && str2num(s, out);
+			return uset_string(v.w.p, curstep(), &s) && str2num(s, out);
 		}
 	}
 	return false;
@@ -511,16 +511,18 @@ bool cvstr(Value v, String *out) {
 		*out = cset_string(v.w.p);
 		return true;
 	case KUset:
-		return uset_string(v.w.p, out);
+		return uset_string(v.w.p, curstep(), out);
 	}
 	return false;
 }
 
-/* cvcset converts v to a cset: a uset whose members are all one-byte
- * strings is the cset of them; any other uset fails. */
+/* cvcset converts v to a cset: a uset to the cset of its one-byte
+ * members, its elements under &bytes. */
 bool cvcset(Value v, Cset **out) {
-	if (VKIND(v) == KUset)
-		return uset_cset(v.w.p, out);
+	if (VKIND(v) == KUset) {
+		*out = uset_cset(v.w.p);
+		return true;
+	}
 	if (VKIND(v) == KCset) {
 		*out = v.w.p;
 		return true;

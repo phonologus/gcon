@@ -11,6 +11,7 @@ procedure main()
 
    # literals: members and ranges; images; sizes
    write(type(${"é"}), " ", *${"a", "é", "世"}, " ", image(${"世", "a", "é"}), " ", image('é'))
+   with &codepoints do write(*${"a", "é", "世"}, " ", *${"\[e9]", "\xe9"}, " ", *${"ab", "a".."a\x00\x00"})
    write(image(&U), " ", image(~&U), " ", image(~${"a"}))
    write(image(${"α".."ω"}), " ", image(${["a", "m"), ("m", "z"]}), " ", image(${"z"..}))
    write(image(${}), " ", image(${"\[e9]", "\xe9"}), " ", *${"\[e9]", "\xe9"},
@@ -18,16 +19,24 @@ procedure main()
    write(image(${["a", "b\x00")}), " ", image(${("a", "b"]}), " ", image(${"b", "a".."b", "c"}),
       " ", image(${["a", "b"), ["b", "c")}), " ", image(${["a", "b"), ("b", "c")}))
 
-   # not finite: *, ? and ! are errors, conversions fail
+   # by the step: finite under bytes and code points, not under graphemes
    S := ${"a".."z"}
+   write(*S, " ", *${"α".."ω"}, " ", *&U, " ", string(S))
+   with &codepoints do
+      write(*S, " ", *${"α".."ω"}, " ", *&U, " ", *${"\[7f]"..}, " ", *${["\[800]", "\[fffd]"]}, " ", *${["a", "b")})
+   with &codepoints do every writes(!${"ο".."σ", "\[1f600]".."\[1f602]"})
+   write()
+   with &graphemes do write(*${"e", "e\[301]", "ab", "\[1f1ef]\[1f1f5]"})
    &error := -1
-   *S | writes(&errornumber, " ")
-   ?S | writes(&errornumber, " ")
-   !S | writes(&errornumber, " ")
-   string(S) | writes("fails ")
-   cset(S) | writes("fails ")
+   with &graphemes do {
+      *S | writes(&errornumber, " ")
+      ?S | writes(&errornumber, " ")
+      !S | writes(&errornumber, " ")
+      string(S) | writes("fails ")
+   }
    write()
    &error := 0
+   write(image(cset(S)), " ", image(cset(${"a", "é"})))
 
    # membership: member(), and the scanning functions by element
    write(member(S, "apple"), " ", member(S, "z"), " ", member(S, "zebra") | "no",
@@ -63,11 +72,17 @@ procedure main()
    write(image(string(${"é", "a"})), " ", image(cset(${"a", "b"})), " ", (${"a"} === 'a') | "differ")
    every writes(image(!${"zé", "\xe9", "a", ["q", "q\x00"]}), " ")
    write()
+   with &codepoints do {
+      write(image(string(${"é", "a"})))
+      every writes(image(!${"zé", "\xe9", "a", ["q", "q\x00"], "é"}), " ")
+      write()
+   }
    every writes(image(!sort([${"b"}, 'a', "x", ${"a"}, ${"a".."b"}])), " ")
    write()
    t := table(0)
    every t[${"é"} | ${"é"} | 'é'] +:= 1
    every c := !sort(t) do writes(image(c[1]), "=", c[2], " ")
    write()
-   write(image(?${"é"}), " ", (?${} | "fails"), " ", *uset(&cset))
+   write(?${"é"} | "fails", " ", (?${} | "fails"), " ", *uset(&cset))
+   with &codepoints do write(image(?${"é"}), " ", ?${"a".."a"}, " ", *uset(&cset))
 end

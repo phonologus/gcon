@@ -471,19 +471,21 @@ Uset *usetrange(String lo, String hi); /* uset(lo, hi) */
 Uset *usetop(int op, const Uset *a, const Uset *b); /* '+', '*', '-' */
 Uset *ucomplement(const Uset *c);
 bool uset_has(const Uset *c, const char *p, int64_t n);
-int64_t uset_size(const Uset *c); /* -1 if it is not finite */
+int64_t uset_size(const Uset *c); /* its strings, -1 if not finite */
+int64_t uset_count(const Uset *c, int step); /* its elements under step, -1 if not finite */
 bool uset_equal(const Uset *a, const Uset *b);
 int uset_compare(const Uset *a, const Uset *b); /* the order sort gives */
 uint64_t uset_hash(const Uset *c);
 bool uset_isuniv(const Uset *c);
-bool uset_string(const Uset *c, String *out); /* its members in order, if finite */
-bool uset_cset(const Uset *c, Cset **out);    /* if its members are one-byte strings */
+bool uset_string(const Uset *c, int step, String *out); /* its elements in order, if finite */
+Cset *uset_cset(const Uset *c); /* its one-byte members */
 typedef struct UsetIter {
 	int ri;
-	int64_t k;
+	int64_t k, end;
+	bool started;
 } UsetIter;
-bool uset_next(const Uset *c, UsetIter *it, String *out); /* a finite set's members */
-String uset_nth(const Uset *c, int64_t k); /* member k, 0-based, for ?u */
+bool uset_next(const Uset *c, int step, UsetIter *it, String *out); /* its elements under step, in order */
+String uset_nth(const Uset *c, int step, int64_t k); /* element k, 0-based, for ?u */
 extern Uset *UsetUniv; /* &U: every string */
 void uset_init(void);
 bool cvuset(Value v, Uset **out);

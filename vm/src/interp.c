@@ -499,7 +499,7 @@ static bool operint(Frame *f, Instr *in, Builtin *b) {
 			case KSet: v = intval(((Set *)x.w.p)->m.live); break;
 			case KRecord: v = intval(((Record *)x.w.p)->t->nfields); break;
 			case KCset: v = intval(cset_size(x.w.p)); break;
-			case KUset: if (uset_size(x.w.p) < 0) return false; v = intval(uset_size(x.w.p)); break;
+			case KUset: v = intval(uset_count(x.w.p, StepBytes)); break;
 			default: return false;
 			}
 			ok = true;
