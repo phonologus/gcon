@@ -1,0 +1,89 @@
+# Built-ins that call back (vm/design/design.md, "Built-ins that call
+# back"): member(p, x), p a predicate, a procedure or built-in function,
+# x if p(x) succeeds. Gcon's own (the branch predicates), so the expected
+# output is recorded from gcon, not iconx.
+link gcon
+
+global calls, last
+
+procedure main()
+   local L, C, n
+   calls := 0
+   # a procedure: succeeds, fails
+   write(member(even, 4), " ", member(even, 3) | "no")
+   # in a loop, and in every
+   n := 0
+   every member(even, 1 to 10) do n +:= 1
+   write(n, " even of 10")
+   L := []
+   every put(L, member(vowel, !"education"))
+   every writes(!L)
+   write()
+   # a built-in function as the predicate
+   write(member(integer, "12"), " ", member(integer, "x") | "no", " ", member(numeric, " 7 "))
+   # bounded: a generator gives its first result, and is not resumed
+   calls := 0
+   write(member(gen3, "x"), " after ", calls, " call")
+   # nested: a predicate that asks member of another predicate
+   write(member(evenpos, 4), " ", member(evenpos, -4) | "no")
+   # deep: member inside the predicate inside member, 2000 deep (member
+   # produces x, the outermost k)
+   write(deep(2000))
+   # a co-expression activated inside a predicate
+   C := create (1 to 3)
+   every 1 to 4 do writes(if member(viaco, C) then last else "done", " ")
+   write()
+   # an error inside the predicate, converted to failure
+   &error := -1
+   write(member(bad, 1) | ("failed: " || &errornumber))
+   &error := 0
+   # an error raised by the asking built-in after the callback: none here;
+   # a procedure value held in a variable, and string invocation's result
+   p := proc("even")
+   write(member(p, 10))
+   # many calls: the frames are recycled, and a collection runs meanwhile
+   n := 0
+   every member(alloc, 1 to 20000) do n +:= 1
+   write(n, " with allocation")
+end
+
+procedure even(i)
+   return i % 2 = 0
+end
+
+procedure vowel(c)
+   return any('aeiou', c)
+end
+
+procedure gen3(x)
+   calls +:= 1
+   suspend x | x | x
+end
+
+procedure evenpos(i)
+   return member(even, i) & i > 0
+end
+
+procedure deep(k)
+   if k = 0 then return "bottom"
+   return member(deeper, k)
+end
+
+procedure deeper(k)
+   return deep(k - 1)
+end
+
+procedure viaco(C)
+   return last := @C
+end
+
+procedure bad(x)
+   return x + "no number"
+end
+
+procedure alloc(i)
+   local L
+   L := list(50, i)
+   return *L = 50
+end
+status 0

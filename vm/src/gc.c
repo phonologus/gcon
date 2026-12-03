@@ -418,6 +418,8 @@ static void trace(Work w) {
 			break;
 		markptr(f->caller);
 		markvalues(f->slots, (size_t)(f->proc->nlocals + f->proc->ntemps));
+		if (f->cont && f->cont != FILLCONT) /* a callback's: the built-in waiting on it */
+			markptr(f->cont);
 		break;
 	}
 	case T_COEXP: {

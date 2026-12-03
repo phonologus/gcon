@@ -1289,9 +1289,10 @@ generational, bump-pointer collector ("Where performance stands")
 would keep a nursery in the cache but must move objects, and is still a
 project of its own.
 
-## Planned (Sean, 2026-12-03): built-ins that call back
+## Built-ins that call back (Sean, 2026-12-03)
 
-Not built. Predicates (procedures as sets, `notes/step.txt`, "Predicates:
+Planned below; built on the branch `predicates`, its mechanism and a
+first client, `member(p, x)` (status at the end). Predicates (procedures as sets, `notes/step.txt`, "Predicates:
 sets by intension") need `any`, `many`, `upto`, `bal`, `trim` and
 `member` to call a Gcon procedure per element. A user's step avoided
 the need (`_stepfill`: the built-in leaves by `longjmp`, the step fills
@@ -1378,3 +1379,26 @@ now: documented as slower than a set.
 **Order.** The mechanism, with `member(p, x)` its first and smallest
 client; `any`, `many` and `upto`; `bal` and `trim`; `_stepfill` only if
 a reason appears.
+
+**Status (2026-12-03, branch `predicates`).** Built as planned:
+`CbGen` and `callback()` (`vm.h`), `cbcall`, `cbresume` and `cbreturn`
+(`interp.c`), `Frame.cont` (kept NULL on recycled frames by
+`cbreturn` and `unfill`, so `allocframe` stores nothing), a
+`_stepfill` frame's `cont` the sentinel `FILLCONT`, so `OpReturn` and
+`OpFail` still make one comparison; the collector marks a callback
+frame's continuation. A built-in or record constructor as the callee
+is called at once, bounded; a built-in callee that itself calls back
+is error 500 for now. The first client is `member(p, x)`, p a
+procedure or built-in function (`struct.c`). `vm/tests/programs/
+callback.icn` checks success and failure, every, a built-in predicate,
+a generator bounded to one call, nesting, 2000 levels of member within
+member, a co-expression activated inside the predicate, an error in it
+converted to failure, and 20000 calls that allocate; its output is the
+same under `GCONVMSTRESS` 1, 7 and 100 and the sanitizers, and a
+million levels deep is error 301, as any deep recursion. bmark beside
+trunk: 0.97 to 1.06, noise. Open: the traceback shows the callee
+called from the asking line (`bad(1) from line 3`), not a line of its
+own for the built-in; a 9.5 file's `member(p, x)` now calls p where
+iconx gives error 122 (gcon-vm cannot tell the file), to gate before
+a merge; OpOper (operators) cannot ask yet, only calls and
+resumptions.

@@ -179,7 +179,9 @@ If X is a set, member(X, x) succeeds if x is a member of X but fails otherwise. 
 **Gcon:** X may also be a uset: x, a string, is a member if it is one
 element under the step in force and the uset holds it (a byte of
 invalid UTF-8 under `&codepoints` or `&graphemes` as U+FFFD), so
-member(${"a".."z"}, "apple") fails ([uset()](unicode.md#uset)). A cset
+member(${"a".."z"}, "apple") fails ([uset()](unicode.md#uset)). X may also be a
+predicate, a procedure or built-in function p: x is a member if p(x)
+succeeds (its first result). A cset
 is error 122, as in 9.5.
 
 ```icon

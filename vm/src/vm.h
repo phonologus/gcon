@@ -244,6 +244,7 @@ struct Frame {
 	int suspended; /* it has suspended: its caller may hold it, so it is never recycled */
 	Frame *caller;
 	int64_t depth; /* its own and its callers' frames' costs, to its chain's root (deepen) */
+	Gen *cont; /* a callback's frame: the built-in to resume when it returns (FILLCONT: _stepfill's); NULL otherwise, as recycled */
 	Value slots[];
 };
 
@@ -292,6 +293,12 @@ typedef struct VM {
 	Value scanstep; /* the step of the scan in progress (beside &subject, &pos): a `with`'s, or &null */
 	Value needstep, needstr; /* a user step and string whose boundaries a built-in asked for (step.c) */
 	struct Proc *fillproc; /* gcon._stepfill, which fills them in Gcon, once found */
+	/* a call a built-in asked for (callback(), interp.c): taken at once */
+	bool pending;
+	Value cbproc;
+	Value cbargs[4];
+	int cbnargs;
+	struct CbGen *cbgen;
 	int64_t trace;
 	int64_t level;
 	int64_t dump;
@@ -310,6 +317,35 @@ typedef struct VM {
 } VM;
 
 extern VM vm;
+
+/* ---- Built-ins that call back (interp.c; vm/design/design.md, "Built-ins
+ * that call back") ----
+ *
+ * A built-in that needs a procedure called (a predicate, a comparison)
+ * keeps its state in a CbGen, a generator whose next is its
+ * continuation, asks for the call with callback() and returns false. The
+ * interpreter makes the call, an ordinary frame on the running chain, and
+ * when it returns, fails or suspends (bounded: its first result) stores
+ * the outcome in cbval and cbok and calls next again, in place of the
+ * asking instruction (a call, or the resumption of a generator): true
+ * completes it, false fails it, false after another callback() asks
+ * again. Nothing recurses in C. A function's CbGen is oneshot: it is not
+ * kept as the instruction's generator. Its mark must mark cbval
+ * (cbmark). The built-in captures what it reads (the subject, its
+ * positions) before it asks: the callee may change &subject and &pos,
+ * and a collection may run, so it keeps no Bounds or raw pointers across
+ * a call. */
+typedef struct CbGen {
+	Gen g;
+	Value cbval; /* the callee's result, &null if it failed */
+	bool cbok;   /* whether it produced one */
+	bool oneshot;
+} CbGen;
+
+void callback(CbGen *g, Value p, const Value *args, int nargs); /* ask for p(args...); nargs <= 4 */
+void cbmark(CbGen *g);                                         /* marks cbval */
+extern Gen fillcont;                                           /* a _stepfill frame's cont */
+#define FILLCONT (&fillcont)
 
 /* nographics: the program was built without graphics (gcon -nographics):
  * no graphics functions, open fails for a window, and &window, &x, ...

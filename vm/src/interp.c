@@ -438,16 +438,23 @@ static bool gennext(Value h, Value *out) {
 	return g->next(g, out);
 }
 
-static void next(Frame *f, Instr *in, Value h) {
+static Frame *cbcall(Frame *f);
+
+/* next runs the generator h for f's instruction (a call or a
+ * resumption), producing the frame to run: f, or a callback's. */
+static Frame *next(Frame *f, Instr *in, Value h) {
 	Value v;
 	if (gennext(h, &v)) {
 		f->temps[in->h] = h;
 		f->temps[in->dst.index] = v;
 		f->pc = in->l1;
+	} else if (__builtin_expect(vm.pending, 0)) {
+		return cbcall(f);
 	} else {
 		f->temps[in->h] = NONE;
 		f->pc = in->l2;
 	}
+	return f;
 }
 
 /* ---- Fast paths ---- */
@@ -680,6 +687,139 @@ static char *fromstr(Frame *f) {
 			vm.step = NULLV; \
 	} while (0)
 
+/* ---- Built-ins that call back (vm.h, CbGen) ----
+ *
+ * A built-in asks with callback() and returns false; the instruction
+ * that called it (OpCall, or OpResume of its generator) sees vm.pending
+ * on its failure path only, so nothing else pays, and cbcall makes the
+ * call: a procedure gets an ordinary frame whose cont is the built-in's
+ * CbGen, its caller the asking frame, whose pc stays on the asking
+ * instruction; a built-in or a record constructor is called at once.
+ * When the frame returns, fails or suspends, cbreturn hands the outcome
+ * to the CbGen and cbresume runs its next in place of the instruction.
+ * A _stepfill frame is one too, its cont FILLCONT (unfill). */
+
+Gen fillcont;
+
+void callback(CbGen *g, Value p, const Value *args, int nargs) {
+	if (nargs > 4)
+		abort();
+	vm.cbgen = g;
+	vm.cbproc = p;
+	for (int i = 0; i < nargs; i++)
+		vm.cbargs[i] = args[i];
+	vm.cbnargs = nargs;
+	vm.pending = true;
+}
+
+void cbmark(CbGen *g) { markvalue(g->cbval); }
+
+/* cbresume runs g's next for the asking frame c, whose instruction (a
+ * call or a resumption: its h, dst, l1 and l2) completes, fails, or asks
+ * again (vm.pending, left for cbcall). */
+static Frame *cbresume(Frame *c, CbGen *g) {
+	Instr *in = &c->proc->code[c->pc];
+	vm.cur = c;
+	SETSTEP(c, in);
+	Value v;
+	if (g->g.next(&g->g, &v)) {
+		c->temps[in->h] = g->oneshot ? NONE : ptrval(KGen, g);
+		c->temps[in->dst.index] = v;
+		c->pc = in->l1;
+	} else if (!vm.pending) {
+		c->temps[in->h] = NONE;
+		c->pc = in->l2;
+	}
+	return c;
+}
+
+/* cbcall makes the call the frame f's instruction asked for (vm.pending):
+ * a procedure's frame to run, or, for a built-in or record constructor,
+ * the call itself, bounded, and the asker resumed, until it completes or
+ * asks for a procedure. */
+static Frame *cbcall(Frame *f) {
+	while (vm.pending) {
+		vm.pending = false;
+		CbGen *g = vm.cbgen;
+		Value p = vm.cbproc, args[8];
+		int n = vm.cbnargs;
+		for (int i = 0; i < n; i++)
+			args[i] = vm.cbargs[i];
+		vm.cbgen = NULL;
+		vm.cbproc = NULLV;
+		Value v = NULLV;
+		bool ok = false;
+		switch (VKIND(p)) {
+		case KProc: {
+			Proc *pr = p.w.p;
+			Frame *nf = newframe(pr, args, n);
+			nf->cont = &g->g;
+			deepen(nf, f);
+			if (tracing())
+				tracecall(f, f->pc, pr, nf->locals, pr->nparams);
+			vm.level++;
+			nf->caller = f;
+			vm.cur = nf;
+			return nf;
+		}
+		case KBuiltin: {
+			Builtin *b = p.w.p;
+			n = adjust(b, args, n);
+			if (b->restore) {
+				int64_t old;
+				ok = b->restore(b, args, n, &v, &old);
+				if (ok)
+					vm.pos = old; /* bounded: its first result, &pos as before */
+			} else if (b->gen) {
+				Gen *gg = b->gen(b, args, n);
+				ok = gg->next(gg, &v);
+			} else
+				ok = b->fn(b, args, n, &v);
+			if (vm.pending) /* a built-in callee that calls back: not yet */
+				runerr(500);
+			break;
+		}
+		case KRecordType:
+			v = ptrval(KRecord, construct(p.w.p, args, n));
+			ok = true;
+			break;
+		default:
+			runerrv(106, p);
+		}
+		g->cbval = ok ? deref(v) : NULLV;
+		g->cbok = ok;
+		f = cbresume(f, g);
+	}
+	return f;
+}
+
+/* cbreturn leaves the callback frame f, which returned v (ok), failed, or
+ * suspended v (its first result: f is dropped, never resumed), for the
+ * built-in that asked: f's caller, resumed. */
+static Frame *cbreturn(Frame *f, Value v, bool ok, const char *how) {
+	vm.level--;
+	if (tracing()) {
+		Buf b = {0};
+		bufstr(&b, f->proc->name);
+		bufputs(&b, how);
+		if (ok) {
+			bufputc(&b, ' ');
+			outimage(&b, v, 0);
+		}
+		traceat(f, f->pc, b.b, b.n);
+		free(b.b);
+	}
+	Frame *c = f->caller;
+	CbGen *g = (CbGen *)f->cont;
+	f->cont = NULL;
+	if (!f->suspended)
+		recycle(f, v);
+	g->cbval = ok ? v : NULLV;
+	g->cbok = ok;
+	c = cbresume(c, g);
+	return vm.pending ? cbcall(c) : c;
+}
+
 /* Dispatch: computed goto where the compiler has it (GCC, Clang), each
  * handler jumping straight to the next; else a switch. NEXT is the safe
  * point: a collection runs there, when one is due. */
@@ -827,7 +967,9 @@ static void loop(Frame *f) {
 				if (b->fn(b, args, n, &v)) {
 					f->temps[in->dst.index] = v;
 					f->pc = in->l1;
-				} else
+				} else if (__builtin_expect(vm.pending, 0))
+					f = cbcall(f);
+				else
 					f->pc = in->l2;
 				NEXT;
 			}
@@ -841,7 +983,7 @@ static void loop(Frame *f) {
 				vm.spare = VKIND(old) == KGen ? old.w.p : NULL;
 				Gen *g = b->gen(b, args, n);
 				vm.spare = NULL;
-				next(f, in, ptrval(KGen, g));
+				f = next(f, in, ptrval(KGen, g));
 				NEXT;
 			}
 			/* And of a procedure, not variadic: its arguments are
@@ -919,14 +1061,16 @@ static void loop(Frame *f) {
 					vm.spare = VKIND(old) == KGen ? old.w.p : NULL;
 					Gen *g = b->gen(b, args, n);
 					vm.spare = NULL;
-					next(f, in, ptrval(KGen, g));
+					f = next(f, in, ptrval(KGen, g));
 				} else {
 					f->temps[in->h] = NONE;
 					Value v;
 					if (b->fn(b, args, n, &v)) {
 						f->temps[in->dst.index] = v;
 						f->pc = in->l1;
-					} else
+					} else if (__builtin_expect(vm.pending, 0))
+						f = cbcall(f);
+					else
 						f->pc = in->l2;
 				}
 				NEXT;
@@ -992,7 +1136,7 @@ static void loop(Frame *f) {
 				break;
 			}
 			case KGen:
-				next(f, in, hv);
+				f = next(f, in, hv);
 				NEXT;
 			default:
 				abort();
@@ -1001,8 +1145,8 @@ static void loop(Frame *f) {
 		}
 		CASE(OpReturn) {
 			Value v = retderef(f, ref(f, in->x));
-			if (__builtin_expect(f->proc == vm.fillproc, 0)) { /* boundaries filled: run the asker again */
-				f = unfill(f, v);
+			if (__builtin_expect(f->cont != NULL, 0)) { /* a callback: resume the asker */
+				f = f->cont == FILLCONT ? unfill(f, v) : cbreturn(f, v, true, " returned");
 				NEXT;
 			}
 			vm.level--;
@@ -1032,8 +1176,8 @@ static void loop(Frame *f) {
 			NEXT;
 		}
 		CASE(OpFail) {
-			if (__builtin_expect(f->proc == vm.fillproc, 0)) {
-				f = unfill(f, NONE);
+			if (__builtin_expect(f->cont != NULL, 0)) {
+				f = f->cont == FILLCONT ? unfill(f, NONE) : cbreturn(f, NONE, false, " failed");
 				NEXT;
 			}
 			vm.level--;
@@ -1062,6 +1206,11 @@ static void loop(Frame *f) {
 		}
 		CASE(OpSuspend) {
 			Value v = retderef(f, ref(f, in->x));
+			if (__builtin_expect(f->cont != NULL && f->cont != FILLCONT, 0)) { /* bounded: its first result */
+				f->suspended = 1;
+				f = cbreturn(f, v, true, " suspended");
+				NEXT;
+			}
 			vm.level--;
 			if (tracing()) {
 				Buf b = {0};
@@ -1122,6 +1271,7 @@ static void loop(Frame *f) {
  * again (OpReturn). */
 static Frame *fillframe(void) {
 	Frame *c = vm.cur, *nf = allocframe(vm.fillproc);
+	nf->cont = FILLCONT;
 	nf->locals[0] = vm.needstep;
 	nf->locals[1] = vm.needstr;
 	vm.needstep = vm.needstr = NULLV;
@@ -1139,6 +1289,7 @@ static Frame *unfill(Frame *f, Value v) {
 	Frame *c = f->caller;
 	Value step = f->locals[0], s = f->locals[1];
 	vm.level--;
+	f->cont = NULL;
 	recycle(f, NONE);
 	vm.cur = c;
 	step_install(step, s, VKIND(v) == KNone ? NULLV : v);
