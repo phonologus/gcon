@@ -52,17 +52,33 @@ String concat(String a, String b) {
 		strfree += b.n;
 		return (String){a.s, a.n + b.n};
 	}
-	bool prepend = !append && b.s == strlo;
+	/* b is the last result made, and shorter than a: s ||:= t || u, t || u
+	 * made where s's block had no room. a is what grows, so it is not
+	 * the prepending case, s := t || s, though b begins a block too. */
+	bool fresh = strfree && b.s + b.n == strfree && b.n < a.n;
+	bool prepend = !append && !fresh && b.s == strlo;
 	if (prepend && a.n <= strlo - strbase) {
 		strlo -= a.n;
 		memcpy(strlo, a.s, (size_t)a.n);
 		return (String){strlo, a.n + b.n};
 	}
-	/* A result that outgrew its block is being grown: leave room for
-	 * half as much again, after it or before it, so that growing costs
-	 * amortised time. */
 	size_t n = (size_t)(a.n + b.n), cap;
-	char *p = gcrawcap(append || prepend ? n + n / 2 : n, &cap);
+	/* A new result goes at the block's free tail where it fits, as in
+	 * iconx's one region: so s ||:= t || u makes t || u just after s,
+	 * and joins them without copying (adjacent, above). */
+	if (!append && !prepend && strfree && n <= (size_t)(strend - strfree)) {
+		char *p = strfree;
+		memcpy(p, a.s, (size_t)a.n);
+		memcpy(p + a.n, b.s, (size_t)b.n);
+		strfree = p + n;
+		return (String){p, (int64_t)n};
+	}
+	/* A result that outgrew its block is being grown (appended to,
+	 * prepended to, or joined to a fresh result): leave room for half
+	 * as much again, after it or before it, so that growing costs
+	 * amortised time. */
+	bool grow = append || prepend || fresh;
+	char *p = gcrawcap(grow ? n + n / 2 : n, &cap);
 	strbase = p;
 	strend = p + cap;
 	if (prepend)
