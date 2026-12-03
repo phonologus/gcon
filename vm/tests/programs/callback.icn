@@ -102,7 +102,7 @@ procedure scanning()
    with &codepoints do {
       s ? while tab(upto(alpha)) do writes(image(tab(many(alpha))), " ")
       write()
-      every writes(upto(wide, "aé世b界"), " ")
+      every writes(upto(multibyte, "aé世b界"), " ")
       write()
    }
    with &graphemes do
@@ -140,7 +140,8 @@ procedure nest(c)
    return k = 3
 end
 
-procedure wide(c)
+# multibyte: more than one byte (its own step, bytes: * counts them)
+procedure multibyte(c)
    return *c > 1
 end
 
