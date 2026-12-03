@@ -1,5 +1,11 @@
 # Gcon
 
+> **New to Gcon? Start with the [Introduction to Gcon](doc/intro.md).**
+> It is Icon 9.5, unchanged; then what `link gcon` adds, shown in examples
+> you can run: text read by code point and by grapheme, usets, classic
+> scanning and reversal that keep accents, flags and emoji whole.
+> Once built, `gcon doc intro` opens it in your browser.
+
 Gcon is an implementation of the [Icon](https://www.cs.arizona.edu/icon/)
 programming language, version 9.5, written in C. It has a translator,
 a virtual machine and several graphics display servers. One script builds
@@ -88,6 +94,7 @@ gcon doc [name]                     # the documentation, in your browser
 browser, and `gcon help` is the manual of the commands. The same pages
 are here, in [doc](doc/index.md):
 
+- [Introduction to Gcon](doc/intro.md) (`gcon doc intro`)
 - [Getting started](doc/start.md) and [editors](doc/editors.md)
 - [Differences from Icon 9.5](doc/icon95.md),
   [strings and Unicode](doc/unicode.md), [graphics](doc/graphics.md)
