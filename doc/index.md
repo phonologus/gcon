@@ -12,6 +12,12 @@ opens it in your browser; `gcon doc NAME` opens one page, and `gcon doc
 -text NAME` prints it. Served by `gcon doc`, every example program can
 be edited and run where it stands.
 
+## Start here
+
+- [Introduction to Gcon](intro.md): it is Icon 9.5; what `link gcon`
+  adds, and stepping through strings by code point, grapheme or a step
+  of your own
+
 ## Using Gcon
 
 - [Getting started](start.md): building Gcon, the root, running and
