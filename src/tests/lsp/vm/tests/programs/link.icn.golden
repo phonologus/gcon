@@ -110,6 +110,6 @@
 {"jsonrpc":"2.0","id":109,"result":{"signatures":[{"label":"write(x1, x2, ...)","documentation":{"kind":"markdown","value":"Write the arguments followed by a newline; a file argument directs the following output to that file."},"parameters":[{"label":"x1"},{"label":"x2"},{"label":"..."}]}],"activeSignature":0,"activeParameter":0}}
 {"jsonrpc":"2.0","id":110,"result":{"range":{"start":{"line":17,"character":9},"end":{"line":17,"character":18}},"placeholder":"whichfile"}}
 {"jsonrpc":"2.0","id":111,"result":{"changes":{"file://ROOT/vm/tests/programs/link.icn":[{"range":{"start":{"line":17,"character":9},"end":{"line":17,"character":18}},"newText":"zzz"}]}}}
-{"jsonrpc":"2.0","id":112,"result":[{"name":"main","kind":12,"location":{"uri":"file://ROOT/vm/tests/programs/link.icn","range":{"start":{"line":8,"character":10},"end":{"line":8,"character":14}}},"containerName":"link.icn"}]}
+{"jsonrpc":"2.0","id":112,"result":[{"name":"main","kind":12,"location":{"uri":"file://ROOT/vm/tests/programs/link.icn","range":{"start":{"line":8,"character":10},"end":{"line":8,"character":14}}},"containerName":"link.icn"},{"name":"main","kind":23,"location":{"uri":"file://ROOT/vm/tests/programs/recordmain.icn","range":{"start":{"line":4,"character":7},"end":{"line":4,"character":11}}},"containerName":"recordmain.icn"}]}
 {"jsonrpc":"2.0","id":113,"result":[]}
 {"jsonrpc":"2.0","id":114,"result":null}
