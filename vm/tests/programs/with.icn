@@ -72,7 +72,7 @@ procedure ops()
    write(*s, " ", (with &codepoints do *s))
    # trim by element
    write(image(with &codepoints do trim("abé  ")))
-   write(image(with &codepoints do trim("abéé", ${"é"})))
+   write(image(with &codepoints do trim("abéé", $'é')))
    write(image(with &codepoints do trim("abé\xa9", '\xa9')))
    write(image(trim("abé\xa9", '\xa9')))
    # csets stay bytes

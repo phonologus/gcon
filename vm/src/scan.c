@@ -4,8 +4,6 @@
  * under a step (Gcon's `with`, step.c), where they count elements.
  */
 #include "vm.h"
-
-#include <stdlib.h>
 #include "wcwidth.h"
 
 #include <string.h>
@@ -141,6 +139,12 @@ static inline __attribute__((always_inline)) bool scanargs(Value *a, int n, int 
 	return true;
 }
 
+static Cset *csetarg(Value *a, int n, int i, Cset *d) {
+	if (ISNULL(ARG(i)))
+		return d;
+	return mustcset(a[i]);
+}
+
 static bool matches(String s, int64_t off, int64_t end, String t) {
 	return off + t.n <= end && memcmp(s.s + off, t.s, (size_t)t.n) == 0;
 }
@@ -193,8 +197,8 @@ static bool elargs(Value *a, int n, int k, int st, String *s, Bounds *bd, int64_
 }
 
 /* elin reports whether s's element e (from 0) is in the cset c or uset u. */
-static inline bool elin(String s, Bounds bd, int64_t e, int st, const Cset *c, const Uset *u) {
-	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], st, c, u);
+static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Uset *u) {
+	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], c, u);
 }
 
 /* ---- Keywords and operators ---- */
@@ -234,10 +238,12 @@ FN(o_compl) {
 
 /* ---- Functions ---- */
 
-/* cset(x) converts x to a cset, failing if it cannot: a uset only if
- * its members are all one-byte strings. */
+/* cset(x) converts x to a cset, failing if it cannot; a uset is never
+ * made a cset (error 128). */
 FN(f_cset) {
 	(void)b;
+	if (VKIND(ARG(0)) == KUset)
+		runerrv(128, a[0]);
 	Cset *c;
 	if (!cvcset(ARG(0), &c))
 		return false;
@@ -245,32 +251,16 @@ FN(f_cset) {
 	return true;
 }
 
-/* uset(x) converts x to a uset, failing if it cannot (cvuset), and
- * takes a list of strings as the set of them; uset(lo, hi) is the
- * range of strings from lo to hi, both included. */
+/* uset(x) converts x to a uset, failing if it cannot: a string's
+ * characters read as UTF-8, and a cset's members exactly, the one
+ * conversion from a cset to a uset, which is never made silently. */
 FN(f_uset) {
 	(void)b;
+	if (VKIND(ARG(0)) == KCset) {
+		*out = ptrval(KUset, usetofcset(a[0].w.p));
+		return true;
+	}
 	Uset *u;
-	if (n > 1 && !ISNULL(ARG(1))) {
-		*out = ptrval(KUset, usetrange(muststr(ARG(0)), muststr(ARG(1))));
-		return true;
-	}
-	if (VKIND(ARG(0)) == KList) {
-		List *l = a[0].w.p;
-		URange *r = xcalloc((size_t)l->n + 1, sizeof *r);
-		for (int64_t i = 0; i < l->n; i++) {
-			String s;
-			if (!cvstr(*list_at(l, i), &s)) {
-				free(r);
-				return false;
-			}
-			r[i] = (URange){s, s, UEndClosed};
-		}
-		u = uset_make(r, (int)l->n);
-		free(r);
-		*out = ptrval(KUset, u);
-		return true;
-	}
 	if (!cvuset(ARG(0), &u))
 		return false;
 	*out = ptrval(KUset, u);
@@ -438,13 +428,37 @@ GENFN(f_find) {
 	return &g->g;
 }
 
-/* setarg takes argument k of a scanning function as a set (step_set). */
-static void setarg(Value *a, int n, int k, int st, Cset *d, Cset **c, Uset **u) { step_set(ARG(k), st, d, c, u); }
+/* With a uset, characters are read as UTF-8 within the first end bytes
+ * of s (a sequence the region's end splits is bytes). uat reads the
+ * character at off: an ASCII byte with no decoding; from 0x80, a valid
+ * sequence is a code point, and any other byte is that byte (*byte). */
+static inline int32_t uat(String s, int64_t off, int64_t end, int *w, bool *byte) {
+	uint8_t b = (uint8_t)s.s[off];
+	*w = 1;
+	*byte = true;
+	if (b < 0x80)
+		return b;
+	int32_t r = utf8decode((const uint8_t *)s.s + off, (size_t)(end - off), w);
+	if (r == RuneError && *w == 1)
+		return b;
+	*byte = false;
+	return r;
+}
+
+static inline bool uhas(const Uset *u, int32_t r, bool byte) {
+	return byte ? uset_hasbyte(u, r) : uset_hasrune(u, r);
+}
+
+static inline bool uin(const Uset *u, String s, int64_t off, int64_t end, int *w) {
+	bool byte;
+	int32_t r = uat(s, off, end, w, &byte);
+	return uhas(u, r, byte);
+}
 
 typedef struct UptoGen {
 	Gen g;
 	Cset *c;
-	Uset *u; /* under a step, if the set is one (setarg) */
+	Uset *u; /* if set, characters are read as UTF-8 */
 	String s;
 	int64_t off, end;
 	int st; /* the step, if not bytes: off and end are elements */
@@ -455,7 +469,7 @@ static bool uptonext(Gen *gg, Value *out) {
 	if (g->st != StepBytes) {
 		Bounds bd = step_bounds(g->s, g->st);
 		for (int64_t e = g->off; e < g->end; e++)
-			if (elin(g->s, bd, e, g->st, g->c, g->u)) {
+			if (elin(g->s, bd, e, g->c, g->u)) {
 				g->off = e + 1;
 				*out = intval(e + 1);
 				return true;
@@ -464,6 +478,19 @@ static bool uptonext(Gen *gg, Value *out) {
 		return false;
 	}
 	const uint8_t *s = (const uint8_t *)g->s.s;
+	if (g->u) {
+		for (int64_t o = g->off; o < g->end;) {
+			int w;
+			if (uin(g->u, g->s, o, g->end, &w)) {
+				g->off = o + w;
+				*out = intval(o + 1);
+				return true;
+			}
+			o += w;
+		}
+		g->off = g->end;
+		return false;
+	}
 	const Cset *c = g->c;
 	for (int64_t o = g->off; o < g->end; o++)
 		if (cset_has(c, s[o])) {
@@ -486,12 +513,15 @@ static void uptomark(Gen *gg) {
 
 GENFN(f_upto) {
 	(void)b;
-	Cset *c;
-	Uset *u;
+	Cset *c = NULL;
+	Uset *u = NULL;
+	if (VKIND(ARG(0)) == KUset)
+		u = a[0].w.p;
+	else
+		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
 	int st = argstep(a, n, 1);
-	setarg(a, n, 0, st, NULL, &c, &u);
 	Bounds bd;
 	if (st != StepBytes && !elargs(a, n, 1, st, &s, &bd, &i, &j))
 		return &failgen;
@@ -511,18 +541,21 @@ GENFN(f_upto) {
 
 FN(f_many) {
 	(void)b;
-	Cset *c;
-	Uset *u;
+	Cset *c = NULL;
+	Uset *u = NULL;
+	if (VKIND(ARG(0)) == KUset)
+		u = a[0].w.p;
+	else
+		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
 	int st = argstep(a, n, 1);
-	setarg(a, n, 0, st, NULL, &c, &u);
 	if (st != StepBytes) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
 			return false;
 		int64_t e = i - 1;
-		while (e < j - 1 && elin(s, bd, e, st, c, u))
+		while (e < j - 1 && elin(s, bd, e, c, u))
 			e++;
 		*out = intval(e + 1);
 		return e > i - 1;
@@ -531,40 +564,54 @@ FN(f_many) {
 		return false;
 	const uint8_t *p = (const uint8_t *)s.s;
 	int64_t off = i - 1, end = j - 1;
-	while (off < end && cset_has(c, p[off]))
-		off++;
+	if (u) {
+		int w;
+		while (off < end && uin(u, s, off, end, &w))
+			off += w;
+	} else
+		while (off < end && cset_has(c, p[off]))
+			off++;
 	*out = intval(off + 1);
 	return off > i - 1;
 }
 
 FN(f_any) {
 	(void)b;
-	Cset *c;
-	Uset *u;
+	Cset *c = NULL;
+	Uset *u = NULL;
+	if (VKIND(ARG(0)) == KUset)
+		u = a[0].w.p;
+	else
+		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
 	int st = argstep(a, n, 1);
-	setarg(a, n, 0, st, NULL, &c, &u);
 	if (st != StepBytes) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j) || i >= j)
 			return false;
 		*out = intval(i + 1);
-		return elin(s, bd, i - 1, st, c, u);
+		return elin(s, bd, i - 1, c, u);
 	}
 	if (!scanargs(a, n, 1, &s, &i, &j) || i >= j)
 		return false;
+	if (u) {
+		int w;
+		bool in = uin(u, s, i - 1, j - 1, &w);
+		*out = intval(i + w);
+		return in;
+	}
 	*out = intval(i + 1);
 	return cset_has(c, (uint8_t)s.s[i - 1]);
 }
 
-/* bal reads bytes with csets (a uset as the cset of its one-byte members),
- * and elements under a step, each set a cset or a uset (setarg), c1
- * any element if omitted. */
+/* bal reads bytes with csets, and UTF-8 characters if any of its cset
+ * arguments is a uset: then all are usets (a cset converted exactly),
+ * and c1 defaults to &uset. */
 typedef struct BalGen {
 	Gen g;
 	Cset *c1, *c2, *c3;
-	Uset *u1, *u2, *u3; /* under a step, those that are usets */
+	Uset *u1, *u2, *u3; /* if set, characters are read as UTF-8 */
 	String s;
 	int64_t off, end, cnt;
 	int st;    /* the step, if not bytes: balelnext */
@@ -574,9 +621,23 @@ typedef struct BalGen {
 static bool balnext(Gen *gg, Value *out) {
 	BalGen *g = (BalGen *)gg;
 	while (g->off < g->end) {
-		int64_t o = g->off++;
-		uint8_t ch = (uint8_t)g->s.s[o];
-		bool in1 = cset_has(g->c1, ch), in2 = cset_has(g->c2, ch), in3 = cset_has(g->c3, ch);
+		int64_t o = g->off;
+		bool in1, in2, in3;
+		if (g->u1) {
+			int w;
+			bool byte;
+			int32_t r = uat(g->s, o, g->end, &w, &byte);
+			in1 = uhas(g->u1, r, byte);
+			in2 = uhas(g->u2, r, byte);
+			in3 = uhas(g->u3, r, byte);
+			g->off += w;
+		} else {
+			uint8_t ch = (uint8_t)g->s.s[o];
+			in1 = cset_has(g->c1, ch);
+			in2 = cset_has(g->c2, ch);
+			in3 = cset_has(g->c3, ch);
+			g->off++;
+		}
 		bool suspend = g->cnt == 0 && in1;
 		if (in2)
 			g->cnt++;
@@ -602,8 +663,8 @@ static bool balelnext(Gen *gg, Value *out) {
 	Bounds bd = step_bounds(g->s, g->st);
 	while (g->off < g->end) {
 		int64_t e = g->off++;
-		bool in1 = g->any1 || elin(g->s, bd, e, g->st, g->c1, g->u1);
-		bool in2 = elin(g->s, bd, e, g->st, g->c2, g->u2), in3 = elin(g->s, bd, e, g->st, g->c3, g->u3);
+		bool in1 = g->any1 || elin(g->s, bd, e, g->c1, g->u1);
+		bool in2 = elin(g->s, bd, e, g->c2, g->u2), in3 = elin(g->s, bd, e, g->c3, g->u3);
 		bool suspend = g->cnt == 0 && in1;
 		if (in2)
 			g->cnt++;
@@ -636,28 +697,65 @@ static void balmark(Gen *gg) {
 	}
 }
 
+static Uset *usetarg(Value *a, int n, int i, Uset *d) {
+	if (ISNULL(ARG(i)))
+		return d;
+	return mustuset(a[i]);
+}
+
 GENFN(f_bal) {
 	(void)b;
 	String s;
 	int64_t i, j;
 	int st = argstep(a, n, 3);
-	BalGen *g = gcnew(sizeof *g, T_GEN);
-	g->g.mark = balmark;
-	Cset **cs[3] = {&g->c1, &g->c2, &g->c3}, *dflt[3] = {CsetAll, lparen, rparen};
-	Uset **us[3] = {&g->u1, &g->u2, &g->u3};
-	for (int k = 0; k < 3; k++) /* each set a cset, or under a step a uset */
-		setarg(a, n, k, st, dflt[k], cs[k], us[k]);
-	Bounds bd;
-	bool ok = st != StepBytes ? elargs(a, n, 3, st, &s, &bd, &i, &j) : scanargs(a, n, 3, &s, &i, &j);
+	if (st != StepBytes) { /* each set a cset or a uset, by element */
+		Bounds bd;
+		bool ok = elargs(a, n, 3, st, &s, &bd, &i, &j);
+		BalGen *g = gcnew(sizeof *g, T_GEN);
+		g->g.next = balelnext;
+		g->g.mark = balmark;
+		g->any1 = ISNULL(ARG(0));
+		Cset **cs[3] = {&g->c1, &g->c2, &g->c3}, *dflt[3] = {CsetAll, lparen, rparen};
+		Uset **us[3] = {&g->u1, &g->u2, &g->u3};
+		for (int k = 0; k < 3; k++) {
+			*cs[k] = NULL, *us[k] = NULL;
+			if (VKIND(ARG(k)) == KUset)
+				*us[k] = a[k].w.p;
+			else
+				*cs[k] = csetarg(a, n, k, dflt[k]);
+		}
+		if (!ok)
+			return &failgen;
+		g->s = s;
+		g->off = i - 1;
+		g->end = j - 1;
+		g->cnt = 0;
+		g->st = st;
+		return &g->g;
+	}
+	bool ok = scanargs(a, n, 3, &s, &i, &j);
+	bool uni = VKIND(ARG(0)) == KUset || VKIND(ARG(1)) == KUset || VKIND(ARG(2)) == KUset;
+	Cset *c1 = NULL, *c2 = NULL, *c3 = NULL;
+	Uset *u1 = NULL, *u2 = NULL, *u3 = NULL;
+	if (uni) {
+		u1 = usetarg(a, n, 0, UsetUniv);
+		u2 = usetarg(a, n, 1, usetofcset(lparen));
+		u3 = usetarg(a, n, 2, usetofcset(rparen));
+	} else {
+		c1 = csetarg(a, n, 0, CsetAll);
+		c2 = csetarg(a, n, 1, lparen);
+		c3 = csetarg(a, n, 2, rparen);
+	}
 	if (!ok)
 		return &failgen;
-	g->g.next = st != StepBytes ? balelnext : balnext;
-	g->any1 = st != StepBytes && ISNULL(ARG(0));
+	BalGen *g = gcnew(sizeof *g, T_GEN);
+	g->g.next = balnext;
+	g->g.mark = balmark;
+	g->c1 = c1, g->c2 = c2, g->c3 = c3;
+	g->u1 = u1, g->u2 = u2, g->u3 = u3;
 	g->s = s;
 	g->off = i - 1;
 	g->end = j - 1;
-	g->cnt = 0;
-	g->st = st;
 	return &g->g;
 }
 
@@ -670,7 +768,9 @@ static Builtin ops[] = {
 
 /* ---- The step over one character (link gcon): unext and uprev, in
  * mirror image, as Go's utf8.DecodeRune and DecodeLastRune; ufull, as
- * its FullRune asked of the end. */
+ * its FullRune asked of the end; and umember, a character's membership
+ * of a uset. The uset scanning functions are, by definition, a step and
+ * a membership test (design.md, "utf8 and unicode"). */
 
 /* unext(s, i) is the end of the character that begins at i: s defaults
  * to &subject and then i to &pos, else to 1. It fails at the end of s. */
@@ -783,6 +883,25 @@ FN(f_ufull) {
 	return true;
 }
 
+/* umember(u, s) is s if s, one character (error 205 otherwise, as
+ * uord), is a member of the uset u, and fails otherwise. */
+FN(f_umember) {
+	(void)b;
+	Uset *u = mustuset(ARG(0));
+	String s = muststr(ARG(1));
+	if (s.n == 0)
+		runerrv(205, strval(s));
+	int w;
+	bool byte;
+	int32_t r = uat(s, 0, s.n, &w, &byte);
+	if (w != s.n)
+		runerrv(205, strval(s));
+	if (!uhas(u, r, byte))
+		return false;
+	*out = strval(s);
+	return true;
+}
+
 static Builtin fns[] = {
 	{.name = "cset", .fn = f_cset},
 	{.name = "uset", .fn = f_uset},
@@ -801,6 +920,7 @@ static Builtin fns[] = {
 	{.name = "uwidth", .fn = f_uwidth},
 	{.name = "uprev", .fn = f_uprev},
 	{.name = "ufull", .fn = f_ufull},
+	{.name = "umember", .fn = f_umember},
 };
 
 void scan_init(void) {

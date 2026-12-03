@@ -5,32 +5,22 @@ subscripts and *s are in bytes, unless a "with" names another step
 
 Unicode is one addition, the uset, in a file that says "link gcon" or
 "link unicode" (without either, the file is exactly Icon 9.5's): a set
-of strings, for the elements a step reads.
+of characters for UTF-8 text, drawn from the ASCII characters, the 128
+bytes from \x80 and every Unicode code point.
 
-	${...}      a uset literal, strings and ranges: ${"é", "a".."z"}
+	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
 	$"..."      a string whose literal also takes \[hex]: $"caf\[e9]"
-	&U          every string
-	uset(x)     a string (its elements), a cset or a list, as a uset;
-	            uset(s1,s2), the range from s1 to s2
+	&uset       every character
+	uset(x)     a string (read as UTF-8) or a cset, as a uset
 
-A range runs in byte order (that of <<): "a".."z" holds "ab" too; in
-interval notation ["a", "m") stops short of "m", ("a", "m"] begins
-just after "a", and "z".. or ["z",) has no end. ~, ++, -- and ** work
-as on csets, a cset being the set of its one-byte strings, and
-member(u, s) tests s as one element under the step in force (under
-&codepoints and &graphemes a byte of invalid UTF-8 as U+FFFD), so
-member(${"a".."z"}, "apple") fails. *u, !u, ?u and string(u) take the
-uset's elements under the step in force: outside a "with" its
-one-byte strings (*${"a".."z"} is 26), under &codepoints its code
-points (*&U is 1112064). Under &graphemes or a step of your own a
-uset with a range is not finite: run-time errors 112, 113 and 116,
-and string(u) fails.
+Given a uset, the scanning functions any, many, upto, bal and trim step
+over whole UTF-8 characters; given a cset, they step over bytes. So
+tab(any(&uset)) is the next character of the subject. Positions stay
+byte positions.
 
-The scanning functions any, many, upto, bal and trim test each element
-of the subject, under the step in force, as a string: under "with
-&graphemes do", many(${"a".."z"}) passes over an "e" with its accent.
-Outside a "with" they read bytes, a uset being the cset of its
-one-byte strings.
+Csets and usets never mix: c ++ u, cset(u), or a cset and a uset in one
+bal is run-time error 128, and gcon vet reports the mixes it can see.
+uset(c) is the one conversion.
 
 	uchar(i)    the UTF-8 encoding of the code point i
 	uord(s)     the code point of the one UTF-8 character s
@@ -39,6 +29,7 @@ one-byte strings.
 	unext(s,i)  the end of the character that begins at i: tab(unext())
 	uprev(s,i)  the start of the character that ends at i: tab(uprev())
 	ufull(s)    where a character cut off at the end of s begins, or *s+1
+	umember(u,s) s, if the one character s is a member of the uset u
 	uwidth(s,i) the width of s in terminal columns, a grapheme at a time;
 	            fails if s holds a control character (detab first)
 
@@ -77,10 +68,10 @@ normalization form ("NFC", the default, "NFD", "NFKC" or "NFKD"), so
 that two spellings of the same text are the same string. They are
 written in Gcon (gcon doc unicode).
 
-In ${...} and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
+In $'...' and $"...", \[hex] (1 to 6 hex digits) is a code point; in a
 plain string or cset, as in 9.5, \[ is [ and \u the letter u. The
 image of a string is 9.5's, its bytes: image("café") is
-"caf\xc3\xa9"; a uset's image is its ${...} literal, a printable code
-point written as itself.
+"caf\xc3\xa9"; a uset's image shows its printable code points as
+themselves.
 
 See also: gcon help icon95, gcon doc unicode.

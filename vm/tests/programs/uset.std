@@ -1,39 +1,26 @@
-uset 1 ${"a", "é", "世"} '\xa9\xc3'
-3 1 1
-&U ${} ${["", "a"), ("a",)}
-${["α", "ω"]} ${["a", "m"), ("m", "z"]} ${["z",)}
-${} ${"é", "\xe9"} 1 ${["a", "a\x00\x00"], "ab"} 1
-${["a", "b"]} ${("a", "b"]} ${["a", "b"], "c"} ${["a", "c")} ${["a", "b"), ("b", "c")}
-26 1 256 abcdefghijklmnopqrstuvwxyz
-26 25 1112064 1111937 61438 1
-οπρςσ😀😁😂
-3
-112 113 116 fails 
-&lcase 'a'
-no z no no b no no
-é no no
-"e\xcc\x81" no
-"\xe9" "\xe9" no 3 2 1
-2 1
-"\xe9" no
+uset 3 $'aé世' '\xa9\xc3'
+&uset 1112192 $'\x00..`b..\[10ffff]\x80..\xff'
+$'αβγδεζηθικλμνξοπρςστυφχψω' 25 $'abcde\x80\x81\x82\x83'
+$'' 0 $'é\xe9' 2
 16 17
+15 16
+15 16
+"a" "b" "\xc3\xa9" "c" "d" "\xe9" "e" "f" "\xe4\xb8\x96" "\xe7\x95\x8c" "!" 
+1 2 3 5 6 7 8 9 10 13 16 
+3 7 13 
+7 
+"ab\xc3\xa9cd\xe9ef" 10
+5 fails 4
+5 fails
+6 7 
 1 2 5 
-"ab\xc3\xa9" no
-1 2 3 4 
-"ab\xc3\xa9cd\xe9ef\xe4\xb8\x96\xe7\x95\x8c" 11
-3 10 
-"abc"
-5 6 
-"e\xcc\x81tude" 6
-${["a", "e"], "x", "y", "z"} uset ${["a", "m"), ("m", "z"]} ${["m", "z"]} same
-${"a", "b", "c"} ${"bc"} ${["a", "b"), ("c", "d"]}
-${"h", "l", "o", "\xa9", "\xc3"} ${"\xa9", "\xc3"} ${"a", "b"} ${["b", "d"]}
-${"h", "l", "o", "é"}
-"a" 'ab' differ
-"a" "q" "\xe9" 
-"a\xc3\xa9"
-"a" "q" "\xc3\xa9" 
-"x" 'a' ${"a"} ${["a", "b"]} ${"b"} 
-'\xa9\xc3'=1 ${"é"}=2 
-fails fails 256
-"\xc3\xa9" a 128
+"abc" "ab" "ab\xc3\xa9" "ab\xc3"
+233 19990 65533 97 "\xe4\xb8\x96"
+$'abcdexyz' uset $'αγ' $'β' $'é'
+$'hloé' $'\xa9\xc3' $'abcdef' "a\xc3\xa9" differ
+"a" "z" "\xc3\xa9" "\xe9" 
+"x" 'a' $'a' $'b' $'é' 
+'\xa9\xc3'=1 $'é'=2 
+"\xc3\xa9" fails
+same 256
+128 128 128 128 128 128 128 ok ok 128 ok 128 fails 127 differ 

@@ -64,7 +64,7 @@ procedure gen()
 end
 
 procedure word()
-   suspend tab(many(uset(&letters) ++ ${"ï", "é"}))
+   suspend tab(many(uset(&letters) ++ $'ïé'))
 end
 
 procedure inner(s)

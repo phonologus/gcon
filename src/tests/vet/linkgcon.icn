@@ -4,6 +4,6 @@
 link gcon
 
 procedure main()
-   write(uord("é"), image(${"a".."c"})) # fine: gcon's
+   write(uord("é"), image($'a..c'))  # fine: gcon's
    write(image(uclass("Lu")))        # reported: run-time error 106
 end

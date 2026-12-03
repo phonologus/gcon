@@ -171,7 +171,24 @@ void outimage(Buf *b, Value v, int noimage) {
 		return;
 	}
 	case KUset: {
-		imageusetmax(b, v.w.p, StringLimit);
+		Uset *c = v.w.p;
+		if (uset_isuniv(c) || uset_size(c) <= StringLimit) {
+			imageuset(b, c);
+			return;
+		}
+		/* The first StringLimit members. */
+		Buf m = {0};
+		UsetIter it = {0};
+		String s;
+		for (int k = 0; k < StringLimit && uset_next(c, &it, &s); k++)
+			bufadd(&m, s.s, (size_t)s.n);
+		Buf q = {0};
+		quoteuset(&q, m.b, m.n, false, '\'');
+		bufputc(b, '$');
+		bufadd(b, q.b, q.n - 1);
+		bufputs(b, "...'");
+		free(m.b);
+		free(q.b);
 		return;
 	}
 	case KList: {

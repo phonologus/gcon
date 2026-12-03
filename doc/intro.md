@@ -37,11 +37,12 @@ Gcon.
 - **steps**, `with p do e` and the steps `&bytes`, `&codepoints` and
   `&graphemes`: what one element of a string is (below); `with` is a
   reserved word there;
-- **usets**, sets of strings, written `${...}`, with ranges, `"a".."z"`
+- **usets**, sets of characters (code points), written `$'...'`, with
+  ranges, `$'a..z'`
   ([Strings and Unicode](unicode.md));
 - **`$"..."` strings**, whose literal takes code points as `\[hex]`:
   `$"caf\[e9]"`;
-- **the keyword `&U`**, every string;
+- **the keyword `&uset`**, every character, as `&cset` is every byte;
 - **the built-ins** `uchar`, `uord`, `uset`, `uvalid`, `uimage`,
   `uwidth`, `ufull`, and the steps by hand, `unext`, `uprev`, `gnext`
   and `gprev` ([the reference](ref/unicode.md)).
@@ -139,7 +140,7 @@ elements, and a uset says which elements to look for. The classic
 idioms read the same; they now read characters.
 
 Words, and how often each occurs: a uset of letters, from ranges
-(`"\[c0]".."\[24f]"` is the Latin letters with accents, and a couple of
+(`\[c0]..\[24f]` is the Latin letters with accents, and a couple of
 signs taken out with `--`), and `upto` and `many` to pick the words out
 of each line:
 
@@ -147,7 +148,7 @@ of each line:
 link gcon
 
 procedure main()
-   letters := ${"a".."z", "A".."Z", "\[c0]".."\[24f]"} -- ${"×", "÷"}
+   letters := $'a..zA..Z\[c0]..\[24f]' -- $'×÷'
    count := table(0)
    lines := ["Ich weiß, daß Ödön Käse aß.", $"Käse? Ja, Ka\[308]se!"]
    with &graphemes do
@@ -171,8 +172,8 @@ weiß 1
 ```
 
 Under `&graphemes`, `many` takes the decomposed "ä", an "a" and a
-combining diaeresis, as one letter, since that one string lies between
-"a" and "z". The table keeps the two spellings of "Käse" apart, as
+combining diaeresis, as one letter: a uset tests a grapheme by its
+first code point, its base, here "a". The table keeps the two spellings of "Käse" apart, as
 `==` does; [normalizing](#one-text-two-spellings) the lines first
 counts them together.
 
@@ -241,18 +242,18 @@ By bytes, each accent lands on the capital. The `with` is written in
 would not reach the scan inside.
 
 Balanced brackets, with `bal`: here guillemets bracket as parentheses
-do, a uset holding both. Outside a `with` a uset is read by bytes, and
-"«", two of them, would never match; under `&codepoints` it is one
-element:
+do, a uset holding both. A uset reads whole characters, so "«", two
+bytes, is one; the comma is a uset too, since one call does not mix
+csets and usets:
 
 ```icon
 link gcon
 
 procedure main()
-   open := ${"(", "«"}
-   close := ${")", "»"}
-   with &codepoints do "f(a, b), «x, y», z" ? {
-      while write(tab(bal(',', open, close))) do {
+   open := $'(«'
+   close := $')»'
+   "f(a, b), «x, y», z" ? {
+      while write(tab(bal($',', open, close))) do {
          move(1)
          tab(many(' '))
       }
@@ -300,16 +301,16 @@ naïve
 "na\xc3\xafve" "nai\xcc\x88ve"
 ```
 
-Decomposed, a letter's accents follow it, and interval notation makes
-a uset of everything that begins with a letter: `["a", "b")`, from "a"
-up to but not including "b", is "a" with any marks. A search that
-ignores accents normalizes to `"NFD"` and looks by grapheme:
+Decomposed, a letter's accents follow it, and under `&graphemes` a uset
+tests a grapheme by its base, so a vowel with any marks is a vowel. A
+search that ignores accents normalizes to `"NFD"` and looks by
+grapheme:
 
 ```icon
 link unicode
 
 procedure main()
-   vowels := ${["a", "b"), ["e", "f"), ["i", "j"), ["o", "p"), ["u", "v")}
+   vowels := $'aeiou'
    s := unormal("Zoë und Jürgen öffnen die Tür", "NFD")
    with &graphemes do {
       n := 0

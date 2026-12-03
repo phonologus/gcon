@@ -231,143 +231,68 @@ LitError *lit_string(const char *tok, size_t n, char **out, size_t *outn) {
 	return NULL;
 }
 
-/* ustr decodes the quoted string at tok[*i] (a ${...} member or range
- * end, taking \[hex]) into *s, *sn, and moves *i past it. */
-static LitError *ustr(const char *tok, size_t n, size_t *i, char **s, size_t *sn) {
-	size_t j = *i + 1;
-	while (j < n && tok[j] != '"')
-		j += tok[j] != '\\' ? 1 : j + 1 < n && tok[j + 1] == '^' ? 3 : 2; /* as the lexer: "\^c" takes one more */
-	if (j >= n)
-		return errtok("unclosed string in ", tok, n);
-	Pieces ps;
-	LitError *err = decode(tok + *i, j + 1 - *i, true, &ps);
-	if (err)
-		return err;
-	Buf b = {0};
-	bufadd(&b, "", 0);
-	for (size_t k = 0; k < ps.n; k++)
-		bufadd(&b, ps.v[k].b, ps.v[k].n);
-	free(ps.v);
-	*s = b.b, *sn = b.n;
-	*i = j + 1;
-	return NULL;
+/* A uset literal's piece: a code point (several bytes: raw UTF-8, or a
+ * \[hex] escape from 0x80) or a single byte (ASCII, or a byte from
+ * 0x80). */
+static void upiece(Piece p, int32_t *v, bool *cp) {
+	*cp = p.n > 1;
+	if (*cp) {
+		int w;
+		*v = utf8decode(p.b, p.n, &w);
+	} else
+		*v = p.b[0];
 }
 
-static void ublank(const char *tok, size_t n, size_t *i) {
-	while (*i < n && isSpace((unsigned char)tok[*i]))
-		(*i)++;
-}
-
-static int ucmp(const char *a, size_t an, const char *b, size_t bn) {
-	int c = memcmp(a, b, an < bn ? an : bn);
-	return c ? c : (an > bn) - (an < bn);
-}
-
-void lit_usetfree(LitUset *u) {
-	for (size_t i = 0; i < u->nranges; i++) {
-		free(u->ranges[i].lo);
-		free(u->ranges[i].hi);
-	}
-	free(u->ranges);
-	u->ranges = NULL, u->nranges = 0;
-}
+static void ubit(LitUset *u, int b) { u->bits[b >> 6] |= (uint64_t)1 << (b & 63); }
 
 LitError *lit_uset(const char *tok, size_t n, LitUset *out) {
-	memset(out, 0, sizeof *out);
-	if (n >= 2 && (tok[0] == 'u' || tok[1] == '\''))
-		return errorf("%s'...' is gone: a uset is written ${\"...\", \"a\"..\"z\"}", tok[0] == 'u' ? "u" : "$");
-	if (n < 3 || tok[0] != '$' || tok[1] != '{' || tok[n - 1] != '}')
+	if (n >= 3 && tok[0] == 'u')
+		return errorf("u'...' is now written $'...'");
+	if (n < 3 || tok[0] != '$')
 		return errtok("malformed literal ", tok, n);
+	Pieces ps;
+	LitError *err = decode(tok + 1, n - 1, true, &ps);
+	if (err)
+		return err;
+#define DOT(i) ((i) < ps.n && ps.v[i].n == 1 && ps.v[i].b[0] == '.' && !ps.v[i].esc)
+	memset(out, 0, sizeof *out);
 	VEC(LitUrange) rs = {0};
-	LitError *err = NULL;
-	size_t i = 2, end = n - 1;
-	ublank(tok, end, &i);
-	while (i < end) {
-		LitUrange r = {0};
-		char c = tok[i];
-		if (c == '"') { /* a member, or a range "a".."z" or "z".. */
-			if ((err = ustr(tok, end, &i, &r.lo, &r.nlo)))
-				break;
-			ublank(tok, end, &i);
-			if (i + 1 < end && tok[i] == '.' && tok[i + 1] == '.') {
-				i += 2;
-				ublank(tok, end, &i);
-				if (i < end && tok[i] == '"') {
-					if ((err = ustr(tok, end, &i, &r.hi, &r.nhi)))
-						break;
-				} else
-					r.end = LitEndNone;
-			} else {
-				r.hi = xmalloc(r.nlo + 1);
-				memcpy(r.hi, r.lo, r.nlo);
-				r.nhi = r.nlo;
-			}
-		} else if (c == '[' || c == '(') { /* interval notation */
-			i++;
-			ublank(tok, end, &i);
-			if (i >= end || tok[i] != '"') {
-				err = errtok("a range's lower end must be a string in ", tok, n);
-				break;
-			}
-			if ((err = ustr(tok, end, &i, &r.lo, &r.nlo)))
-				break;
-			if (c == '(') { /* ("m", is ["m\x00", */
-				r.lo = xrealloc(r.lo, r.nlo + 2);
-				r.lo[r.nlo++] = 0;
-			}
-			ublank(tok, end, &i);
-			if (i >= end || tok[i] != ',') {
-				err = errtok("expected \",\" in a range in ", tok, n);
-				break;
-			}
-			i++;
-			ublank(tok, end, &i);
-			if (i < end && tok[i] == '"') {
-				if ((err = ustr(tok, end, &i, &r.hi, &r.nhi)))
-					break;
-				ublank(tok, end, &i);
-				if (i >= end || (tok[i] != ']' && tok[i] != ')')) {
-					err = errtok("expected \"]\" or \")\" closing a range in ", tok, n);
-					break;
-				}
-				r.end = tok[i] == ']' ? LitEndClosed : LitEndOpen;
-			} else {
-				if (i >= end || tok[i] != ')') {
-					err = errtok("a range with no upper end is closed by \")\" in ", tok, n);
-					break;
-				}
-				r.end = LitEndNone;
-			}
-			i++;
-		} else {
-			err = errtok("expected a string or a range in ", tok, n);
-			break;
+	for (size_t i = 0; i < ps.n; i++) {
+		int32_t v;
+		bool cp;
+		if (DOT(i) && DOT(i + 1)) {
+			if (DOT(i + 2))
+				return errtok("three dots in uset literal ", tok, n);
+			if (i == 0 || i + 2 >= ps.n)
+				return errtok("\"..\" needs a character on each side in ", tok, n);
+			int32_t lo, hi;
+			bool locp, hicp;
+			upiece(ps.v[i - 1], &lo, &locp);
+			upiece(ps.v[i + 2], &hi, &hicp);
+			/* ASCII is either; otherwise both code points or both bytes */
+			if ((locp && !hicp && hi >= 0x80) || (hicp && !locp && lo >= 0x80))
+				return errtok("range mixes a code point and a byte in ", tok, n);
+			if (lo > hi)
+				return errtok("descending range in ", tok, n);
+			bool bytes = !locp && !hicp;
+			for (int32_t x = lo; x <= hi && (bytes ? x <= 0xFF : x < 0x80); x++)
+				ubit(out, x);
+			if (!bytes && hi >= 0x80)
+				VPUSH(rs, ((LitUrange){lo < 0x80 ? 0x80 : lo, hi}));
+			i += 2; /* the second dot and the range's end, already added */
+			continue;
 		}
-		if (r.end != LitEndNone && ucmp(r.lo, r.nlo, r.hi, r.nhi) > 0) {
-			free(r.lo), free(r.hi);
-			err = errtok("descending range in ", tok, n);
-			break;
-		}
-		VPUSH(rs, r);
-		ublank(tok, end, &i);
-		if (i < end) {
-			if (tok[i] != ',') {
-				err = errtok("expected \",\" between members in ", tok, n);
-				break;
-			}
-			i++;
-			ublank(tok, end, &i);
-			if (i >= end) {
-				err = errtok("a trailing \",\" in ", tok, n);
-				break;
-			}
-		}
+		upiece(ps.v[i], &v, &cp);
+		if (cp)
+			VPUSH(rs, ((LitUrange){v, v}));
+		else
+			ubit(out, v);
 	}
+#undef DOT
+	free(ps.v);
 	out->ranges = rs.v;
 	out->nranges = rs.n;
-	if (err)
-		lit_usetfree(out);
-	return err;
+	return NULL;
 }
 
 /* parseInt decodes the digits of the integer literal tok in base. */

@@ -15,24 +15,25 @@
 #     (&null), or a procedure of the program's own, p(s, i) producing
 #     the end of the element of s that begins at i; `with` is a reserved
 #     word here;
-#     the uset, a set of strings, written ${...}: strings and ranges
-#     (${"a".."z"}, ["a", "m")), code points as \[hex] escapes;
+#     the uset, a set of characters for UTF-8 text, written $'...', with
+#     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
 #     the string literal $"...", which takes \[hex] escapes too;
-#     the keyword &U, every string;
+#     the keyword &uset, every character;
 #     the built-in functions uset, uchar, uord, uvalid and uimage (a
 #     string's image with its printable characters as themselves), and
 #     the step over one character, unext(s, i) forwards and uprev(s, i) back,
 #     and over one grapheme, gnext(s, i) and gprev(s, i);
-#     ufull(s), where a character cut off at the end of s begins; and
+#     ufull(s), where a character cut off at the end of s begins;
+#     umember(u, s), whether the one character s is in the uset u; and
 #     uwidth(s, i), the width of s in terminal columns.
 #
 #   Under `with &codepoints do`, *s, s[i], !s, left, right, center,
 #   reverse, map, trim, detab, entab and the rest read code points.
-#   The scanning functions any, many, upto, bal and trim test each
-#   element, under the step in force, as a member of a uset.
+#   Given a uset, the scanning functions any, many, upto, bal and trim
+#   step over whole characters.
 #
 #   Without the link a file is exactly Icon 9.5's: those names are
-#   ordinary identifiers, `with` among them, and ${...}, $"..." and &U
+#   ordinary identifiers, `with` among them, and $'...', $"..." and &uset
 #   are errors. Each file that uses them links gcon itself, as a Go file
 #   imports what it uses; linking it twice links it once. link unicode
 #   gives all of this too. All of it is gcon's and gcon-vm's own: this
