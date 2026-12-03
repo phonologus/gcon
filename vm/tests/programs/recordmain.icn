@@ -1,0 +1,5 @@
+# main may be a record constructor, as iconx allows (imain.r: main need
+# only be a procedure value): the program makes the record and ends.
+# RosettaCode's "Empty program". Checked against iconx by hand: no
+# output, exit status 0.
+record main()

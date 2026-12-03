@@ -2897,7 +2897,9 @@ Prog *compile_program(Program *sp, CompileFile *files, size_t nfiles, StrVec *er
 		c->prog->globals.v[g - 1] = v;
 	}
 	size_t m = (size_t)(uintptr_t)strmap_get(&c->globals, "main", 4);
-	if (m && c->prog->globals.v[m - 1].kind == V_PROC)
+	/* main is a procedure, or, as iconx allows, a record constructor
+	 * (gcon-vm's run_program: `record main()` is a program) */
+	if (m && (c->prog->globals.v[m - 1].kind == V_PROC || c->prog->globals.v[m - 1].kind == V_RECORD))
 		c->prog->main = (int64_t)m - 1;
 	StrVec mods = {0};
 	for (size_t k = 0; k < nfiles; k++)

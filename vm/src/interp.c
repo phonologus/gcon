@@ -1278,6 +1278,25 @@ int run_program(Program *p, const char *progname, int argc, char **argv) {
 	memcpy(vm.globals, p->globals, (size_t)p->nglobals * sizeof(Value));
 	if (setjmp(vm.jmp) != 0)
 		report();
+	if (p->main >= 0 && VKIND(vm.globals[p->main]) == KRecordType) {
+		/* iconx asks only that main be a procedure value (imain.r), and a
+		 * record constructor is one: `record main()` is a program, the
+		 * shortest (RosettaCode's "Empty program"), which makes the
+		 * record and ends; given fields, the first gets the arguments'
+		 * list, as a procedure's first parameter would. */
+		RecordType *rt = vm.globals[p->main].w.p;
+		Value ra[1];
+		int nr = 0;
+		if (rt->nfields > 0) {
+			List *l = newlist(0);
+			for (int i = 0; i < argc; i++)
+				list_append(l, strval(textc(argv[i])));
+			ra[0] = ptrval(KList, l);
+			nr = 1;
+		}
+		construct(rt, ra, nr);
+		vm_exit(0);
+	}
 	Proc *main = NULL;
 	if (p->main >= 0 && VKIND(vm.globals[p->main]) == KProc)
 		main = vm.globals[p->main].w.p;

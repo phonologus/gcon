@@ -716,8 +716,8 @@ static Buf *validate(const Program *p) {
 	if (p->main != -1) {
 		if (p->main < 0 || p->main >= p->nglobals)
 			return msg("main %lld out of range", (long long)p->main);
-		if (VKIND(p->globals[p->main]) != KProc)
-			return msg("main is not a procedure");
+		if (VKIND(p->globals[p->main]) != KProc && VKIND(p->globals[p->main]) != KRecordType)
+			return msg("main is not a procedure or record constructor");
 	}
 	bool *seen = xcalloc((size_t)p->nprocs, sizeof *seen);
 	Buf *e = NULL;
