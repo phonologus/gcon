@@ -160,7 +160,10 @@ it calls, which read strings by their own steps: it is lexical, as a
 local is. Within expr2, `*s`, `s[i]`, `s[i:j]`, `s[i+:j]`, `s[i-:j]`,
 `!s`, `?s`, `left`, `right`, `center`, `reverse`, `map`, `trim`,
 `detab` and `entab` work on elements, and positions count them, as
-they work on bytes in Icon 9.5. A cset's members stay bytes. A
+they work on bytes in Icon 9.5. A cset's members stay bytes. `&graphemes`
+and a procedure's step only segment a string, into strings that are no
+alphabet's letters: under them `any`, `many`, `upto`, `bal` and `trim`,
+which test an element against a cset or uset, are run-time error 157. A
 co-expression created within expr2 keeps its step.
 
 In scanning, `s ? e` reads its subject by the step in force where its

@@ -163,6 +163,15 @@ static inline int argstep(Value *a, int n, int k) {
 	return ISNULL(ARG(k)) ? scanstep() : curstep();
 }
 
+/* setstep is argstep for a function that tests elements against a set:
+ * error 157 under a step that only segments (step_alphabet). */
+static inline int setstep(Value *a, int n, int k) {
+	int st = argstep(a, n, k);
+	if (st >= StepGraphemes)
+		step_alphabet(st, ISNULL(ARG(k)) ? vm.scanstep : vm.step);
+	return st;
+}
+
 /* curelem is &pos as an element position of bd, &subject's. */
 static int64_t curelem(Bounds bd) {
 	int64_t e = step_at(bd, vm.pos);
@@ -521,7 +530,7 @@ GENFN(f_upto) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
-	int st = argstep(a, n, 1);
+	int st = setstep(a, n, 1);
 	Bounds bd;
 	if (st != StepBytes && !elargs(a, n, 1, st, &s, &bd, &i, &j))
 		return &failgen;
@@ -549,7 +558,7 @@ FN(f_many) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
-	int st = argstep(a, n, 1);
+	int st = setstep(a, n, 1);
 	if (st != StepBytes) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
@@ -585,7 +594,7 @@ FN(f_any) {
 		c = mustcset(ARG(0));
 	String s;
 	int64_t i, j;
-	int st = argstep(a, n, 1);
+	int st = setstep(a, n, 1);
 	if (st != StepBytes) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j) || i >= j)
@@ -707,7 +716,7 @@ GENFN(f_bal) {
 	(void)b;
 	String s;
 	int64_t i, j;
-	int st = argstep(a, n, 3);
+	int st = setstep(a, n, 3);
 	if (st != StepBytes) { /* each set a cset or a uset, by element */
 		Bounds bd;
 		bool ok = elargs(a, n, 3, st, &s, &bd, &i, &j);

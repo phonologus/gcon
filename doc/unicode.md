@@ -170,7 +170,12 @@ and the string functions that place or rearrange characters, `left`,
 `right`, `center`, `reverse`, `map`, `trim`, `detab` and `entab`, work
 on elements, and positions count them. The step is
 lexical: it applies to the code written in e, not to the procedures e
-calls, so a library written for bytes still reads bytes. A cset's
+calls, so a library written for bytes still reads bytes. `&bytes` and
+`&codepoints` cut a string into the letters of an alphabet, which a
+cset or uset may hold; `&graphemes` and a step of your own only
+segment it, into strings, so under them `any`, `many`, `upto`, `bal`
+and `trim` are run-time error 157 (test a grapheme with a procedure:
+[matching procedures](intro.md#your-own-matching-procedures)). A cset's
 members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.
 
 ```icon

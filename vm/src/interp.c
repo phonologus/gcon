@@ -43,6 +43,7 @@ static const struct {
 	{146, "incorrect number of arguments to drawing function"},
 	{147, "window attribute cannot be read or written as requested"},
 	{156, "step expected"}, /* gcon: `with` */
+	{157, "no alphabet under this step"}, /* gcon: a set test under &graphemes or a user's step */
 	{201, "division by zero"}, {202, "remaindering by zero"}, {203, "integer overflow"},
 	{204, "real overflow, underflow, or division by zero"}, {205, "invalid value"},
 	{206, "negative first argument to real exponentiation"}, {207, "invalid field name"},

@@ -2981,13 +2981,8 @@ points again", and "Holding it wrong" before it).
   Pascal ranges (`$'a..z'`); `&uset` is every character, as `&cset` is
   every byte (Sean preferred `&U`, but the parallel wins). Complement
   is relative to `&uset`, and exact: `~~u === u`.
-- **Under `&graphemes`, a uset tests a grapheme's first code point**,
-  its base: a decomposed "ä" is a letter, as its "a" is
-  (`vm/src/step.c`, `step_member`). Complement stays exact: `~u` is
-  the graphemes whose base is not in `u`. Under a user's step an
-  element is tested likewise. What is left is normalization's
-  subtlety: precomposed "é" is not in `$'e'`, a decomposed one is;
-  NFD (`unormal`) makes them alike.
+- **Under `&graphemes`, a uset tested a grapheme's first code
+  point**, its base, for a few hours: replaced by error 157, below.
 - **A set of exact graphemes** (é in either spelling, a flag, an emoji
   with its skin tone) is Icon's own `set` of strings: union,
   intersection and difference, and rightly no complement. Scanning
@@ -2996,3 +2991,38 @@ points again", and "Holding it wrong" before it).
   and the steps, and their names (`unext`, `uprev`, `gnext`, `gprev`).
 - Built programs are format 4 again, which is exactly these usets:
   format 5 (string ranges) is refused, not misread.
+
+### Decision (Sean, 2026-12-03): steps that segment
+
+A step does two jobs, until now taken as one: it **segments** a
+string (where each element ends, so that positions count elements:
+`move`, `tab`, `*s`, `s[i]`, `!s`, `reverse`, `left`, `find`), and it
+supplies an **alphabet** for the functions that test one element
+against a set (`any`, `many`, `upto`, `bal`, `trim`, given a cset or
+a uset). `&bytes` and `&codepoints` do both: each element is a letter,
+a byte or a character (a UTF-8 sequence only stands in for one
+character code). `&graphemes` and a procedure's step only segment: a
+grapheme is a genuine string (a base and its marks, a flag's pair, an
+emoji sequence), as a word or "\r\n" is, and the set of graphemes is
+not an alphabet. Asking whether a grapheme is in a set of letters is a
+category error, as asking whether a syllable is in {a, e, i} is.
+
+- **Under `&graphemes` or a procedure's step, `any`, `many`, `upto`,
+  `bal` and `trim` are run-time error 157**, "no alphabet under this
+  step", the offending value the step (`step_alphabet`, `vm/src/
+  step.c`; the step that counts is the one the function reads its
+  string by: the scan's for `&subject`, else the lexical). The base
+  rule (a uset testing a grapheme's first code point) is withdrawn: it
+  hid the category error behind a coercion.
+- **Everything that only cuts and counts stays**: `with &graphemes`
+  reverses, pads, subscripts, moves and finds by grapheme; that is
+  where its worth is (the Introduction's examples).
+- **Testing a grapheme is a procedure's job**: a matching procedure
+  over `move(1)` (`doc/intro.md`, "Your own matching procedures"),
+  asking of each grapheme what it means to: its base (`with
+  &codepoints do any(letters, g)`), or membership in a set of exact
+  strings (`member(S, g)`, Icon's own sets).
+- Classic set scans by code point, nested where a whole grapheme is
+  wanted: the Introduction's accent-blind search finds a bare vowel
+  by code point after NFD, then takes the grapheme by `with &graphemes
+  do move(1)`.

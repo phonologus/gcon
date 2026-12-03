@@ -607,6 +607,7 @@ int64_t step_gprev(const char *s, int64_t n, int64_t off); /* the grapheme endin
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+void step_alphabet(int st, Value step); /* error 157 unless st has an alphabet (bytes, code points) */
 void step_mark(void);                 /* the collector: the procedures used as steps */
 void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */
 void step_check(Value step);          /* &pos on a boundary of step in &subject, or error 220 */

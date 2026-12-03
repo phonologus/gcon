@@ -305,6 +305,7 @@ FN(f_trim) {
 	String s = muststr(ARG(0));
 	int64_t end = s.n;
 	int st = curstep();
+	step_alphabet(st, vm.step);
 	if (st != StepBytes) { /* trailing elements that are members of c */
 		Cset *cs = VKIND(ARG(1)) == KUset ? NULL : ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
 		Uset *u = VKIND(ARG(1)) == KUset ? a[1].w.p : NULL;

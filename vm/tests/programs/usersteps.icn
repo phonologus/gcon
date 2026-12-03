@@ -60,13 +60,17 @@ procedure words()
       write(left(s, 5), "|", right(s, 3), "|")
       write(find("fox", s), " ", find("ox", s) | "no ox")
       s ? {
-         write(tab(upto(' ')), " ", &pos)
+         write(tab(find(" ")), " ", &pos)
          move(2)
          write(tab(0), " ", &pos)
       }
       write(*12345, " ", *"", " ", *"ab12cd")
    }
-   s ? with word do while write(tab(many(&letters ++ ' ,')) | move(1))
+   s ? with word do while write(move(1))
+   # words segment a string; they are not an alphabet: error 157
+   &error := -1
+   with word do any(&letters, s) | write(&errornumber, " ", image(&errorvalue))
+   &error := 0
 end
 
 procedure others()

@@ -4,7 +4,7 @@
 link gcon
 
 procedure main()
-   local s, t, flag, fam, i
+   local s, t, flag, fam, i, f
    s := $"cafe\[301] nai\[308]ve"              # combining marks: 14 bytes, 12 code points, 10 graphemes
    flag := $"\[1f1ec]\[1f1e7]\[1f1eb]\[1f1f7]" # two flags
    fam := $"\[1f468]\[200d]\[1f469]\[200d]\[1f467]"
@@ -17,16 +17,27 @@ procedure main()
       write(s[4], " ", s[-4:0], " ", image(s[5]))
       write(find("e", s) | "no e", " ", find($"e\[301]", s))
       write(map(s, $"e\[301]", "E"))
-      write(trim(s || "  "), "|")
       write(detab($"a\[301]\tb", 5))
       s ? {
-         write(tab(upto(' ')), " ", &pos)
+         write(tab(find(" ")), " ", &pos)
          move(1)
          write(tab(0), " ", &pos)
       }
-      s ? write(tab(many(&lcase)), " ", &pos)
       every i := gnext(s) | gprev(s) do writes(i, " "); write()
    }
+   # graphemes segment a string, into strings; they are not an alphabet, so
+   # a cset or uset test under &graphemes is error 157 (trim by bytes here)
+   write(trim(s || "  "), "|")
+   &error := -1
+   with &graphemes do {
+      every f := any | many | upto do
+         f(&lcase, s) | writes(&errornumber, " ")
+      any($'a', s) | writes(&errornumber, " ")
+      trim(s) | writes(&errornumber, " ")
+      bal(,,, s) | writes(&errornumber, " ")
+   }
+   write()
+   with &graphemes do s ? (tab(many(&lcase)) | write(&errornumber, " ", image(&errorvalue)))
    # a byte procedure leaves &pos inside a grapheme: entering the step is error 220
    &error := -1
    s ? { tab(5); with &graphemes do write("not reached") }
