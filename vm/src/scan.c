@@ -441,6 +441,112 @@ GENFN(f_find) {
 /* setarg takes argument k of a scanning function as a set (step_set). */
 static void setarg(Value *a, int n, int k, int st, Cset *d, Cset **c, Uset **u) { step_set(ARG(k), st, d, c, u); }
 
+/* ---- With a predicate (Gcon, the branch predicates) ----
+ *
+ * any, many and upto take a procedure or built-in function p for the
+ * set: an element is in it if p(element) succeeds, its first result
+ * (callback, interp.c; vm/design/design.md, "Built-ins that call back").
+ * The elements are the step's, as with a set; their offsets are copied
+ * out of the boundary cache first, since a callee may make more
+ * boundaries (the cache keeps 8) and change &subject and &pos. */
+
+enum { PredAny, PredMany, PredUpto };
+
+typedef struct PredScan {
+	CbGen cb;
+	Value p;
+	String s;
+	int64_t *off; /* the elements' byte offsets, from 0, and the end; NULL under bytes */
+	int64_t first, e, end; /* elements, from 0: the first, the one asked about, the end */
+	int what;
+	bool asked;
+} PredScan;
+
+static inline bool ispred(Value x) { return VKIND(x) == KProc || VKIND(x) == KBuiltin; }
+
+static bool predscan(Gen *gg, Value *out) {
+	PredScan *g = (PredScan *)gg;
+	if (g->asked) {
+		g->asked = false;
+		bool ok = g->cb.cbok;
+		g->cb.cbval = NULLV;
+		switch (g->what) {
+		case PredAny:
+			*out = intval(g->e + 2);
+			return ok;
+		case PredMany:
+			if (!ok) {
+				*out = intval(g->e + 1);
+				return g->e > g->first;
+			}
+			g->e++;
+			break;
+		case PredUpto:
+			g->e++;
+			if (ok) {
+				*out = intval(g->e);
+				return true;
+			}
+			break;
+		}
+	}
+	if (g->e >= g->end) {
+		*out = intval(g->e + 1);
+		return g->what == PredMany && g->e > g->first;
+	}
+	int64_t lo = g->off ? g->off[g->e] : g->e, hi = g->off ? g->off[g->e + 1] : g->e + 1;
+	Value el = strval(slice(g->s, lo + 1, hi + 1));
+	g->asked = true;
+	callback(&g->cb, g->p, &el, 1);
+	return false;
+}
+
+static void predscanmark(Gen *gg) {
+	PredScan *g = (PredScan *)gg;
+	cbmark(&g->cb);
+	markvalue(g->p);
+	markptr(g->s.s);
+	markptr(g->off);
+}
+
+/* newpredscan reads the arguments s, i, j (a[1..3]) as the set's
+ * functions do, under the step, for the predicate a[0]: NULL if a
+ * position is out of range. */
+static PredScan *newpredscan(Value *a, int n, int what) {
+	int st = argstep(a, n, 1);
+	String s;
+	int64_t i, j;
+	int64_t *off = NULL;
+	if (st != StepBytes) {
+		Bounds bd;
+		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
+			return NULL;
+		off = gcraw((size_t)(bd.n + 1) * sizeof *off);
+		memcpy(off, bd.off, (size_t)(bd.n + 1) * sizeof *off);
+	} else if (!scanargs(a, n, 1, &s, &i, &j))
+		return NULL;
+	PredScan *g = gcnew(sizeof *g, T_GEN);
+	g->cb.g.next = predscan;
+	g->cb.g.mark = predscanmark;
+	g->cb.oneshot = what != PredUpto;
+	g->p = a[0];
+	g->s = s;
+	g->off = off;
+	g->first = g->e = i - 1;
+	g->end = j - 1;
+	g->what = what;
+	return g;
+}
+
+static bool predfn(Value *a, int n, int what, Value *out) {
+	PredScan *g = newpredscan(a, n, what);
+	if (!g)
+		return false;
+	if (what == PredAny && g->e >= g->end) /* no element to test */
+		return false;
+	return predscan(&g->cb.g, out);
+}
+
 typedef struct UptoGen {
 	Gen g;
 	Cset *c;
@@ -486,6 +592,10 @@ static void uptomark(Gen *gg) {
 
 GENFN(f_upto) {
 	(void)b;
+	if (ispred(ARG(0))) {
+		PredScan *g = newpredscan(a, n, PredUpto);
+		return g ? &g->cb.g : &failgen;
+	}
 	Cset *c;
 	Uset *u;
 	String s;
@@ -511,6 +621,8 @@ GENFN(f_upto) {
 
 FN(f_many) {
 	(void)b;
+	if (ispred(ARG(0)))
+		return predfn(a, n, PredMany, out);
 	Cset *c;
 	Uset *u;
 	String s;
@@ -539,6 +651,8 @@ FN(f_many) {
 
 FN(f_any) {
 	(void)b;
+	if (ispred(ARG(0)))
+		return predfn(a, n, PredAny, out);
 	Cset *c;
 	Uset *u;
 	String s;

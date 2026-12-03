@@ -1402,3 +1402,12 @@ own for the built-in; a 9.5 file's `member(p, x)` now calls p where
 iconx gives error 122 (gcon-vm cannot tell the file), to gate before
 a merge; OpOper (operators) cannot ask yet, only calls and
 resumptions.
+
+Then `any`, `many` and `upto` with a predicate (`scan.c`, `PredScan`):
+the elements under the step, their offsets copied out of the
+boundary cache first (a callee may make more boundaries, which keeps
+eight, and change `&subject` and `&pos`); `upto` the first generator
+client, asking from its `next` on each resumption. Tested in
+`callback.icn` (bytes, code points, graphemes, a built-in predicate, a
+predicate that scans, one that runs `upto` with a predicate), the same
+under stress and the sanitizers; bmark beside trunk noise.

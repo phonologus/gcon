@@ -45,6 +45,7 @@ procedure main()
    n := 0
    every member(alloc, 1 to 20000) do n +:= 1
    write(n, " with allocation")
+   scanning()
 end
 
 procedure even(i)
@@ -85,5 +86,69 @@ procedure alloc(i)
    local L
    L := list(50, i)
    return *L = 50
+end
+
+# any, many and upto with a predicate: the elements under the step
+procedure scanning()
+   local s, n
+   s := "abc123 déf45"
+   write(any(letter, s), " ", any(letter, s, 4) | "no", " ", many(letter, s), " ", many(digit, s, 4),
+      " ", many(digit, s) | "no", " ", any(letter, s, 0) | "no")
+   every writes(upto(digit, s), " ")
+   write()
+   s ? while tab(upto(letter)) do writes(image(tab(many(letter))), " ")
+   write()
+   # under the step: the predicate sees code points, graphemes
+   with &codepoints do {
+      s ? while tab(upto(alpha)) do writes(image(tab(many(alpha))), " ")
+      write()
+      every writes(upto(wide, "aé世b界"), " ")
+      write()
+   }
+   with &graphemes do
+      $"cafe\[301]s!" ? write(image(tab(many(notbang))), " ", &pos)
+   # a built-in function as the predicate
+   every writes(upto(integer, "a1b22"), " ")
+   write()
+   # the predicate may scan, and change &subject: upto keeps its string
+   n := 0
+   "xyz" ? every upto(rescan, "a1b2c3") do n +:= 1
+   write(n, " ", &subject | "")
+   # a predicate that itself runs upto with a predicate
+   every writes(upto(nest, "a1b2"), " ")
+   write()
+   # upto resumed after the predicate, inside a larger expression
+   write(upto(digit, "ab1c2") + upto(digit, "x9"))
+end
+
+procedure letter(c)
+   return any(&letters, c)
+end
+
+procedure digit(c)
+   return any(&digits, c)
+end
+
+procedure alpha(c)
+   return any(&letters, c) | (*c > 1)
+end
+
+procedure nest(c)
+   local k
+   k := 0
+   every upto(digit, c || "12") do k +:= 1
+   return k = 3
+end
+
+procedure wide(c)
+   return *c > 1
+end
+
+procedure notbang(c)
+   return c ~== "!"
+end
+
+procedure rescan(c)
+   return c ? any(&digits)
 end
 status 0

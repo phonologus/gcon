@@ -40,7 +40,7 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset; under a step, any tests one element as a string.
+**Gcon:** c may be a uset; under a step, any tests one element as a string. c may also be a predicate, a procedure or built-in function p: the element is in it if p(element) succeeds.
 
 ```icon
 link gcon
@@ -164,7 +164,7 @@ many(c, s, i1, i2) succeeds and produces the position in s after the longest ini
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset, its members tested as the elements of the step.
+**Gcon:** c may be a uset, its members tested as the elements of the step. c may also be a predicate, a procedure or built-in function p: an element is in it if p(element) succeeds.
 
 ```icon
 procedure main()
@@ -335,7 +335,7 @@ upto(c, s, i1, i2) generates the sequence of integer positions in s preceding a 
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** c may be a uset, its members tested as the elements of the step.
+**Gcon:** c may be a uset, its members tested as the elements of the step. c may also be a predicate, a procedure or built-in function p: an element is in it if p(element) succeeds.
 
 ```icon
 procedure main()
