@@ -1291,8 +1291,8 @@ project of its own.
 
 ## Built-ins that call back (Sean, 2026-12-03)
 
-Planned below; built on the branch `predicates`, its mechanism and a
-first client, `member(p, x)` (status at the end). Predicates (procedures as sets, `notes/step.txt`, "Predicates:
+Planned below; built on the branch `predicates`, then parked without
+clients (status at the end). Predicates (procedures as sets, `notes/step.txt`, "Predicates:
 sets by intension") need `any`, `many`, `upto`, `bal`, `trim` and
 `member` to call a Gcon procedure per element. A user's step avoided
 the need (`_stepfill`: the built-in leaves by `longjmp`, the step fills
@@ -1380,34 +1380,35 @@ now: documented as slower than a set.
 client; `any`, `many` and `upto`; `bal` and `trim`; `_stepfill` only if
 a reason appears.
 
-**Status (2026-12-03, branch `predicates`).** Built as planned:
-`CbGen` and `callback()` (`vm.h`), `cbcall`, `cbresume` and `cbreturn`
-(`interp.c`), `Frame.cont` (kept NULL on recycled frames by
-`cbreturn` and `unfill`, so `allocframe` stores nothing), a
-`_stepfill` frame's `cont` the sentinel `FILLCONT`, so `OpReturn` and
-`OpFail` still make one comparison; the collector marks a callback
-frame's continuation. A built-in or record constructor as the callee
-is called at once, bounded; a built-in callee that itself calls back
-is error 500 for now. The first client is `member(p, x)`, p a
-procedure or built-in function (`struct.c`). `vm/tests/programs/
-callback.icn` checks success and failure, every, a built-in predicate,
-a generator bounded to one call, nesting, 2000 levels of member within
-member, a co-expression activated inside the predicate, an error in it
-converted to failure, and 20000 calls that allocate; its output is the
-same under `GCONVMSTRESS` 1, 7 and 100 and the sanitizers, and a
-million levels deep is error 301, as any deep recursion. bmark beside
-trunk: 0.97 to 1.06, noise. Open: the traceback shows the callee
-called from the asking line (`bad(1) from line 3`), not a line of its
-own for the built-in; a 9.5 file's `member(p, x)` now calls p where
-iconx gives error 122 (gcon-vm cannot tell the file), to gate before
-a merge; OpOper (operators) cannot ask yet, only calls and
-resumptions.
+**Status (2026-12-03, branch `predicates`): built, then parked
+without clients.** Built as planned: `CbGen` and `callback()`
+(`vm.h`), `cbcall`, `cbresume` and `cbreturn` (`interp.c`),
+`Frame.cont` (kept NULL on recycled frames by `cbreturn` and
+`unfill`, so `allocframe` stores nothing), a `_stepfill` frame's
+`cont` the sentinel `FILLCONT`, so `OpReturn` and `OpFail` still make
+one comparison; the collector marks a callback frame's continuation.
+A built-in or record constructor as the callee is called at once,
+bounded; a built-in callee that itself calls back is error 500 for
+now.
 
-Then `any`, `many` and `upto` with a predicate (`scan.c`, `PredScan`):
-the elements under the step, their offsets copied out of the
-boundary cache first (a callee may make more boundaries, which keeps
-eight, and change `&subject` and `&pos`); `upto` the first generator
-client, asking from its `next` on each resumption. Tested in
-`callback.icn` (bytes, code points, graphemes, a built-in predicate, a
-predicate that scans, one that runs `upto` with a predicate), the same
-under stress and the sanitizers; bmark beside trunk noise.
+Its clients were `member(p, x)` (d66a271) and `any`, `many` and `upto`
+with a predicate (ac228cc), tested by `vm/tests/programs/callback.icn`:
+success and failure, every, built-in predicates, a generator bounded
+to one call, 2000 levels of member within member, a co-expression
+activated inside a predicate, an error in one converted to failure,
+20000 calls that allocate, the scanning functions under bytes, code
+points and graphemes, predicates that scan and that call back
+themselves; the same output under `GCONVMSTRESS` 1, 7 and 100 and the
+sanitizers; bmark beside trunk noise. The clients were then removed
+(Sean, 2026-12-03): matching procedures in plain Icon do the same,
+step-aware because `move` and `tab` read the subject by the scan's
+step (`notes/step.txt`, "Holding it wrong"). Only `_stepfill` uses
+`Frame.cont` now; `callback()` has no caller and no test of its own.
+To take it up again, restore those clients and that test from the two
+commits. Candidates for a real client: a sort with a comparator (9.5
+has none), and `_stepfill` itself, whose longjmp-and-rerun would
+become a callback. Open then: the traceback shows the callee called
+from the asking line, with no line for the built-in; a 9.5 file must
+keep 9.5's errors where a procedure is passed for a set (gcon-vm
+cannot tell the file); operators (OpOper) cannot ask, only calls and
+resumptions.

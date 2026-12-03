@@ -630,46 +630,14 @@ FN(f_delete) {
 	return true;
 }
 
-/* A predicate's member(p, x): x if p(x) succeeds, its first result
- * (callback, interp.c). */
-typedef struct PredMember {
-	CbGen cb;
-	Value x;
-} PredMember;
-
-static bool predmember(Gen *gg, Value *out) {
-	PredMember *g = (PredMember *)gg;
-	*out = g->x;
-	return g->cb.cbok;
-}
-
-static void predmembermark(Gen *gg) {
-	PredMember *g = (PredMember *)gg;
-	cbmark(&g->cb);
-	markvalue(g->x);
-}
-
 /* member(S, x) produces x if it is a member of S: a set or a table's
  * keys, as 9.5; or a uset, x a string that is one element under the
- * step in force and lies in it (Gcon: uset_member); or a predicate, a
- * procedure or built-in function p, x if p(x) succeeds (Gcon, on the
- * branch predicates: a set by intension, notes/step.txt; a 9.5 file's
- * member(p, x) would be error 122, and gcon-vm cannot yet tell). A cset
- * stays 9.5's error 122: a file without link gcon is exactly 9.5
- * (uset(c) converts one). */
+ * step in force and lies in it (Gcon: uset_member). A cset stays 9.5's error
+ * 122: a file without link gcon is exactly 9.5 (uset(c) converts one). */
 FN(f_member) {
 	(void)b;
 	Value x = ARG(0);
 	OMap *m;
-	if (VKIND(x) == KProc || VKIND(x) == KBuiltin) {
-		PredMember *g = gcnew(sizeof *g, T_GEN);
-		g->cb.g.next = predmember;
-		g->cb.g.mark = predmembermark;
-		g->cb.oneshot = true;
-		g->x = ARG(1);
-		callback(&g->cb, x, &g->x, 1);
-		return false;
-	}
 	if (VKIND(x) == KUset) {
 		String s = muststr(ARG(1));
 		*out = strval(s);
