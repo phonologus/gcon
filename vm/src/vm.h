@@ -86,6 +86,7 @@ typedef struct OMap {
 	Value *keys, *vals; /* by insertion; a deleted entry's key is NONE */
 	int64_t n, cap;     /* entries used, including deleted ones */
 	int64_t live, dead;
+	int64_t tombs;      /* index slots of deleted entries (-1) */
 	int32_t *index;     /* open addressing: entry + 1, or 0 */
 	int64_t isize;      /* a power of two */
 	bool shared;        /* a traversal holds keys */

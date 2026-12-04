@@ -148,6 +148,7 @@ static int64_t find(OMap *m, Value k, uint64_t h, int64_t *slot) {
 
 static void reindex(OMap *m, int64_t size) {
 	m->isize = size;
+	m->tombs = 0;
 	m->index = gcnew((size_t)size * sizeof(int32_t), T_RAW);
 	int64_t mask = size - 1;
 	for (int64_t e = 0; e < m->n; e++) {
@@ -184,14 +185,19 @@ void omap_put(OMap *m, Value k, Value v) {
 		m->vals[e] = v;
 		return;
 	}
-	if ((m->n + 1) * 2 > m->isize) {
-		reindex(m, m->isize ? m->isize * 2 : 16);
+	/* Grow with the entries; and rebuild the index at its size when
+	 * deletions have left it no more than half empty, or a search for
+	 * a missing key would find no empty slot to stop at. */
+	if ((m->n + 1) * 2 > m->isize || (m->live + m->tombs + 1) * 2 > m->isize) {
+		reindex(m, (m->n + 1) * 2 > m->isize ? (m->isize ? m->isize * 2 : 16) : m->isize);
 		find(m, k, h, &slot);
 	}
 	if (m->n == m->cap)
 		growentries(m);
 	m->keys[m->n] = k;
 	m->vals[m->n] = v;
+	if (m->index[slot] < 0)
+		m->tombs--;
 	m->index[slot] = (int32_t)(m->n + 1);
 	m->n++;
 	m->live++;
@@ -225,6 +231,7 @@ void omap_del(OMap *m, Value k) {
 	if (e < 0)
 		return;
 	m->index[slot] = -1;
+	m->tombs++;
 	m->live--;
 	if (e == m->n - 1 && !m->shared) {
 		m->n--;
