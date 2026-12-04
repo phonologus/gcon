@@ -1,0 +1,27 @@
+# Sets and tables whose keys are inserted and deleted again and again:
+# the deleted entries' index slots once filled the hash index until a
+# search for a missing key found no empty slot, and never ended.
+procedure main()
+   local s, t, i, k, n
+   s := set()
+   t := table(0)
+   every i := 1 to 5000 do {
+      insert(s, "k" || i)
+      t["k" || i] := i
+      if i % 7 ~= 0 then {
+         delete(s, "k" || i)
+         delete(t, "k" || i)
+      }
+   }
+   write(*s, " ", *t)
+   write(if member(s, "absent") then "absent found" else "absent missing")
+   write(t["absent"], " ", t["k700"], " ", t["k701"])
+   n := 0
+   every k := !s do n +:= integer(k[2:0])
+   write(n)
+   every i := 1 to 5000 do delete(s, "k" || i)
+   write(*s, " ", if member(s, "k7") then "k7 found" else "k7 missing")
+   insert(s, "again")
+   write(*s, " ", image(!s))
+end
+status 0
