@@ -3661,3 +3661,42 @@ its file, so the check is cheap. Gcon's modules (`lib/gcon`:
 library; whether a program's own files should have them is a language
 decision, and Sean's (`self/` staying Icon 9.5 and ksets keeps the
 bootstrap simple).
+
+**Decision (Sean, 2026-12-04): `.gcn` files, and modules for them.**
+The suffix says the language: a `.icn` file is exactly Icon 9.5, no
+line in it changing that (the Arizona Principle, made stronger), and a
+`.gcn` file is Gcon throughout, its features (usets, `$"..."`,
+`with`, ksets) without asking. `link gcon` goes (kept a release with
+a warning); `link unicode` becomes an ordinary module. Tools know the
+language from the name before parsing: editors choose a grammar by
+extension, and `gcon lsp`, the help and the resolver lose their
+per-file gating. A `.gcn` program links `.icn` files (the IPL is
+Icon's library); their names stay unqualified, Icon's one namespace.
+
+Modules take Go's syntax, not its export rule: a `.gcn` file is a
+module; `link m` makes its names `m.name` (as `lib/gcon` already
+compiles them); within a module its own names are written bare. A
+name is public unless it begins with an underscore, the rule
+`lib/gcon` has now: a leading underscore is already widely read as
+"tread carefully" (Sean: Go's capitalisation for export is what he
+hates in its modules). `m.name` reads as a field reference does in
+Icon; the resolver decides which, as Go's compiler decides between a
+package member and a field, since module names are known when files
+are linked, and `gcon lsp`'s hover says which it is. Because a
+module's names are qualified, two files' globals no longer collide,
+which answers the vet idea above for `.gcn` (it stays a possible check
+for `.icn` programs).
+
+Open, to settle before building:
+- a module is a file (as `lib/gcon` now) or a directory (Go's
+  package);
+- the main file: a module of its own, or the program's unqualified
+  names;
+- records in modules (now an error): the type `m.point`, but Icon's
+  fields are looked up by name across every record type, so fields
+  stay unqualified;
+- `link m` finding `m.gcn` before `m.icn`, along `IPATH` as now;
+- string invocation: `proc("m.p")`, as `lib/gcon`'s names are already
+  invoked;
+- renaming: `lib/gcon` and `self/` to `.gcn`, the editors' second
+  extension, the corpus and oracles untouched (all `.icn`).
