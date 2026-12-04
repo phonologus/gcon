@@ -222,9 +222,11 @@ end
 # lex generates the tokens of the source src, the semicolons a newline
 # inserts among them and end-of-file last; its lexical errors go in
 # lexerrors. A #line comment at a line's start renumbers the lines, as
-# icont's preprocessor has it.
-procedure lex(src)
-   local line, bol, off, t, n, i, err, sawnl, ender, atstart, file
+# icont's preprocessor has it; or, given map (preproc.icn's: the
+# [file, line] each line of src came from), the lines and files are
+# the map's.
+procedure lex(src, map)
+   local line, bol, off, t, n, i, err, sawnl, ender, atstart, file, k
    lexinit()
    if linksgcon(src) then { # with is reserved
       reserved ++:= kset(["with"])
@@ -233,10 +235,12 @@ procedure lex(src)
    }
    lexerrors := []
    line := bol := off := atstart := 1
+   k := 1
+   if (\map)[1] then (file := map[1][1], line := map[1][2])
    every t := (with token do !src) do {
       if member(trivia, t) | (\atstart & member(directives, t)) then {
          if t == "\n" then sawnl := atstart := 1
-         else if off = bol & t[1:7] == "#line " & n := hashline(t) then { line := n[1]; file := \n[2] }
+         else if /map & off = bol & t[1:7] == "#line " & n := hashline(t) then { line := n[1]; file := \n[2] }
       } else {
          err := []
          if n := tokname(t, err) then {
@@ -250,6 +254,7 @@ procedure lex(src)
       }
       every i := find("\n", t) do {
          line +:= 1
+         if (\map)[k +:= 1] then (file := map[k][1], line := map[k][2])
          bol := off + i
       }
       off +:= *t

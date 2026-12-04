@@ -38,10 +38,11 @@ record snode(env, depth, nxt)
 record bref(ref)
 record cproc(name, file, nparams, variadic, nlocals, localnames, statics, files, ntemps, code)
 record rtype(name, fields)
+record usetv(bits, ranges) # a uset: its bytes, a cset, and its code points from 0x80
 
 # The program.
 global consts, constkeys, gvals, gnames, gindex, refs, invoc, invocall, cerrs
-global vmfunctions
+global vmfunctions, literr
 # The procedure being compiled.
 global pcode, ppos, palias, pntemps, plocals, ploops, pscans, pinco, pstep, pline, pfile
 global pproc, pgname, psrc
@@ -49,10 +50,10 @@ global pproc, pgname, psrc
 # compile compiles the resolved program of the srcfiles fs (resolve.icn's
 # files): the program, a record prog; its errors, "File F; Line N #
 # msg", are in cerrs.
-record prog(consts, gvals, gnames, main, invoked)
+record prog(consts, gvals, gnames, main, invoked, gcon, unicode)
 
 procedure compile(fs)
-   local names, n, i, d, procs, t, name, g, m, keep
+   local names, n, i, d, procs, t, name, g, m, keep, s, mods, gn, gc, uni
    /functions & builtininit()
    consts := []
    constkeys := table()
@@ -66,6 +67,7 @@ procedure compile(fs)
    # Globals, procedures and records, in name order.
    names := []
    every put(names, key(globals))
+   every s := !!modglobals do put(names, globalname(s))
    every globalslot(!sort(names))
    procs := []
    every i := 1 to *fs do
@@ -90,21 +92,43 @@ procedure compile(fs)
          }
    every d := !procs do {
       psrc := fs[d[2]].name
-      g := compileproc(d[1])
-      gvals[gindex[g.name] + 1] := g
+      gn := gname(fs[d[2]].module, d[1].name.text)
+      g := compileproc(d[1], gn)
+      gvals[gindex[gn] + 1] := g
    }
    m := -1
    if i := \gindex["main"] & type(gvals[i + 1]) == ("cproc" | "rtype") then m := i
    if /invocall then {
       keep := set()
-      t := ["main"] ||| invoc
+      mods := []
+      every put(mods, \(!fs).module)
+      t := ["main"]
+      every name := !invoc do {
+         put(t, name)
+         every put(t, !mods || "." || name) # and a module's procedure of that name
+      }
       while name := pop(t) do {
          if /gindex[name] | member(keep, name) then next
          insert(keep, name)
          every put(t, !\refs[name])
       }
    }
-   return prog(consts, gvals, gnames, m, keep)
+   every i := 1 to *fs do {
+      gc := \fs[i].gcon
+      uni := \fs[i].unicode
+   }
+   return prog(consts, gvals, gnames, m, keep, gc, uni)
+end
+
+# gname is the global name of a procedure declared in module m:
+# module.name in a module of Gcon's library.
+procedure gname(m, name)
+   return (\m || "." || name) | name
+end
+
+# globalname is the global name of the sym s (sema.c's sema_globalname).
+procedure globalname(s)
+   return gname(s.module, s.name)
 end
 
 # globalslot is the slot of the named global, made with the value v if
@@ -299,8 +323,8 @@ procedure cident(t)
       "parameter" | "local" | "implicit": if \plocals[s] then return "l" || plocals[s]
       "static":                           return "g" || globalslot(pgname || " " || s.name)
       "global" | "procedure" | "record": {
-         ref(s.name)
-         return "g" || globalslot(s.name)
+         ref(globalname(s))
+         return "g" || globalslot(globalname(s))
       }
       "builtin": {
          ref(s.name)
@@ -328,15 +352,19 @@ procedure literal(e)
          return if n <= 9223372036854775807 then intconst(n) else constant("I" || n, n)
       }
       "Real": return constant(n := real(e.tok.text), n)
+      "Uset": if n := usetlit(e.tok.text) then return constant(usetkey(n), n)
    }
    perror(e, "invalid literal")
    return null()
 end
 
-# strlit is the value of a string (or cset) literal: its escapes, and
-# a _ last on a line continuing it at the next line's first non-blank.
-procedure strlit(text)
-   local uni, src, out, i, c, e, v, k, cont, d
+# decode is the pieces of a string, cset or uset literal (from its
+# opening quote; uni: Gcon's $'...' or $"...", where \[hex] is an escape),
+# as lit.c's decode: each [bytes, escaped], a UTF-8 character one
+# piece; a _ last on a line continues it at the next line's first
+# non-blank. It fails, with literr set, on a bad escape.
+procedure decode(text, uni)
+   local src, ps, i, c, e, v, k, cont, d, w
    static esc
    initial {
       esc := table()
@@ -351,16 +379,12 @@ procedure strlit(text)
       esc["8"] := "\b"
       esc["9"] := "\t"
    }
-   if text[1] == "$" then {
-      uni := 1
-      text := text[2:0]
-   }
    src := text[2:-1]
-   out := ""
+   ps := []
    i := 1
    while c := src[i] do {
       if c == "\n" then {
-         if \cont then out := out[1:cont + 1]
+         if \cont then ps := ps[1:cont + 1]
          i +:= 1
          while any(' \t\n\v\f\r', src, i) do i +:= 1
          cont := &null
@@ -378,7 +402,7 @@ procedure strlit(text)
                i +:= 1
                k +:= 1
             }
-            out ||:= char(iand(v, 255))
+            put(ps, [char(iand(v, 255)), 1])
          } else if e == ("x" | "X") then {
             v := 0
             k := 0
@@ -387,9 +411,9 @@ procedure strlit(text)
                i +:= 1
                k +:= 1
             }
-            out ||:= char(v)
+            put(ps, [char(v), 1])
          } else if e == "^" & i <= *src then {
-            out ||:= char(iand(ord(src[i]), 31))
+            put(ps, [char(iand(ord(src[i]), 31)), 1])
             i +:= 1
          } else if \uni & e == "[" then {
             v := 0
@@ -399,18 +423,177 @@ procedure strlit(text)
                i +:= 1
                k +:= 1
             }
-            if k = 0 | src[i] ~== "]" then fail
+            if k = 0 | not (src[i] == "]") then return literror("\\[ escape needs 1 to 6 hex digits and a closing ]")
             i +:= 1
-            out ||:= uchar(v)
-         } else out ||:= \esc[e] | e
+            if v > 16r10ffff | (16rd800 <= v <= 16rdfff) then return literror("invalid code point")
+            put(ps, [utf8enc(v), 1])
+         } else if \uni & e == ("u" | "U") then return literror("\\u and \\U are no longer escapes")
+            else if ord(e) >= 128 then {
+               w := utf8dec(src, i - 1)[2]
+               put(ps, [src[i - 1+:w], 1])
+               i +:= w - 1
+            } else put(ps, [\esc[e] | e, 1])
          next
       }
-      if c == "_" then cont := *out
+      if ord(c) >= 128 then {
+         w := utf8dec(src, i)[2]
+         put(ps, [src[i+:w], &null])
+         i +:= w
+         cont := &null
+         next
+      }
+      if c == "_" then cont := *ps
       else if not any(' \t\n\v\f\r', c) then cont := &null
-      out ||:= c
+      put(ps, [c, &null])
       i +:= 1
    }
+   return ps
+end
+
+procedure literror(msg)
+   literr := msg
+end
+
+# strlit is the value of a string or cset literal; it fails on a bad
+# escape.
+procedure strlit(text)
+   local s, uni, ps
+   if text[1] == "$" then (uni := 1, text := text[2:0])
+   s := ""
+   ps := decode(text, uni) | fail
+   every s ||:= (!ps)[1]
+   return s
+end
+
+# utf8dec is the code point at s[i] and its width, as Go's
+# utf8.DecodeRune: an invalid sequence is U+FFFD, one byte wide.
+procedure utf8dec(s, i)
+   local b, n, v, lo, hi, k, c
+   b := ord(s[i])
+   if b < 16r80 then return [b, 1]
+   lo := 16r80
+   hi := 16rbf
+   if 16rc2 <= b <= 16rdf then (n := 2, v := b - 16rc0)
+   else if 16re0 <= b <= 16ref then {
+      n := 3
+      v := b - 16re0
+      if b = 16re0 then lo := 16ra0
+      if b = 16red then hi := 16r9f
+   } else if 16rf0 <= b <= 16rf4 then {
+      n := 4
+      v := b - 16rf0
+      if b = 16rf0 then lo := 16r90
+      if b = 16rf4 then hi := 16r8f
+   } else return [16rfffd, 1]
+   every k := 1 to n - 1 do {
+      c := ord(s[i + k]) | return [16rfffd, 1]
+      if not (lo <= c <= hi) then return [16rfffd, 1]
+      lo := 16r80
+      hi := 16rbf
+      v := 64 * v + c - 16r80
+   }
+   return [v, n]
+end
+
+# utf8enc is the UTF-8 encoding of the code point v.
+procedure utf8enc(v)
+   if v < 16r80 then return char(v)
+   if v < 16r800 then return char(16rc0 + v / 64) || char(16r80 + v % 64)
+   if v < 16r10000 then
+      return char(16re0 + v / 4096) || char(16r80 + v / 64 % 64) || char(16r80 + v % 64)
+   return char(16rf0 + v / 262144) || char(16r80 + v / 4096 % 64) || char(16r80 + v / 64 % 64) ||
+      char(16r80 + v % 64)
+end
+
+# usetlit is the value of a uset literal $'...' (lit.c's lit_uset): its
+# bytes (and ASCII) as a cset, its code points from 0x80 as ranges, with
+# a..b a range; it fails, with literr set, on an error.
+procedure usetlit(text)
+   local ps, bits, rs, i, lo, hi, x
+   if text[1] == "u" then return literror("u'...' is now written $'...'")
+   ps := decode(text[2:0], 1) | fail
+   bits := ''
+   rs := []
+   i := 0
+   while (i +:= 1) <= *ps do {
+      if dot(ps, i) & dot(ps, i + 1) then {
+         if dot(ps, i + 2) then return literror("three dots in uset literal")
+         if i = 1 | i + 2 > *ps then return literror("\"..\" needs a character on each side")
+         lo := upiece(ps[i - 1])
+         hi := upiece(ps[i + 2])
+         if (\lo[2] & /hi[2] & hi[1] >= 16r80) | (\hi[2] & /lo[2] & lo[1] >= 16r80) then
+            return literror("range mixes a code point and a byte")
+         if lo[1] > hi[1] then return literror("descending range")
+         if /lo[2] & /hi[2] then # bytes
+            every x := lo[1] to least(hi[1], 255) do bits ++:= char(x)
+         else {
+            every x := lo[1] to least(hi[1], 127) do bits ++:= char(x)
+            if hi[1] >= 16r80 then put(rs, [(lo[1] >= 16r80, lo[1]) | 16r80, hi[1]])
+         }
+         i +:= 2
+         next
+      }
+      x := upiece(ps[i])
+      if \x[2] then put(rs, [x[1], x[1]]) else bits ++:= char(x[1])
+   }
+   return usetv(bits, addrunes(rs))
+end
+
+# dot succeeds if piece i of ps is an unescaped ".".
+procedure dot(ps, i)
+   return ps[i][1] == "." & /ps[i][2]
+end
+
+# upiece is a uset literal's piece: [code point, 1] for several bytes
+# (a UTF-8 character), [byte, &null] for one.
+procedure upiece(p)
+   if *p[1] > 1 then return [utf8dec(p[1], 1)[1], 1]
+   return [ord(p[1]), &null]
+end
+
+# addrunes is the ranges rs (code points from 0x80) sorted, merged where
+# they overlap or touch, less the surrogates (prog.c's uset_addrunes,
+# into an empty uset).
+procedure addrunes(rs)
+   local out, r
+   out := []
+   every r := !merge(rs) do {
+      if r[1] <= 16rd7ff & r[2] >= 16r80 then put(out, [greatest(r[1], 16r80), least(r[2], 16rd7ff)])
+      if r[2] >= 16re000 then put(out, [greatest(r[1], 16re000), least(r[2], 16r10ffff)])
+   }
+   return merge(out)
+end
+
+procedure least(a, b)
+   return if a < b then a else b
+end
+
+procedure greatest(a, b)
+   return if a > b then a else b
+end
+
+# merge is the ranges rs, sorted (stably) by their starts, those that
+# overlap or touch merged.
+procedure merge(rs)
+   local s, out, r
+   s := sortf(rs, 1)
+   out := []
+   every r := !s do {
+      if *out > 0 & r[1] <= out[-1][2] + 1 then {
+         if r[2] > out[-1][2] then out[-1][2] := r[2]
+         next
+      }
+      put(out, copy(r))
+   }
    return out
+end
+
+# usetkey is a uset constant's key: its members.
+procedure usetkey(u)
+   local s
+   s := "u" || image(u.bits)
+   every s ||:= " " || (!u.ranges)[1 to 2]
+   return s
 end
 
 procedure hexval(c)
@@ -449,7 +632,7 @@ procedure keyword(e, fl, succ)
       "lcase":          return res(succ, fl, constant("&lcase", &lcase))
       "ucase":          return res(succ, fl, constant("&ucase", &ucase))
       "letters":        return res(succ, fl, constant("&letters", &letters))
-      "uset":           return res(succ, fl, constant("&uset", &uset))
+      "uset":           return res(succ, fl, constant("&uset", usetv(&cset, [[16r80, 16rd7ff], [16re000, 16r10ffff]])))
       "features" | "collections" | "regions" | "storage" | "allocated":
          return genop0("&" || name, fl, succ)
       "column": return res(fl, fl, null()) # &column fails in iconx
@@ -1375,7 +1558,7 @@ end
 
 # ---- Procedures ----
 
-procedure compileproc(d)
+procedure compileproc(d, gn)
    local order, s, t, syms, pi, entry, flag, after, in, pfail, code
    pcode := []
    ppos := []
@@ -1385,7 +1568,7 @@ procedure compileproc(d)
    ploops := pscans := pstep := &null
    pstep := ""
    pinco := 0
-   pgname := d.name.text
+   pgname := gn
    pproc := cproc(d.name.text, "", 0, d.variadic, 0, [], [], [], 0, [])
    setpos(d.name)
    pproc.file := pfile

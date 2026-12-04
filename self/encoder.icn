@@ -33,7 +33,13 @@ procedure encode(p, info)
       every in := !pr.code do
          addbuiltin(\in.fn)
    b := "\x89GCN\r\n\x1a\n" || uvarint(4)
-   if *\info > 0 then {
+   # the build's information, and the program's own: gcon and unicode
+   info := copy(\info) | table()
+   delete(info, "gcon")
+   delete(info, "unicode")
+   if \p.gcon then info["gcon"] := "1"
+   if \p.unicode then info["unicode"] := "1"
+   if *info > 0 then {
       s := uvarint(*info)
       every k := !sort(info) do s ||:= estr(k[1]) || estr(k[2])
       b ||:= esection("info", s)
@@ -210,14 +216,10 @@ procedure evalue(v)
       }
       "real":   return "\x03" || le(realbits(v), 8)
       "string": return "\x04" || estr(v)
-      "cset": {
-         s := "\x05"
-         every k := 0 to 31 do {
-            n := 0
-            every c := 0 to 7 do
-               if any(v, char(8 * k + c)) then n +:= 2 ^ c
-            s ||:= char(n)
-         }
+      "cset":   return "\x05" || bits256(v)
+      "usetv": {
+         s := "\x09" || bits256(v.bits) || uvarint(*v.ranges)
+         every s ||:= uvarint(!!v.ranges)
          return s
       }
       "bref":  return "\x06" || uvarint(ebidx[v.ref])
@@ -225,6 +227,19 @@ procedure evalue(v)
       "rtype": return "\x08" || uvarint(eridx[v])
    }
    put(cerrs, "encode: cannot encode a " || type(v))
+end
+
+# bits256 is the cset c as 256 bits, four 64-bit words, little-endian.
+procedure bits256(c)
+   local s, k, n, b
+   s := ""
+   every k := 0 to 31 do {
+      n := 0
+      every b := 0 to 7 do
+         if any(c, char(8 * k + b)) then n +:= 2 ^ b
+      s ||:= char(n)
+   }
+   return s
 end
 
 # realbits is the IEEE 754 binary64 representation of the finite real

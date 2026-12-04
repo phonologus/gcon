@@ -3603,3 +3603,44 @@ which `encode` drops, the key being the one it keeps for a program
 that links gcon, so no built program records the version of the gcon
 that built it. `build.sh` takes the information from the C's own
 output, so it agrees either way.
+
+**The front end in Gcon (2026-12-04).** `self/build.icn` builds a
+program as `gcon build` does, src/driver.c's front end: each file
+preprocessed (`self/preproc.icn`, ipp.c; the predefined symbols are
+the build information's `predefined`, the include path `LPATH` then
+the root's `incl` and `gincl`), parsed with the preprocessor's line
+map, linked files found along `IPATH`, the root's `procs`, `gprocs`
+and `lib/gcon` (the first candidate without a `main`, each file once
+by absolute path), a file in a `lib/gcon` a module, then resolved,
+compiled and encoded. Usets are decoded as lit.c decodes them (pieces
+with an escaped flag, so that only a bare `..` is a range), their code
+points sorted, merged and cut to the universe as prog.c's
+`uset_addrunes`; the encoder sets the information's `gcon` and
+`unicode` from the program, dropping the build's. `self/tests/build.sh`
+now builds every file of the corpus the C builds, linking and
+preprocessed ones and `lib/gcon` included: all byte-identical. Two
+lessons: an absent list element is not null (`[c]` has no `[2]`, so
+`/p[2]` fails: pieces carry an explicit `&null`); and Icon's one
+namespace bit again (see the vet idea below): `build.icn`'s `global
+errs` was the resolver's, the list `resolve` returns, so adding its
+elements to it never ended; the test now limits each build
+(`TIMEOUT`) and reports a killed one.
+
+**Idea (Sean, 2026-12-04: recorded, not yet decided): `gcon vet` flags
+a global declared in more than one file.** Icon has one namespace: a
+program's linked files share every global, procedure and record name,
+and two files that each declare `global errs` share one variable,
+which is legal and silent. Writing `self/` met it four times: the
+compiler's `expr`, `ident` and `casex` were the parser's; `collect`,
+`seq` and `move` are built-ins; `section` and `operand` were taken;
+and `build.icn`'s `global errs` was the resolver's, which `resolve`
+returns, so that `every put(errs, !r[1])` walked a list as it grew it
+and never ended (on programs with resolution errors only). The clashes
+of procedures and records are errors already; a global declared in two
+files is not, and is sometimes meant: so vet's warning, naming both
+declarations, not an error. The resolver knows every declaration and
+its file, so the check is cheap. Gcon's modules (`lib/gcon`:
+`module.name`, `_name` private) already answer the question for its
+library; whether a program's own files should have them is a language
+decision, and Sean's (`self/` staying Icon 9.5 and ksets keeps the
+bootstrap simple).
