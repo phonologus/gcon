@@ -1,4 +1,4 @@
-# Linked by link.icn as link "linkc"; shown is invocable, so string
+# Linked by link.gcn as link "linkc"; shown is invocable, so string
 # invocation finds it though nothing calls it.
 invocable "shown"
 

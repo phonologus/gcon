@@ -1,5 +1,5 @@
-# Linked by linka.icn; declares the global counter, used undeclared in
-# link.icn, and a record.
+# Linked by linka.gcn; declares the global counter, used undeclared in
+# link.gcn, and a record.
 link linka
 global counter
 record pt(x, y)

@@ -9,9 +9,9 @@ two undefined
 &null
 included: preproc.inc 2 from a define
 INCLUDED defined by the included file
-preproc.icn 57
-renamed.icn 101
-renamed.icn 201
+preproc.gcn 57
+renamed.gcn 101
+renamed.gcn 201
 1
 1
 1

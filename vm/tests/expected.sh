@@ -3,7 +3,11 @@
 # standard output, standard error and exit status, kept in
 # tests/expected/SUITE/NAME.out and NAME.err (SUITE is the program's
 # directory and its parent, as "tests-general"). FILE.dat beside a
-# program, if present, is its standard input.
+# program, if present, is its standard input. Each program is Icon 9.5,
+# presented as Gcon (tools/asgcn.sh: its directory copied, FILE.icn as
+# FILE.gcn), linking Arizona's Icon Program Library presented the same
+# way (../../icon/ipl/procs, incl); the source file names in the
+# recordings are the .gcn files'.
 #
 #   tests/expected.sh [file.icn | dir] ...          check (default:
 # ../../icon/tests/general
@@ -42,6 +46,14 @@ if [ -z "${GCON:-}" ]; then
 	export GCONROOT="${GCONROOT:-$src}"
 fi
 t=${TIMEOUT:-10}
+src=$(cd "${GCONSRC:-$here/..}" && pwd) || exit 2
+ipl=$here/../../icon/ipl
+if [ -d "$ipl" ]; then
+	sh "$src/tools/asgcn.sh" "$ipl/procs" "$tmp/ipl/procs"
+	sh "$src/tools/asgcn.sh" "$ipl/incl" "$tmp/ipl/incl"
+	IPATH=$tmp/ipl/procs LPATH=$tmp/ipl/incl
+	export IPATH LPATH
+fi
 [ $# -gt 0 ] || set -- "$here/../../icon/tests/general" "$here/../../icon/ipl/progs"
 for arg in "$@"; do
 	if [ -d "$arg" ]; then find "$arg" -name '*.icn'; else echo "$arg"; fi
@@ -49,7 +61,7 @@ done | sort >"$tmp/list"
 
 pass=0 fail=0 skip=0 none=0 recorded=0
 
-# run DIR NAME OUT VM...: build NAME.icn in DIR and run it in a fresh
+# run DIR NAME OUT VM...: build NAME.gcn in DIR and run it in a fresh
 # directory as ./NAME, output in OUT.out and OUT.err (with the status).
 # Status 2: not built; 142: timed out.
 run() {
@@ -58,7 +70,7 @@ run() {
 	w=$tmp/w && rm -rf "$w" && mkdir -p "$w"
 	in=/dev/null
 	[ -f "$d/$name.dat" ] && in=$d/$name.dat
-	if ! (cd "$d" && "$GCON" build -o "$w/$name" "$name.icn") >/dev/null 2>&1; then
+	if ! (cd "$d" && "$GCON" build -o "$w/$name" "$name.gcn") >/dev/null 2>&1; then
 		return 2
 	fi
 	(cd "$w" && "$tmp/timeout" "$t" "$@" "./$name" <"$in" >"$o.out" 2>"$o.err")
@@ -72,6 +84,10 @@ while read -r f; do
 	d=$(cd "$(dirname "$f")" && pwd)
 	name=$(basename "$f" .icn)
 	suite=$(basename "$(dirname "$d")")-$(basename "$d")
+	# the directory presented as Gcon, once
+	g=$tmp/src/$suite
+	[ -d "$g" ] || sh "$src/tools/asgcn.sh" "$d" "$g"
+	d=$g
 	e=$exp/$suite/$name
 	case $mode in
 	accept)
@@ -97,7 +113,13 @@ while read -r f; do
 			[ "${VERBOSE:-}" ] && echo "unrecorded $f"
 			continue
 		fi
-		run "$d" "$name" "$tmp/c" "$vm"
+		rs=0
+		run "$d" "$name" "$tmp/c" "$vm" || rs=$?
+		if [ $rs -eq 2 ]; then
+			fail=$((fail + 1))
+			echo "FAIL $f: not built"
+			continue
+		fi
 		if cmp -s "$e.out" "$tmp/c.out" && cmp -s "$e.err" "$tmp/c.err"; then
 			pass=$((pass + 1))
 		else

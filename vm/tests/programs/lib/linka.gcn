@@ -1,4 +1,4 @@
-# Linked by link.icn; links linkb, which links back (a cycle).
+# Linked by link.gcn; links linkb, which links back (a cycle).
 link linkb
 
 procedure a(n)

@@ -46,3 +46,8 @@ ipl-progs/irunerr        (2026-12-04) gcon's error 158 (kset expected), the
                          needed, and 157's text now "kset expected under
                          this step" (design.md, "Decision (Sean, 2026-12-04):
                          ksets")
+ipl-progs/ifncsgen       (2026-12-04) run as Gcon (step 4): function()
+                         generates Gcon's built-ins too, so their wrappers
+                         are written
+tests-general/tracer     (2026-12-04) run as Gcon (step 4): &file is
+                         tracer.gcn

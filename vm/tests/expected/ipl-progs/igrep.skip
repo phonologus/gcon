@@ -1,0 +1,1 @@
+as Gcon, not built: declares the global Re_LeftmostShortest that its linked regexp declares too, an error in Gcon (design.md, "Step 4")

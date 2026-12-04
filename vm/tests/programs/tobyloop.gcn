@@ -2,7 +2,7 @@
 # and down, exact and inexact ends, empty ranges,
 # reals and strings converted, a step of 0,
 # loops nested, abandoned and resumed by other generators. (At the
-# integer limits, tolimit.icn.)
+# integer limits, tolimit.gcn.)
 procedure show(label, e)
    writes(label, ":")
    every writes(" ", |@e)

@@ -55,7 +55,7 @@ $ifdef INCLUDED
    write("INCLUDED defined by the included file")
 $endif
    write(&file, " ", &line)
-$line 100 "renamed.icn"
+$line 100 "renamed.gcn"
    write(&file, " ", &line)
 $line 200
    write(&file, " ", &line)

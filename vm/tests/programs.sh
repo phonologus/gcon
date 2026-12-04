@@ -1,7 +1,8 @@
 #!/bin/sh
 # The program tests: gcon's (tests/programs, tests/programs/traceback),
 # whose expected output, exit status and, for some, standard error were
-# recorded from iconx. Each is built by gcon as FILE in a directory of
+# recorded from iconx (as .icn files; the names in them are the .gcn
+# files' now). Each is built by gcon as FILE in a directory of
 # its own, with tests/programs/lib beside it, and run there as ./FILE by
 # gcon-vm, with FILE.args as its arguments and FILE.dat as its standard
 # input. Programs gcon cannot build (translation-error tests) are
@@ -25,9 +26,9 @@ if [ -z "${GCON:-}" ]; then
 fi
 td=$here/tests/programs
 if [ $# -gt 0 ]; then
-	for n in "$@"; do ls "$td/$n".[ig]cn "$td/traceback/$n".[ig]cn 2>/dev/null; done
+	for n in "$@"; do ls "$td/$n".gcn "$td/traceback/$n".gcn 2>/dev/null; done
 else
-	ls "$td"/*.icn "$td"/*.gcn "$td"/traceback/*.icn "$td"/traceback/*.gcn
+	ls "$td"/*.gcn "$td"/traceback/*.gcn
 fi >"$tmp/list"
 pass=0 fail=0 skip=0
 while read -r f; do
