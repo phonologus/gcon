@@ -3634,9 +3634,14 @@ byte-identical with the C's (stage 2), and its own build of
 stages; with `-corpus`, stage 2's build builds the whole corpus too
 (`self/tests/build.sh` with `BUILD`). The self-hosted build takes
 0.17 s for its own 4,020 lines, the C 0.01 s. Not yet in Gcon: the
-rest of the `gcon` command (run, fmt, vet, lsp, doc, dis, help); and
-how the bootstrap is shipped (a C-built `gcon-bootstrap`, Sean's
-instinct, or a committed built `build`), which waits for Sean.
+rest of the `gcon` command (run, fmt, vet, lsp, doc, dis, help), which
+moves to Gcon later (Sean: "a noble goal", and its speed will make us
+look at the runtime again).
+
+**Decision (Sean, 2026-12-04): the bootstrap is a ready-built
+`build`.** Whoever can compile gcon-vm (C only) can run a committed,
+built `build`, which then builds the Gcon toolchain from source.
+Details (where it lives, when it is refreshed) wait for the work.
 
 **Idea (Sean, 2026-12-04: recorded, not yet decided): `gcon vet` flags
 a global declared in more than one file.** Icon has one namespace: a
