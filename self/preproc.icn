@@ -1,0 +1,442 @@
+# preproc.icn: Icon's preprocessor, in Gcon: src/ipp.c transliterated
+# (icont's own, public domain, as gcon modifies it), whose output and
+# errors it must reproduce exactly; self/tests/pp.sh checks it against
+# the C's (src/tests/oracle.c's "oracle pp").
+#
+# As the C's, it writes one line for each line it reads, directives and
+# skipped lines empty, so that a line of its output maps to one line of
+# a source file: the map, a list of [file, line], one for each output
+# line, which lexer.icn's lex takes for the tokens' positions.
+#
+# The C works on a line ending "\n\0" with pointers; here a line keeps
+# its "\n" and an index past its end stands for the NUL. A directive
+# line ends at a NUL byte, as icont's does.
+
+link gcon
+
+record ppresult(src, map, errs)
+record infile(prev, fname, lno, data, at, ifdepth)
+record ppbuffer(name, str, ptr, stop, lim)
+
+global ppopts, ppdefs, ppinuse, ppcur, ppdepth, ppline, ppout, ppmap, pperrs
+global ppidch, ppspace, ppalpha, pppunct
+
+# preprocess preprocesses src, the contents of the file name, from the
+# symbols predef (a list of [name, value]), $include searching incpath
+# (a list of directories) after the current directory.
+procedure preprocess(name, src, predef, incpath)
+   local f, p, lno, s
+   /ppidch & ppinit()
+   ppopts := incpath
+   ppdefs := table()
+   ppinuse := set()
+   ppcur := &null
+   ppdepth := 0
+   ppout := []
+   ppmap := []
+   pperrs := []
+   every s := !predef do dinstall(s[1], s[2])
+   ppopen(name, src)
+   while \ppcur do {
+      if not rline() then { # the end of the file
+         f := ppcur
+         if f.ifdepth ~= ppdepth then {
+            pfatal("unterminated $if")
+            ppdepth := f.ifdepth
+         }
+         ppcur := f.prev
+         next
+      }
+      f := ppcur
+      lno := f.lno +:= 1
+      p := many(ppspace, ppline) | 1
+      if isdirective(ppline, p) then {
+         emptyline(f, lno)
+         ppdir(ppline[p + 1:0], &null)
+      } else if ppline[1:7] == "#line " then {
+         emptyline(f, lno)
+         ppdir(ppline[2:0], 1)
+      } else {
+         mark(f, lno)
+         put(ppout, expand(ppline))
+      }
+   }
+   s := ""
+   every s ||:= !ppout
+   return ppresult(s, ppmap, pperrs)
+end
+
+procedure ppinit()
+   ppalpha := &letters
+   ppidch := &letters ++ &digits ++ '_'
+   ppspace := ' \t\n\v\f\r'
+   pppunct := cset(&ascii[34:128]) -- &letters -- &digits
+end
+
+# pfatal records an error: s1 the message, s2 the offending value, if
+# any, less a final newline.
+procedure pfatal(s1, s2)
+   if *\s2 > 0 then {
+      if s2[-1] == "\n" then s2 := s2[1:-1]
+      s1 := "\"" || s2 || "\": " || s1
+   }
+   put(pperrs, "File " || ppcur.fname || "; Line " || ppcur.lno || " # " || s1)
+   return
+end
+
+# mark starts an output line from line lno of f.
+procedure mark(f, lno)
+   put(ppmap, [f.fname, lno])
+end
+
+procedure emptyline(f, lno)
+   mark(f, lno)
+   put(ppout, "\n")
+end
+
+# ---- Scanners, on a line: an index past its end is its NUL ----
+
+# wskip skips blanks, and a comment to the end.
+procedure wskip(s, i)
+   i := many(ppspace, s, i) | i
+   if s[i] == "#" then return *s + 1
+   return i
+end
+
+# nskip skips a number from i, going no further than lim.
+procedure nskip(s, i, lim)
+   local c
+   c := nextc(s, i +:= 1, lim)
+   while any(&digits, c) do c := nextc(s, i +:= 1, lim)
+   if c == ("r" | "R") then {
+      c := nextc(s, i +:= 1, lim)
+      while any(&letters ++ &digits, c) do c := nextc(s, i +:= 1, lim)
+      return i
+   }
+   if c == "." then {
+      c := nextc(s, i +:= 1, lim)
+      while any(&digits, c) do c := nextc(s, i +:= 1, lim)
+   }
+   if c == ("e" | "E") then {
+      c := if i + 1 < lim then s[i + 1] else ""
+      if c == ("+" | "-") then i +:= 1
+      c := nextc(s, i +:= 1, lim)
+      while any(&digits, c) do c := nextc(s, i +:= 1, lim)
+   }
+   return i
+end
+
+procedure nextc(s, i, lim)
+   return if i < lim then s[i] else ""
+end
+
+# matchq is the index of the quote that closes the one at i, or lim:
+# escaped quotes do not close it.
+procedure matchq(s, i, lim)
+   local q
+   if i >= lim then return i
+   q := s[i]
+   repeat {
+      i +:= 1
+      if i >= lim | s[i] == q then return i
+      if s[i] == "\\" then {
+         i +:= 1
+         if i >= lim then return lim
+      }
+   }
+end
+
+# getidt is the identifier at i of s, and its end: [name, end].
+procedure getidt(s, i)
+   local j
+   j := many(ppidch, s, i) | i
+   return [s[i:j], j]
+end
+
+# getfnm is the file name, quoted or not, at i of s, and its end; an
+# empty name if it is missing or unterminated.
+procedure getfnm(s, i)
+   local lim, n
+   if not (s[i] == "\"") then return getidt(s, i)
+   lim := matchq(s, i, *s + 1)
+   if not (s[lim] == "\"") then return ["", lim] # s[lim] fails past the end
+   n := ""
+   i +:= 1
+   while i < lim do {
+      if s[i] == "\\" then i +:= 1
+      n ||:= s[i]
+      i +:= 1
+   }
+   return [n, lim + 1]
+end
+
+# ---- Definitions ----
+
+procedure dinstall(name, val)
+   if name == "" then return
+   if val ~== \ppdefs[name] then return pfatal("value redefined", name)
+   /ppdefs[name] := val
+end
+
+# ---- Files ----
+
+# rline reads the current file's next line into ppline, ending it with a
+# newline; it fails at the end of the file.
+procedure rline()
+   local f, j
+   f := ppcur
+   if f.at > *f.data then fail
+   if j := find("\n", f.data, f.at) then {
+      ppline := f.data[f.at:j + 1]
+      f.at := j + 1
+   } else {
+      ppline := f.data[f.at:0] || "\n"
+      f.at := *f.data + 1
+   }
+   return
+end
+
+# ppopen opens a file, whose contents are data if given; it fails if it
+# cannot be read.
+procedure ppopen(fname, data)
+   local fs, f
+   fs := ppcur
+   while \fs do {
+      if fs.fname == fname then return pfatal("circular include", fname) # as success
+      fs := fs.prev
+   }
+   if /data then {
+      f := open(fname, "ru") | fail
+      data := ""
+      while data ||:= reads(f, 65536)
+      close(f)
+   }
+   ppcur := infile(ppcur, fname, 0, data, 1, ppdepth)
+   return
+end
+
+procedure canopen(name)
+   local f
+   if f := open(name, "ru") then return close(f)
+end
+
+# pathfind finds an included file: name, then the last component of
+# its name in each directory of the include path.
+procedure pathfind(name)
+   local base, dir, p
+   if canopen(name) then return name
+   base := name
+   while base ?:= (tab(find("/")) & move(1) & tab(0))
+   every dir := !ppopts do {
+      if dir == "" then next
+      p := dir || (if dir[-1] ~== "/" then "/" else "") || base
+      if canopen(p) then return p
+   }
+end
+
+# ---- Directives: each is the line from its arguments; an error is
+# returned, none is &null ----
+
+procedure define(s)
+   local name, val, i, j
+   if not any(ppalpha ++ '_', s) then return "$define: missing name"
+   name := getidt(s, 1)
+   i := name[2]
+   name := name[1]
+   if s[i] == "(" then return "$define: \"(\" after name requires preceding space"
+   j := i := wskip(s, i)
+   if i <= *s then {
+      while i <= *s & s[i] ~== "#" do {
+         if any('"\'', s, i) then {
+            i := matchq(s, i, *s + 1)
+            if i > *s then return "$define: unterminated literal"
+         }
+         i +:= 1
+      }
+      while any(ppspace, s, i - 1) do i -:= 1
+   }
+   dinstall(name, s[j:i])
+end
+
+procedure undef(s)
+   local name
+   if not any(ppalpha ++ '_', s) then return "$undef: missing name"
+   name := getidt(s, 1)
+   if wskip(s, name[2]) <= *s then return "$undef: too many arguments"
+   delete(ppdefs, name[1])
+end
+
+procedure include(s)
+   local f, path
+   f := getfnm(s, 1)
+   if f[1] == "" then return "$include: invalid file name"
+   if wskip(s, f[2]) <= *s then return "$include: too many arguments"
+   if not ((path := pathfind(f[1])) & ppopen(path)) then pfatal("cannot open", f[1])
+end
+
+procedure setline(s)
+   local n, i, f
+   if not any(&digits, s) then return "$line: no line number"
+   i := many(&digits, s)
+   n := integer(s[1:i])
+   i := wskip(s, i)
+   if any(ppalpha ++ '_"', s, i) then {
+      f := getfnm(s, i)
+      if f[1] == "" then return "$line: invalid file name"
+      i := f[2]
+      f := f[1]
+   }
+   if wskip(s, i) <= *s then return "$line: too many arguments"
+   # the directive line itself becomes line n, so the next is n+1
+   ppcur.lno := n
+   ppcur.fname := \f
+end
+
+# isdirective succeeds if the line s, from its first non-blank at p, is a
+# $ directive: $ not followed by punctuation other than a space.
+procedure isdirective(s, p)
+   return s[p] == "$" & (not any(pppunct, s, p + 1) | s[p + 1] == " ")
+end
+
+# skipcode skips to $else (doelse) or $endif, the skipped lines output
+# empty; nested $if sections are skipped whole, $line still obeyed.
+procedure skipcode(doelse)
+   local f, p, s, cmd, depth, rest
+   depth := 0
+   while rline() do {
+      f := ppcur
+      f.lno +:= 1
+      emptyline(f, f.lno)
+      s := cutnul(ppline)
+      if s[1:7] == "#line " then {
+         setline(s[wskip(s, 6):0])
+         next
+      }
+      p := many(ppspace, s) | 1
+      if not isdirective(s, p) then next
+      p := wskip(s, p + 1)
+      cmd := getidt(s, p)
+      p := wskip(s, cmd[2])
+      cmd := cmd[1]
+      rest := s[p:0] | ""
+      if cmd[1:3] == "if" then {
+         ppdepth +:= 1
+         depth +:= 1
+      } else if cmd == "line" then setline(rest)
+         else if cmd == "endif" | (depth = 0 & \doelse & cmd == "else") then {
+            if rest ~== "" then pfatal("extraneous arguments on $else/$endif", rest)
+            if cmd[2] == "n" then ppdepth -:= 1
+            if depth = 0 then return
+            depth -:= 1
+         }
+   }
+end
+
+procedure ifxdef(s, f)
+   local name
+   ppdepth +:= 1
+   if not any(ppalpha ++ '_', s) then return "$ifdef/$ifndef: missing name"
+   name := getidt(s, 1)
+   if wskip(s, name[2]) <= *s then return "$ifdef/$ifndef: too many arguments"
+   if (if \ppdefs[name[1]] then 1 else &null) ~=== f then skipcode(1)
+end
+
+procedure elsedir(s)
+   if ppdepth <= ppcur.ifdepth then return "unexpected $else"
+   if s ~== "" then pfatal("extraneous arguments on $else/$endif", s)
+   skipcode()
+end
+
+procedure endif(s)
+   if ppdepth <= ppcur.ifdepth then return "unexpected $endif"
+   if s ~== "" then pfatal("extraneous arguments on $else/$endif", s)
+   ppdepth -:= 1
+end
+
+procedure cutnul(s)
+   return s[1:upto('\x00', s)] | s
+end
+
+# ppdir handles a directive: s is the line after its $ (or the # of the
+# #line form, hashline, whose errors are not reported).
+procedure ppdir(s, hashline)
+   local cmd, err, i
+   s := cutnul(s)
+   i := wskip(s, 1)
+   cmd := getidt(s, i)
+   i := wskip(s, cmd[2])
+   cmd := cmd[1]
+   s := s[i:0] | ""
+   err := case cmd of {
+      "define":  define(s)
+      "undef":   undef(s)
+      "ifdef":   ifxdef(s, 1)
+      "ifndef":  ifxdef(s, &null)
+      "else":    elsedir(s)
+      "endif":   endif(s)
+      "include": include(s)
+      "line":    if /hashline then setline(s) else (setline(s), &null)
+      "error":   (pfatal("explicit $error", s), &null)
+      default:   return pfatal("invalid preprocessing directive", cmd)
+   }
+   pfatal(\err)
+end
+
+# ---- Expansion ----
+
+# expand is the line s with definitions substituted: an identifier
+# naming a definition not being expanded is replaced by its text, which
+# is scanned in turn; numbers, literals and comments are passed over.
+procedure expand(s)
+   local out, str, bnxt, bstop, blim, stack, p, c, v, b, name
+   out := ""
+   str := s
+   bnxt := bstop := 1
+   blim := *s + 1
+   stack := []
+   repeat {
+      if bnxt < bstop then { # characters ready to go
+         out ||:= str[bnxt:bstop]
+         bnxt := bstop
+         next
+      }
+      if bnxt < blim then {
+         if any(ppalpha ++ '_', str, bnxt) then { # an identifier
+            p := bnxt + 1
+            while p < blim & any(ppidch, str, p) do p +:= 1
+            bstop := p
+            name := str[bnxt:p]
+            if not (v := \ppdefs[name]) | member(ppinuse, name) then next
+            push(stack, ppbuffer(name, str, p, p, blim))
+            insert(ppinuse, name)
+            str := v
+            bnxt := bstop := 1
+            blim := *v + 1
+            next
+         }
+         # not an identifier: up to the next, past literals
+         p := bnxt
+         bstop := blim
+         while p < blim do {
+            c := str[p]
+            if any(ppalpha ++ '_', c) then {
+               bstop := p
+               break
+            } else if any(&digits, c) then p := nskip(str, p, blim)
+               else if c == "#" then break
+               else if c == ("\"" | "'") then {
+                  p := matchq(str, p, blim)
+                  if p < blim then p +:= 1
+               } else p +:= 1
+         }
+         next
+      }
+      # the buffer is empty: back to the one before
+      b := pop(stack) | return out
+      delete(ppinuse, b.name)
+      str := b.str
+      bnxt := b.ptr
+      bstop := b.stop
+      blim := b.lim
+   }
+end
