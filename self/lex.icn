@@ -15,13 +15,14 @@
 #                    1 (and the first error on standard error) if the
 #                    file has lexical errors
 #
-# Icon 9.5 only: not yet Gcon's literals ($'...', $"..."), nor `with`.
+# Gcon's tokens too: $'...', $"...", the old u'...', and `with`, reserved only in
+# a file that has it and links gcon or unicode, as the C lexer has them.
 link gcon
 
 global blanks, alnum, opprefixes
 
-global reserved, identifiers, numbers, strings, csets, operators, digraph
-global beginners, enders, trivia
+global reserved, identifiers, numbers, strings, csets, usets, operators, digraph
+global beginners, enders, trivia, directives
 
 # token is the step: the end of the element of Icon source s that begins
 # at i. Operators are the longest run that is a prefix of one, as
@@ -32,14 +33,18 @@ procedure token(s, i)
       if ="\n" then return .&pos # . dereferences before the scan is undone
       if any(blanks) then return many(blanks)
       if any('#') then return upto('\n') | *s + 1
-      if any('$') & linestart(s, i) & directive(s[i + 1] | "") then
+      if any('$') & linestart(s, i) & directive(s, i + 1) then
          return upto('\n') | *s + 1
-      if any(&letters ++ '_') then return many(alnum ++ '_')
+      if any(&letters ++ '_') then {
+         tab(many(alnum ++ '_'))
+         if &pos = i + 1 & s[i] == "u" & any('\'') then quote([]) # gcon's old u'...'
+         return .&pos
+      }
       if any(&digits) | (any('.') & any(&digits, s, i + 1)) then {
          num([])
          return .&pos
       }
-      if any('"\'') then {
+      if any('"\'') | (="$" & any('"\'')) then { # gcon's $'...' and $"..."
          quote([])
          return .&pos
       }
@@ -54,10 +59,10 @@ procedure linestart(s, i)
    return i = 1 | s[i - 1] == "\n"
 end
 
-# directive succeeds if c, after a $ that begins a line, makes the line a
+# directive succeeds if s[j], after a $ that begins a line, makes the line a
 # preprocessor directive (ipp.c: not punctuation, or a blank).
-procedure directive(c)
-   return not any(&ascii[34:128] -- alnum, c)
+procedure directive(s, j)
+   return not any(&ascii[34:128] -- alnum, s, j) # at the end too
 end
 
 # num matches a numeric literal as icont's getnum, putting its errors in
@@ -147,19 +152,21 @@ procedure init()
    digs := []
    every put(digs, "." || !&digits)
    numbers := prefix(&digits) ++ prefix(digs)
-   strings := prefix("\"")
+   strings := prefix(["\"", "$\""]) # gcon's $"..." too
+   usets := prefix(["$'", "u'"])    # gcon's, and its old form
    csets := prefix("'")
    trivia := prefix(blanks ++ '\n#')
+   directives := prefix("$") -- operators -- strings -- usets # at a line's start
 
    # icont's lextab.h: the tokens that may begin and end an expression;
    # a newline between an Ender and a Beginner is a semicolon.
-   beginners := identifiers ++ numbers ++ strings ++ csets ++
+   beginners := identifiers ++ numbers ++ strings ++ csets ++ usets ++
       kset(["break", "case", "create", "default", "end", "every", "fail", "if",
       "initial", "local", "next", "not", "repeat", "return", "static",
-      "suspend", "until", "while", "!", "&", "*", "**", "+", "++", "-", "--",
+      "suspend", "until", "while", "with", "!", "&", "*", "**", "+", "++", "-", "--",
       ".", "/", "=", "==", "===", "?", "@", "\\", "^", "|", "||", "|||", "~",
       "~=", "~==", "~===", "(", "[", "{", "$(", "$<"])
-   enders := identifiers ++ numbers ++ strings ++ csets ++
+   enders := identifiers ++ numbers ++ strings ++ csets ++ usets ++
       kset(["break", "fail", "next", "return", "suspend", ")", "]", "}", "$)",
       "$>"])
 end
@@ -168,16 +175,44 @@ end
 # has one; errors go in err.
 procedure name(t, err)
    if member(reserved, t) then return [t]
+   if member(usets, t) then return (t ? (move(1), quote(err)), ["uset-literal"])
    if member(identifiers, t) then return ["identifier", t]
    if member(numbers, t) then {
       t ? num(err)
       return [if upto('rR', t) | not upto('.eE', t) then "integer-literal" else "real-literal", t]
    }
-   if member(strings, t) then return (t ? quote(err), ["string-literal"])
+   if member(strings, t) then return (t ? ((="$" | ""), quote(err)), ["string-literal"])
    if member(csets, t) then return (t ? quote(err), ["cset-literal"])
    if member(operators, t) then return [\digraph[t] | t]
    put(err, "invalid character")
    fail
+end
+
+# linksgcon succeeds if src has the identifier with and links gcon or
+# unicode (a link of identifiers and strings, separated by commas): only
+# there is with a reserved word, so that a file without the link is
+# exactly Icon 9.5's (as the C lexer's linksgcon).
+procedure linksgcon(src)
+   local toks, t, x, i, haswith, links
+   toks := []
+   every t := (with token do !src) do
+      member(trivia ++ directives, t) | put(toks, t)
+   i := 0
+   while t := toks[i +:= 1] do {
+      if t == "with" then haswith := 1
+      if t == "link" then
+         while x := toks[i + 1] & member((identifiers -- usets) ++ strings, x) do {
+            if named(x, "gcon" | "unicode") then links := 1
+            if toks[i + 2] == "," then i +:= 2 else break
+         }
+   }
+   return \haswith & \links
+end
+
+# named succeeds if the token x is the identifier name, or a string
+# literal beginning with it (as the C lexer, which looks no further).
+procedure named(x, name)
+   return x == name | (x[1] == "\"" & x[2+:*name] == name & *x = *name + 2)
 end
 
 procedure main(args)
@@ -187,11 +222,16 @@ procedure main(args)
    src := ""
    while src ||:= reads(f, 65536)
    close(f)
+   if linksgcon(src) then { # with is reserved
+      reserved ++:= kset(["with"])
+      identifiers --:= kset(["with"])
+      enders --:= kset(["with"])
+   }
    line := 1
    atstart := 1
    bad := []
    every t := (with token do !src) do {
-      if member(trivia, t) | (\atstart & t[1] == "$" & not member(operators, t)) then {
+      if member(trivia, t) | (\atstart & member(directives, t)) then {
          if t == "\n" then sawnl := atstart := 1
       } else {
          err := []

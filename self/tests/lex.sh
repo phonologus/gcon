@@ -88,4 +88,20 @@ for f in "$here"/self/tests/lex/*.icn; do
 	fi
 done
 echo "lex: $hsame hand-made cases agree; $fail differences in all"
+
+# Gcon's own sources (all of gcon's tree but the IPL's copy), whose
+# tokens icont does not know: against the C lexer, unpreprocessed.
+gsame=0 gboth=0
+find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path '*/.git/*' | sort >"$tmp/glist"
+while read -r f; do
+	$C tokens "$f" >"$tmp/c" 2>/dev/null; cok=$?
+	"$tmp/lex" "$f" >"$tmp/m" 2>/dev/null; mok=$?
+	if [ $cok != 0 ] || [ $mok != 0 ]; then
+		if [ $cok != 0 ] && [ $mok != 0 ]; then gboth=$((gboth + 1))
+		else fail=$((fail + 1)); echo "LEXICAL ${f#$here/}: C $cok, lex $mok"; fi
+	elif cmp -s "$tmp/c" "$tmp/m"; then gsame=$((gsame + 1))
+	else fail=$((fail + 1)); echo "TOKENS ${f#$here/}"; show "$tmp/c" "$tmp/m"
+	fi
+done <"$tmp/glist"
+echo "lex: gcon's sources: tokens identical in $gsame files; $gboth rejected by both; $fail differences in all"
 [ $fail = 0 ]

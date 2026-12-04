@@ -3464,3 +3464,16 @@ error names the new form) and `with`, reserved only in a file that has
 it and links gcon or unicode; the C lexer is the oracle (icont knows
 none of them). (2) The grammar in Gcon, checked tree for tree against
 `oracle trees` on the corpus and the mutants.
+
+**The lexer learns Gcon (2026-12-04).** `self/lex.icn` now has
+`$'...'`, `$"..."`, the old `u'...'` and `with` (a first pass over the
+elements finds whether the file has `with` and links gcon or unicode,
+the C lexer's `linksgcon`); usets and `$"` strings join the literal
+ksets, and `with` moves from the identifiers to the reserved words
+there. `self/tests/lex.sh` adds gcon's own sources (830 files, all but
+the IPL's copy) against the C lexer, and hand-made cases for digraphs
+and `with`, reserved and not. A third Icon trap: in the step's
+`... & directive(s[i + 1] | "")`, a failing test resumes the
+alternation and succeeds on `""`, taking `$(` at a line's start for a
+directive; a `$(` line alone, spelling the operator, hid it from the
+first hand-made case.

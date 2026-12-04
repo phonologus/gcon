@@ -1,0 +1,7 @@
+link strings, "unicode"
+procedure main()
+   x := 1
+   with &graphemes do write(*"ab")
+   with
+   (x)
+end
