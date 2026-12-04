@@ -26,15 +26,16 @@ procedure main()
       every i := gnext(s) | gprev(s) do writes(i, " "); write()
    }
    # graphemes segment a string, into strings; they are not an alphabet, so
-   # a cset or uset test under &graphemes is error 157 (trim by bytes here)
+   # a cset or uset test under &graphemes is error 157 (trim by bytes here);
+   # trim's and bal's omitted sets are then ksets, which test strings
    write(trim(s || "  "), "|")
    &error := -1
    with &graphemes do {
       every f := any | many | upto do
          f(&lcase, s) | writes(&errornumber, " ")
       any($'a', s) | writes(&errornumber, " ")
-      trim(s) | writes(&errornumber, " ")
-      bal(,,, s) | writes(&errornumber, " ")
+      writes(image(trim(s || "  ")), " ")
+      writes(bal(,,, "(" || s || ")x"), " ")
    }
    write()
    with &graphemes do s ? (tab(many(&lcase)) | write(&errornumber, " ", image(&errorvalue)))

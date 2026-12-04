@@ -46,8 +46,9 @@
  *                           others (not comparable).
  *   oracle semanorm         a filter: icont's name-resolution messages
  *                           from its diagnostics, sorted, without those
- *                           for built-ins this icont lacks (graphics,
- *                           gcon's own), which it calls undeclared
+ *                           for built-ins this icont lacks (graphics),
+ *                           which it calls undeclared (Gcon's are
+ *                           names only in a file that links gcon)
  *   oracle build FILE SYMS  the file preprocessed (as in sema), parsed,
  *                           resolved and compiled: its errors, one a
  *                           line, as icont reports them
@@ -888,7 +889,7 @@ static int semanorm(void) {
 			continue;
 		const BuiltinFunc *bf;
 		if (!strncmp(kind, "undeclared", 10) && (bf = builtin_function(name, (size_t)(e - name))) &&
-		    (bf->graphics || bf->gcon))
+		    bf->graphics)
 			continue;
 		char *copy = xstrndup(line, (size_t)n);
 		VPUSH(*(!strncmp(line, "File ", 5) ? &errs : &warns), copy);

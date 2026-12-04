@@ -3309,3 +3309,38 @@ it follows the uset.
    the help pages, and the Introduction's grapheme scans by
    `prefix`. Editors need nothing: no syntax, and `gcon lsp` reads
    the built-ins' names from `src/builtin.inc`.
+
+**Built (2026-12-04).** As decided, with these particulars:
+
+- `vm/src/kset.c` keeps a kset as a strictly increasing array of
+  endpoints, a T_STRINGS block: the intervals `[e0, e1)`, `[e2, e3)`,
+  ..., the last without an end if the count is odd. A string is a
+  member if the endpoints at or below it are odd in number; the
+  algebra is a parity merge; `~` toggles the endpoint "". A kset is
+  finite if each pair is `lo, lo || "\x00"^k`, its size the sum of
+  the k. `uset(K)` splits ranges at the surrogates.
+- The image is found over the tree of prefix nodes the endpoints
+  make (breadth first): each node is costed both ways, its default
+  kept or flipped (a tie keeps it), children first; terms come out
+  parents first, sorted by length, prefixes before points, `++`
+  before `--`, then by string; adjacent terms of one sign and kind are
+  one call, `prefix($'...')`/`kset($'...')` for two or more
+  characters, else a list. If the root flips, the image is `~(...)`
+  of the complement's. `vm/tests/ksets.sh` checks the algebra against
+  its meaning on probe strings, and compiles random ksets' images back
+  (same members, same image).
+- Under `&graphemes` or a user's step, `trim`'s omitted set is
+  `kset([" "])`, and `bal`'s c2 and c3 are `kset(["("])` and
+  `kset([")"])` (c1 omitted is any element, as under `&codepoints`);
+  a cset or uset given is 157, whose text is now "kset expected under
+  this step". Under `&bytes`, a kset given takes the element path (a
+  one-byte string per element).
+- `sort(K)` of a finite kset is its strings in byte order (116 if
+  infinite, as `!K`); `copy(K)` is K. `prefix(K)` of a kset is error
+  103: not needed yet.
+- Error 158, "kset expected": free in gcon, Unicon and Object Icon.
+- `src/tests/oracle.c`'s `semanorm` no longer drops icont's
+  "undeclared" for Gcon's built-ins: since `link gcon` gates them,
+  gcon reports them in a 9.5 file too (idolboot's local `prefix`).
+- Not done: `gcon vet` does not yet report a kset mixed with a cset or
+  uset, as it does csets with usets.

@@ -39,7 +39,8 @@
 146  incorrect number of arguments to drawing function
 147  window attribute cannot be read or written as requested
 156  step expected
-157  no alphabet under this step
+157  kset expected under this step
+158  kset expected
 201  division by zero
 202  remaindering by zero
 203  integer overflow

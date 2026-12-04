@@ -54,6 +54,7 @@ enum Kind {
 	KFrame, KGen, KScanEnv, KScanEnvBox,
 	KExternal, /* a C function's external value (cfunc.c): gcon-vm only */
 	KUset,     /* a uset (uset.c) */
+	KKset,     /* a kset, a set of strings (kset.c) */
 };
 
 typedef struct Value {

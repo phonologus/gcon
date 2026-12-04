@@ -323,6 +323,25 @@ static bool usetnext(Gen *gg, Value *out) {
 
 static void usetmark(Gen *gg) { markvalue(ptrval(KUset, ((UsetGen *)gg)->u)); }
 
+/* !k generates a finite kset's members, in byte order; an infinite
+ * one is error 116, as Icon's ! of a value with no members to list. */
+typedef struct KsetGen {
+	Gen g;
+	Kset *k;
+	KsetIter it;
+} KsetGen;
+
+static bool ksetnext(Gen *gg, Value *out) {
+	KsetGen *g = (KsetGen *)gg;
+	String s;
+	if (!kset_next(g->k, &g->it, &s))
+		return false;
+	*out = strval(s);
+	return true;
+}
+
+static void ksetmark(Gen *gg) { markvalue(ptrval(KKset, ((KsetGen *)gg)->k)); }
+
 GENFN(o_bang) {
 	(void)b;
 	(void)n;
@@ -340,6 +359,15 @@ GENFN(o_bang) {
 		g->g.next = usetnext;
 		g->g.mark = usetmark;
 		g->u = x.w.p;
+		return &g->g;
+	}
+	case KKset: {
+		if (kset_size(x.w.p) < 0)
+			runerrv(116, x);
+		KsetGen *g = gcnew(sizeof *g, T_GEN);
+		g->g.next = ksetnext;
+		g->g.mark = ksetmark;
+		g->k = x.w.p;
 		return &g->g;
 	}
 	}
@@ -417,6 +445,15 @@ FN(o_random) {
 		if (k == 0)
 			return false;
 		*out = strval(uset_nth(x.w.p, randindex(k)));
+		return true;
+	}
+	case KKset: {
+		int64_t k = kset_size(x.w.p);
+		if (k < 0)
+			runerrv(113, x);
+		if (k == 0)
+			return false;
+		*out = strval(kset_nth(x.w.p, randindex(k)));
 		return true;
 	}
 	case KList: {

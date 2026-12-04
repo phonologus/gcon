@@ -1,0 +1,29 @@
+kset 3 kset($'ab') ++ kset(["ch"])
+a b ch 
+kset($'aeiou') kset($'xy') kset(["q"])
+prefix("un") ~prefix("un")
+prefix(["re", "un"]) prefix($'abcde')
+prefix("a") -- prefix("ab")
+prefix("a") -- kset(["a"])
+&kset kset([]) ~kset([""])
+&kset prefix("\xff") prefix("a\xff")
+yes yes yes yes
+prefix("a") ++ kset(["b"]) -- prefix("ab")
+0 2 "only"
+112 113 116 116
+"" "a" "b" "ch" 
+158 158 158
+$'aé' 'xz'
+yes yes
+yes yes 51
+2
+cset uset kset kset 
+"Ka\xcc\x88se" "und" "Brot" 
+"Ka"
+"hello"
+"choco"
+"ab" "x"
+1 4 
+4 5 
+157 2
+"abc" 2

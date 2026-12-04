@@ -359,7 +359,7 @@ sort(X, i) produces a list containing values from x. If X is a record, list, or 
 | 115 | X not list, set, table, or a record |
 | 205 | i not 1, 2, 3, or 4 |
 
-**Gcon:** usets sort after csets.
+**Gcon:** usets sort after csets, and ksets after usets. sort(K) of a finite [kset](unicode.md#kset) is its strings in byte order (an infinite one is run-time error 116, as !K is).
 
 ```icon
 procedure main()

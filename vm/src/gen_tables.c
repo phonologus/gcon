@@ -28,6 +28,7 @@ const char *const gen_ops[] = {
 	"&host",
 	"&input",
 	"&interval",
+	"&kset",
 	"&level",
 	"&line",
 	"&main",
@@ -97,7 +98,7 @@ const char *const gen_ops[] = {
 	"~==",
 	"~===",
 };
-const int gen_nops = 91;
+const int gen_nops = 92;
 
 const char *const gen_functions[] = {
 	"abs",
@@ -143,6 +144,7 @@ const char *const gen_functions[] = {
 	"ixor",
 	"kbhit",
 	"key",
+	"kset",
 	"left",
 	"list",
 	"log",
@@ -157,6 +159,7 @@ const char *const gen_functions[] = {
 	"ord",
 	"pop",
 	"pos",
+	"prefix",
 	"proc",
 	"pull",
 	"push",
@@ -203,4 +206,4 @@ const char *const gen_functions[] = {
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 102;
+const int gen_nfunctions = 104;

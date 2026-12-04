@@ -250,11 +250,14 @@ int64_t step_at(Bounds b, int64_t p) {
 }
 
 /* step_member reports whether the element p[0..n) is a member of the
- * cset c or the uset u (one is given): of a cset, a single byte in it;
- * of a uset, a character in it, a code point or a byte that is not
- * valid UTF-8 (as the uset functions read them). Only an alphabet's
- * steps, &bytes and &codepoints, test elements (step_alphabet). */
-bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
+ * cset c, the uset u or the kset k (one is given): of a cset, a single
+ * byte in it; of a uset, a character in it, a code point or a byte that
+ * is not valid UTF-8 (as the uset functions read them); of a kset, the
+ * string. Only an alphabet's steps, &bytes and &codepoints, test
+ * elements against a cset or uset (step_alphabet); a kset, any step's. */
+bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u, const Kset *k) {
+	if (k)
+		return kset_has(k, p, n);
 	if (!u)
 		return n == 1 && cset_has(c, (uint8_t)p[0]);
 	int w;
@@ -272,7 +275,8 @@ bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u) {
  * and a user's step only segment it, into strings, and to ask whether
  * a segment is in a set of letters is a category error (Sean,
  * 2026-12-03; design.md, "Decision (Sean, 2026-12-03): steps that
- * segment"). The offending value is the step. */
+ * segment"): a set of strings, a kset, is what tests one. The
+ * offending value is the step. */
 void step_alphabet(int st, Value step) {
 	if (st >= StepGraphemes)
 		runerrv(157, step);

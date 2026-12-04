@@ -206,6 +206,21 @@ Uset *usetof(String s) {
 	return c;
 }
 
+/* uset_make returns the uset with the bytes and ASCII characters in
+ * bits and the code points of the n ranges r (from 0x80; in any order,
+ * overlapping or touching; the surrogates left out). r is sorted. */
+Uset *uset_make(const uint64_t bits[4], uint32_t (*r)[2], int n) {
+	Uset *c = newuset();
+	memcpy(c->bits, bits, sizeof c->bits);
+	if (n > 0) {
+		qsort(r, (size_t)n, sizeof(Range2), rcmp);
+		RL nr = normalize(r, n);
+		setranges(c, interr(universe, 2, nr.r, nr.n));
+		free(nr.r);
+	}
+	return c;
+}
+
 /* uset_string returns c's canonical string: its members in string
  * order, a code point as its UTF-8 encoding and a byte as itself. Read
  * as UTF-8 it is exactly the members: a lone lead byte is followed only

@@ -114,6 +114,8 @@ static uint64_t hashval(Value v) {
 		uint64_t h = hashbytes(c->bits, sizeof c->bits, 0x4321);
 		return hashbytes(c->ranges, (size_t)c->nranges * 8, h);
 	}
+	case KKset:
+		return kset_hash(v.w.p);
 	}
 	return mix((uint64_t)(uintptr_t)v.w.p ^ (uint64_t)VKIND(v) << 56 ^ VN(v));
 }
@@ -363,16 +365,17 @@ static int order(Value v) {
 	case KString: return 3;
 	case KCset: return 4;
 	case KUset: return 5; /* after csets */
-	case KFile: return 6;
-	case KCoexp: return 7;
-	case KProc: case KBuiltin: case KRecordType: return 8;
-	case KList: return 9;
-	case KSet: return 10;
-	case KTable: return 11;
-	case KRecord: return 12;
-	case KExternal: return 13;
+	case KKset: return 6; /* after usets */
+	case KFile: return 7;
+	case KCoexp: return 8;
+	case KProc: case KBuiltin: case KRecordType: return 9;
+	case KList: return 10;
+	case KSet: return 11;
+	case KTable: return 12;
+	case KRecord: return 13;
+	case KExternal: return 14;
 	}
-	return 13;
+	return 14;
 }
 
 static int cmpi(int64_t a, int64_t b) { return (a > b) - (a < b); }
@@ -414,6 +417,7 @@ int anycmp(Value x, Value y) {
 		String a = uset_string(x.w.p), b = uset_string(y.w.p);
 		return cmpbytes(a.s, a.n, b.s, b.n);
 	}
+	case KKset: return kset_compare(x.w.p, y.w.p);
 	case KFile: {
 		File *a = x.w.p, *b = y.w.p;
 		return cmpbytes(a->name.s, a->name.n, b->name.s, b->name.n);
@@ -636,6 +640,11 @@ FN(f_member) {
 	(void)b;
 	Value x = ARG(0);
 	OMap *m;
+	if (VKIND(x) == KKset) { /* a kset: whether the string x2 is a member */
+		String s = muststr(ARG(1));
+		*out = strval(s);
+		return kset_has(x.w.p, s.s, s.n);
+	}
 	if (VKIND(x) == KSet)
 		m = &((Set *)x.w.p)->m;
 	else if (VKIND(x) == KTable)
@@ -710,6 +719,19 @@ FN(f_sort) {
 	}
 	Value *v;
 	int64_t k;
+	if (VKIND(ARG(0)) == KKset) { /* its strings, in byte order: !K's; infinite, error 116 as !K */
+		Kset *ks = a[0].w.p;
+		int64_t sz = kset_size(ks);
+		if (sz < 0)
+			runerrv(116, a[0]);
+		List *l = newlist(0);
+		KsetIter it = {0, 0};
+		String s;
+		while (kset_next(ks, &it, &s))
+			list_append(l, strval(s));
+		*out = ptrval(KList, l);
+		return true;
+	}
 	if (!elements(ARG(0), &v, &k))
 		runerrv(115, ARG(0));
 	sortvalues(v, k, anycmp);
@@ -831,10 +853,18 @@ FN(o_listlit) {
 	return true;
 }
 
-/* x ++ y, x ** y, x -- y: two sets; else, if either is a uset, two
+/* x ++ y, x ** y, x -- y: two ksets (error 158 if only one is); two
+ * sets; else, if either is a uset, two
  * usets (a string converted); else two csets. A cset and a uset never
  * mix (error 128): only uset(c) makes a cset a uset. */
 static bool setcset(int op, Value *a, Value *out) {
+	if (VKIND(a[0]) == KKset || VKIND(a[1]) == KKset) { /* two ksets: no conversions */
+		for (int i = 0; i < 2; i++)
+			if (VKIND(a[i]) != KKset)
+				runerrv(158, a[i]);
+		*out = ptrval(KKset, ksetop(op, a[0].w.p, a[1].w.p));
+		return true;
+	}
 	if (VKIND(a[0]) == KSet && VKIND(a[1]) == KSet) {
 		*out = ptrval(KSet, setop(op, a[0].w.p, a[1].w.p));
 		return true;

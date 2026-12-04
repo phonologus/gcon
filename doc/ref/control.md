@@ -162,8 +162,9 @@ local is. Within expr2, `*s`, `s[i]`, `s[i:j]`, `s[i+:j]`, `s[i-:j]`,
 `detab` and `entab` work on elements, and positions count them, as
 they work on bytes in Icon 9.5. A cset's members stay bytes. `&graphemes`
 and a procedure's step only segment a string, into strings that are no
-alphabet's letters: under them `any`, `many`, `upto`, `bal` and `trim`,
-which test an element against a cset or uset, are run-time error 157. A
+alphabet's letters: under them a cset or uset given `any`, `many`,
+`upto`, `bal` or `trim` is run-time error 157; give a kset, whose
+members are strings ([kset](unicode.md#kset)). A
 co-expression created within expr2 keeps its step.
 
 In scanning, `s ? e` reads its subject by the step in force where its

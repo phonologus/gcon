@@ -17,10 +17,10 @@ match that begins and ends on boundaries. A cset's members stay bytes,
 so under `&codepoints` a cset matches only single-byte characters;
 give a uset for the rest.
 `&graphemes` and a step of your own cut a string into strings, not
-into the letters of an alphabet, so under them `any`, `many`, `upto`,
-`bal` and `trim`, which test an element against a cset or uset, are
-run-time error 157: test such elements with a procedure ([matching
-procedures](../intro.md#your-own-matching-procedures)).
+into the letters of an alphabet, so under them a cset or uset given
+`any`, `many`, `upto`, `bal` or `trim` is run-time error 157. They take
+a [kset](unicode.md#kset), a set of strings, instead, under any step:
+each element is tested as a string, a grapheme under `&graphemes`.
 
 ## any
 
@@ -42,7 +42,7 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it.
+**Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it. Given a kset, it takes one element of the step in force (a byte under `&bytes`) if that element, as a string, is a member.
 
 ```icon
 link gcon
@@ -87,7 +87,7 @@ bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s prec
 | 103 | s not string |
 | 104 | c1, c2, or c3 not cset |
 
-**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under `&codepoints`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element; under `&graphemes` or a step of your own, `bal` is run-time error 157.
+**Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under `&codepoints`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element; given a kset among the three, under any step, each element is tested as a string. Under `&graphemes` or a step of your own, a cset or uset among them is run-time error 157, and `c2` and `c3` default to `kset(["("])` and `kset([")"])`.
 
 ```icon
 procedure main()
@@ -166,7 +166,7 @@ many(c, s, i1, i2) succeeds and produces the position in s after the longest ini
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** given a uset, `many` steps over whole UTF-8 characters.
+**Gcon:** given a uset, `many` steps over whole UTF-8 characters; given a kset, over the elements of the step in force that are members, each as a string.
 
 ```icon
 procedure main()
@@ -337,7 +337,7 @@ upto(c, s, i1, i2) generates the sequence of integer positions in s preceding a 
 | 103 | s not string |
 | 104 | c not cset |
 
-**Gcon:** given a uset, `upto` reads whole UTF-8 characters.
+**Gcon:** given a uset, `upto` reads whole UTF-8 characters; given a kset, the elements of the step in force, each tested as a string.
 
 ```icon
 procedure main()

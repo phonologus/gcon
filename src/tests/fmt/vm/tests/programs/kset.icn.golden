@@ -1,0 +1,89 @@
+# Ksets: sets of strings (design/design.md, "Decision (Sean,
+# 2026-12-04): ksets"): kset and prefix, &kset, the algebra, finite and
+# infinite, conversions, images that read back, and scanning under
+# every step.
+link unicode
+
+procedure yes(x)
+   return if \x then "yes" else "no"
+end
+
+# err is the number of the run-time error e raises, or "none".
+procedure err(e)
+   &error := 1
+   @e
+   &error := 0
+   if &errornumber > 0 then {
+      n := &errornumber
+      errorclear()
+      return n
+   }
+   return "none"
+end
+
+procedure main()
+   k := kset(["b", "a", "ch"])
+   write(type(k), " ", *k, " ", image(k))
+   every writes(!k, " ")
+   write()
+   write(image(kset($'aeiou')), " ", image(kset('xy')), " ", image(kset(set(["q"]))))
+   write(image(prefix("un")), " ", image(~prefix("un")))
+   write(image(prefix(["re", "un"])), " ", image(prefix($'a..e')))
+   write(image(prefix("a") -- prefix("ab")))
+   write(image(prefix("a") -- kset(["a"])))
+   write(image(&kset), " ", image(kset([])), " ", image(~kset([""])))
+   write(image(prefix("")), " ", image(prefix("\xff")), " ", image(prefix("a\xff")))
+
+   # the algebra, over one universe: a Boolean algebra
+   a := prefix("a") ++ kset(["b", "ch"])
+   b := ~prefix("ab") -- kset(["ch"])
+   write(yes(~(a ** b) === ~a ++ ~b), " ", yes(~(a ++ b) === ~a ** ~b), " ",
+      yes(a -- b === a ** ~b), " ", yes(~~a === a))
+   write(image(a ** b))
+   write(image(member(prefix("un"), "undo")), " ", yes(member(prefix("un"), "redo")))
+
+   # finite and infinite
+   write(*kset([]), " ", *kset(["", "\x00"]), " ", image(?kset(["only"])))
+   write(err(create *prefix("a")), " ", err(create ?~kset([])), " ", err(create !&kset),
+      " ", err(create sort(prefix("a"))))
+   every writes(image(!sort(kset(["b", "", "a", "ch"]))), " ")
+   write()
+
+   # no coercions
+   write(err(create kset("abc")), " ", err(create kset(["a"]) ++ 'a'),
+      " ", err(create $'a' -- kset(["a"])))
+
+   # conversions back, lossy
+   write(image(uset(prefix("a") ++ kset(["é", "ab"]))), " ", image(cset(kset(["x", "yy", "z"]))))
+   write(yes(uset(&kset) === &uset), " ", yes(cset(&kset) === &cset))
+   u := $'a..zα..ω'
+   write(yes(uset(kset(u)) === u), " ", yes(uset(prefix(u)) === u), " ", *kset(u))
+
+   # as table keys and in sort, after usets
+   t := table()
+   t[kset(["x"])] := 1
+   t[kset(["x"])] +:= 1
+   write(t[kset(["x"])])
+   every x := !sort([kset(["b"]), $'a', 'a', kset(["a"])]) do writes(type(x), " ")
+   write()
+
+   # scanning: under every step, each element tested as a string
+   letters := uclass("L")
+   s := $"Ka\[308]se und Brot"
+   with &graphemes do
+      s ? while tab(upto(prefix(letters))) do writes(image(tab(many(prefix(letters)))), " ")
+   write()
+   with &codepoints do s ? write(image(tab(many(prefix(letters)))))
+   "hello world" ? write(image(tab(many(kset($'helo')))))
+   "chocolate" ? write(image(tab(many(kset(["c", "h", "o"])))))
+   with &graphemes do {
+      write(image(trim("ab  ")), " ", image(trim($"xe\[301]e\[301]", kset([$"e\[301]"]))))
+      every writes(bal(, kset(["("]), kset([")"]), "(a)b"), " ")
+      write()
+      every writes(bal(prefix($'a..z'),,, "(x)yz"), " ")
+      write()
+      write(err(create any('a', "abc")), " ", image(any(kset(["a"]), "abc")))
+   }
+   write(image(trim("abcxx", kset(["x"]))), " ", any(kset(["x"]), "xyz"))
+end
+status 0

@@ -3,10 +3,11 @@ in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are in bytes, unless a "with" names another step
 (below).
 
-Unicode is one addition, the uset, in a file that says "link gcon" or
-"link unicode" (without either, the file is exactly Icon 9.5's): a set
-of characters for UTF-8 text, drawn from the ASCII characters, the 128
-bytes from \x80 and every Unicode code point.
+Unicode is two additions, the uset and the kset (below), in a file
+that says "link gcon" or "link unicode" (without either, the file is
+exactly Icon 9.5's). A uset is a set of characters for UTF-8 text,
+drawn from the ASCII characters, the 128 bytes from \x80 and every
+Unicode code point.
 
 	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
 	$"..."      a string whose literal also takes \[hex]: $"caf\[e9]"
@@ -45,9 +46,9 @@ s[i:j], !s, ?s, left, right, center, reverse, map, trim, detab and
 entab work on elements, and positions count them. The step applies to
 the code written in e, not to the procedures e calls; a cset's members
 stay bytes. &graphemes and a procedure's step only segment a
-string, into strings, not letters: under them any, many, upto, bal and
-trim, which test an element against a cset or uset, are run-time
-error 157. "with" fails if p does; a p that is not a step is run-time
+string, into strings, not letters: under them a cset or uset given
+any, many, upto, bal or trim is run-time error 157 (give a kset,
+below). "with" fails if p does; a p that is not a step is run-time
 error 156.
 
 A scan reads its subject by the step where its ? is written, and while
@@ -62,6 +63,27 @@ it gives the scan is run-time error 220.
 
 A code point is a column (detab, entab, left, ...): combining marks and
 wide characters are not told apart.
+
+A kset is a set of strings, any strings: what tests the elements
+&graphemes and a procedure's step cut. Given a kset, any, many, upto,
+bal and trim test each element of the step in force as a string, under
+any step; under &graphemes, trim's and bal's omitted sets are the
+ksets of " ", "(" and ")". There is no literal:
+
+	kset(x)     exactly x's members: a list's or set's strings, a uset's
+	            characters, a cset's bytes (a string is error 158)
+	prefix(x)   every string beginning with x, or with a member of x (a
+	            list or set of strings, a uset, a cset)
+	&kset       every string, prefix("")
+
+	with &graphemes do s ? while tab(upto(prefix(letters))) do
+	   write(tab(many(prefix(letters))))
+
+++, **, -- and ~ (within &kset), === and member(K, s) work on ksets.
+*K, ?K and !K (its strings in byte order) of an infinite kset, as
+prefix("un"), are run-time errors 112, 113 and 116; a kset mixed with a
+cset or uset is error 158. uset(K) and cset(K) are its members of one
+character or one byte; image(K) is an expression that makes K again.
 
 With "link unicode", which gives all of gcon's too, the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is

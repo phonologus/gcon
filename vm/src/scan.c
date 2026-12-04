@@ -164,10 +164,11 @@ static inline int argstep(Value *a, int n, int k) {
 }
 
 /* setstep is argstep for a function that tests elements against a set:
+ * a kset (kset: it is given one) under any step; a cset or uset is
  * error 157 under a step that only segments (step_alphabet). */
-static inline int setstep(Value *a, int n, int k) {
+static inline int setstep(Value *a, int n, int k, bool kset) {
 	int st = argstep(a, n, k);
-	if (st >= StepGraphemes)
+	if (st >= StepGraphemes && !kset)
 		step_alphabet(st, ISNULL(ARG(k)) ? vm.scanstep : vm.step);
 	return st;
 }
@@ -205,9 +206,10 @@ static bool elargs(Value *a, int n, int k, int st, String *s, Bounds *bd, int64_
 	return true;
 }
 
-/* elin reports whether s's element e (from 0) is in the cset c or uset u. */
-static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Uset *u) {
-	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], c, u);
+/* elin reports whether s's element e (from 0) is in the cset c, uset u
+ * or kset k (one is given). */
+static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Uset *u, const Kset *k) {
+	return step_member(s.s + bd.off[e], bd.off[e + 1] - bd.off[e], c, u, k);
 }
 
 /* ---- Keywords and operators ---- */
@@ -241,6 +243,10 @@ FN(o_compl) {
 		*out = ptrval(KUset, ucomplement(a[0].w.p));
 		return true;
 	}
+	if (VKIND(a[0]) == KKset) {
+		*out = ptrval(KKset, kcomplement(a[0].w.p));
+		return true;
+	}
 	*out = ptrval(KCset, complement(mustcset(a[0])));
 	return true;
 }
@@ -248,11 +254,15 @@ FN(o_compl) {
 /* ---- Functions ---- */
 
 /* cset(x) converts x to a cset, failing if it cannot; a uset is never
- * made a cset (error 128). */
+ * made a cset (error 128); of a kset, its one-byte members. */
 FN(f_cset) {
 	(void)b;
 	if (VKIND(ARG(0)) == KUset)
 		runerrv(128, a[0]);
+	if (VKIND(ARG(0)) == KKset) {
+		*out = ptrval(KCset, kset_cset(a[0].w.p));
+		return true;
+	}
 	Cset *c;
 	if (!cvcset(ARG(0), &c))
 		return false;
@@ -262,9 +272,14 @@ FN(f_cset) {
 
 /* uset(x) converts x to a uset, failing if it cannot: a string's
  * characters read as UTF-8, and a cset's members exactly, the one
- * conversion from a cset to a uset, which is never made silently. */
+ * conversion from a cset to a uset, which is never made silently; of a
+ * kset, its one-character members. */
 FN(f_uset) {
 	(void)b;
+	if (VKIND(ARG(0)) == KKset) {
+		*out = ptrval(KUset, kset_uset(a[0].w.p));
+		return true;
+	}
 	if (VKIND(ARG(0)) == KCset) {
 		*out = ptrval(KUset, usetofcset(a[0].w.p));
 		return true;
@@ -468,17 +483,19 @@ typedef struct UptoGen {
 	Gen g;
 	Cset *c;
 	Uset *u; /* if set, characters are read as UTF-8 */
+	Kset *k; /* if set, elements are tested as strings, under any step */
 	String s;
 	int64_t off, end;
-	int st; /* the step, if not bytes: off and end are elements */
+	int st;  /* the step */
+	bool el; /* by element (a step other than bytes, or a kset): off and end are elements */
 } UptoGen;
 
 static bool uptonext(Gen *gg, Value *out) {
 	UptoGen *g = (UptoGen *)gg;
-	if (g->st != StepBytes) {
+	if (g->el) {
 		Bounds bd = step_bounds(g->s, g->st);
 		for (int64_t e = g->off; e < g->end; e++)
-			if (elin(g->s, bd, e, g->c, g->u)) {
+			if (elin(g->s, bd, e, g->c, g->u, g->k)) {
 				g->off = e + 1;
 				*out = intval(e + 1);
 				return true;
@@ -514,57 +531,70 @@ static bool uptonext(Gen *gg, Value *out) {
 static void uptomark(Gen *gg) {
 	UptoGen *g = (UptoGen *)gg;
 	markptr(g->s.s);
-	if (g->u)
+	if (g->k)
+		markvalue(ptrval(KKset, g->k));
+	else if (g->u)
 		markvalue(ptrval(KUset, g->u));
 	else
 		markvalue(ptrval(KCset, g->c));
 }
 
+/* setarg takes a scanning function's set argument: a kset, a uset, or a
+ * cset (a string converted). */
+static void setarg(Value v, Cset **c, Uset **u, Kset **k) {
+	*c = NULL, *u = NULL, *k = NULL;
+	if (VKIND(v) == KKset)
+		*k = v.w.p;
+	else if (VKIND(v) == KUset)
+		*u = v.w.p;
+	else
+		*c = mustcset(v);
+}
+
 GENFN(f_upto) {
 	(void)b;
-	Cset *c = NULL;
-	Uset *u = NULL;
-	if (VKIND(ARG(0)) == KUset)
-		u = a[0].w.p;
-	else
-		c = mustcset(ARG(0));
+	Cset *c;
+	Uset *u;
+	Kset *k;
+	setarg(ARG(0), &c, &u, &k);
 	String s;
 	int64_t i, j;
-	int st = setstep(a, n, 1);
+	int st = setstep(a, n, 1, k);
+	bool el = st != StepBytes || k;
 	Bounds bd;
-	if (st != StepBytes && !elargs(a, n, 1, st, &s, &bd, &i, &j))
+	if (el && !elargs(a, n, 1, st, &s, &bd, &i, &j))
 		return &failgen;
-	if (st == StepBytes && !scanargs(a, n, 1, &s, &i, &j))
+	if (!el && !scanargs(a, n, 1, &s, &i, &j))
 		return &failgen;
 	UptoGen *g = newgen(sizeof *g, uptonext);
 	g->g.next = uptonext;
 	g->g.mark = uptomark;
 	g->c = c;
 	g->u = u;
+	g->k = k;
 	g->s = s;
 	g->off = i - 1;
 	g->end = j - 1;
 	g->st = st;
+	g->el = el;
 	return &g->g;
 }
 
 FN(f_many) {
 	(void)b;
-	Cset *c = NULL;
-	Uset *u = NULL;
-	if (VKIND(ARG(0)) == KUset)
-		u = a[0].w.p;
-	else
-		c = mustcset(ARG(0));
+	Cset *c;
+	Uset *u;
+	Kset *k;
+	setarg(ARG(0), &c, &u, &k);
 	String s;
 	int64_t i, j;
-	int st = setstep(a, n, 1);
-	if (st != StepBytes) {
+	int st = setstep(a, n, 1, k);
+	if (st != StepBytes || k) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j))
 			return false;
 		int64_t e = i - 1;
-		while (e < j - 1 && elin(s, bd, e, c, u))
+		while (e < j - 1 && elin(s, bd, e, c, u, k))
 			e++;
 		*out = intval(e + 1);
 		return e > i - 1;
@@ -586,21 +616,19 @@ FN(f_many) {
 
 FN(f_any) {
 	(void)b;
-	Cset *c = NULL;
-	Uset *u = NULL;
-	if (VKIND(ARG(0)) == KUset)
-		u = a[0].w.p;
-	else
-		c = mustcset(ARG(0));
+	Cset *c;
+	Uset *u;
+	Kset *k;
+	setarg(ARG(0), &c, &u, &k);
 	String s;
 	int64_t i, j;
-	int st = setstep(a, n, 1);
-	if (st != StepBytes) {
+	int st = setstep(a, n, 1, k);
+	if (st != StepBytes || k) {
 		Bounds bd;
 		if (!elargs(a, n, 1, st, &s, &bd, &i, &j) || i >= j)
 			return false;
 		*out = intval(i + 1);
-		return elin(s, bd, i - 1, c, u);
+		return elin(s, bd, i - 1, c, u, k);
 	}
 	if (!scanargs(a, n, 1, &s, &i, &j) || i >= j)
 		return false;
@@ -616,14 +644,16 @@ FN(f_any) {
 
 /* bal reads bytes with csets, and UTF-8 characters if any of its cset
  * arguments is a uset: then all are usets (a cset converted exactly),
- * and c1 defaults to &uset. */
+ * and c1 defaults to &uset; by element under a step, or if any is a
+ * kset (balelnext). */
 typedef struct BalGen {
 	Gen g;
 	Cset *c1, *c2, *c3;
 	Uset *u1, *u2, *u3; /* if set, characters are read as UTF-8 */
+	Kset *k1, *k2, *k3; /* by element: a set that is a kset */
 	String s;
 	int64_t off, end, cnt;
-	int st;    /* the step, if not bytes: balelnext */
+	int st;    /* the step (balelnext) */
 	bool any1; /* under a step: c1 omitted, any element */
 } BalGen;
 
@@ -664,16 +694,16 @@ static bool balnext(Gen *gg, Value *out) {
 	return false;
 }
 
-/* balelnext is balnext under a step (BalGen.st): elements, each tested
- * against its set (a cset or a uset, either), c1 any element if
+/* balelnext is balnext by element (BalGen.st): elements, each tested
+ * against its set (a cset, a uset or a kset), c1 any element if
  * omitted (any1); off and end are elements. */
 static bool balelnext(Gen *gg, Value *out) {
 	BalGen *g = (BalGen *)gg;
 	Bounds bd = step_bounds(g->s, g->st);
 	while (g->off < g->end) {
 		int64_t e = g->off++;
-		bool in1 = g->any1 || elin(g->s, bd, e, g->c1, g->u1);
-		bool in2 = elin(g->s, bd, e, g->c2, g->u2), in3 = elin(g->s, bd, e, g->c3, g->u3);
+		bool in1 = g->any1 || elin(g->s, bd, e, g->c1, g->u1, g->k1);
+		bool in2 = elin(g->s, bd, e, g->c2, g->u2, g->k2), in3 = elin(g->s, bd, e, g->c3, g->u3, g->k3);
 		bool suspend = g->cnt == 0 && in1;
 		if (in2)
 			g->cnt++;
@@ -692,13 +722,17 @@ static bool balelnext(Gen *gg, Value *out) {
 }
 
 static Cset *lparen, *rparen;
+static Kset *klparen, *krparen; /* bal's defaults under a step that only segments */
 
 static void balmark(Gen *gg) {
 	BalGen *g = (BalGen *)gg;
 	markptr(g->s.s);
 	Cset *cs[3] = {g->c1, g->c2, g->c3};
 	Uset *us[3] = {g->u1, g->u2, g->u3};
+	Kset *ks[3] = {g->k1, g->k2, g->k3};
 	for (int k = 0; k < 3; k++) { /* mixed under a step (balelnext) */
+		if (ks[k])
+			markvalue(ptrval(KKset, ks[k]));
 		if (us[k])
 			markvalue(ptrval(KUset, us[k]));
 		if (cs[k])
@@ -716,8 +750,14 @@ GENFN(f_bal) {
 	(void)b;
 	String s;
 	int64_t i, j;
-	int st = setstep(a, n, 3);
-	if (st != StepBytes) { /* each set a cset or a uset, by element */
+	bool kel = VKIND(ARG(0)) == KKset || VKIND(ARG(1)) == KKset || VKIND(ARG(2)) == KKset;
+	int st = argstep(a, n, 3);
+	bool segments = st >= StepGraphemes; /* only ksets test its elements */
+	if (st != StepBytes || kel) { /* each set a cset, a uset or a kset, by element */
+		if (segments) /* a cset or uset given is error 157 */
+			for (int k = 0; k < 3; k++)
+				if (!ISNULL(ARG(k)) && VKIND(ARG(k)) != KKset)
+					step_alphabet(st, ISNULL(ARG(3)) ? vm.scanstep : vm.step);
 		Bounds bd;
 		bool ok = elargs(a, n, 3, st, &s, &bd, &i, &j);
 		BalGen *g = gcnew(sizeof *g, T_GEN);
@@ -726,10 +766,15 @@ GENFN(f_bal) {
 		g->any1 = ISNULL(ARG(0));
 		Cset **cs[3] = {&g->c1, &g->c2, &g->c3}, *dflt[3] = {CsetAll, lparen, rparen};
 		Uset **us[3] = {&g->u1, &g->u2, &g->u3};
+		Kset **ks[3] = {&g->k1, &g->k2, &g->k3}, *kdflt[3] = {NULL, klparen, krparen};
 		for (int k = 0; k < 3; k++) {
-			*cs[k] = NULL, *us[k] = NULL;
-			if (VKIND(ARG(k)) == KUset)
+			*cs[k] = NULL, *us[k] = NULL, *ks[k] = NULL;
+			if (VKIND(ARG(k)) == KKset)
+				*ks[k] = a[k].w.p;
+			else if (VKIND(ARG(k)) == KUset)
 				*us[k] = a[k].w.p;
+			else if (segments && k > 0) /* omitted: "(" and ")" as strings */
+				*ks[k] = kdflt[k];
 			else
 				*cs[k] = csetarg(a, n, k, dflt[k]);
 		}
@@ -937,6 +982,10 @@ void scan_init(void) {
 	rparen = csetfrom(")", 1);
 	gcroot((void **)&lparen);
 	gcroot((void **)&rparen);
+	klparen = ksetofstrings(&(String){"(", 1}, 1, false);
+	krparen = ksetofstrings(&(String){")", 1}, 1, false);
+	gcroot((void **)&klparen);
+	gcroot((void **)&krparen);
 	for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++)
 		reg(&ops[i], BuiltinOp);
 	for (size_t i = 0; i < sizeof fns / sizeof fns[0]; i++)

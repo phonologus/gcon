@@ -182,6 +182,7 @@ static const struct {
 	{"trim", 2}, {"type", 1}, {"upto", 4}, {"variable", 1}, {"where", 1}, {"write", -1},
 	{"writes", -1},
 	{"gnext", 2}, {"gprev", 2},
+	{"kset", 1}, {"prefix", 1},
 	{"uchar", 1}, {"ufull", 1}, {"uimage", 1}, {"umember", 2}, {"unext", 2}, {"uord", 1},
 	{"uprev", 2}, {"uset", 1}, {"uvalid", 1}, {"uwidth", 2},
 	/* the graphics functions, as a graphics iconx declares them */
@@ -274,7 +275,7 @@ static bool hasinfo(const char *key) {
  * Icon 9.5, no name made at run time (proc, string invocation) finds it,
  * and function() does not generate it. */
 static bool hidden(const char *name, size_t n) {
-	static const char *const gcon[] = {"gnext", "gprev", "uchar", "ufull", "uimage", "umember", "unext",
+	static const char *const gcon[] = {"gnext", "gprev", "kset", "prefix", "uchar", "ufull", "uimage", "umember", "unext",
 		"uord", "uprev", "uset", "uvalid", "uwidth"};
 	for (size_t i = 0; i < sizeof gcon / sizeof gcon[0]; i++)
 		if (strlen(gcon[i]) == n && !memcmp(gcon[i], name, n))
@@ -852,6 +853,7 @@ void builtins_init(void) {
 	gc_init();
 	cset_init();
 	uset_init();
+	kset_init();
 	num_init();
 	struct_init();
 	scan_init();

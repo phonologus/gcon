@@ -11,7 +11,7 @@ café 5
 naïve 11
 2 14 
 café naïve|
-157 157 157 157 157 157 
+157 157 157 157 "cafe\xcc\x81 nai\xcc\x88ve" 1 
 157 function gnext
 220 position not on a boundary 5
 function gnext function unext

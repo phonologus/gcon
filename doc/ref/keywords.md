@@ -593,9 +593,10 @@ Output:
 cluster (Unicode's UAX #29, of the version gcon's tables were made
 from), what a reader takes for one character: a letter and its
 combining marks, a CR LF, a flag, an emoji sequence. Its value is the
-function [gnext](unicode.md#gnext). Csets and usets still match single
-characters: under &graphemes a grapheme of several code points is a
-member of neither. A Gcon addition, not in Icon 9.5.
+function [gnext](unicode.md#gnext). A grapheme is a string, not a
+letter of an alphabet: under &graphemes the scanning functions and
+trim test it against a [kset](unicode.md#kset), and a cset or uset
+given them is run-time error 157. A Gcon addition, not in Icon 9.5.
 
 ```icon
 link gcon
@@ -659,6 +660,36 @@ no input
 ```
 
 **See also:** [&output](#output).
+
+## &kset
+
+```
+&kset : K                               every string
+```
+
+&kset is the [kset](unicode.md#kset) of every string, prefix(""), the
+universe of ~ on ksets: ~&kset is the empty kset, kset(\[\]). A Gcon
+addition, not in Icon 9.5.
+
+```icon
+link gcon
+
+procedure main()
+   write(image(&kset), " ", image(~&kset))
+   write(member(&kset, "anything"))
+   write(image(&kset -- prefix("a")))
+end
+```
+
+Output:
+
+```
+&kset kset([])
+anything
+~prefix("a")
+```
+
+**See also:** [kset](unicode.md#kset) and [prefix](unicode.md#prefix).
 
 ## &lcase
 

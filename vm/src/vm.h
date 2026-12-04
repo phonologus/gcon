@@ -161,7 +161,7 @@ enum {
 	T_VALUES,  /* an array of Values */
 	T_LIST, T_RECORD, T_TABLE, T_SET, T_SUBSTR, T_VAR, T_SCANENV,
 	T_GEN,     /* begins with a Gen: its mark function traces it */
-	T_FRAME, T_COEXP, T_CSET, T_USET,
+	T_FRAME, T_COEXP, T_CSET, T_USET, T_KSET,
 	T_STRHDR,  /* a String */
 	T_FILE,
 	T_GCVOID,  /* an array of pointers to heap objects */
@@ -464,6 +464,38 @@ extern Uset *UsetUniv;
 void uset_init(void);
 bool cvuset(Value v, Uset **out);
 Uset *mustuset(Value v);
+Uset *uset_make(const uint64_t bits[4], uint32_t (*r)[2], int n); /* r sorted or not, merged */
+
+/* ---- Ksets (kset.c) ---- */
+
+/* Kset: a set of strings, as its endpoints: e[0] < e[1] < ... in byte
+ * order, the set being [e[0], e[1]) ∪ [e[2], e[3]) ∪ ..., the last
+ * interval without end if n is odd (design/design.md, "Decision (Sean,
+ * 2026-12-04): ksets"). */
+typedef struct Kset {
+	int64_t n;
+	String *e; /* a T_STRINGS block, or NULL */
+} Kset;
+extern Kset *KsetUniv;
+void kset_init(void);
+Kset *ksetofstrings(const String *s, int64_t n, bool prefix); /* the members, or every string beginning with one */
+Kset *ksetofcset(const Cset *c, bool prefix);
+Kset *ksetofuset(const Uset *u, bool prefix);
+Kset *ksetop(int op, const Kset *a, const Kset *b); /* '+', '*', '-' */
+Kset *kcomplement(const Kset *k);
+bool kset_has(const Kset *k, const char *p, int64_t n);
+int64_t kset_size(const Kset *k); /* -1 if infinite */
+typedef struct KsetIter {
+	int64_t pair, j;
+} KsetIter;
+bool kset_next(const Kset *k, KsetIter *it, String *out); /* in byte order; k finite */
+String kset_nth(const Kset *k, int64_t i);                /* member i, 0-based; k finite */
+bool kset_equal(const Kset *a, const Kset *b);
+int kset_compare(const Kset *a, const Kset *b);
+uint64_t kset_hash(const Kset *k);
+Cset *kset_cset(const Kset *k); /* the one-byte members */
+Uset *kset_uset(const Kset *k); /* the one-character members */
+void imagekset(Buf *b, const Kset *k);
 
 /* ---- Structures (struct.c) ---- */
 
@@ -570,7 +602,7 @@ int64_t step_gnext(const char *s, int64_t n, int64_t off);   /* the grapheme at 
 int64_t step_gprev(const char *s, int64_t n, int64_t off); /* the grapheme ending at off starts */
 String step_slice(String s, Bounds b, int64_t i, int64_t j);
 int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position p, or 0 if p is not a boundary */
-bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u); /* an element in a cset or uset */
+bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u, const Kset *k); /* an element in a cset, uset or kset */
 void step_alphabet(int st, Value step); /* error 157 unless st has an alphabet (bytes, code points) */
 void step_mark(void);                 /* the collector: the procedures used as steps */
 void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */

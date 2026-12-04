@@ -1026,6 +1026,9 @@ static const char *const kwops[] = {
 	"error", "errornumber", "errortext", "errorvalue", "line", "file", "random",
 	"trace", "level", "clock", "date", "dateline", "time", "host", "version",
 	"progname", "dump", "eventcode", "eventsource", "eventvalue",
+	/* Gcon's (link gcon): &kset, every string, made by gcon-vm, as
+	 * ksets have no constant form */
+	"kset",
 	/* The graphics keywords: gcon-vm has graphics; gcon's VM does not,
 	 * and its keywords fail, as in an Icon without them. */
 	"col", "row", "x", "y", "interval", "control", "shift", "meta", "window",

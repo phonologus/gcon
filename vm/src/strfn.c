@@ -288,6 +288,7 @@ FN(f_reverse) {
 }
 
 static Cset *trimspace;
+static Kset *trimkspace; /* trim's default under a step that only segments */
 
 /* lastchar reads the UTF-8 character ending at byte offset end of s, as
  * Go's utf8.DecodeLastRuneInString: its width, and the code point, or
@@ -299,19 +300,25 @@ static int32_t lastchar(String s, int64_t end, int *w, bool *byte) {
 }
 
 /* trim removes the trailing characters in c: bytes with a cset, UTF-8
- * characters with a uset (an ASCII byte tested with no decoding). */
+ * characters with a uset (an ASCII byte tested with no decoding), and
+ * elements, as strings, with a kset, under any step. Under a step that
+ * only segments, c defaults to the kset of " ". */
 FN(f_trim) {
 	(void)b;
 	String s = muststr(ARG(0));
 	int64_t end = s.n;
 	int st = curstep();
-	step_alphabet(st, vm.step);
-	if (st != StepBytes) { /* trailing elements that are members of c */
-		Cset *cs = VKIND(ARG(1)) == KUset ? NULL : ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
-		Uset *u = VKIND(ARG(1)) == KUset ? a[1].w.p : NULL;
+	Kset *ks = VKIND(ARG(1)) == KKset ? a[1].w.p : NULL;
+	if (!ks && st >= StepGraphemes && ISNULL(ARG(1)))
+		ks = trimkspace;
+	if (!ks)
+		step_alphabet(st, vm.step);
+	if (st != StepBytes || ks) { /* trailing elements that are members of c */
+		Cset *cs = ks || VKIND(ARG(1)) == KUset ? NULL : ISNULL(ARG(1)) ? trimspace : mustcset(a[1]);
+		Uset *u = !ks && VKIND(ARG(1)) == KUset ? a[1].w.p : NULL;
 		Bounds bd = step_bounds(s, st);
 		int64_t k = bd.n;
-		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], cs, u))
+		while (k > 0 && step_member(s.s + bd.off[k - 1], bd.off[k] - bd.off[k - 1], cs, u, ks))
 			k--;
 		*out = strval(slice(s, 1, bd.off[k] + 1));
 		return true;
@@ -591,6 +598,8 @@ static Builtin fns[] = {
 void strfn_init(void) {
 	trimspace = csetfrom(" ", 1);
 	gcroot((void **)&trimspace);
+	trimkspace = ksetofstrings(&(String){" ", 1}, 1, false);
+	gcroot((void **)&trimkspace);
 	for (size_t i = 0; i < sizeof fns / sizeof fns[0]; i++)
 		reg(&fns[i], BuiltinFunction);
 }

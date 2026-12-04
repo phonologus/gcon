@@ -358,7 +358,7 @@ void markvalue(Value v) {
 		break;
 	case KBig: case KList: case KTable: case KSet: case KRecord: case KCoexp:
 	case KFile: case KRef: case KListElem: case KField: case KSubstr: case KVar:
-	case KFrame: case KGen: case KScanEnv: case KExternal:
+	case KFrame: case KGen: case KScanEnv: case KExternal: case KKset:
 		markptr(v.w.p);
 		break;
 	}
@@ -434,6 +434,9 @@ static void trace(Work w) {
 	case T_USET:
 		markptr(((Uset *)w.p)->ranges);
 		markptr(((Uset *)w.p)->str);
+		break;
+	case T_KSET:
+		markptr(((Kset *)w.p)->e);
 		break;
 	case T_STRHDR:
 		markptr(((String *)w.p)->s);

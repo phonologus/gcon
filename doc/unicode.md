@@ -6,12 +6,14 @@ counts bytes, so text, binary data and Latin-1 behave as under iconx.
 Positions, subscripts and `*s` are in bytes, unless a [`with`](#with-a-step)
 names another step.
 
-Unicode is kept to one addition, the **uset**, and everything
-Unicode-aware follows from it. It comes in two modules of Gcon's
+Unicode is kept to two additions, the **uset**, a set of characters,
+and the **kset**, a set of strings, and everything Unicode-aware
+follows from them. They come in two modules of Gcon's
 library, split as Go splits `unicode/utf8` from `unicode`:
 
 - **`link gcon`** gives a file Gcon's own text primitives: usets,
-  `$'...'`, `$"..."`, `&uset`, and the built-ins `uset`, `uchar`,
+  `$'...'`, `$"..."`, `&uset`, ksets (`kset`, `prefix`, `&kset`), the
+  step (`with`), and the built-ins `uset`, `uchar`,
   `uord`, `uvalid`, `uimage` and `uwidth`.
 - **`link unicode`** gives all of that too, and its library from the Unicode
   Character Database: `uclass`, the character classes, `uupper` and
@@ -173,9 +175,9 @@ lexical: it applies to the code written in e, not to the procedures e
 calls, so a library written for bytes still reads bytes. `&bytes` and
 `&codepoints` cut a string into the letters of an alphabet, which a
 cset or uset may hold; `&graphemes` and a step of your own only
-segment it, into strings, so under them `any`, `many`, `upto`, `bal`
-and `trim` are run-time error 157 (test a grapheme with a procedure:
-[matching procedures](intro.md#your-own-matching-procedures)). A cset's
+segment it, into strings, so under them a cset or uset given `any`,
+`many`, `upto`, `bal` or `trim` is run-time error 157: give a
+[kset](#ksets), a set of strings, instead. A cset's
 members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.
 
 ```icon
@@ -238,6 +240,61 @@ café 11
 2
 3
 ```
+
+## Ksets
+
+A uset holds characters; a **kset** holds strings, any strings. It is
+what tests the elements `&graphemes` and a step of your own cut, which
+are strings, not the letters of an alphabet:
+
+- **Made by functions; no literal.** `kset(x)` is exactly x's members:
+  a list's or a set's strings, a uset's characters, a cset's bytes
+  (a string alone is run-time error 158: the kset of it, or of its
+  characters, would be a guess). `prefix(x)` is every string that
+  begins with x, or with one of x's members; `prefix("")` is `&kset`,
+  every string.
+- **A set's algebra.** `++`, `**`, `--`, `~` (within `&kset`), `===`
+  by value, and `member(K, s)`. A kset may be infinite, `prefix("un")`
+  or `~kset(["x"])`: membership always works, but `*`, `?` and `!` of an
+  infinite one are run-time errors 112, 113 and 116. Of a finite one,
+  `*K` counts its strings and `!K` generates them in byte order.
+- **Scanning tests elements as strings.** Given a kset, `any`, `many`,
+  `upto`, `bal` and `trim` test each element of the step in force as
+  a string, under any step: a grapheme under `&graphemes`, a one-byte
+  string under `&bytes`. Under `&graphemes`, `trim`'s and `bal`'s
+  omitted sets are ksets, `kset([" "])`, `kset(["("])` and
+  `kset([")"])`.
+- **No mixing.** A kset combines only with ksets (anything else is
+  run-time error 158, kset expected). `uset(K)` and `cset(K)` are its
+  members of one character, or of one byte.
+- **`image(K)` reads back**: it is an expression that makes K again,
+  the same for equal ksets, such as `prefix("a") -- kset(["a"])`.
+
+`prefix` of a uset holds every grapheme that begins with one of its
+characters, whatever combining marks follow:
+
+```icon
+link unicode
+
+procedure main()
+   letters := prefix(uclass("L"))
+   with &graphemes do
+      $"Zoe\[308], nai\[308]ve, 2 €" ? while tab(upto(letters)) do
+         write(*tab(many(letters)))
+   write(image(kset(["the", "a", "an"])), " ", image(~prefix("un")))
+end
+```
+
+Output:
+
+```
+3
+5
+kset(["a", "an", "the"]) ~prefix("un")
+```
+
+Each word is counted in graphemes, its decomposed letters whole; the
+digit and the euro sign are not letters.
 
 ## String functions by character
 

@@ -5,7 +5,9 @@ says `link gcon` or `link unicode` ([Strings and Unicode](../unicode.md)
 explains them). Strings stay bytes; a uset is what reads UTF-8, in the
 scanning functions ([any](scanning.md#any), [bal](scanning.md#bal),
 [many](scanning.md#many), [upto](scanning.md#upto)) and in
-[trim](strings.md#trim). `gcon vet -icon95` reports their use, for code
+[trim](strings.md#trim); a kset, a set of strings, is what tests the
+elements `&graphemes` cuts, there and under any step ([kset](#kset),
+[prefix](#prefix)). `gcon vet -icon95` reports their use, for code
 that must also run under Arizona Icon. The Unicode character classes,
 `uclass("L")` or `uclass("Greek")`, given by `link unicode` alone, have
 [a page of their own](uclass.md).
@@ -96,6 +98,95 @@ Output:
 ```
 
 **See also:** [gnext()](#gnext) and [uprev()](#uprev)
+
+## kset
+
+```
+kset(x) : K                             convert to kset
+```
+
+kset(x) produces the kset of exactly x's members: the strings of a
+list or a set, the one-character strings of a uset, the one-byte
+strings of a cset; a kset is itself. A kset is a set of strings
+([Ksets](../unicode.md#ksets)): ~, ++, --, \*\* and === work on ksets as
+on csets, member(K, s) tests the string s, and \*K, !K and ?K count,
+generate (in byte order) and choose its strings. There is no kset
+literal: image(K) is an expression that makes K again, the same for
+equal ksets.
+
+| Errors | |
+|---|---|
+| 103 | a member of x not string |
+| 158 | x not list, set, cset, uset or kset (a string among them) |
+
+```icon
+link gcon
+
+procedure main()
+   k := kset(["the", "a", "an"])
+   write(image(k), " ", *k)
+   every writes(!k, " ")
+   write()
+   write(member(k, "an") | "no", " ", member(k, "and") | "no")
+   write(image(kset($'aeiou') ++ kset(["y"])))
+end
+```
+
+Output:
+
+```
+kset(["a", "an", "the"]) 3
+a an the 
+an no
+kset($'aeiouy')
+```
+
+**See also:** [prefix()](#prefix), [&kset](keywords.md#kset) and
+[uset()](#uset)
+
+## prefix
+
+```
+prefix(x) : K                           kset of strings beginning with x
+```
+
+prefix(x) produces the kset of every string that begins with x, if x
+is a string, or with one of x's members, if x is a list or a set of
+strings, a uset or a cset. prefix("") is &kset. Such a kset is
+infinite: \*, ! and ? of it are run-time errors 112, 116 and 113, but
+membership, the algebra and the scanning functions work. Under
+&graphemes, prefix(u) holds every grapheme that begins with a member
+of the uset u, whatever combining marks follow it.
+
+| Errors | |
+|---|---|
+| 103 | x not string, list, set, cset or uset; or a member of x not string |
+
+```icon
+link gcon
+
+procedure main()
+   p := prefix(["re", "un"])
+   write(member(p, "undo") | "no", " ", member(p, "do") | "no")
+   write(image(p -- kset(["re", "un"])))
+   s := $"nai\[308]ve"
+   with &graphemes do {
+      s ? write(*tab(many(prefix($'a..z'))), " of ", *s)
+      s ? write(*tab(many(kset($'a..z'))))
+   }
+end
+```
+
+Output:
+
+```
+undo no
+prefix(["re", "un"]) -- kset(["re", "un"])
+5 of 5
+2
+```
+
+**See also:** [kset()](#kset) and [any()](scanning.md#any)
 
 ## uchar
 

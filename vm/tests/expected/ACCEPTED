@@ -41,3 +41,8 @@ tests-general/kwds       (2026-11-30) "Gcon graphics" and _GCON_GRAPHICS
 ipl-progs/irunerr        (2026-12-02) gcon's errors 156 (step expected),
                          157 (no alphabet under this step, 2026-12-03) and
                          220 (position not on a boundary), with's
+ipl-progs/irunerr        (2026-12-04) gcon's error 158 (kset expected), the
+                         ksets' error for a cset or uset where a kset is
+                         needed, and 157's text now "kset expected under
+                         this step" (design.md, "Decision (Sean, 2026-12-04):
+                         ksets")

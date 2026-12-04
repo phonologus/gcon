@@ -645,6 +645,8 @@ bool identical(Value x, Value y) {
 		return VKIND(y) == KCset && cset_equal(x.w.p, y.w.p);
 	case KUset:
 		return VKIND(y) == KUset && uset_equal(x.w.p, y.w.p);
+	case KKset:
+		return VKIND(y) == KKset && kset_equal(x.w.p, y.w.p);
 	}
 	return x.h == y.h && x.w.p == y.w.p;
 }
@@ -660,6 +662,7 @@ const char *typename_(Value v) {
 	case KExternal: return ext_typename(v);
 	case KCset: return "cset";
 	case KUset: return "uset";
+	case KKset: return "kset";
 	case KReal: return "real";
 	case KRecord: {
 		Record *r = v.w.p;

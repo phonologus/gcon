@@ -325,12 +325,36 @@ as one, and `letter` looks at its first code point. A test that is a
 procedure can be anything Icon can say, and the scan still walks by
 the step.
 
-This is how graphemes are tested at all. A grapheme is a string, not a
-letter of an alphabet, so `any`, `many`, `upto`, `bal` and `trim`,
-which ask whether one element is in a cset or uset, are run-time error
-157 under `&graphemes`, as under a step of your own. What to ask of a
-grapheme is the procedure's to say: its base, as `letter` does, or
-whether it is one of a set of exact strings, `member(S, g)`.
+A grapheme is a string, not a letter of an alphabet, so a cset or
+uset cannot hold one: under `&graphemes`, as under a step of your own,
+`any`, `many`, `upto`, `bal` and `trim` given one are run-time error
+157. They take a *kset*, a set of strings, instead, and test each
+element as a string. `prefix(x)` is every string that begins with one
+of x's members, so `prefix(letters)` holds every grapheme that begins
+with a letter, and `manyp` above becomes `many`:
+
+```icon
+link gcon
+
+procedure main()
+   letters := prefix($'a..zA..Z\[c0]..\[24f]' -- $'×÷')
+   with &graphemes do
+      $"Ka\[308]se, Zoë und Mu\[308]ller!" ? until pos(0) do
+         write(tab(many(letters))) | move(1)
+end
+```
+
+Output:
+
+```
+Käse
+Zoë
+und
+Müller
+```
+
+A procedure is still the way to ask what a set cannot say; a set of
+exact strings is `kset(["ch", "ll"])` ([Ksets](unicode.md#ksets)).
 
 ### One text, two spellings
 

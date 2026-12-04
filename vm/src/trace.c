@@ -53,6 +53,9 @@ void image(Buf *b, Value v) {
 	case KUset:
 		imageuset(b, v.w.p);
 		return;
+	case KKset:
+		imagekset(b, v.w.p);
+		return;
 	case KReal:
 		rtos(b, v.w.r);
 		return;
@@ -189,6 +192,17 @@ void outimage(Buf *b, Value v, int noimage) {
 		bufputs(b, "...'");
 		free(m.b);
 		free(q.b);
+		return;
+	}
+	case KKset: { /* its image, cut short after 4 * StringLimit bytes */
+		Buf m = {0};
+		imagekset(&m, v.w.p);
+		if (m.n > 4 * StringLimit) {
+			bufadd(b, m.b, 4 * StringLimit);
+			bufputs(b, "...");
+		} else
+			bufadd(b, m.b, m.n);
+		free(m.b);
 		return;
 	}
 	case KList: {
