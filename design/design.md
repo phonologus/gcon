@@ -3477,3 +3477,36 @@ and `with`, reserved and not. A third Icon trap: in the step's
 alternation and succeeds on `""`, taking `$(` at a line's start for a
 directive; a `$(` line alone, spelling the operator, hid it from the
 first hand-made case.
+
+**The grammar in Gcon (2026-12-04).** Bootstrapping's finer points
+wait until gcon is self-hosted (Sean): only then is it known what
+"minimal" is. The lexer is now a library, `self/lexer.icn`: `lex(src)`
+generates `tok(kind, text, line, col)` records, the inserted semicolons
+and end of file among them; `self/lex.icn` prints the stream as before.
+`self/parse.icn` is icont's grammar (`src/h/grammar.h`) by plain
+recursive descent, a procedure a level, the operator levels one
+procedure, `left(ops, sub)`, over ksets of the tokens each level takes
+(a procedure passed as a value: no callbacks needed). Trees are strings
+in icontok's form, built bottom up; only icont's tree shapes needed
+care (`buildarray`'s nested `[`, `Activat`'s swapped operands, the
+`Pdco` list of `Create`s, `f{}` as yacc's shift picks it). Greedy
+descent is yacc's resolution of the grammar's conflicts (dangling
+`else`, `do`, `suspend e do`) without further thought. About 440 lines.
+
+`self/tests/parse.sh` (as `oracle.sh`): trees identical to icont's in
+the 1,177 files and 7,750 procedures the C parser matches, 10 rejected
+by both, 1 skipped (icont's non-syntax errors); 1,500 mutants agree
+(377 trees, 1,119 rejected by both, 4 skipped); gcon's own 816 valid
+sources tree for tree against the C parser (26 rejected by both).
+`oracle trees` now prints Gcon's `(With p e)`, once unknown to it, and
+`(Uset l:c)`, once a Cset. The oracles found no bug in the parser:
+its first run passed, after the first sample had shown two slips (a
+generator where a list was wanted, a table's &null default);
+the lexer's refactor had one (an `||` binding tighter
+than `&` in the printer). Speed: a 78 KB file, 139 procedures, lexed
+and parsed in 0.04 s.
+
+Next in `self/`: (3) name resolution, against `oracle sema` (icont -u's
+diagnostics), then the compiler; the parser's trees are icont's, so
+the next step will want a tree of records, not strings: the string
+form stays as the oracle's printer.

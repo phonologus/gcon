@@ -258,7 +258,8 @@ static void expr(Node *x) {
 		break;
 	case N_LITERAL: {
 		TokKind k = x->literal.tok->kind;
-		leaf(k == T_INTLIT ? "Int" : k == T_REALLIT ? "Real" : k == T_STRINGLIT ? "Str" : "Cset", x->literal.tok);
+		leaf(k == T_INTLIT ? "Int" : k == T_REALLIT ? "Real" : k == T_STRINGLIT ? "Str" : k == T_USETLIT ? "Uset" : "Cset",
+		     x->literal.tok);
 		break;
 	}
 	case N_KEYWORD:
@@ -410,6 +411,12 @@ static void expr(Node *x) {
 			expr(x->loop.cond);
 			expr(x->loop.body);
 		}
+		close_();
+		break;
+	case N_WITH: /* Gcon's, which icont has not: for self/tests/parse.sh */
+		open("With");
+		expr(x->with.step);
+		expr(x->with.body);
 		close_();
 		break;
 	case N_RETURN:

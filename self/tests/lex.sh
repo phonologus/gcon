@@ -19,7 +19,7 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
 icontok=$("$here/tools/icontok/build.sh" "$root") || exit 2
 icont=$(dirname "$icontok")/../../bin/icont
-"$gcon" build -o "$tmp/lex" "$here/self/lex.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/lex" "$here/self/lex.icn" || exit 2
 C=$tmp/oracle
 LPATH="$root/ipl/incl $root/ipl/gincl"
 export LPATH
