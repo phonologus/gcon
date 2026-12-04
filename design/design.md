@@ -3384,3 +3384,21 @@ Gcon's features. Steps and ksets are one general mechanism, segment
 then test; tokenizing shows it, and grapheme scanning is then
 *derived* from it, `&graphemes` being one segmentation among others,
 rather than presented as a Unicode feature of its own.
+
+**Self-hosting and the callbacks (Sean, 2026-12-04).** The worked
+tokenizer is Icon's own lexer, in Gcon, as a step: the first piece of
+a self-hosting Gcon ("the ultimate dog-fooding"). Its oracles exist
+already: icont's token stream (`tools/icontok`) and gcon's C lexer,
+both proved on the corpus by `src/tests/oracle.sh`. User steps will be
+everywhere in idiomatic Gcon, so the callback mechanism parked on
+`predicates` (d66a271) is likely to return; it is decided with numbers.
+The order:
+
+1. Icon's lexer as a step, in Gcon.
+2. Checked token for token against icont and the C lexer on the corpus.
+3. Profiled under trunk's step calls: where the time goes (calls into
+   Icon, boundary bookkeeping, the procedure's own scanning).
+4. Then decide: the callback mechanism, or a narrower piece (quickened
+   step calls, boundaries cached per string), portable only.
+
+Past the lexer (parser, compiler), self-hosting is Sean's decision.
