@@ -12,7 +12,7 @@
 #   bin/gcon               the command (src/)
 #   bin/colrbook ... bin/vib  the programs Arizona builds into its bin
 #                          (colrbook colrpick fontpick palette wevents
-#                          xgamma vib), built by gcon from lib/ipl
+#                          xgamma vib), ported to Gcon in progs
 #   lib/libcfunc.so        the IPL's C functions (lib/ipl/cfuncs)
 #   doc/html               the documentation as HTML (gcon doc -build)
 #
@@ -195,11 +195,11 @@ rm -rf "$ctmp"
 mv lib/libcfunc.so.new lib/libcfunc.so
 echo "built lib/libcfunc.so"
 
-# The programs Arizona's ipl/BuildBin builds into its bin: built by gcon
-# from lib/ipl into the root's bin.
+# The programs Arizona's ipl/BuildBin builds into its bin, ported to Gcon
+# in progs: built by gcon into the root's bin.
 top=$(pwd)
 for p in colrbook colrpick fontpick palette wevents xgamma; do
-	GCONROOT=$top bin/gcon build -o bin/$p lib/ipl/gprogs/$p.icn
+	GCONROOT=$top bin/gcon build -o bin/$p progs/$p.gcn
 done
-(cd lib/ipl/gpacks/vib && GCONROOT=$top "$top/bin/gcon" build -o "$top/bin/vib" vib.icn)
+(cd progs/vib && GCONROOT=$top "$top/bin/gcon" build -o "$top/bin/vib" vib.gcn)
 echo "built bin/colrbook bin/colrpick bin/fontpick bin/palette bin/wevents bin/xgamma bin/vib"

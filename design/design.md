@@ -3847,3 +3847,20 @@ and a sample of every procs file, each run as `.gcn` on gcon and as
 reference's completeness check (`doc.sh`) covers only Gcon's own files
 in `lib/gcon`; the port is documented by its header comments, which
 `gcon doc` still shows from `lib/ipl` until step 4.
+
+**Built (2026-12-04): step 3, the programs.** The programs gcon ships
+(`colrbook`, `colrpick`, `fontpick`, `palette`, `wevents`, `xgamma`,
+and vib's 16 files) are ported to Gcon in `progs` (`progs/vib`), as
+the library was: headers kept with a note of origin, `.gcn` names for
+the files and includes. `build.sh` builds them from there. vib writes
+Gcon: new files are `app<n>.gcn`, a name without an extension gets
+`.gcn`, and its prototype is `vibproto.gcn`, built by `gcon build`
+(Arizona's `icont -s -o`, which a Gcon installation lacks; icon95's
+vib still runs `icont`). Checked by `arizona.sh`, which now runs each
+port under gcon beside the IPL file it came from (its header names
+it, from `../icon/ipl`) under Arizona's iconx: the same output and
+status; and by `window.sh`'s vib test: vib opens the busy-box's
+interface without `ui_atts`, saves it and quits by keys (meta-s,
+meta-q), and the file it wrote, geometry left out (each server's fonts
+size labels), is recorded. icon95's vib wrote the same file byte for
+byte; the prototype was built and run by hand.

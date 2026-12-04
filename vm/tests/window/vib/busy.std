@@ -1,0 +1,66 @@
+exit status 0
+# vib's busy-box interface (the IPL's gpacks/vib/busy.icn, public domain),
+# without ui_atts, which vib writes when it saves: window.sh opens it
+# in the ported vib, saves and quits by keys, and checks what vib wrote.
+
+#===<<vib:begin>>===	modify using vib; do not remove this marker line
+procedure ui_atts()
+   return ["size=490,401", "bg=pale gray", "label=An Icon Busy-Box"]
+end
+
+procedure ui(win, cbk)
+return vsetup(win, cbk,
+   [":Sizer:::x,y,w,h:An Icon Busy-Box",],
+   ["DUMP:Button:regular::x,y,w,h:DUMP",],
+   ["QUIT:Button:regular::x,y,w,h:QUIT",],
+   ["Toggles:Label:::x,y,w,h:Toggles",],
+   ["b1:Button:regular::x,y,w,h:1",],
+   ["b2:Button:regular::x,y,w,h:2",],
+   ["b3:Button:regular::x,y,w,h:3",],
+   ["b4:Button:regular::x,y,w,h:4",],
+   ["b5:Button:regular::x,y,w,h:5",],
+   ["check1:Button:xbox:1:x,y,w,h:",],
+   ["checko:Button:check:1:x,y,w,h:checko",],
+   ["circlo:Button:circle:1:x,y,w,h:circlo",],
+   ["line1:Line:::x,y,w,h:",],
+   ["line2:Line:::x,y,w,h:",],
+   ["line3:Line:::x,y,w,h:",],
+   ["list1:List:r::x,y,w,h:",],
+   ["list2:List:w::x,y,w,h:",],
+   ["list3:List:a::x,y,w,h:",],
+   ["menu1:Menu:pull::x,y,w,h:Food Menu",,
+      ["American",
+         ["Burgers","Barbecue","Tex-Mex","Creole","New England"],
+      "Chinese",
+         ["Cantonese","Mandarin","Szechuan"],
+      "Greek","Italian",
+         ["Pasta","Pizza","Sandwiches",
+            ["Grinder","Hoagie","Poor Boy","Submarine"]],
+      "Mexican",
+         ["Sonoran","Chihuahuan","Angelino","Taco Bell"],
+      "Japanese","Korean","French","German","English",
+      "Scottish","Irish"]],
+   ["sbar1:Scrollbar:v:1:x,y,w,h:77,22,66",],
+   ["sbar2:Scrollbar:h::x,y,w,h:999,1,777",],
+   ["slider1:Slider:h::x,y,w,h:0,1000,200",],
+   ["slider2:Slider:v:1:x,y,w,h:33,67,44",],
+   ["stations:Choice::5:x,y,w,h:",,
+      ["KUAT","KUAZ","KXCI","KJZZ","WOI"]],
+   ["tcheck:Button:checkno:1:x,y,w,h:check",],
+   ["tcircle:Button:circleno:1:x,y,w,h:circle",],
+   ["text:Text::12:x,y,w,h:password:\\=swordfish",],
+   ["title1:Label:::x,y,w,h:Some VIB Experimen",],
+   ["title2:Label:::x,y,w,h:ts",],
+   ["tline:Line:::x,y,w,h:",],
+   ["tregular:Button:regular:1:x,y,w,h:regular",],
+   ["tsimple:Button:regularno:1:x,y,w,h:no-outline",],
+   ["xgrooved:Button:xboxno:1:x,y,w,h:",],
+   ["rectx:Rect:grooved::x,y,w,h:",],
+   ["rect1:Rect:grooved::x,y,w,h:",],
+   ["rect2:Rect:sunken::x,y,w,h:",],
+   ["rect3:Rect:raised::x,y,w,h:",],
+   ["rect4:Rect:invisible::x,y,w,h:",],
+   ["trect:Rect:grooved::x,y,w,h:",],
+   )
+end
+#===<<vib:end>>===	end of section maintained by vib

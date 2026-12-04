@@ -183,7 +183,8 @@ OpenJDK 25, Unicon 13.3 and Object Icon, are in [Performance](doc/performance.md
 ## Licence
 
 Gcon is under the MIT licence; see [LICENSE](LICENSE). The Icon Program
-Library in `lib/ipl` is in the public domain; [NOTICE](NOTICE)
+Library in `lib/ipl`, and its files ported to Gcon in `lib/gcon` and
+`progs`, are in the public domain; [NOTICE](NOTICE)
 reproduces the copyright notices on the card bitmaps in
 `lib/ipl/gprocs/cardbits.icn`, as a precaution. The display servers'
 vendored fonts and stb_truetype (`deps/fixed`, `deps/stb`) are in the

@@ -108,9 +108,10 @@ see:
   and there is no limit on co-expressions (`COEXPSIZE`).
 - **`&version`** is `"Icon Version 9.5 (Gcon)"`.
 - **What is shipped:** Gcon replaces *using* Icon, not Arizona's whole
-  distribution. `lib/ipl` holds the IPL's procedures and include files,
-  the programs Arizona builds into its `bin` (`colrbook`, `colrpick`,
-  `fontpick`, `palette`, `vib`, `wevents`, `xgamma`, all built into the
-  root's `bin`) and the C functions (`link cfunc`, as
-  `lib/libcfunc.so`). The rest of the IPL is in
+  distribution. `lib/ipl` holds the IPL's procedures and include files
+  and the C functions (`link cfunc`, as `lib/libcfunc.so`). The programs
+  Arizona builds into its `bin` (`colrbook`, `colrpick`, `fontpick`,
+  `palette`, `vib`, `wevents`, `xgamma`) are ported to Gcon, in `progs`,
+  and built into the root's `bin`; `vib` writes Gcon (`.gcn` files,
+  and builds its prototypes with `gcon build`). The rest of the IPL is in
   [Arizona's repository](https://github.com/gtownsend/icon).

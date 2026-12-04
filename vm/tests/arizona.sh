@@ -10,9 +10,11 @@
 #
 #   tests/arizona.sh [prog.icn ...]
 #
-# By default, the programs gcon ships (../lib/ipl/gprogs,
-# ../lib/ipl/gpacks/vib); each runs in a copy of its directory (for
-# iconx, its other files translated to ucode, for its links). A program
+# By default, the programs gcon ships, ported to Gcon (../progs): gcon
+# runs the port, and iconx the IPL file it was ported from (its header
+# names it), from Arizona's tree; a .icn program both run. Each runs
+# in a copy of its directory (for iconx, its other files translated to
+# ucode, for its links). A program
 # whose output depends on the clock or chance differs from itself, and
 # so from gcon (VERBOSE=1 keeps the outputs, in tests/arizona.out).
 #
@@ -72,20 +74,27 @@ elif [ -z "${DISPLAY:-}" ]; then
 fi
 export DISPLAY
 
-[ $# -gt 0 ] || set -- "$src"/lib/ipl/gprogs/*.icn "$src/lib/ipl/gpacks/vib/vib.icn"
+[ $# -gt 0 ] || set -- "$src"/progs/*.gcn "$src/progs/vib/vib.gcn"
 out=$tmp/out
 [ "${VERBOSE:-}" ] && out=$here/tests/arizona.out && rm -rf "$out"
 same=0 differ=0
 for f in "$@"; do
-	n=$(basename "$f" .icn)
-	d=$(cd "$(dirname "$f")" && pwd)
+	ext=${f##*.}
+	n=$(basename "$f" .$ext)
+	d=$(cd "$(dirname "$f")" && pwd) ad=$d
+	if [ "$ext" = gcn ]; then # the IPL file it is a port of
+		rel=$(sed -n "s/^#   \([a-z/]*\)\.icn, from Icon 9\.5; the IPL is in the public domain\.$/\1/p" "$f")
+		ad=$(cd "$src/../icon/ipl/$(dirname "$rel")" && pwd) || exit 2
+	fi
 	w=$out/$n
 	for side in g a; do
 		mkdir -p "$w/$side"
-		(cd "$d" && tar cf - --exclude='*.u1' --exclude='*.u2' .) | (cd "$w/$side" && tar xf -)
+		sd=$d
+		[ $side = a ] && sd=$ad
+		(cd "$sd" && tar cf - --exclude='*.u1' --exclude='*.u2' .) | (cd "$w/$side" && tar xf -)
 	done
 	# the two runs at once
-	(cd "$w/g" && "$tmp/timeout" -term "$T" "$GCON" run "$n.icn" </dev/null >out 2>&1
+	(cd "$w/g" && "$tmp/timeout" -term "$T" "$GCON" run "$n.$ext" </dev/null >out 2>&1
 		echo "status $?" >>out) &
 	gp=$!
 	(cd "$w/a" && export IPATH="$w/a" &&

@@ -35,12 +35,15 @@ case $("$GCONGRAPHICS" -version 2>/dev/null) in
 *headless*) echo "window: the headless server has no windows: not checked"; exit 0 ;;
 esac
 export GCONVM=${GCONVM:-$here/bin/gcon-vm}
+all=
 if [ $# -eq 0 ]; then
 	set -- $(cd "$here/tests/window" && ls *.icn | sed 's/\.icn$//')
+	all=1
 fi
 pass=0 fail=0
 cd "$tmp" || exit 2
 for n; do
+	[ "$n" = vib ] && continue
 	d=$here/tests/window
 	cp "$d/$n.icn" .
 	script=""
@@ -57,5 +60,34 @@ for n; do
 		diff "$d/$n.std" "$n.out" | head -10
 	fi
 done
+# vib, ported to Gcon (../progs/vib), when no names are given or "vib"
+# is one: it opens window/vib/busy.gcn, which lacks ui_atts, saves it
+# (meta-s) and quits (meta-q); the file vib wrote must be
+# window/vib/busy.std, its geometry left out (each server's fonts size
+# the labels).
+case " $* " in
+*" vib "*) dovib=1 ;;
+*) dovib=$all ;;
+esac
+if [ "$dovib" ]; then
+	d=$here/tests/window/vib
+	mkdir -p vib && cp "$d/busy.gcn" vib/
+	if ! (cd "$src/progs/vib" && "$GCON" build -o "$tmp/vibprog" vib.gcn) >vib.out 2>&1; then
+		fail=$((fail + 1))
+		echo "FAIL vib: not built"
+		head -5 vib.out
+	else
+		(cd vib && ICONSDL_TEST_EVENTS="key:alt+s key:alt+q" "$tmp/timeout" 30 "$GCONVM" "$tmp/vibprog" busy.gcn) >vib.out 2>&1
+		echo "exit status $?" >>vib.out
+		sed "s/:[0-9]*,[0-9]*,[0-9]*,[0-9]*:/:x,y,w,h:/" vib/busy.gcn >>vib.out
+		if cmp -s "$d/busy.std" vib.out; then
+			pass=$((pass + 1))
+		else
+			fail=$((fail + 1))
+			echo "FAIL vib"
+			diff "$d/busy.std" vib.out | head -10
+		fi
+	fi
+fi
 echo "window: $pass pass, $fail fail"
 [ $fail -eq 0 ]
