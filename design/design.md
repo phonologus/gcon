@@ -3706,3 +3706,46 @@ in each directory along `IPATH`, both there an error; the editors,
 one grammar but two languages (Icon and Gcon); renaming `lib/gcon`
 and `self/` to `.gcn` (the corpus and oracles stay `.icn`); whether
 `lib/gcon`'s compiled names (`module.name`) stay as they are inside.
+
+**Decision (Sean, 2026-12-04): Gcon links no `.icn` at all; what it
+needs of the IPL is ported.** Icon 9.5 is icon95's (github.com/phonologus/icon95,
+the divorce); Gcon reads only `.gcn`. `link m` finds `m.gcn` along the
+path and nothing else; `$include` takes `.gcn` text too. This
+supersedes the paragraph above that let a `.gcn` program link `.icn`
+files, and settles its "still to settle" list: no search order between
+`m.gcn` and `m.icn`, one language for the editors, `gcon lsp`, `gcon
+fmt` and the help. Item 3 of the plan of 2026-12-04 (vet's warning of a
+global declared in two `.icn` files) goes with it: in `.gcn` that is an
+error. Vet's warning of a procedure replacing a built-in remains, to be
+settled (Claude's proposal: warn at a call of the built-in in a file
+other than the replacing one, not at the definition).
+
+Graphics are essential (Sean), so the IPL's library that Gcon's
+programs need is ported first: the 43 files of `doc/ipl-candidates.txt`
+(32 gprocs: `wopen`, `dialog`, the vidgets, ...; 11 procs: `options`,
+`strings`, `lists`, `io`, ...). Checked (2026-12-04) against what
+differs in a `.gcn` file: `with` occurs only in strings; no global is
+declared in two of them; none replaces a built-in; none uses `\[`
+(and plain strings keep 9.5's meaning of it anyway); their links stay
+within the set. So porting is renaming, but for two things:
+`_Vbomb`, defined in `vstd` and called from 15 vidget files, is
+private under the underscore rule and is renamed (`Vbomb`); and the
+includes `vdefns.icn` (9 files) and `keysyms.icn` (`vtext`) from the
+IPL's `gincl` become `.gcn` files in Gcon's library. The ported files
+keep their headers and authors (the IPL is public domain), with a line
+saying where they came from. The programs gcon ships (`vib`,
+`colrbook`, `colrpick`, `fontpick`, `palette`, `wevents`, `xgamma`)
+are ported the same way; `vib` then writes `.gcn` interface code. The
+ported library sits in `lib/gcon`, every `.gcn` file a module under
+the underscore rule, so `lib/gcon`'s special compiled names
+(`module.name`) give way to it.
+
+Order of work: (1) `.gcn` in the front end, gcon-vm and the editors;
+(2) the port (renames, `_Vbomb`, the two includes); (3) the programs;
+(4) `.icn` and `lib/ipl` leave gcon (with `cfuncs`). The port is checked
+against icon95: the same vidget programs built by both draw the same
+pictures. Open: how gcon's front end is tested once it reads only
+`.gcn` (Icon's corpus is `.icn`): presented to it as Gcon (9.5 is
+nearly a subset: `with` is reserved, a global declared twice an
+error), or icont's oracle role passes to icon95 and gcon's tests are
+its own recorded results.
