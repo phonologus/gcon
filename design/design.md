@@ -3442,3 +3442,25 @@ would speed idiomatic Gcon is the interpreter's general speed
 (quickening, `jit/design.md`), and kset membership if the profile ever
 names it. `predicates` stays parked unless something other than speed
 calls for it.
+
+**Where self-hosting lives (Sean, 2026-12-04).** `self/` grows on trunk
+while it is additive and oracle-checked: nothing in `build.sh` or the
+shipped toolchain depends on it, and each piece is proved against an
+oracle that exists (icont's tokens and trees, the C front end). Work
+that makes the toolchain depend on self-hosted code goes on a branch,
+after a design discussion of the bootstrap.
+
+Bootstrap, Sean's instinct: a minimal `gcon-bootstrap` kept in the
+tree, compiled by a C compiler; where no compatible gcon binary exists
+on a system, the build makes gcon-bootstrap first, and builds gcon with
+it. The C compiler stays the only requirement. Open: what "minimal" is
+(the C front end as it is, or a smaller one that compiles only the
+self-hosted gcon's own source), and what "compatible" is (gcon's
+version, the built-program format).
+
+Next in `self/`: (1) the lexer learns Gcon's tokens: `$'...'`,
+`$"..."`, the old `u'...'` (still a uset literal token, so that its
+error names the new form) and `with`, reserved only in a file that has
+it and links gcon or unicode; the C lexer is the oracle (icont knows
+none of them). (2) The grammar in Gcon, checked tree for tree against
+`oracle trees` on the corpus and the mutants.
