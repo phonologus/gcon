@@ -4,7 +4,7 @@
 ./build.sh
 ```
 
-builds Gcon into the repository, which is a Gcon root (`lib/ipl`), so
+builds Gcon into the repository, which is a Gcon root (`lib/gcon`), so
 that Gcon finds the library (`gcon env`): `bin/gcon`, and gcon-vm and
 the display server into `libexec`. The C is C11 with the GCC and Clang
 extensions already used (computed goto), `-Wall -Wextra` clean, and
@@ -13,9 +13,6 @@ sanitizers (with `ASAN_OPTIONS=detect_leaks=0:allocator_may_return_null=1`:
 gcon, like icont, exits without freeing, and a large integer too large
 for memory is error 307, where ASan would abort; expect its warnings
 on standard error). Scripts are sh, sed and awk.
-`tools/ipl/update.sh` refreshes `lib/ipl` from the reference clone, and
-`tools/ipl/patch.sh` then makes Gcon's few changes to it (icon-sdl's, for
-the SDL backend; it stops if upstream has changed a line it replaces).
 
 ## Layout
 
@@ -24,20 +21,19 @@ the SDL backend; it stops if upstream has changed a line it replaces).
 | `src/` | the `gcon` command: lexer, parser, preprocessor, name resolution, compiler, driver, `gcon fmt`, `gcon lsp` ([src/README.md](../src/README.md)) |
 | `vm/` | gcon-vm, the runtime ([vm/README.md](../vm/README.md)) |
 | `graphics/` | gcon-graphics, the display server |
-| `lib/ipl` | the Icon Program Library's source (public domain), searched after `IPATH`/`LPATH` |
-| `lib/gcon` | Gcon's own library, `.gcn` files, searched after the IPL's: `gcon.gcn`, which every Gcon program links, `unicode.gcn`, what `link unicode` links, and the IPL's files Gcon's programs need, ported (procs here, `gprocs/` and `gincl/` for graphics) |
+| `lib/gcon` | Gcon's own library, `.gcn` files, searched after `IPATH`/`LPATH`: `gcon.gcn`, which every Gcon program links, `unicode.gcn`, what `link unicode` links, and the IPL's files Gcon's programs need, ported (procs here, `gprocs/` and `gincl/` for graphics) |
 | `progs/` | the programs `build.sh` builds into `bin` (`colrbook` ... `xgamma`, `vib/`), the IPL's ported to Gcon |
 | `deps/` | vendored data, pinned in `deps/deps.lock`: the Unicode Character Database (`deps/unicode`); only `deps/update.sh` downloads (below, "Unicode") |
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
 | `tools/iconx` | builds the reference icont and iconx; generates expected test output |
 | `tools/release.sh` | makes a release: the versioned files, the grammar, Zed's pin, the tag (below, "Releases") |
-| `tools/ipl` | copies the IPL into `lib/ipl`, recording `lib/ipl/UPSTREAM`, and makes Gcon's changes (`patch.sh`) |
+| `tools/asgcn.sh` | presents Icon 9.5 source as Gcon, for the tests against Icon's corpus and oracles |
 | `editors/` | editor support: the tree-sitter grammar, the Zed and VS Code extensions; not built by `build.sh` ([editors/README.md](../editors/README.md)) |
 | `doc/` | the documentation, Markdown (`gcon doc`; below, "Documentation"); `doc/html` is built by `build.sh`, not committed |
 | `design/` | design notes: [design.md](design.md) (decisions and their reasons), this file, [syntax.md](syntax.md) |
 | `tools/embed.sh` | writes the files gcon carries inside itself: the help pages, the documentation's stylesheet and script (below, "Help") |
 | `experiments/` | measurements behind design decisions; not part of Gcon |
-| `bin/`, `libexec/`, `lib/libcfunc.so` | what `build.sh` builds |
+| `bin/`, `libexec/` | what `build.sh` builds |
 
 Gcon was written in Go and ported to C part by part, each part proved
 identical to the Go; the Go is kept as the tag `go-reference`. Its front
@@ -80,15 +76,15 @@ no crash over the corpus).
 ## The runtime against iconx
 
 Expected output comes from the reference implementation, never from
-Gcon or from hand. `vm/tests/programs/*.icn` are Gcon's own test
-programs (its `*.gcn` ones, which iconx cannot run, are recorded from
-Gcon, checked by hand); for each, `FILE.std` is iconx's standard output and
+Gcon or from hand. `vm/tests/programs/*.gcn` are Gcon's own test
+programs (those using Gcon's additions, which iconx cannot run, are
+recorded from Gcon, checked by hand); for each, `FILE.std` is iconx's standard output and
 `FILE.exit` its exit status if nonzero (`FILE.dat` is standard input
 and `FILE.args` the arguments, if present). After adding or changing a
 program, regenerate its expectation:
 
 ```sh
-tools/iconx/expect.sh vm/tests/programs/NAME.icn
+tools/iconx/expect.sh vm/tests/programs/NAME.gcn
 ```
 
 `tools/iconx/build.sh` builds icont and iconx in a scratch copy of the
@@ -150,11 +146,7 @@ the places that know about systems by name:
   fallback serves Haiku, and BSDs without `/proc` mounted.
 - **Linking:** `loadfunc` needs gcon-vm's symbols exported (`-rdynamic`
   on ELF systems, `vm/build.sh`); Haiku keeps the sockets in libnetwork
-  (`-lnetwork`: gcon, gcon-vm, the servers, `libcfunc.so`).
-- **The IPL's C functions** (`lib/ipl/cfuncs`, Arizona's, unchanged):
-  `build.sh` leaves out any that does not compile and says so. fpoll
-  reads its `FILE`'s buffer as each C library keeps it, and Haiku's
-  `FILE` is now opaque (Arizona's own build fails there the same way).
+  (`-lnetwork`: gcon, gcon-vm, the servers).
 
 Reported on Haiku (nightly, 2026-11) by Jason Martin, who also found
 SDL3 there needed its library directory given (`LDFLAGS`, `CFLAGS`).

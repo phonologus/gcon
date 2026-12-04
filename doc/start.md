@@ -31,8 +31,8 @@ Unicode database are in the checkout, pinned by their SHA-256.
 
 The checkout becomes a *Gcon root*, in the way a Go checkout is a
 GOROOT: it holds the `gcon` command (`bin`), the runtime and display
-server (`libexec`), the Icon Program Library (`lib/ipl`), Gcon's own
-library (`lib/gcon`) and this documentation (`doc`). `gcon` finds the
+server (`libexec`), Gcon's library (`lib/gcon`) and this documentation
+(`doc`). `gcon` finds the
 root from its own location, so you don't need `GCONROOT` or any other
 variable. `gcon env` shows where Gcon looks.
 

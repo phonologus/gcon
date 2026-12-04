@@ -28,9 +28,12 @@ say() { fail=$((fail + 1)); echo "$*"; }
 if [ $# -gt 0 ]; then
 	for f in "$@"; do echo "$f"; done >"$tmp/list"
 else
+	# Icon's tree and the oracle's .icn probes, presented as Gcon
+	sh "$here/tools/asgcn.sh" "$root" "$tmp/corpus/icon"
+	for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
 	{
-		find "$root" -name '*.icn' -not -path '*/.git/*'
-		find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path '*/.git/*' \
+		find "$tmp/corpus" -name '*.gcn'
+		find "$here" -name '*.gcn' -not -path '*/.git/*' \
 			-not -path "$here/editors/zed/grammars/*"
 	} | sort >"$tmp/list"
 fi
@@ -47,16 +50,16 @@ while read -r f; do
 	fi
 	(cd "$d" && "$tmp/timeout" "${TIMEOUT:-120}" "$B" -root "${groot:-}" -gcon "${gbin:-}" -vm "${gvm:-}" -info "$info" -o "$tmp/m" "$b") \
 		>/dev/null 2>"$tmp/me"; ms=$?
-	if [ $ms -ge 128 ]; then say "KILLED ${f#$root/}: build ran past ${TIMEOUT:-120}s or crashed ($ms)"; continue; fi
+	if [ $ms -ge 128 ]; then say "KILLED ${f#$tmp/corpus/}: build ran past ${TIMEOUT:-120}s or crashed ($ms)"; continue; fi
 	if [ $cs != 0 ] || [ $ms != 0 ]; then
 		if [ $cs != 0 ] && [ $ms != 0 ]; then nrej=$((nrej + 1))
-		else say "VALIDITY ${f#$root/}: C $cs, build $ms: $(head -1 "$tmp/me")"; fi
+		else say "VALIDITY ${f#$tmp/corpus/}: C $cs, build $ms: $(head -1 "$tmp/me")"; fi
 		continue
 	fi
 	if cmp -s "$tmp/c" "$tmp/m"; then
 		nsame=$((nsame + 1)); nbytes=$((nbytes + $(wc -c <"$tmp/m")))
 	else
-		say "BYTES ${f#$root/}"; [ "${VERBOSE:-}" ] && cmp "$tmp/c" "$tmp/m"
+		say "BYTES ${f#$tmp/corpus/}"; [ "${VERBOSE:-}" ] && cmp "$tmp/c" "$tmp/m"
 	fi
 done <"$tmp/list"
 echo "build: $nsame programs identical ($nbytes bytes); $nrej rejected by both"

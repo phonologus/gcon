@@ -65,7 +65,7 @@ sh "$here/tests/window.sh" || fail=1
 W=$(command -v xwininfo || true)
 [ -z "$W" ] && [ -x /opt/X11/bin/xwininfo ] && W=/opt/X11/bin/xwininfo
 if [ -n "$W" ]; then
-	cat >"$tmp/hide.icn" <<'EOF'
+	cat >"$tmp/hide.gcn" <<'EOF'
 link graphics
 procedure main()
    WOpen("size=200,100", "label=gconmain") | stop("no window")
@@ -80,7 +80,7 @@ EOF
 	export GCONROOT
 	${CC:-cc} -std=c11 -O2 -DGCON_VERSION='"test"' -I"$src/vm/src" -o "$tmp/gcon" \
 		"$src"/src/*.c "$src/vm/src/gen_tables.c" || exit 2
-	GCONVM=${GCONVM:-$here/bin/gcon-vm} "$tmp/gcon" run "$tmp/hide.icn" >"$tmp/hide.out" 2>&1 &
+	GCONVM=${GCONVM:-$here/bin/gcon-vm} "$tmp/gcon" run "$tmp/hide.gcn" >"$tmp/hide.out" 2>&1 &
 	p=$!
 	st=
 	for step in open closed; do

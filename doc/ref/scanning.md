@@ -44,7 +44,7 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 
 **Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it. Given a kset, it takes one element of the step in force (a byte under `&bytes`) if that element, as a string, is a member.
 
-```icon
+```gcon
 procedure main()
    write(any('ab', "banana"))
    write(any('xy', "banana") | "no")
@@ -87,7 +87,7 @@ bal(c1, c2, c3, s, i1, i2) generates the sequence of integer positions in s prec
 
 **Gcon:** given a uset among `c1`, `c2` and `c3`, `bal` steps over whole UTF-8 characters; then all three are usets (a cset among them is run-time error 128), and `c1` defaults to `&uset`. Under `&codepoints`, each of the three is tested against each element, cset or uset alike, and `c1` defaults to any element; given a kset among the three, under any step, each element is tested as a string. Under `&graphemes` or a step of your own, a cset or uset among them is run-time error 157, and `c2` and `c3` default to `kset(["("])` and `kset([")"])`.
 
-```icon
+```gcon
 procedure main()
    every writes(bal('+', '(', ')', "a+(b+c)+d"), " ")
    write()
@@ -123,7 +123,7 @@ find(s1, s2, i1, i2) generates the sequence of integer positions in s2 at which 
 | 101 | i1 or i2 not integer |
 | 103 | s1 or s2 not string |
 
-```icon
+```gcon
 procedure main()
    every writes(find("an", "banana"), " ")
    write()
@@ -166,7 +166,7 @@ many(c, s, i1, i2) succeeds and produces the position in s after the longest ini
 
 **Gcon:** given a uset, `many` steps over whole UTF-8 characters; given a kset, over the elements of the step in force that are members, each as a string.
 
-```icon
+```gcon
 procedure main()
    write(many('ab', "abba cab"))
    "hello world" ? write(tab(many(&letters)))
@@ -201,7 +201,7 @@ match(s1, s2, i1, i2) produces the position beyond the initial substring of s2\[
 | 101 | i1 or i2 not integer |
 | 103 | s1 or s2 not string |
 
-```icon
+```gcon
 procedure main()
    write(match("ban", "banana"))
    write(match("nan", "banana") | "no match")
@@ -229,7 +229,7 @@ move(i) produces &subject\[&pos:&pos + i] and assigns &pos + i to &pos, but fail
 |---|---|
 | 101 | i not integer |
 
-```icon
+```gcon
 procedure main()
    "hello" ? {
       write(move(2))
@@ -263,7 +263,7 @@ pos(i1) produces &pos if i1 or its positive equivalent is equal to &pos, but fai
 |---|---|
 | 101 | i1 not integer |
 
-```icon
+```gcon
 procedure main()
    "hello" ? {
       write(pos(1))
@@ -296,7 +296,7 @@ tab(i) produces &subject\[&pos:i] and assigns i to &pos, but fails if i is out o
 |---|---|
 | 101 | i not integer |
 
-```icon
+```gcon
 procedure main()
    "hello world" ? {
       write(tab(upto(' ')))
@@ -337,7 +337,7 @@ upto(c, s, i1, i2) generates the sequence of integer positions in s preceding a 
 
 **Gcon:** given a uset, `upto` reads whole UTF-8 characters; given a kset, the elements of the step in force, each tested as a string.
 
-```icon
+```gcon
 procedure main()
    every writes(upto('aeiou', "education"), " ")
    write()

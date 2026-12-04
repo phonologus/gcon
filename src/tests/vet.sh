@@ -5,11 +5,12 @@
 #   - Golden: for each probe in src/tests/vet (icon95.* with
 #     -icon95), the findings and exit status recorded in PROBE.golden;
 #     and the findings over the programs of the Icon tree beside the
-#     checkout and ../icn, each read when vet was tuned on them, in
+#     checkout and ../icn (presented as Gcon by tools/asgcn.sh), each read
+#     when vet was tuned on them, in
 #     src/tests/vet/corpus.golden.
 #   - The language server reports each probe's findings too.
-#   - Every .icn and .gcn file of the corpus: no crash (exit status 0, 1 or 2,
-#     nothing from the sanitizers).
+#   - Every .gcn file of the corpus (Icon's presented as Gcon): no crash
+#     (exit status 0, 1 or 2, nothing from the sanitizers).
 #
 #   src/tests/vet.sh            check
 #   src/tests/vet.sh -update    rewrite the golden files
@@ -49,7 +50,7 @@ golden() {
 
 # The probes, and the language server on them.
 n=0
-for f in "$probes"/*.icn "$probes"/*.gcn; do
+for f in "$probes"/*.gcn; do
 	file=$(basename "$f") name=${file%.*}
 	n=$((n + 1))
 	flag=
@@ -76,26 +77,29 @@ done
 echo "vet: $n probes"
 
 # The programs vet was tuned on.
+# Icon's, presented as Gcon
+[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
+[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
+for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
 if [ -d "$here/../icon" ]; then
 	{
 		for d in icon/ipl/progs icon/ipl/gprogs icon/ipl/mprogs icon/ipl/packs icon/ipl/gpacks \
 			icon/tests/general icon/tests/samples icon/tests/special icn; do
-			[ -d "$here/../$d" ] && (cd "$here/.." && find "$d" -name '*.icn')
+			[ -d "$tmp/corpus/$d" ] && (cd "$tmp/corpus" && find "$d" -name '*.gcn')
 		done
 	} | sort >"$tmp/progs"
 	while read -r rel; do
-		(cd "$here/../$(dirname "$rel")" && "$tmp/gcon" vet "$(basename "$rel")" 2>/dev/null) |
+		(cd "$tmp/corpus/$(dirname "$rel")" && "$tmp/gcon" vet "$(basename "$rel")" 2>/dev/null) |
 			sed "s|^|$(dirname "$rel")/|"
-	done <"$tmp/progs" >"$tmp/corpus"
-	golden corpus "$tmp/corpus"
-	echo "vet: $(wc -l <"$tmp/progs" | tr -d ' ') programs, $(wc -l <"$tmp/corpus" | tr -d ' ') findings"
+	done <"$tmp/progs" >"$tmp/corpus.out"
+	golden corpus "$tmp/corpus.out"
+	echo "vet: $(wc -l <"$tmp/progs" | tr -d ' ') programs, $(wc -l <"$tmp/corpus.out" | tr -d ' ') findings"
 fi
 
 # Every file of the corpus: no crash.
 {
-	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
-	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
+	find "$tmp/corpus" -name '*.gcn'
+	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 work() {
 	while read -r f; do

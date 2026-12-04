@@ -1,12 +1,12 @@
 # Tasks and channels on co-expressions
 
 A proof of concept: Go's goroutines and channels as a small library in
-plain Icon 9.5 (`chan.icn`, about 200 lines), built only on
+plain Icon 9.5 (`chan.gcn`, about 200 lines), built only on
 co-expressions. Its tasks are cooperative and run on one thread, like Go
 with `GOMAXPROCS=1`. Because co-expression switches are cheap in Gcon,
 programs built from many tasks run at speeds close to compiled Go's.
 
-```icon
+```gcon
 link chan
 
 procedure producer(c, n)
@@ -46,13 +46,13 @@ of procedure calls and two or three co-expression transfers.
 
 ## Files
 
-- `chan.icn`: the library.
-- `chantest.icn`: every feature, including deadlock detection;
+- `chan.gcn`: the library.
+- `chantest.gcn`: every feature, including deadlock detection;
   `chantest.std` is its output, identical on iconx, Gcon's Go VM and
   gcon-vm.
-- `ring.icn`: a token passed m times round a ring of n tasks (n × m
+- `ring.gcn`: a token passed m times round a ring of n tasks (n × m
   blocking hand-offs).
-- `sieve.icn`: the concurrent prime sieve of Newsqueak and Go: one task
+- `sieve.gcn`: the concurrent prime sieve of Newsqueak and Go: one task
   per prime found.
 - The same ring and sieve in Go, for comparison, and Gcon's Go VM, are in
   the tag `go-reference` (`experiments/chan/go`).
@@ -77,7 +77,7 @@ Milliseconds (ns per hand-off for the ring), with peak memory:
 - **Against compiled Go:** the ring is 2 to 3 times Go's single-threaded
   time, and level with Go on all cores at 100,000 tasks. The sieve is
   about 5 times Go's time, because its filters do interpreted work
-  (`%`, the calls into `chan.icn`, the queues) besides switching.
+  (`%`, the calls into `chan.gcn`, the queues) besides switching.
 - **iconx** on this platform implements co-expressions with threads
   (`cannot create thread` at 100,000 tasks), so every transfer is a
   thread hand-off. Its collector also crashes (bus error) once a few

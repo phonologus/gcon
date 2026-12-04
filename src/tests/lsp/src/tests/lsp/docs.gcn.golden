@@ -3,7 +3,7 @@
 {"jsonrpc":"2.0","id":2,"result":[{"name":"main","detail":"procedure()","kind":12,"range":{"start":{"line":4,"character":0},"end":{"line":9,"character":3}},"selectionRange":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}}]}
 {"jsonrpc":"2.0","id":3,"result":[]}
 {"jsonrpc":"2.0","id":4,"result":{"data":[7,15,6,0,1,0,13,5,0,1]}}
-{"jsonrpc":"2.0","id":5,"result":{"contents":{"kind":"markdown","value":"```icon\nprocedure main()\n```"},"range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}}}
+{"jsonrpc":"2.0","id":5,"result":{"contents":{"kind":"markdown","value":"```gcon\nprocedure main()\n```"},"range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}}}
 {"jsonrpc":"2.0","id":6,"result":[{"uri":"file://ROOT/src/tests/lsp/docs.gcn","range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}}]}
 {"jsonrpc":"2.0","id":7,"result":[{"uri":"file://ROOT/src/tests/lsp/docs.gcn","range":{"start":{"line":4,"character":10},"end":{"line":4,"character":14}}}]}
 {"jsonrpc":"2.0","id":8,"result":[]}

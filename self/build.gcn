@@ -35,8 +35,8 @@ procedure main(args)
    libpath := envpath("IPATH")
    incpath := envpath("LPATH")
    if \root then {
-      every put(libpath, pathjoin(root, "lib/ipl/procs" | "lib/ipl/gprocs" | "lib/gcon" | "lib/gcon/gprocs"))
-      every put(incpath, pathjoin(root, "lib/ipl/incl" | "lib/ipl/gincl" | "lib/gcon/gincl"))
+      every put(libpath, pathjoin(root, "lib/gcon" | "lib/gcon/gprocs"))
+      every put(incpath, pathjoin(root, "lib/gcon/gincl"))
       gconlib := pathabs(pathjoin(root, "lib/gcon")) || "/"
    }
    predef := []
@@ -47,12 +47,18 @@ procedure main(args)
    }
    berrs := []
 
-   # The main file, then the files it links, and the files they link. A
-   # program is in its main file's language, which its links keep
-   # (findlink); a Gcon program links Gcon's support, lib/gcon/gcon.gcn
-   # (user steps' _stepfill).
-   gcon := gconlang(path)
-   ext := if \gcon then ".gcn" else ".icn"
+   # Gcon reads only .gcn files: Icon 9.5 is icon95's (the C front end's
+   # refusal, design.md "Decision (Sean, 2026-12-04): Gcon links no .icn
+   # at all")
+   if not gconlang(path) then {
+      write(&errout, path, ": not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)")
+      exit(1)
+   }
+   # The main file, then the files it links, and the files they link, all
+   # Gcon; a program links Gcon's support, lib/gcon/gcon.gcn (user steps'
+   # _stepfill).
+   gcon := 1
+   ext := ".gcn"
    units := [load(path, path, readfile(path)) | stop("open ", path, ": cannot read")]
    units[1].module := modulename(gconlib, pathabs(path))
    seen := set([pathabs(path)])
@@ -106,7 +112,7 @@ procedure main(args)
       every put(berrs, !r[1])
       # icont's linker reports procedures of a name in two files; gcon's
       # resolver, an error
-      every put(berrs, find("inconsistent", sym := !r[2]) & sym)
+      every put(berrs, (find("inconsistent" | "declared in two files", sym := !r[2]), sym))
    }
    if *berrs = 0 then {
       p := compile(fs)
@@ -134,7 +140,7 @@ procedure load(path, name, src)
    local pp, decls, e
    pp := preprocess(name, src, predef, incpath)
    e := copy(pp.errs)
-   if not (decls := parse(pp.src, pp.map, gconlang(path))) then {
+   if not (decls := parse(pp.src, pp.map, 1)) then {
       decls := []
       put(e, "File " || name || "; Line " || (parseerror ? tab(upto(':'))) || " #" ||
          (parseerror ? (tab(upto(':') + 1) & tab(0))))

@@ -48,7 +48,7 @@ procedure resolve(fs)
    warns := []
    infos := table()
    symof := table()
-   every files[i := 1 to *files].gcon := gconlang(files[i].name)
+   every (!files).gcon := 1
    privscopes()
    every i := 1 to *files do {
       files[i].links := set()
@@ -188,7 +188,7 @@ procedure globaldeclname(t, kind)
             other := files[s.file].name
             while other ?:= (tab(find("/")) & move(1) & tab(0))
             return diag(t, "declared in two files, also in " || other ||
-               ": .gcn files share their globals without declaring them again")
+               ": .gcn files share their globals without declaring them again", s)
          }
          next
       }

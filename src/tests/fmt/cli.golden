@@ -1,7 +1,7 @@
 == -l
-a/broken.icn:
+a/broken.gcn:
 	2:1: expected ")", found "end"
-a/expand.icn:
+a/expand.gcn:
 	17:29: invalid real literal
 	17:42: invalid real literal
 	17:48: invalid integer literal
@@ -40,10 +40,13 @@ status 0
 gcon fmt: cannot use -w with standard input
 status 2
 == missing
-stat nosuch.icn: no such file or directory
+stat nosuch.gcn: no such file or directory
+status 2
+== icn
+icon.icn: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)
 status 2
 == broken
-a/broken.icn:
+a/broken.gcn:
 	2:1: expected ")", found "end"
 status 2
 == flag
@@ -52,9 +55,9 @@ usage: gcon fmt [-l] [-w] [-d] [path ...]
 Run 'gcon help fmt' for details.
 status 2
 == -w
-w/broken.icn:
+w/broken.gcn:
 	2:1: expected ")", found "end"
-w/expand.icn:
+w/expand.gcn:
 	17:29: invalid real literal
 	17:42: invalid real literal
 	17:48: invalid integer literal

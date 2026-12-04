@@ -28,7 +28,7 @@ backslash \\ and a leading
 
 ## Code
 
-```icon
+```gcon
 procedure main()
    write("hello, \"world\" <&>")   # a comment
 end

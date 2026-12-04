@@ -44,9 +44,8 @@ be edited and run where it stands.
 
 ## The library
 
-- [The Icon Program Library](ipl/index.md): Arizona's library, shipped
-  so that Icon programs run unchanged: each file's documentation and
-  source
+- [The Icon Program Library, ported](ipl/index.md): the IPL's files in
+  Gcon's library: each file's documentation and source
 - [Gcon's standard library](stdlib.md): to come
 
 ## About Gcon

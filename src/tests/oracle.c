@@ -748,7 +748,7 @@ static int semacheck(int n, char **names, char *symstr) {
 		files[i] = xcalloc(1, sizeof *files[i]);
 		files[i]->path = names[i];
 		files[i]->preprocessed = true;
-		files[i]->syn = syn_parse(pps[i]->src.b, pps[i]->src.n, lex_gconfile(names[i]));
+		files[i]->syn = syn_parse(pps[i]->src.b, pps[i]->src.n, true);
 	}
 	Program *p = sema_program(files, (size_t)n, true);
 	SemaInfo **infos = xcalloc((size_t)n, sizeof *infos);
@@ -923,7 +923,7 @@ static int buildcheck(const char *name, char *symstr) {
 	int nerr = 0;
 	for (size_t k = 0; k < r->errs.n; k++, nerr++)
 		printf("%s\n", ipp_error(&r->errs.v[k]));
-	File *f = syn_parse(r->src.b, r->src.n, lex_gconfile(name));
+	File *f = syn_parse(r->src.b, r->src.n, true);
 	for (size_t k = 0; k < f->errs.n; k++, nerr++) {
 		const char *file;
 		long line;
@@ -963,7 +963,7 @@ static _Noreturn void usage(void) {
 
 static void load(const char *name) {
 	Buf b = readfile(name);
-	pf = syn_parse(b.b, b.n, lex_gconfile(name));
+	pf = syn_parse(b.b, b.n, true);
 }
 
 int main(int argc, char **argv) {

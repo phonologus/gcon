@@ -168,7 +168,7 @@ int main(int argc, char **argv) {
 	p.n = 0;
 	bufputs(&p, "{\"textDocument\":{\"uri\":");
 	json_stringz(&p, uri.b);
-	bufputs(&p, ",\"languageId\":\"icon\",\"version\":1,\"text\":");
+	bufputs(&p, ",\"languageId\":\"gcon\",\"version\":1,\"text\":");
 	json_string(&p, src.b, src.n);
 	bufputs(&p, "}}");
 	notification("textDocument/didOpen", p.b);
@@ -184,7 +184,7 @@ int main(int argc, char **argv) {
 	if (!strcmp(mode, "features")) {
 		/* positions of every nth identifier, as UTF-16 positions of
 		 * an ASCII line (non-ASCII lines are skipped) */
-		Tokens ts = lex_tokenize(src.b, src.n, lex_gconfile(path));
+		Tokens ts = lex_tokenize(src.b, src.n, true);
 		Lines lines = lines_new(src.b, src.n);
 		int count = 0, npos = 0;
 		const char *ce = getenv("LSPCOMPLETE"); /* completion at every nth position */

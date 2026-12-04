@@ -11,8 +11,8 @@ ICONBIN=${ICONBIN:-$(sh ../../tools/iconx/build.sh)}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for p in ring sieve; do
-	$gcon build -o "$tmp/$p" $p.icn
-	(cp chan.icn $p.icn "$tmp" && cd "$tmp" && "$ICONBIN/icont" -s -c chan.icn && "$ICONBIN/icont" -s -o $p-x $p.icn)
+	$gcon build -o "$tmp/$p" $p.gcn
+	(cp chan.gcn "$tmp/chan.icn" && cp $p.gcn "$tmp/$p.icn" && cd "$tmp" && "$ICONBIN/icont" -s -c chan.icn && "$ICONBIN/icont" -s -o $p-x $p.icn)
 done
 run() { # label command...: the program's timing line and peak memory
 	label=$1; shift

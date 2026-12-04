@@ -46,6 +46,9 @@ for m in "$root" "$here/src/tests"; do
 	(cd "$m" && tar cf - --exclude .git --exclude '*.u1' --exclude '*.u2' .) | (cd "$tmp/mirror$m" && tar xf -)
 done
 
+# Gcon's built-in functions (src/builtin.inc, marked Gcon's), as icont's
+# message for an undeclared one
+sed -n 's/^\t{"\([A-Za-z]*\)", .*, true},$/: "\1": undeclared identifier,/p' "$here/src/builtin.inc" >"$tmp/gconbuiltins"
 nsame=0 nd=0 nskip=0 k=0
 semaone() { # dir, files...: one program
 	d=$1; shift
@@ -63,7 +66,12 @@ semaone() { # dir, files...: one program
 		fi
 	done
 	if [ -z "$ms" ]; then
-		(cd "$d" && $M $args) >"$tmp/m" 2>/dev/null; ms=$?
+		(cd "$d" && $M $args) >"$tmp/m0" 2>/dev/null; ms=$?
+		# Gcon's own rule, which Icon 9.5 lacks: a global declared in two
+		# files; and Gcon's built-in functions are names, which icont finds
+		# undeclared (as src/tests/oracle.sh)
+		grep -v ": declared in two files, also in " "$tmp/m0" >"$tmp/m"
+		grep -v -f "$tmp/gconbuiltins" "$tmp/in" >"$tmp/in2"; mv "$tmp/in2" "$tmp/in"
 	fi
 	if [ $cs = 3 ] || [ $ms = 3 ]; then
 		[ $cs = $ms ] || say "COMPARABLE ${d#$root/}: $*: C $cs, sema $ms"

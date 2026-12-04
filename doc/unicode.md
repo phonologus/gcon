@@ -20,9 +20,6 @@ one module of Gcon's library beside them:
   `ulower`, case mapping, and `unormal`, normalization. It is written in
   Gcon.
 
-A `.icn` file is exactly Icon 9.5's (those names are ordinary
-identifiers, and `$'...'`, `$"..."` and `&uset` are errors), and
-links only `.icn` files, as a `.gcn` file links only `.gcn` ones.
 Each file that uses `unicode` links it itself, as a Go file imports
 what it uses.
 
@@ -49,7 +46,7 @@ few lines of Gcon from the step over one character.
   `gcon vet` reports the mixes it can see. `uset(c)` is the one
   conversion.
 
-```icon
+```gcon
 link unicode
 
 procedure main()
@@ -115,7 +112,7 @@ functions are made of: `tab(any(&uset))` is `tab(unext())`. In Icon `tab`
 to a lower position produces the substring passed over, so stepping
 back reverses a string's characters:
 
-```icon
+```gcon
 procedure main()
    s := "naïve café"
    r := ""
@@ -134,7 +131,7 @@ Strings are values, never changed in place: a list of the characters,
 each a substring that copies nothing, is the buffer to change, with
 `push`, `pop`, `put`, `pull` and `L[i] :=: L[j]`:
 
-```icon
+```gcon
 procedure main()
    L := []
    "smörgåsbord" ? while put(L, tab(unext()))
@@ -177,7 +174,7 @@ segment it, into strings, so under them a cset or uset given `any`,
 [kset](#ksets), a set of strings, instead. A cset's
 members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.
 
-```icon
+```gcon
 procedure main()
    s := "naïve"
    write(*s)
@@ -207,7 +204,7 @@ subject by it, as they share `&subject`. Under `&codepoints`, `&pos`,
 and `find` and `match` count only a match that begins and ends on
 whole characters:
 
-```icon
+```gcon
 procedure main()
    s := "naïve café"
    with &codepoints do s ? {
@@ -266,7 +263,7 @@ are strings, not the letters of an alphabet:
 `prefix` of a uset holds every grapheme that begins with one of its
 characters, whatever combining marks follow:
 
-```icon
+```gcon
 link unicode
 
 procedure main()
@@ -298,7 +295,7 @@ rearrange characters, `reverse`, `left`, `right`, `center`, `map`,
 told apart. They are the built-ins themselves; Gcon 0.9's procedures
 `ureverse`, `uleft`, ... `uentab` that did this are gone.
 
-```icon
+```gcon
 procedure main()
    with &codepoints do {
       every s := "café" | "日本" | "naïve" do
@@ -330,7 +327,7 @@ database's simple mappings, one character to one, as Go's
 `unicode.ToUpper` does: `"ß"` stays `"ß"`, and the length in
 characters never changes.
 
-```icon
+```gcon
 link unicode
 
 procedure main()
@@ -363,7 +360,7 @@ compatibility characters by their plain equivalents, "ﬁ" by "fi" and
 "²" by "2": for searching and comparing, not for display. Normalize
 text once, as it is read, and compare it freely after.
 
-```icon
+```gcon
 link unicode
 
 procedure main()
@@ -411,7 +408,7 @@ literals of its own, both marked by `$`.
   character as its UTF-8 bytes, written as themselves in a UTF-8 source
   file, or made by `uchar`.
 
-```icon
+```gcon
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9
    s := $"caf\[e9]"

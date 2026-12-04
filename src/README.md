@@ -42,14 +42,14 @@ Until the Go went, `tests/diff.sh` (retired with it) built
 sanitizers, and the Go reference's `tools/refdump`, and checked that
 both wrote the same canonical form for every file of the corpus: the Icon tree beside the checkout,
 Gcon's library, test data and experiments, `../icn`, the edge cases in
-`tests/lex.icn` and `tests/lex2.icn`, and variants made with a fixed
+`tests/lex.gcn` and `tests/lex2.gcn`, and variants made with a fixed
 seed (truncations, changed bytes, random bytes). At the lexer's port:
 2,780 files identical (and 3,000 more mutated ones, once).
 
 The forms: `lex`, the tokens, trivia, decoded literals and lexical
 errors; `parse`, the syntax tree field by field (tokens as indexes,
 absent fields as `-`), the order of the token walk (`syn_children`),
-and the errors. `tests/parse.icn` holds error paths the corpus rarely
+and the errors. `tests/parse.gcn` holds error paths the corpus rarely
 reaches. At the parser's port: 2,784 files identical (and 1,626 more
 mutants with byte runs deleted or duplicated, once, reaching some 50
 distinct error messages).

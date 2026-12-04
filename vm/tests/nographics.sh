@@ -1,5 +1,5 @@
 #!/bin/sh
-# gcon -nographics: tests/nographics.icn, built with gcon build
+# gcon -nographics: tests/nographics.gcn, built with gcon build
 # -nographics and run, and translated and run by gcon run -nographics,
 # must give tests/nographics.std, with no display server ($GCONGRAPHICS
 # names none: a program that started one would say so); and linking the
@@ -18,17 +18,17 @@ fi
 export GCONROOT=$src GCONVM=$vm GCONGRAPHICS=$tmp/no-display-server
 fail=0
 problem() { echo "FAIL $*"; fail=1; }
-cp "$here/tests/nographics.icn" "$tmp"
-(cd "$tmp" && "$GCON" build -nographics -o nographics nographics.icn)
+cp "$here/tests/nographics.gcn" "$tmp"
+(cd "$tmp" && "$GCON" build -nographics -o nographics nographics.gcn)
 (cd "$tmp" && ./nographics >out 2>&1) || true
 diff "$here/tests/nographics.std" "$tmp/out" || problem "gcon build -nographics: not tests/nographics.std"
-(cd "$tmp" && "$GCON" run -nographics nographics.icn >run.out 2>&1) || true
+(cd "$tmp" && "$GCON" run -nographics nographics.gcn >run.out 2>&1) || true
 diff "$here/tests/nographics.std" "$tmp/run.out" || problem "gcon run -nographics: not tests/nographics.std"
-printf 'link graphics\nprocedure main()\nend\n' >"$tmp/lk.icn"
-if (cd "$tmp" && "$GCON" build -nographics -o lk lk.icn) >"$tmp/lk.out" 2>&1; then
+printf 'link graphics\nprocedure main()\nend\n' >"$tmp/lk.gcn"
+if (cd "$tmp" && "$GCON" build -nographics -o lk lk.gcn) >"$tmp/lk.out" 2>&1; then
 	problem "gcon build -nographics: linked the graphics library"
 fi
-grep -q "graphics.icn" "$tmp/lk.out" || problem "link graphics: $(cat "$tmp/lk.out")"
-(cd "$tmp" && "$GCON" build -o lk lk.icn) >"$tmp/lk.out" 2>&1 || problem "link graphics (with graphics): $(cat "$tmp/lk.out")"
+grep -q "graphics.gcn" "$tmp/lk.out" || problem "link graphics: $(cat "$tmp/lk.out")"
+(cd "$tmp" && "$GCON" build -o lk lk.gcn) >"$tmp/lk.out" 2>&1 || problem "link graphics (with graphics): $(cat "$tmp/lk.out")"
 [ $fail = 0 ] && echo "nographics: pass" || echo "nographics: FAIL"
 exit $fail

@@ -30,7 +30,7 @@ If i1 is 0, a collection is done, but no region is identified and i2 has no effe
 | 205 | i1 not between 0 and 3 inclusive or i2 \< 0. |
 **Gcon:** Gcon has one heap, so the region `i1` and the amount `i2` make no difference, beyond their checks.
 
-```icon
+```gcon
 procedure main()
    collect()
    write(&collections > 0 & "collected")
@@ -57,7 +57,7 @@ delay() delays program execution i milliseconds.
 |---|---|
 | 101 | i not integer |
 
-```icon
+```gcon
 procedure main()
    t := &time
    delay(50)
@@ -91,7 +91,7 @@ display(i, f) writes the image of the current co-expression and the values of th
 | 205 | i \< 0 |
 | 213 | f not open for writing |
 
-```icon
+```gcon
 global count
 procedure tally(n)
    local seen
@@ -130,7 +130,7 @@ errorclear() : n                        clear error indication
 
 errorclear() clears the indications of the last error.
 
-```icon
+```gcon
 procedure main()
    &error := 1
    [] + 1 | write(&errornumber)
@@ -164,7 +164,7 @@ exit(i) terminates program execution with exit status i.
 |---|---|
 | 101 | i not integer |
 
-```icon
+```gcon
 procedure main()
    write("done")
    exit(0)
@@ -188,7 +188,7 @@ getch() : s                             get character
 
 getch() waits until a character has been entered from the keyboard and then produces the corresponding one-character string. The character is not displayed. The function fails on an end of file.
 
-```icon
+```gcon
 procedure main()
    write(getch() | "no input")
 end
@@ -210,7 +210,7 @@ getche() : s                            get and echo character
 
 getche() waits until a character has been entered from the keyboard and then produces the corresponding one-character string. The character is displayed. The function fails on an end of file.
 
-```icon
+```gcon
 procedure main()
    write(getche() | "no input")
 end
@@ -236,7 +236,7 @@ getenv(s1) produces the value of the environment variable s1, but fails if s1 is
 |---|---|
 | 103 | s1 not string |
 
-```icon
+```gcon
 procedure main()
    write(getenv("NO_SUCH_VARIABLE_FOR_GCON") | "not set")
 end
@@ -256,7 +256,7 @@ kbhit() : n                             check for keyboard character
 
 kbhit() succeeds if a character is available for getch() or getche() but fails otherwise.
 
-```icon
+```gcon
 procedure main()
    if kbhit() then
       write("a key is waiting: ", getch())
@@ -283,9 +283,9 @@ loadfunc(s1, s2) loads the function named s2 from the library file s1 and produc
 | 216 | function not found |
 | 103 | s1 or s2 not string |
 
-**Icon 9.5:** external code incorporated by loadfunc() can create and return to Icon code opaque values that can be stored and passed on subsequent calls. [C functions](../internals/loadfunc.md) describes the interface, as Gcon gives it; `link cfunc` declares the IPL's C functions.
+**Icon 9.5:** external code incorporated by loadfunc() can create and return to Icon code opaque values that can be stored and passed on subsequent calls. [C functions](../internals/loadfunc.md) describes the interface, as Gcon gives it.
 
-```icon
+```gcon
 procedure main()
    f := loadfunc("/usr/local/lib/mylib.so", "myfunc")
    write(f("argument"))
@@ -306,7 +306,7 @@ runerr(i, x) terminates program execution with error i and offending value x.
 |---|---|
 | `x` | no offending value |
 
-```icon
+```gcon
 procedure main()
    &error := 1
    runerr(500, "value") | write(&errornumber, " ", image(&errorvalue), " ", &errortext)
@@ -338,7 +338,7 @@ stop(x1, x2, ..., xn) terminates program execution with an error exit status aft
 | 109 | xi not string or file |
 | 213 | xi file not open for writing |
 
-```icon
+```gcon
 procedure main()
    stop(&output, "giving up: ", 42)
 end
@@ -364,7 +364,7 @@ system(s) calls the C library function system to execute s and produces the resu
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 procedure main()
    write(system("exit 3"), " ", system("true"))
 end

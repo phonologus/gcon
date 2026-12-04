@@ -1,4 +1,0 @@
-procedure main()
-   every 1 do break break
-end
-status 0

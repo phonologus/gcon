@@ -1,3 +1,0 @@
-src/tests/lex2.icn:
-	3:1: expected declaration, found "$("
-status 2

@@ -16,7 +16,7 @@ abs(N1) produces the absolute value of N1.
 |---|---|
 | 102 | N1 not numeric |
 
-```icon
+```gcon
 procedure main()
    write(abs(-3), " ", abs(-2.5), " ", abs(-2^70))
 end
@@ -41,7 +41,7 @@ acos(r1) produces the arc cosine of r1 in the range of 0 to π for r1 in the ran
 | 102 | r1 not real |
 | 205 | \|r1\| greater than 1 |
 
-```icon
+```gcon
 procedure main()
    write(acos(1), " ", acos(-1))
 end
@@ -68,7 +68,7 @@ asin(r1) produces the arc sine of r1 in the range of -π/2 to π/2 for r1 in the
 | 102 | r1 not real |
 | 205 | \|r1\| greater than 1 |
 
-```icon
+```gcon
 procedure main()
    write(asin(1))
 end
@@ -98,7 +98,7 @@ atan(r1, r2) produces the arc tangent of r1 / r2 in the range of -π to π with 
 |---|---|
 | 102 | r1 or r2 not real |
 
-```icon
+```gcon
 procedure main()
    write(atan(1), " ", atan(1, -1), " ", atan(0, -1))
 end
@@ -124,7 +124,7 @@ cos(r1) produces the cosine of r1 in radians.
 |---|---|
 | 102 | r1 not real |
 
-```icon
+```gcon
 procedure main()
    write(cos(0), " ", cos(&pi))
 end
@@ -150,7 +150,7 @@ dtor(r1) produces the radian equivalent of r1 given in degrees.
 |---|---|
 | 102 | r1 not real |
 
-```icon
+```gcon
 procedure main()
    write(dtor(180), " ", sin(dtor(90)))
 end
@@ -177,7 +177,7 @@ exp(r1) produces e raised to the power r1.
 | 102 | r1 not real |
 | 204 | overflow |
 
-```icon
+```gcon
 procedure main()
    write(exp(1), " ", exp(0))
 end
@@ -203,7 +203,7 @@ iand(i1, i2) produces an integer consisting of the bitwise and of i1 and i2.
 |---|---|
 | 101 | i1 or i2 not integer |
 
-```icon
+```gcon
 procedure main()
    write(iand(12, 10), " ", iand(-1, 255))
 end
@@ -229,7 +229,7 @@ icom(i1) produces the bitwise complement of i1.
 |---|---|
 | 101 | i1 not integer |
 
-```icon
+```gcon
 procedure main()
    write(icom(0), " ", icom(5))
 end
@@ -255,7 +255,7 @@ ior(i1, i2) produces the bitwise inclusive or of i1 and i2.
 |---|---|
 | 101 | i1 or i2 not integer |
 
-```icon
+```gcon
 procedure main()
    write(ior(12, 10))
 end
@@ -281,7 +281,7 @@ ishift(i1, i2) produces the result of shifting the bits in i1 by i2 positions. P
 |---|---|
 | 101 | i1 or i2 not integer |
 
-```icon
+```gcon
 procedure main()
    write(ishift(1, 4), " ", ishift(16, -2), " ", ishift(-16, -2), " ", ishift(1, 70))
 end
@@ -307,7 +307,7 @@ ixor(i1, i2) produces the bitwise exclusive or of i1 and i2.
 |---|---|
 | 101 | i1 or i2 not integer |
 
-```icon
+```gcon
 procedure main()
    write(ixor(12, 10))
 end
@@ -338,7 +338,7 @@ log(r1, r2) produces the logarithm of r1 to the base r2.
 | 102 | r1 or r2 not real |
 | 205 | r1 \<= 0 or r2 \<= 1 |
 
-```icon
+```gcon
 procedure main()
    write(log(&e), " ", log(8, 2), " ", log(100, 10))
 end
@@ -364,7 +364,7 @@ rtod(r1) produces the degree equivalent of r1 given in radians.
 |---|---|
 | 102 | r1 not real |
 
-```icon
+```gcon
 procedure main()
    write(rtod(&pi))
 end
@@ -396,7 +396,7 @@ seq(i1, i2) generates an endless sequence of integers starting at i1 with increm
 | 101 | i1 or i2 not integer |
 | 211 | i2 = 0 |
 
-```icon
+```gcon
 procedure main()
    every writes(seq() \ 3, " ")
    every writes(seq(10, -3) \ 4, " ")
@@ -424,7 +424,7 @@ sin(r1) produces the sine of r1 given in radians.
 |---|---|
 | 102 | r1 not real |
 
-```icon
+```gcon
 procedure main()
    write(sin(&pi / 2), " ", sin(0))
 end
@@ -451,7 +451,7 @@ sqrt(r1) produces the square root of r1.
 | 102 | r1 not real |
 | 205 | r1 \< 0 |
 
-```icon
+```gcon
 procedure main()
    write(sqrt(16), " ", sqrt(2))
 end
@@ -478,7 +478,7 @@ tan(r1) produces the tangent of r1 given in radians.
 | 102 | r1 not real |
 | 204 | r1 a singular point of tangent |
 
-```icon
+```gcon
 procedure main()
    write(tan(0), " ", tan(&pi / 4))
 end

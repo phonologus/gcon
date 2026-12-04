@@ -29,7 +29,7 @@ handle that holds nothing makes `resume` fail.
 
 ## A listing
 
-```icon
+```gcon
 procedure main()
    every write(1 to 3)
 end

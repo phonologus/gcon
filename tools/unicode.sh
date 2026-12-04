@@ -558,7 +558,7 @@ END {
 	print "|---|---|"
 	print "| 103 | s not string |"
 	print ""
-	print "```icon"
+	print "```gcon"
 	print "link unicode"
 	print ""
 	print "procedure main()"

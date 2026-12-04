@@ -17,7 +17,7 @@ passed over, so stepping back from the end reverses a string's
 characters. `s[1:unext(s)]` is the first character and `s[uprev(s):0]`
 the last.
 
-```icon
+```gcon
 procedure main()
    s := "Ἐν ἀρχῇ ἦν ὁ λόγος"
    s ? while writes("[", tab(unext()), "]")
@@ -47,7 +47,7 @@ same shape, with a byte as the step. These definitions take their
 arguments, defaults and ranges as the built-ins do, and agree with them
 on every range of positions over UTF-8 text, an invalid byte included:
 
-```icon
+```gcon
 record span(t, i, j)
 
 # region gives the text a scanning function reads, and its range, as
@@ -168,7 +168,7 @@ end of `b` begins: what is before it is whole characters, and the rest,
 at most three bytes, goes to the next block. (Reading by lines needs
 nothing: a newline is never inside a UTF-8 sequence.)
 
-```icon
+```gcon
 procedure main()
    f := open("/tmp/gcon-doc-blocks.txt", "w")
    writes(f, "Zoë, Đorđe, Σωκράτης, 李白")
@@ -198,7 +198,7 @@ Strings are values, never changed in place: a list of the characters,
 each a substring that copies no text, is the buffer to change, with
 Icon's list operations, and `:=:` to swap two:
 
-```icon
+```gcon
 procedure main()
    L := []
    "naïev" ? while put(L, tab(unext()))
@@ -219,7 +219,7 @@ naïve 5 characters in 6 bytes
 The step back reads a string from its end, a character at a time, with
 no scan from the start:
 
-```icon
+```gcon
 # lastword is the last word of s: back from its end, a character at a
 # time, to the space before it.
 procedure lastword(s)
@@ -249,7 +249,7 @@ Stráße
 &codepoints do` they count characters, a column a character (as Go's
 `fmt` pads):
 
-```icon
+```gcon
 procedure main()
    every s := "Zoë" | "Đorđe" | "Σωκράτης" do
       write("|", left(s, 10, "."), "|", with &codepoints do left(s, 10, "."), "|",
@@ -271,7 +271,7 @@ With `link unicode`, [uclass](ref/uclass.md#uclass) gives a class of
 the Unicode Character Database as a uset, for the scanning functions,
 and `uupper` and `ulower` map case:
 
-```icon
+```gcon
 link unicode
 
 procedure main()

@@ -45,7 +45,7 @@ procedure main()
    every 1 to $N do $body
 end
 EOF
-	(cd "$tmp" && "$GCON" build -o b b.icn) || exit 2
+	sh "$here/../tools/asgcn.sh" "$tmp/b.icn" "$tmp/b.gcn" && (cd "$tmp" && "$GCON" build -o b b.gcn) || exit 2
 	c=$(best "$vm" "$tmp/b")
 	i=0
 	if [ "$ICONBIN" ]; then

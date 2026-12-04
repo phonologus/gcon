@@ -233,4 +233,4 @@ without its debugging option; never in Gcon.
 | 500 | program malfunction |
 
 **Icon 9.5:** adds 600, vidget usage error, which the IPL's visual
-interface procedures raise (`vstd.icn`).
+interface procedures raise (`vstd`).

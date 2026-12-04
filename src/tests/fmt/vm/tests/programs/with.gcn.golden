@@ -1,5 +1,5 @@
 # with: random access by element (Gcon): operators, trim, csets, create
-# and errors (ustrings.icn checks left ... entab against 9.5's).
+# and errors (ustrings.gcn checks left ... entab against 9.5's).
 
 procedure chars(s)
    local L

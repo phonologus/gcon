@@ -23,7 +23,7 @@ characters, so uclass() classifies the characters of UTF-8 text.
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 link unicode
 
 procedure main()

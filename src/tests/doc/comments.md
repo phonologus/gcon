@@ -1,4 +1,4 @@
-# comments.icn
+# comments.gcn
 
 comments: a probe of doc comments (src/tests/doc.sh), each of Go's rules.
 

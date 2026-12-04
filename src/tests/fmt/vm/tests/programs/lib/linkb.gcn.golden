@@ -1,0 +1,18 @@
+# Linked by linka.gcn; declares the global counter, used undeclared in
+# link.gcn, and a record.
+link linka
+global counter
+record pt(x, y)
+
+procedure b()
+   return counter
+end
+
+procedure b2()
+   return 1
+end
+
+procedure hidden()
+   return "hidden"
+end
+status 0

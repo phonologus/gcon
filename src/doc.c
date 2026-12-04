@@ -55,10 +55,10 @@ typedef struct Tree {
 static Tree linktree;
 
 /* The IPL's pages (below): ipl/index and ipl/procs/strings, ... are
- * pages of the tree, made from the IPL's sources in the root (iplroot),
+ * pages of the tree, made from the ported files in the root (iplroot),
  * so that links to them are checked and -build writes them; they are
  * kept out of the search, -list and the lookup of a page's last
- * element, as the IPL is Arizona's, not Gcon's documentation. */
+ * element, as their authors' header comments are not Gcon's reference. */
 static const char *iplroot;
 static bool isipl(const char *topic) { return !strncmp(topic, "ipl/", 4); }
 typedef VEC(char *) StrList;
@@ -112,7 +112,7 @@ static Tree loadtree(const char *dir) {
 		Page p = {b.b, NULL, i};
 		VPUSH(t.pages, p);
 	}
-	/* the IPL's, from the root's lib/ipl, where dir is the root's doc */
+	/* the IPL's ported files, from the root's lib/gcon, where dir is the root's doc */
 	if (hassuffix(dir, "/doc")) {
 		iplroot = xstrndup(dir, strlen(dir) - 4);
 		StrList files = iplfiles(iplroot);
@@ -362,7 +362,7 @@ static char *noexamples(const char *md) {
 		bool blank = n == 1 && *s == '\n';
 		switch (st) {
 		case Text:
-			if (fence && !strncmp(s, "```icon", 7))
+			if (fence && !strncmp(s, "```gcon", 7))
 				st = Example;
 			else
 				bufadd(&b, s, n);
@@ -447,13 +447,13 @@ static bool isoutput(const MdBlock *b) {
 	return t.b && !strcmp(t.b, "Output:");
 }
 
-/* examples lists the examples of blocks [from, to) of d: icon code
+/* examples lists the examples of blocks [from, to) of d: gcon code
  * blocks that are whole programs (they declare main). */
 static Examples examples(const MdDoc *d, size_t from, size_t to) {
 	Examples v = {0};
 	for (size_t i = from; i < to; i++) {
 		const MdBlock *b = &d->blocks.v[i];
-		if (b->kind != MB_CODE || !b->lang || strcmp(b->lang, "icon") || !strstr(b->code, "procedure main"))
+		if (b->kind != MB_CODE || !b->lang || strcmp(b->lang, "gcon") || !strstr(b->code, "procedure main"))
 			continue;
 		Example e = {b->code, NULL, b->line};
 		if (i + 2 < to && isoutput(&d->blocks.v[i + 1]) && d->blocks.v[i + 2].kind == MB_CODE)
@@ -938,18 +938,27 @@ static int build(Tree *t, MdDoc **docs, const char *outdir) {
 /* ------------------------------------------------------------------ */
 /* The Icon Program Library */
 
-/* The IPL is shipped for compatibility, not documented by Gcon: its
- * files' header comments are shown as Arizona wrote them, with each
- * file's source, folded. Its pages are in the tree (ipl/index, linked
- * from the landing page's "The library"; Sean, 2026-11-28), but not in
- * the search or -list. design/design.md, "Documentation". */
-static const char *const ipldirs[] = {"lib/ipl/procs", "lib/ipl/gprocs"};
+/* The IPL's files that Gcon ports into its library (lib/gcon and
+ * lib/gcon/gprocs; design/design.md, "Decision (Sean, 2026-12-04): Gcon
+ * links no .icn at all") are documented by their authors' header
+ * comments, shown as written, with each file's source, folded. A ported
+ * file says so in its header, naming the IPL file ("procs/strings.icn"),
+ * by which its page is named (ipl/procs/strings). The pages are in the
+ * tree (ipl/index, linked from the landing page's "The library"; Sean,
+ * 2026-11-28), but not in the search or -list. design/design.md,
+ * "Documentation". */
+static const char *const ipldirs[] = {"lib/gcon", "lib/gcon/gprocs"};
 enum { NIplDirs = sizeof ipldirs / sizeof ipldirs[0] };
 
+/* iplpaths maps a ported file's IPL name ("procs/strings") to its path. */
+static StrMap iplpaths;
+
+/* portline begins the line before the IPL name in a ported file's header. */
+static const char portline[] = "Gcon's port (";
+
 static const char iplnote[] =
-	"From the Icon Program Library, as Arizona wrote it (it is in the public "
-	"domain). It is not part of Gcon's reference: Gcon ships the library so "
-	"that Icon programs run unchanged.";
+	"From the Icon Program Library, as its authors wrote it (it is in the "
+	"public domain), ported to Gcon: part of Gcon's library.";
 
 /* iplheader is a file's header comment: its leading comment lines, the
  * # taken off, tabs expanded as in the file (the # in the first column),
@@ -1046,7 +1055,26 @@ static char *subject(const char *src) {
 static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
 
-/* iplfiles lists the IPL's files, "procs/strings", sorted. */
+/* iplname is the IPL name of a ported file whose source is src
+ * ("procs/strings", from its header's "procs/strings.icn"), or NULL: a
+ * file of Gcon's own, or one of the IPL's include files. */
+static char *iplname(const char *src) {
+	const char *s = strstr(src, portline);
+	if (!s || s - src > 4096 || !(s = strchr(s, '\n')))
+		return NULL;
+	s++;
+	while (*s == '#' || *s == ' ' || *s == '\t')
+		s++;
+	const char *e = s;
+	while (*e && *e != ' ' && *e != ',' && *e != '\n')
+		e++;
+	if (e - s < 5 || memcmp(e - 4, ".icn", 4) || (strncmp(s, "procs/", 6) && strncmp(s, "gprocs/", 7)))
+		return NULL;
+	return xstrndup(s, (size_t)(e - s) - 4);
+}
+
+/* iplfiles lists the ported IPL files, "procs/strings", sorted, and
+ * records each one's path in iplpaths. */
 static StrList iplfiles(const char *root) {
 	StrList v = {0};
 	for (int i = 0; i < NIplDirs; i++) {
@@ -1054,12 +1082,17 @@ static StrList iplfiles(const char *root) {
 		if (!d)
 			continue;
 		struct dirent *e;
-		while ((e = readdir(d)))
-			if (hassuffix(e->d_name, ".icn")) {
-				Buf f = {0};
-				bufprintf(&f, "%s/%.*s", ipldirs[i] + 8, (int)strlen(e->d_name) - 4, e->d_name);
-				VPUSH(v, f.b);
-			}
+		while ((e = readdir(d))) {
+			if (!hassuffix(e->d_name, ".gcn"))
+				continue;
+			char *rel = pathjoin(ipldirs[i], e->d_name);
+			Buf b = {0};
+			char *nm = readall(pathjoin(root, rel), &b) ? iplname(b.b) : NULL;
+			if (!nm)
+				continue;
+			strmap_put(&iplpaths, nm, strlen(nm), rel);
+			VPUSH(v, nm);
+		}
 		closedir(d);
 	}
 	if (v.n)
@@ -1067,46 +1100,21 @@ static StrList iplfiles(const char *root) {
 	return v;
 }
 
-/* candidate reports whether the IPL file ("procs/strings") is on the
- * list of candidates for Gcon's standard library, doc/ipl-candidates.txt
- * (a file per line; # begins a comment). */
-static bool candidate(const char *root, const char *file) {
-	static StrMap list;
-	static bool loaded;
-	if (!loaded) {
-		loaded = true;
-		Buf b = {0};
-		if (readall(pathjoin(root, "doc/ipl-candidates.txt"), &b))
-			for (char *s = b.b; *s;) {
-				char *nl = strchr(s, '\n');
-				size_t n = nl ? (size_t)(nl - s) : strlen(s);
-				char *h = memchr(s, '#', n);
-				size_t m = h ? (size_t)(h - s) : n;
-				while (m && (s[m - 1] == ' ' || s[m - 1] == '\t' || s[m - 1] == '\r'))
-					m--;
-				if (m)
-					strmap_put(&list, s, m, (void *)1);
-				s += n + (nl ? 1 : 0);
-			}
-	}
-	return strmap_get(&list, file, strlen(file)) != NULL;
-}
-
-/* The banner on a candidate's page, as rustdoc marks nightly or
- * deprecated items. */
-static const char candidatebanner[] = "**\\[candidate for Gcon's standard library\\]**\n\n";
+/* iplpath is the path, under the root, of the ported IPL file (iplfiles
+ * having run), or NULL. */
+static const char *iplpath(const char *file) { return strmap_get(&iplpaths, file, strlen(file)); }
 
 static char *iplsource(const char *root, const char *file) {
-	Buf p = {0}, b = {0};
-	bufprintf(&p, "%s/lib/ipl/%s.icn", root, file);
-	return readall(p.b, &b) ? b.b : NULL;
+	const char *rel = iplpath(file);
+	Buf b = {0};
+	return rel && readall(pathjoin(root, rel), &b) ? b.b : NULL;
 }
 
 /* iplsrcblock appends file's whole source, folded (shown when opened,
  * to read or copy; the text and man pages name it only) */
 static void iplsrcblock(Buf *md, const char *file, const char *src) {
 	size_t n = strlen(src);
-	bufprintf(md, "\n```folded The source: lib/ipl/%s.icn\n%s%s```\n", file, src,
+	bufprintf(md, "\n```folded The source: %s\n%s%s```\n", iplpath(file), src,
 		n && src[n - 1] != '\n' ? "\n" : "");
 }
 
@@ -1116,7 +1124,7 @@ static char *iplmd(const char *root, const char *name) {
 	char *nm = xstrndup(name, strlen(name));
 	if (!strncmp(nm, "ipl/", 4))
 		nm += 4;
-	if (hassuffix(nm, ".icn"))
+	if (hassuffix(nm, ".icn") || hassuffix(nm, ".gcn"))
 		nm[strlen(nm) - 4] = 0;
 	const char *slash = strrchr(nm, '/');
 	const char *base = slash ? slash + 1 : nm;
@@ -1129,8 +1137,7 @@ static char *iplmd(const char *root, const char *name) {
 		char *src = iplsource(root, files.v[i]);
 		if (!src)
 			continue;
-		bufprintf(&md, "# ipl/%s\n\n%s%s\n\n```\n%s```\n", files.v[i],
-			candidate(root, files.v[i]) ? candidatebanner : "", iplnote, iplheader(src));
+		bufprintf(&md, "# ipl/%s\n\n%s\n\n```\n%s```\n", files.v[i], iplnote, iplheader(src));
 		char *procs = iplprocs(src);
 		if (procs)
 			bufprintf(&md, "\nIts procedures (`link %s`):\n\n```\n%s```\n", fb, procs);
@@ -1161,8 +1168,8 @@ static char *iplmd(const char *root, const char *name) {
 				bufprintf(&also, "%s`ipl/%s`", also.n ? ", " : "", files.v[i]);
 			else {
 				firstfile = files.v[i], firstsrc = src;
-				bufprintf(&md, "# %s\n\n%s%s\n\n```\n%s\n```\n\nIn `ipl/%s` (`link %s`), whose header says:\n\n```\n%s```\n",
-					base, candidate(root, files.v[i]) ? candidatebanner : "", iplnote, decl, files.v[i], fb, iplheader(src));
+				bufprintf(&md, "# %s\n\n%s\n\n```\n%s\n```\n\nIn `ipl/%s` (`link %s`), whose header says:\n\n```\n%s```\n",
+					base, iplnote, decl, files.v[i], fb, iplheader(src));
 			}
 			break;
 		}
@@ -1177,10 +1184,10 @@ static char *iplmd(const char *root, const char *name) {
 /* ipllist writes the IPL's files and their subjects. */
 static void ipllist(const char *root) {
 	StrList files = iplfiles(root);
-	printf("The Icon Program Library, as Arizona wrote it: gcon doc ipl/NAME shows a file or\nprocedure. \"candidate\": a candidate for Gcon's standard library (doc/ipl-candidates.txt).\n\n");
+	printf("The Icon Program Library's files ported to Gcon's library: gcon doc ipl/NAME\nshows a file or procedure.\n\n");
 	for (size_t i = 0; i < files.n; i++) {
 		char *src = iplsource(root, files.v[i]);
-		printf("%-24s %-10s %s\n", files.v[i], candidate(root, files.v[i]) ? "candidate" : "", src ? subject(src) : "");
+		printf("%-24s %s\n", files.v[i], src ? subject(src) : "");
 	}
 }
 
@@ -1287,10 +1294,10 @@ static void mdesc(Buf *b, const char *s) {
 static char *iplindexmd(const char *root) {
 	StrList files = iplfiles(root);
 	Buf b = {0};
-	bufprintf(&b, "# The Icon Program Library\n\n%s A file marked as a candidate is a candidate for Gcon's standard library.\n\n", iplnote);
+	bufprintf(&b, "# The Icon Program Library, ported\n\n%s A program links one as `link NAME`.\n\n", iplnote);
 	for (size_t i = 0; i < files.n; i++) {
 		char *src = iplsource(root, files.v[i]);
-		bufprintf(&b, "- [%s](%s.md)%s", files.v[i], files.v[i], candidate(root, files.v[i]) ? " (candidate)" : "");
+		bufprintf(&b, "- [%s](%s.md)", files.v[i], files.v[i]);
 		const char *subj = src ? subject(src) : "";
 		if (*subj) {
 			bufputs(&b, ": ");
@@ -1754,8 +1761,8 @@ int doc_main(int argc, char **argv) {
 	for (int i = 1; i < argc; i++) {
 		const char *a = argv[i];
 		if (a[0] != '-' || !a[1]) {
-			if (name && !decl && hassuffix(name, ".icn"))
-				decl = a; /* gcon doc file.icn name */
+			if (name && !decl && hassuffix(name, ".gcn"))
+				decl = a; /* gcon doc file.gcn name */
 			else if (name)
 				docusage();
 			else
@@ -1793,8 +1800,8 @@ int doc_main(int argc, char **argv) {
 		}
 	}
 
-	/* an Icon source file: its comment and its declarations' doc comments */
-	if (name && hassuffix(name, ".icn") && !check && !dobuild && !list && !test) {
+	/* a Gcon source file: its comment and its declarations' doc comments */
+	if (name && hassuffix(name, ".gcn") && !check && !dobuild && !list && !test) {
 		Buf b = {0};
 		if (!readall(name, &b)) {
 			fprintf(stderr, "gcon doc: %s: %s\n", name, strerror(errno));
@@ -1806,11 +1813,9 @@ int doc_main(int argc, char **argv) {
 		base = base ? base + 1 : name;
 		Buf md = {0};
 		int found = 0;
-		/* a .gcn file (a module of Gcon's library among them): its private
-		 * names, procedures and globals beginning with _, are not shown
-		 * unless asked for */
-		const char *rd = root_find().dir;
-		bool private = lex_gconfile(name) || (rd && sema_modulename(pathjoin(rd, "lib/gcon/"), pathabs(name)));
+		/* its private names, procedures and globals beginning with _, are
+		 * not shown unless asked for */
+		bool private = true;
 		if (!decl)
 			bufprintf(&md, "# %s\n\n%s%s", base, filedoc, *filedoc ? "\n\n" : "");
 		for (size_t i = 0; i < ds.n; i++) {

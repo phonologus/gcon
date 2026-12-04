@@ -7,7 +7,7 @@ Gcon is three programs and a library, in a root directory:
 | `bin/gcon` | the command: translator, driver, formatter, language server, `vet`, `help`, `doc` | `src/` |
 | `libexec/gcon-vm` | the runtime: loads a built program and runs it | `vm/src/` |
 | `libexec/gcon-graphics` | the display server: windows and drawing | `graphics/src/` |
-| `lib/ipl`, `lib/gcon` | the Icon Program Library, and Gcon's own | |
+| `lib/gcon` | Gcon's library: its own, and the Icon Program Library's files it ports | `lib/gcon` |
 
 All are C (the display servers use the platform's own libraries: AppKit,
 Xlib, SDL3), built by one `build.sh`, which needs no network.

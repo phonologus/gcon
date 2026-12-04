@@ -17,7 +17,7 @@ chdir(s) changes the current directory to s but fails if there is no such direct
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 procedure main()
    write(chdir("/") & "changed")
    write(chdir("/no/such/directory") | "cannot")
@@ -43,7 +43,7 @@ close(f) closes f. If f is an ordinary file, the value returned is f. If f is a 
 |---|---|
 | 105 | f not file |
 
-```icon
+```gcon
 procedure main()
    p := open("echo hello; exit 3", "p")
    write(read(p))
@@ -68,7 +68,7 @@ flush(f) : f                            flush output
 
 flush() flushes any accumulated output for file f.
 
-```icon
+```gcon
 procedure main()
    writes("working...")
    flush(&output)
@@ -118,7 +118,7 @@ The default mode is to translate line termination sequences to linefeeds on inpu
 
 **Gcon:** `"g"` opens a window ([Graphics](graphics.md#opening-a-window)).
 
-```icon
+```gcon
 procedure main()
    f := open("/tmp/gcon-doc-open.txt", "w") | stop("cannot write")
    write(f, "first")
@@ -159,7 +159,7 @@ read(f) produces the next line from f but fails on an end of file.
 
 **Icon 9.5:** read() recognizes three kinds of line terminators when reading a file opened in translated mode: Windows (CR+LF), Macintosh (CR), or Unix (LF).
 
-```icon
+```gcon
 procedure main()
    p := open("printf 'one\\ntwo\\nthree'", "p")
    while line := read(p) do write("[", line, "]")
@@ -197,7 +197,7 @@ reads(f, i) produces a string consisting of the next i characters from f, or the
 | 205 | i \<= 0 |
 | 212 | f not open for reading |
 
-```icon
+```gcon
 procedure main()
    p := open("printf 'one\\ntwo'", "p")
    write(image(reads(p)), " ", image(reads(p, 4)), " ", image(reads(p, 10)))
@@ -227,7 +227,7 @@ remove(s) removes (deletes) the file named s, but fails if s cannot be removed.
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 procedure main()
    close(open("/tmp/gcon-doc-remove.txt", "w"))
    write(remove("/tmp/gcon-doc-remove.txt") & "removed")
@@ -256,7 +256,7 @@ rename(s1, s2) renames the file named s1 to be s2, but fails if the renaming can
 |---|---|
 | 103 | s1 or s2 not string |
 
-```icon
+```gcon
 procedure main()
    close(open("/tmp/gcon-doc-old.txt", "w"))
    write(rename("/tmp/gcon-doc-old.txt", "/tmp/gcon-doc-new.txt") & "renamed")
@@ -287,7 +287,7 @@ seek(f, i) seeks to position i in f but fails if the seek cannot be performed. T
 | 101 | i not integer |
 | 105 | f not file |
 
-```icon
+```gcon
 procedure main()
    f := open("/tmp/gcon-doc-seek.txt", "w")
    writes(f, "abcdef")
@@ -323,7 +323,7 @@ where(f) produces the current byte position in f. The first byte in the file is 
 |---|---|
 | 105 | f not file |
 
-```icon
+```gcon
 procedure main()
    f := open("/tmp/gcon-doc-where.txt", "w")
    write(where(f))
@@ -360,7 +360,7 @@ write(x1, x2, ..., xn) writes strings x1, x2, ..., xn with a line termination se
 | 109 | xi not string or file |
 | 213 | xi file not open for writing |
 
-```icon
+```gcon
 procedure main()
    write("total: ", 3 + 4)
    x := write("a", "b")
@@ -395,7 +395,7 @@ writes(x1, x2, ..., xn) writes strings x1, x2, ..., xn without a line terminatio
 | 109 | xi not string or file |
 | 213 | xi file not open for writing |
 
-```icon
+```gcon
 procedure main()
    every writes(1 to 5, " ")
    writes("\n")

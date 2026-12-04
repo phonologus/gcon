@@ -1,10 +1,8 @@
-gcon:lib/ipl/gincl/maccolor.icn
-gcon:lib/ipl/gprocs/viface.icn
-gcon:lib/ipl/incl/lshade.icn
-gcon:src/tests/lex.icn
-gcon:src/tests/lex2.icn
+gcon:lib/gcon/gprocs/viface.gcn
+gcon:src/tests/lex.gcn
+gcon:src/tests/lex2.gcn
 gcon:src/tests/lit/literals.gcn
-gcon:src/tests/parse.icn
+gcon:src/tests/parse.gcn
 gcon:src/tests/pp/cond.icn
 gcon:src/tests/pp/errors.icn
 gcon:src/tests/pp/expand.icn

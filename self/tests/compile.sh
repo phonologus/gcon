@@ -30,9 +30,12 @@ show() { [ "${VERBOSE:-}" ] && diff "$1" "$2" | head -8; }
 if [ $# -gt 0 ]; then
 	for f in "$@"; do echo "$f"; done >"$tmp/list"
 else
+	# Icon's tree and the oracle's .icn probes, presented as Gcon
+	sh "$here/tools/asgcn.sh" "$root" "$tmp/corpus/icon"
+	for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
 	{
-		find "$root" -name '*.icn' -not -path '*/.git/*'
-		find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "$here/lib/gcon/*" -not -path '*/.git/*' \
+		find "$tmp/corpus" -name '*.gcn'
+		find "$here" -name '*.gcn' -not -path "$here/lib/gcon/*" -not -path '*/.git/*' \
 			-not -path "$here/editors/zed/grammars/*"
 	} | sort >"$tmp/list"
 fi
@@ -42,19 +45,19 @@ while read -r f; do
 		nskip=$((nskip + 1)); continue
 	fi
 	(cd "$d" && "$gcon" dis "$b") >"$tmp/c" 2>/dev/null; cs=$?
-	# a .gcn program links lib/gcon/gcon.gcn, as gcon build links it
-	case $b in *.gcn) set -- "$here/lib/gcon/gcon.gcn" ;; *) set -- ;; esac
+	# a program links lib/gcon/gcon.gcn, as gcon build links it
+	set -- "$here/lib/gcon/gcon.gcn"
 	(cd "$d" && "$D" "$b" "$@") >"$tmp/m" 2>"$tmp/me"; ms=$?
 	if [ $ms = 3 ]; then nskip=$((nskip + 1)); continue; fi # links, after all
 	if [ $cs != 0 ] || [ $ms != 0 ]; then
 		if [ $cs != 0 ] && [ $ms != 0 ]; then nrej=$((nrej + 1))
-		else say "VALIDITY ${f#$root/}: C $cs, dis $ms: $(head -1 "$tmp/me")"; fi
+		else say "VALIDITY ${f#$tmp/corpus/}: C $cs, dis $ms: $(head -1 "$tmp/me")"; fi
 		continue
 	fi
 	if cmp -s "$tmp/c" "$tmp/m"; then
 		nsame=$((nsame + 1)); ninstr=$((ninstr + $(grep -c '^  *[0-9][0-9]*  *[0-9][0-9]*  ' "$tmp/m")))
 	else
-		say "LISTING ${f#$root/}"; show "$tmp/c" "$tmp/m"
+		say "LISTING ${f#$tmp/corpus/}"; show "$tmp/c" "$tmp/m"
 	fi
 done <"$tmp/list"
 echo "compile: $nsame programs identical ($ninstr instructions); $nrej rejected by both; $nskip skipped (link or preprocessing)"

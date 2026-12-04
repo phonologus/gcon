@@ -191,11 +191,11 @@ procedure tokname(t, err)
    fail
 end
 
-# gconlang is 1 if the file name is Gcon source, named .gcn (the C
-# lexer's lex_gconfile), and otherwise &null: a .icn file is exactly
-# Icon 9.5's. It never fails, to be passed as lex's and parse's gcon.
+# gconlang succeeds, with 1, if the file name is Gcon source, named .gcn
+# (the C lexer's lex_gconfile), and fails otherwise: Gcon reads only
+# .gcn files, every one as Gcon.
 procedure gconlang(name)
-   return if *name > 4 & name[-4:0] == ".gcn" then 1 else &null
+   return 1(*name > 4 & name[-4:0] == ".gcn")
 end
 
 # lex generates the tokens of the source src, the semicolons a newline

@@ -61,17 +61,11 @@ runs the reference tests and the IPL's programs (`../icon/tests/general`,
 their recorded runs in `tests/expected/` (recorded from Gcon's Go VM
 while it was the reference; see `tests/expected/README`).
 
-    tests/damage.sh tests/programs/arith.icn
+    tests/damage.sh tests/programs/arith.gcn
 
 checks every truncation and every changed byte of a built program:
 gcon-vm, built with the address and undefined-behaviour sanitizers,
 must report each exactly as the root's gcon-vm does.
-
-    tests/cfuncs.sh
-
-builds the IPL's C functions (`../icon/ipl/cfuncs`) against
-`include/icall.h` and checks them through `loadfunc`, and compares with
-iconx when it can.
 
     tests/graphics.sh
 
@@ -90,9 +84,10 @@ runs icon-sdl's reference drawing programs and compares their images
 with unmodified Icon's under X11 (`tests/ref/expected`), within each
 server's tolerances (`tests/ref/tolerance`, `tolerance-x11`, ...).
 
-    tests/arizona.sh [prog.icn ...]
+    tests/arizona.sh [prog.gcn|prog.icn ...]
 
-runs graphics programs (by default the ones Gcon ships, `../lib/ipl`)
+runs graphics programs (by default the ones Gcon ships, `../progs`, each
+beside the Arizona original it names)
 under Gcon (with its X11 server) and under Arizona Icon's own iconx,
 built with X11 from `../icon` (`../tools/arizona/build.sh`), on a
 private Xvfb, and compares their output and exit status; without

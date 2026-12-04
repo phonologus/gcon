@@ -1,3 +1,0 @@
-src/tests/pp/inc1.icn:
-	4:1: expected declaration, found identifier x
-status 2

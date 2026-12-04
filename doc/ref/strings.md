@@ -24,7 +24,7 @@ center(s1, i, s2) produces a string of size i in which s1 is centered, with s2 u
 | 103 | s1 or s2 not string |
 | 205 | i \< 0 |
 
-```icon
+```gcon
 procedure main()
    write("[", center("ab", 5), "]")
    write("[", center("title", 11, "-"), "]")
@@ -55,7 +55,7 @@ char(i) produces a one-character string whose internal representation is i.
 | 101 | i not integer |
 | 205 | i not between 0 and 255, inclusive |
 
-```icon
+```gcon
 procedure main()
    write(char(65), char(98))
    write(image(char(0)), " ", image(char(233)))
@@ -89,7 +89,7 @@ detab(s1, i1, i2, ..., in) produces a string based on s1 in which each tab chara
 | 103 | s1 not string |
 | 210 | i1, i2, ..., in not positive or in increasing sequence |
 
-```icon
+```gcon
 procedure main()
    write(image(detab("a\tb\tc")))
    write(image(detab("a\tbc\td", 5)))
@@ -123,7 +123,7 @@ entab(s1, i1, i2, ..., in) produces a string based on s1 in which runs of blanks
 | 103 | s1 not string |
 | 210 | i1, i2, ..., in not positive or in increasing sequence |
 
-```icon
+```gcon
 procedure main()
    write(image(entab("a       b")))
    write(image(entab("ab  cd", 3)))
@@ -158,7 +158,7 @@ left(s1, i, s2) produces a string of size i in which s1 is positioned at the lef
 | 103 | s1 or s2 not string |
 | 205 | i \< 0 |
 
-```icon
+```gcon
 procedure main()
    write("[", left("ab", 5, "."), "]")
    write("[", left("abcdef", 3), "]")
@@ -194,7 +194,7 @@ map(s1, s2, s3) produces a string of size \*s1 obtained by mapping characters of
 | 103 | s1, s2, or s3 not string |
 | 208 | \*s2 ~= \*s3 |
 
-```icon
+```gcon
 procedure main()
    write(map("Hello, World"))
    write(map("hello", "lo", "01"))
@@ -225,7 +225,7 @@ ord(s) produces an integer (ordinal) between 0 and 255 that is the character cod
 | 103 | s not string |
 | 205 | \*s not 1 |
 
-```icon
+```gcon
 procedure main()
    write(ord("A"), " ", ord("\n"))
 end
@@ -253,7 +253,7 @@ repl(s1, i) produces a string consisting of i concatenations of s1.
 | 103 | s1 not string |
 | 205 | i \< 0 |
 
-```icon
+```gcon
 procedure main()
    write(repl("ab", 3))
    write(repl("-", 20))
@@ -281,7 +281,7 @@ reverse(s1) produces a string consisting of the reversal of s1.
 |---|---|
 | 103 | s1 not string |
 
-```icon
+```gcon
 procedure main()
    write(reverse("stressed"))
 end
@@ -312,7 +312,7 @@ right(s1, i, s2) produces a string of size i in which s1 is positioned at the ri
 | 103 | s1 or s2 not string |
 | 205 | i \< 0 |
 
-```icon
+```gcon
 procedure main()
    every write(right(1 to 3, 4, "0"))
    write("[", right("abcdef", 3), "]")
@@ -350,7 +350,7 @@ trim(s1, c) produces a string consisting of the characters of s1 up to the trail
 **Gcon:** given a uset, `trim` removes whole UTF-8 characters; given a kset, under any step, the trailing elements that are members, each as a string. Under `&graphemes` or a step of your own, a cset or uset is run-time error 157 (a
 grapheme is a string, not a letter a cset or uset could hold), and `c` defaults to `kset([" "])`.
 
-```icon
+```gcon
 procedure main()
    write("[", trim("abc   "), "]")
    write("[", trim("12.5000", '0'), "]")

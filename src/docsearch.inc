@@ -85,7 +85,7 @@
 	 "(function () {\n"
 	 "  var token = document.body.getAttribute(\"data-run\");\n"
 	 "  var root = document.body.getAttribute(\"data-root\") || \"\";\n"
-	 "  var codes = document.querySelectorAll(\"pre > code.language-icon\");\n"
+	 "  var codes = document.querySelectorAll(\"pre > code.language-gcon\");\n"
 	 "\n"
 	 "  function button(bar, label, title, f) {\n"
 	 "    var b = document.createElement(\"button\");\n"

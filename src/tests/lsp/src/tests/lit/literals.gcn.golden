@@ -3,7 +3,7 @@
 {"jsonrpc":"2.0","id":2,"result":[{"name":"main","detail":"procedure()","kind":12,"range":{"start":{"line":3,"character":0},"end":{"line":21,"character":3}},"selectionRange":{"start":{"line":3,"character":10},"end":{"line":3,"character":14}}}]}
 {"jsonrpc":"2.0","id":3,"result":[]}
 {"jsonrpc":"2.0","id":4,"result":{"data":[]}}
-{"jsonrpc":"2.0","id":5,"result":{"contents":{"kind":"markdown","value":"```icon\nprocedure main()\n```"},"range":{"start":{"line":3,"character":10},"end":{"line":3,"character":14}}}}
+{"jsonrpc":"2.0","id":5,"result":{"contents":{"kind":"markdown","value":"```gcon\nprocedure main()\n```"},"range":{"start":{"line":3,"character":10},"end":{"line":3,"character":14}}}}
 {"jsonrpc":"2.0","id":6,"result":[{"uri":"file://ROOT/src/tests/lit/literals.gcn","range":{"start":{"line":3,"character":10},"end":{"line":3,"character":14}}}]}
 {"jsonrpc":"2.0","id":7,"result":[{"uri":"file://ROOT/src/tests/lit/literals.gcn","range":{"start":{"line":3,"character":10},"end":{"line":3,"character":14}}}]}
 {"jsonrpc":"2.0","id":8,"result":[]}

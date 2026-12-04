@@ -37,8 +37,8 @@ stand "$tmp/env/vm" GCONVM
 stand "$tmp/env/gcon" GCON
 
 # the program, its header's recorded paths the stand-ins
-printf 'procedure main()\nend\n' >"$tmp/p.icn"
-(cd "$tmp" && "$G" build -o built p.icn) || exit 2
+printf 'procedure main()\nend\n' >"$tmp/p.gcn"
+(cd "$tmp" && "$G" build -o built p.gcn) || exit 2
 head -1 "$tmp/built" | grep -q '^#!/bin/sh$' || { echo "header: not a shell header" >&2; exit 1; }
 sed -n 2p "$tmp/built" | grep -q '^GCBIN=' && sed -n 3p "$tmp/built" | grep -q '^GCVM=' ||
 	{ echo "header: GCBIN and GCVM are not lines 2 and 3" >&2; exit 1; }

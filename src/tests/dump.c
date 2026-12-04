@@ -46,7 +46,7 @@ static void esc(const char *s, size_t n) {
 
 static void escz(const char *s) { esc(s, strlen(s)); }
 
-static bool gcn; /* the file is Gcon's (lex_gconfile) */
+static bool gcn; /* the file is Gcon (always, now) */
 
 static void lex(const char *src, size_t n) {
 	Tokens ts = lex_tokenize(src, n, gcn);
@@ -499,9 +499,9 @@ static void sema(int n, char **names) {
 			f->preprocessed = pre;
 			if (pre) {
 				PPResult *r = ipp_preprocess(names[i], b.b, b.n, &o);
-				f->syn = syn_parse(r->src.b, r->src.n, lex_gconfile(names[i]));
+				f->syn = syn_parse(r->src.b, r->src.n, true);
 			} else
-				f->syn = syn_parse(b.b, b.n, lex_gconfile(names[i]));
+				f->syn = syn_parse(b.b, b.n, true);
 			sfiles[i] = f;
 		}
 		Program *p = sema_program(sfiles, nsfiles, true);
@@ -595,7 +595,7 @@ static int build(int n, char **names) {
 		pps[i] = ipp_preprocess(names[i], src.b, src.n, &o);
 		for (size_t k = 0; k < pps[i]->errs.n; k++)
 			VPUSH(errs, ipp_error(&pps[i]->errs.v[k]));
-		File *f = syn_parse(pps[i]->src.b, pps[i]->src.n, lex_gconfile(names[i]));
+		File *f = syn_parse(pps[i]->src.b, pps[i]->src.n, true);
 		for (size_t k = 0; k < f->errs.n; k++) {
 			const char *file;
 			long line;
@@ -661,7 +661,7 @@ int main(int argc, char **argv) {
 		fprintf(stderr, "usage: dump lex|parse|walk|pp FILE\n");
 		return 2;
 	}
-	gcn = lex_gconfile(argv[2]);
+	gcn = true; /* Gcon reads only Gcon */
 	FILE *f = fopen(argv[2], "rb");
 	if (!f) {
 		perror(argv[2]);

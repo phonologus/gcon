@@ -65,26 +65,6 @@ static Program *load(const char *path) {
 	return p; /* data stays: the program's strings point into it */
 }
 
-/* fpath_root appends the root's lib (gcon-vm is ROOT/libexec/gcon-vm)
- * to FPATH, where the IPL's cfunc.icn finds libcfunc.so, as iconx
- * appends its own bin (imain.r). */
-static void fpath_root(void) {
-	char self[PATH_MAX];
-	if (!selfexe(self))
-		return;
-	char *s = strrchr(self, '/');
-	if (!s)
-		return;
-	*s = 0; /* ROOT/libexec */
-	if (!(s = strrchr(self, '/')))
-		return;
-	strcpy(s, "/lib"); /* ROOT/lib */
-	const char *p = getenv("FPATH");
-	Buf b = {0};
-	bufprintf(&b, "%s %s", p ? p : ".", self);
-	setenv("FPATH", b.b, 1);
-}
-
 bool nographics;
 
 /* withgraphics reports whether p was built with graphics: whether the
@@ -131,7 +111,6 @@ int main(int argc, char **argv) {
 		i = 3;
 	}
 	if (i < argc && argv[i][0] != '-') {
-		fpath_root();
 		Program *p = load(argv[i]);
 		nographics = !withgraphics(p);
 		builtins_init();

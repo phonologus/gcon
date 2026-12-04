@@ -15,7 +15,7 @@ assigned to.
 
 **Gcon:** Gcon has one heap, so the static count is 0 and the total is the sum of the string and block counts.
 
-```icon
+```gcon
 procedure main()
    L := []
    every put(L, &allocated)
@@ -39,7 +39,7 @@ Output:
 
 The value of &ascii is a cset consisting of the 128 ASCII characters.
 
-```icon
+```gcon
 procedure main()
    write(*&ascii, " ", *(&cset -- &ascii))
 end
@@ -63,7 +63,7 @@ Output:
 &bytes do expr` reads strings by byte within a step that reads them
 otherwise. A Gcon addition, not in Icon 9.5.
 
-```icon
+```gcon
 procedure main()
    s := "é"
    with &codepoints do {
@@ -92,7 +92,7 @@ Output:
 
 The value of &clock is a string consisting of the current time of day, as in "19:21:00".
 
-```icon
+```gcon
 procedure main()
    write(*&clock, " ", &clock ? (tab(3), =":", tab(6), =":", "hh:mm:ss"))
 end
@@ -116,7 +116,7 @@ Output:
 valid UTF-8, or else a single byte, as [unext](unicode.md#unext) steps.
 Its value is the function unext. A Gcon addition, not in Icon 9.5.
 
-```icon
+```gcon
 procedure main()
    with &codepoints do every writes(!"日本語", " ")
    write()
@@ -143,7 +143,7 @@ function unext
 
 **Gcon:** Gcon has one heap, so the counts for the static, string and block regions are 0.
 
-```icon
+```gcon
 procedure main()
    collect()
    L := []
@@ -168,7 +168,7 @@ Output:
 
 &column fails: Icon 9.5 reserves it for the column of the source code, and so does Gcon.
 
-```icon
+```gcon
 procedure main()
    write(&column | "no column")
 end
@@ -190,7 +190,7 @@ no column
 
 The value of &cset is a cset consisting of all 256 characters.
 
-```icon
+```gcon
 procedure main()
    write(*&cset)
 end
@@ -212,7 +212,7 @@ Output:
 
 The value of &current is the currently active co-expression.
 
-```icon
+```gcon
 procedure main()
    C := create write(image(&current === &main) | "not main")
    @C
@@ -237,7 +237,7 @@ main again
 
 The value of &date is the current date, as in "1996/10/15".
 
-```icon
+```gcon
 procedure main()
    write(*&date, " ", &date[5] == "/" & "yyyy/mm/dd")
 end
@@ -259,7 +259,7 @@ Output:
 
 The value of &dateline is the current date and time of day, as in "Tuesday, October 15, 1996 7:21 p.m.".
 
-```icon
+```gcon
 procedure main()
    write(find(", ", &dateline) & "day, month day, year  time")
 end
@@ -281,7 +281,7 @@ day, month day, year  time
 
 The value of &digits is a cset containing the ten digits.
 
-```icon
+```gcon
 procedure main()
    write(many(&digits, "2026 AD"))
 end
@@ -301,7 +301,7 @@ Output:
 
 If the value of &dump is nonzero when program execution terminates, a dump in the style of display() is provided.
 
-```icon
+```gcon
 procedure main()
    &dump := 1
    x := 3
@@ -320,7 +320,7 @@ This example is only translated: the dump goes to `&errout` at the end.
 
 The value of &e is the base of the natural logarithms, 2.71828... .
 
-```icon
+```gcon
 procedure main()
    write(&e, " ", log(&e))
 end
@@ -340,7 +340,7 @@ Output:
 
 If the value of &error is nonzero, a run-time error is converted to expression failure and &error is decremented. &error is zero initially. &error is a variable.
 
-```icon
+```gcon
 procedure main()
    &error := 1
    ([] + 1) | write("converted: ", &errornumber, ", ", &error, " left")
@@ -363,7 +363,7 @@ converted: 102, 0 left
 
 The value of &errornumber is the number of the last error converted to failure. &errornumber fails if no error has occurred.
 
-```icon
+```gcon
 procedure main()
    write(&errornumber | "no error yet")
    &error := -1
@@ -390,7 +390,7 @@ no error yet
 
 The value of &errortext is the error message corresponding to the last error converted to failure. &errortext fails if no error has occurred.
 
-```icon
+```gcon
 procedure main()
    &error := 1
    [] + 1
@@ -414,7 +414,7 @@ numeric expected
 
 The value of &errorvalue is the value that caused the last error converted to failure. &errorvalue fails if no error has occurred or no specific value caused the error.
 
-```icon
+```gcon
 procedure main()
    &error := 1
    "abc" + 1
@@ -438,7 +438,7 @@ Output:
 
 The value of &errout is the standard error output file.
 
-```icon
+```gcon
 procedure main()
    write(type(&errout), " ", image(&errout))
 end
@@ -461,7 +461,7 @@ file &errout
 &eventcode is &null: with &eventsource and &eventvalue, a keyword of Icon's
 event monitoring, which neither Icon 9.5's iconx nor Gcon runs.
 
-```icon
+```gcon
 procedure main()
    write(image(&eventcode))
 end
@@ -481,7 +481,7 @@ Output:
 
 &eventsource and &eventvalue are &null, as [&eventcode](#eventcode).
 
-```icon
+```gcon
 procedure main()
    write(image(&eventsource))
 end
@@ -501,7 +501,7 @@ Output:
 
 &eventsource and &eventvalue are &null, as [&eventcode](#eventcode).
 
-```icon
+```gcon
 procedure main()
    write(image(&eventvalue))
 end
@@ -521,7 +521,7 @@ Output:
 
 &fail produces no result.
 
-```icon
+```gcon
 procedure main()
    write(&fail | "failed")
 end
@@ -543,7 +543,7 @@ The value of &features generates strings identifying the features of the executi
 
 **Gcon:** the names are iconx's: `"UNIX"`, `"ASCII"`, `"co-expressions"`, `"dynamic loading"`, `"environment variables"`, `"external values"`, `"keyboard functions"`, `"large integers"`, `"pipes"`, `"system function"`, `"graphics"` and `"Gcon graphics"` (in place of `"X Windows"`), and `"Macintosh"` on macOS. Each has a predefined preprocessor symbol (`_UNIX`, `_GRAPHICS`, `_GCON_GRAPHICS`, ...).
 
-```icon
+```gcon
 procedure main()
    write(&features == "large integers")
    write(&features == "X Windows" | "no X")
@@ -565,7 +565,7 @@ no X
 
 The value of &file is the name of the file from which the current program line was compiled.
 
-```icon
+```gcon
 procedure main()
    write(&file[-4:0])
 end
@@ -594,7 +594,7 @@ letter of an alphabet: under &graphemes the scanning functions and
 trim test it against a [kset](unicode.md#kset), and a cset or uset
 given them is run-time error 157. A Gcon addition, not in Icon 9.5.
 
-```icon
+```gcon
 procedure main()
    s := $"cafe\[301] \[1f1ec]\[1f1e7]"
    write(*s, " ", with &codepoints do *s, " ", with &graphemes do *s)
@@ -621,7 +621,7 @@ function gnext
 
 The value of &host is a string that identifies the host system on which Icon is running.
 
-```icon
+```gcon
 procedure main()
    write(type(&host), " ", *&host > 0 & "named")
 end
@@ -641,7 +641,7 @@ string named
 
 The value of &input is the standard input file.
 
-```icon
+```gcon
 procedure main()
    write(read() | "no input")
 end
@@ -665,7 +665,7 @@ no input
 universe of ~ on ksets: ~&kset is the empty kset, kset(\[\]). A Gcon
 addition, not in Icon 9.5.
 
-```icon
+```gcon
 procedure main()
    write(image(&kset), " ", image(~&kset))
    write(member(&kset, "anything"))
@@ -691,7 +691,7 @@ anything
 
 The value of &lcase is a cset consisting of the 26 lowercase letters.
 
-```icon
+```gcon
 procedure main()
    write(image(&lcase ** 'Hello'))
 end
@@ -713,7 +713,7 @@ Output:
 
 The value of &letters is a cset consisting of the 52 upper- and lowercase letters.
 
-```icon
+```gcon
 procedure main()
    write(*&letters)
 end
@@ -733,7 +733,7 @@ Output:
 
 The value of &level is the level of the current procedure call.
 
-```icon
+```gcon
 procedure f()
    return &level
 end
@@ -756,7 +756,7 @@ Output:
 
 The value of &line is the number of the source-program line in which it appears.
 
-```icon
+```gcon
 procedure main()
    write(&line)
 end
@@ -778,7 +778,7 @@ Output:
 
 The value of &main is the co-expression for the main procedure.
 
-```icon
+```gcon
 procedure main()
    write(image(&main))
 end
@@ -800,7 +800,7 @@ co-expression_1(1)
 
 The value of &null is the null value.
 
-```icon
+```gcon
 procedure main()
    local x
    write(x === &null & "null")
@@ -821,7 +821,7 @@ null
 
 The value of &output is the standard output file.
 
-```icon
+```gcon
 procedure main()
    write(&output, "to standard output")
 end
@@ -843,7 +843,7 @@ to standard output
 
 The value of &phi is the golden ratio, 1.61803... .
 
-```icon
+```gcon
 procedure main()
    write(&phi, " ", &phi ^ 2 - &phi)
 end
@@ -863,7 +863,7 @@ Output:
 
 The value of &pi is the ratio of the circumference of a circle to its diameter, 3.14159... .
 
-```icon
+```gcon
 procedure main()
    write(&pi, " ", cos(&pi))
 end
@@ -883,7 +883,7 @@ Output:
 
 The value of &pos is the position of scanning in &subject. The scanning position may be changed by assignment to &pos. Such an assignment fails if it would be out of range of &subject. &pos is a variable.
 
-```icon
+```gcon
 procedure main()
    &subject := "hello"
    &pos := 0
@@ -909,9 +909,9 @@ outside
 
 The value of &progname is the file name of the executing program. A string value can be assigned to &progname to replace its initial value.
 
-**Gcon:** for `gcon run prog.icn`, it is what the built program would be called (`./prog`).
+**Gcon:** for `gcon run prog.gcn`, it is what the built program would be called (`./prog`).
 
-```icon
+```gcon
 procedure main()
    &progname := "renamed"
    write(&progname)
@@ -934,7 +934,7 @@ The value of &random is the seed for the pseudorandom sequence. The seed may be 
 
 **Gcon:** the same seed gives iconx's sequence; it is 0 at first.
 
-```icon
+```gcon
 procedure main()
    &random := 0
    write(?100, " ", ?100)
@@ -960,7 +960,7 @@ Output:
 
 **Gcon:** Gcon has one heap that grows as it needs to, so these are iconx's initial sizes: 0, 500000 and 500000.
 
-```icon
+```gcon
 procedure main()
    every writes(&regions, " ")
    write()
@@ -983,7 +983,7 @@ Output:
 
 The value of &source is the co-expression for the activator of the current coexpression.
 
-```icon
+```gcon
 procedure main()
    C := create {
       write(image(&source === &main) | "no")
@@ -1012,7 +1012,7 @@ result
 
 **Gcon:** Gcon has no such regions, and gives 0, 0 and 0.
 
-```icon
+```gcon
 procedure main()
    every writes(&storage, " ")
    write()
@@ -1035,7 +1035,7 @@ Output:
 
 The value of &subject is the string being scanned. The subject of scanning may be changed by assignment to &subject. &subject is a variable.
 
-```icon
+```gcon
 procedure main()
    "outer" ? {
       "inner" ? write(&subject)
@@ -1061,7 +1061,7 @@ outer
 
 The value of &time is the number of milliseconds of CPU time since the beginning of program execution.
 
-```icon
+```gcon
 procedure main()
    t := &time
    every 1 to 100000
@@ -1083,7 +1083,7 @@ time passes
 
 If the value of &trace is nonzero, a trace message is produced when a co-expression is activated or a procedure is called, returns, suspends, or is resumed. &trace is decremented for each message produced. &trace is zero initially. &trace is a variable.
 
-```icon
+```gcon
 procedure main()
    &trace := -1
    write("traced")
@@ -1100,7 +1100,7 @@ This example is only translated: its trace names the file it runs from.
 
 The value of &ucase is a cset consisting of the 26 uppercase letters.
 
-```icon
+```gcon
 procedure main()
    write(map("Hello", &ucase, &lcase))
 end
@@ -1125,7 +1125,7 @@ hello
 not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
 subject.
 
-```icon
+```gcon
 procedure main()
    "é!" ? {
       write(tab(any(&uset)))
@@ -1153,7 +1153,7 @@ The value of &version is a string identifying the version of Icon.
 
 **Gcon:** `"Icon Version 9.5 (Gcon)"`.
 
-```icon
+```gcon
 procedure main()
    write(&version)
 end

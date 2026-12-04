@@ -51,7 +51,7 @@ static const char *vm(void) {
 }
 
 /* build writes the built program, by default named as icont names its
- * output: the main file's name without ".icn", in the current
+ * output: the main file's name without ".gcn", in the current
  * directory. Flags are parsed as Go's flag package parses them. */
 static int build(int argc, char **argv) {
 	const char *out = NULL;
@@ -94,8 +94,8 @@ static int build(int argc, char **argv) {
 		const char *base = strrchr(src, '/');
 		base = base ? base + 1 : src;
 		size_t n = strlen(base);
-		if (n < 4 || (strcmp(base + n - 4, ".icn") && strcmp(base + n - 4, ".gcn"))) {
-			fprintf(stderr, "gcon build: %s: name the output with -o\n", src);
+		if (n < 4 || strcmp(base + n - 4, ".gcn")) {
+			fprintf(stderr, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)\n", src);
 			return 2;
 		}
 		out = xstrndup(base, n - 4);

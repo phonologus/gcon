@@ -180,7 +180,7 @@ check that `&pos` lies on a boundary of the step that it gives the
 scan; if it does not, run-time error 220 occurs (on leaving, the error
 always ends the program).
 
-```icon
+```gcon
 procedure main()
    s := "naïve café"
    write(*s)
@@ -219,7 +219,7 @@ It must be a segmentation of s: each end after the last, the last
 `*s + 1`, the same for the same string, else run-time error 205, at the
 operation that read the string.
 
-```icon
+```gcon
 # word: a run of letters, or one other character
 procedure word(s, i)
    s ? {

@@ -17,7 +17,7 @@ args(p) produces the number of arguments for procedure p. For procedures with a 
 
 **Icon 9.5:** for a built-in function with a variable number of arguments, such as `write`, `args` produces -1.
 
-```icon
+```gcon
 record point(x, y)
 procedure p(a, b)
 end
@@ -44,7 +44,7 @@ copy(x1) : x2                           copy value
 
 copy(x1) produces a copy of x1 if x1 is a structure; otherwise it produces x1.
 
-```icon
+```gcon
 procedure main()
    L := [1, [2]]
    M := copy(L)
@@ -72,7 +72,7 @@ cset(x) produces a cset resulting from converting x, but fails if the conversion
 
 **Gcon:** a uset given to `cset` is run-time error 128; [uset](unicode.md#uset) reads a string's characters as UTF-8 instead.
 
-```icon
+```gcon
 procedure main()
    write(image(cset("hello")))
    write(image(cset(2026)))
@@ -98,7 +98,7 @@ function() : s1, s2, ..., sn            generate function names
 
 function() generates the names of the Icon (built-in) functions.
 
-```icon
+```gcon
 procedure main()
    every writes(function() \ 3, " ")
    write()
@@ -123,7 +123,7 @@ image(x) produces the string image for x.
 
 **Gcon:** a string's image is exactly Icon 9.5's, its bytes: `image("café")` is `"caf\xc3\xa9"`. A uset's image is a `$'...'` literal.
 
-```icon
+```gcon
 record point(x, y)
 procedure main()
    write(image("tab\there"), " ", image('ab'), " ", image(&null))
@@ -150,7 +150,7 @@ integer(x) : i                          convert to integer
 
 integer(x) produces the integer resulting from converting x, but fails if the conversion is not possible.
 
-```icon
+```gcon
 procedure main()
    write(integer("12"), " ", integer(" 16r1F "), " ", integer("3.7"), " ", integer(-2.9))
    write(integer("twelve") | "no")
@@ -178,7 +178,7 @@ name(v) produces the name of the variable v. If v is an identifier or a keyword 
 |---|---|
 | 111 | v not a variable |
 
-```icon
+```gcon
 record point(x, y)
 global total
 procedure main()
@@ -204,7 +204,7 @@ numeric(x) : N                          convert to numeric
 
 numeric(x) produces an integer or real number resulting from converting x, but fails if the conversion is not possible.
 
-```icon
+```gcon
 procedure main()
    write(numeric("12"), " ", type(numeric("12")), " ", numeric("1.5"))
    write(numeric("x") | "no")
@@ -239,7 +239,7 @@ The first argument of proc() may be a procedure, function, or operator, in which
 | 101 | i not integer |
 | 205 | i not 0, 1, 2, or 3 |
 
-```icon
+```gcon
 procedure main()
    write(image(proc("left")), " ", image(proc("-", 1)), " ", image(proc("...", 3)))
    write(proc("+", 2)(3, 4))
@@ -265,7 +265,7 @@ real(x) : r                             convert to real
 
 real(x) produces a real number resulting from converting x, but fails if the conversion is not possible.
 
-```icon
+```gcon
 procedure main()
    write(real(2), " ", real("1e3"), " ", real(" .5 "))
    write(real("x") | "no")
@@ -289,7 +289,7 @@ serial(x) : i                           produce serial number
 
 serial(x) produces the serial number of x if it is a type that has one but fails otherwise.
 
-```icon
+```gcon
 procedure main()
    L := []
    write(serial(L), " ", serial([]), " ", serial(table()))
@@ -314,7 +314,7 @@ string(x) : s                           convert to string
 
 string(x) produces a string resulting from converting x, but fails if the conversion is not possible.
 
-```icon
+```gcon
 procedure main()
    write(string(12), " ", string(1.5), " ", string('cba'))
    write(string([]) | "no")
@@ -340,7 +340,7 @@ type(x) produces a string corresponding to the type of x.
 
 **Gcon:** a uset's type is `"uset"`.
 
-```icon
+```gcon
 record point(x, y)
 procedure main()
    every writes(type(1 | 1.0 | "s" | 'c' | $'c' | &null | [] | point(1, 2) | write), " ")
@@ -368,7 +368,7 @@ Produces the variable for the identifier or keyword named s, but it fails if the
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 global total
 procedure main()
    local count

@@ -4,8 +4,8 @@ location. These change what it does.
 The toolchain:
 
 	GCONROOT
-		the root, holding the Icon Program Library (lib/ipl) and
-		gcon-vm (libexec). By default, the directory above gcon's own
+		the root, holding Gcon's library (lib/gcon) and gcon-vm
+		(libexec). By default, the directory above gcon's own
 		(bin/..), if it is a root.
 	IPATH
 		more directories to search for linked files, before the
@@ -39,10 +39,6 @@ Running programs (gcon-vm):
 		the size of the evaluation stack, in words, as iconx's
 		(default 1000000). A program that recurses deeper than it
 		allows stops with run-time error 301.
-	FPATH
-		directories, separated by spaces, that the IPL's pathload (and
-		so link cfunc) searches for C libraries; gcon-vm adds the
-		root's lib, which holds libcfunc.so, as iconx adds its bin.
 	GCONGRAPHICS
 		the display server to start, instead of the gcon-graphics
 		beside gcon-vm: libexec/gcon-graphics-x11, say (gcon doc

@@ -1,3 +1,0 @@
-src/tests/pp/cond.icn:
-	3:1: expected declaration, found identifier v9
-status 2

@@ -172,9 +172,9 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->files = files;
 	p->nfiles = n;
 	p->complete = complete;
-	/* a .gcn file is Gcon (lex_gconfile), with its private scope */
+	/* every file is Gcon, with its private scope */
 	for (size_t i = 0; i < n; i++)
-		files[i]->gcon = lex_gconfile(files[i]->path);
+		files[i]->gcon = true; /* Gcon reads only Gcon */
 	privscopes(files, n);
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];

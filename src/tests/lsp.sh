@@ -11,8 +11,9 @@
 #     whose replies are recorded in src/tests/lsp/PATH.golden (the
 #     repository's path written as ROOT); src/tests/lsp/docs.gcn hovers
 #     the reference's entries (doc/ref).
-#   - For every .icn and .gcn file of the corpus (the Icon tree beside the
-#     checkout, gcon's library and tests, ../icn): a basic session, and
+#   - For every .gcn file of the corpus (gcon's library and tests, and,
+#     presented as Gcon by tools/asgcn.sh, the Icon tree beside the
+#     checkout, ../icn and the oracle's .icn probes): a basic session, and
 #     for every tenth file a features session (FULL=1: every file, and
 #     basic sessions in both symbol forms), must get a reply to every
 #     request, with nothing on standard error and exit status 0.
@@ -54,9 +55,16 @@ fail=0
 gn=0 gfail=0
 while read -r rel step; do
 	gn=$((gn + 1))
-	LSPCOMPLETE=5 "$tmp/lspsession" features "$here/$rel" "$step" >"$tmp/g.sess"
+	srcf=$here/$rel
+	case $rel in
+	*.icn) # an oracle probe (icont's input), presented as Gcon
+		d=$(dirname "$rel")
+		[ -d "$tmp/mirror/$d" ] || sh "$here/tools/asgcn.sh" "$here/$d" "$tmp/mirror/$d"
+		srcf=$tmp/mirror/${rel%.icn}.gcn rel=${rel%.icn}.gcn ;;
+	esac
+	LSPCOMPLETE=5 "$tmp/lspsession" features "$srcf" "$step" >"$tmp/g.sess"
 	"$tmp/gcon" lsp <"$tmp/g.sess" 2>&1 | "$tmp/lspsession" split |
-		sed "s|$here|ROOT|g" >"$tmp/g.out"
+		sed "s|$(cd "$tmp" && pwd -P)/mirror|ROOT|g; s|$tmp/mirror|ROOT|g; s|$here|ROOT|g" >"$tmp/g.out"
 	want=$gold/$rel.golden
 	if [ "$update" ]; then
 		mkdir -p "$(dirname "$want")"
@@ -69,7 +77,6 @@ while read -r rel step; do
 done <<'EOF'
 src/tests/lsp/docs.gcn 1
 src/tests/lsp/usets.gcn 2
-src/tests/lsp/plain.icn 2
 src/tests/lsp/libgate.gcn 1
 src/tests/lit/literals.gcn 3
 src/tests/sema/builtins.icn 4
@@ -77,8 +84,8 @@ src/tests/sema/keywords.icn 3
 src/tests/sema/redecl.icn 3
 src/tests/sema/reach.icn 4
 src/tests/sema/link2/a.icn 2
-vm/tests/programs/link.icn 2
-src/tests/vet/selflink.icn 3
+vm/tests/programs/link.gcn 2
+src/tests/vet/selflink.gcn 3
 EOF
 if [ "$update" ]; then
 	echo "lsp: $gn golden sessions rewritten"
@@ -88,10 +95,12 @@ fi
 fail=$((fail + gfail))
 
 # The corpus.
+[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
+[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
+for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
 {
-	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
-	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
+	find "$tmp/corpus" -name '*.gcn'
+	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 
 # check SESSION: run it, writing "ok N" (N requests answered) or a problem.
@@ -138,7 +147,7 @@ fail=$((fail + problems))
 
 # gcon's literals: the diagnostics are gcon build's errors.
 lfail=0
-for f in "$here"/src/tests/lit/*.icn "$here"/src/tests/lit/*.gcn; do
+for f in "$here"/src/tests/lit/*.gcn; do
 	(cd "$(dirname "$f")" && "$tmp/gcon" build -o /dev/null "$(basename "$f")") 2>&1 |
 		sed 's/^File [^;]*; Line //' >"$tmp/lit.build"
 	"$tmp/lspsession" basic "$f" 1 | "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" errors >"$tmp/lit.lsp"
@@ -148,7 +157,7 @@ for f in "$here"/src/tests/lit/*.icn "$here"/src/tests/lit/*.gcn; do
 		lfail=$((lfail + 1))
 	fi
 done
-echo "lsp: $(ls "$here"/src/tests/lit/*.icn "$here"/src/tests/lit/*.gcn | wc -l | tr -d ' ') literal probes, $lfail differ from gcon build"
+echo "lsp: $(ls "$here"/src/tests/lit/*.gcn | wc -l | tr -d ' ') literal probes, $lfail differ from gcon build"
 fail=$((fail + lfail))
 # Linked files are found in the linking file's directory, then in the
 # workspace folders (gcon help library): a file in sub/ links lib, which
@@ -157,42 +166,42 @@ fail=$((fail + lfail))
 # without one.
 ws=$tmp/ws
 mkdir -p "$ws/sub"
-printf 'procedure helper()\n   return 1\nend\n' >"$ws/lib.icn"
-printf 'link lib\n\nprocedure main()\n   helper()\nend\n' >"$ws/sub/main.icn"
+printf 'procedure helper()\n   return 1\nend\n' >"$ws/lib.gcn"
+printf 'link lib\n\nprocedure main()\n   helper()\nend\n' >"$ws/sub/main.gcn"
 # frame JSON: the message with its header.
 frame() { printf 'Content-Length: %d\r\n\r\n%s' "$(printf '%s' "$1" | wc -c | tr -d ' ')" "$1"; }
-# session INIT: the reply to definition at helper() in sub/main.icn.
+# session INIT: the reply to definition at helper() in sub/main.gcn.
 session() {
-	text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/sub/main.icn")
+	text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/sub/main.gcn")
 	{
 		frame "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"processId\":null,$1,\"capabilities\":{}}}"
 		frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
-		frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/sub/main.icn\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
-		frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/definition\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/sub/main.icn\"},\"position\":{\"line\":3,\"character\":4}}}"
+		frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/sub/main.gcn\",\"languageId\":\"gcon\",\"version\":1,\"text\":\"$text\"}}}"
+		frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/definition\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/sub/main.gcn\"},\"position\":{\"line\":3,\"character\":4}}}"
 		frame '{"jsonrpc":"2.0","id":3,"method":"shutdown"}'
 		frame '{"jsonrpc":"2.0","method":"exit"}'
 	} | (cd / && "$tmp/gcon" lsp 2>/dev/null) | "$tmp/lspsession" split | grep '"id":2,'
 }
 wfail=0
 for init in "\"workspaceFolders\":[{\"uri\":\"file://$ws\",\"name\":\"ws\"}],\"rootUri\":null" "\"rootUri\":\"file://$ws\""; do
-	session "$init" | grep -q "file://$ws/lib.icn" || {
-		echo "FAIL link lookup: lib.icn not found through the workspace ($init)"
+	session "$init" | grep -q "file://$ws/lib.gcn" || {
+		echo "FAIL link lookup: lib.gcn not found through the workspace ($init)"
 		wfail=$((wfail + 1))
 	}
 done
-session '"rootUri":null' | grep -q 'lib.icn' && {
-	echo "FAIL link lookup: lib.icn found with no workspace folder"
+session '"rootUri":null' | grep -q 'lib.gcn' && {
+	echo "FAIL link lookup: lib.gcn found with no workspace folder"
 	wfail=$((wfail + 1))
 }
 echo "lsp: link lookup through workspace folders, $wfail problems"
 # Hover on a built-in with a reference entry (doc/ref) shows the entry.
-printf 'procedure main()\n   find("a", "b")\nend\n' >"$ws/hover.icn"
-text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover.icn")
+printf 'procedure main()\n   find("a", "b")\nend\n' >"$ws/hover.gcn"
+text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover.gcn")
 {
 	frame '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
 	frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
-	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover.icn\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
-	frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover.icn\"},\"position\":{\"line\":1,\"character\":4}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover.gcn\",\"languageId\":\"gcon\",\"version\":1,\"text\":\"$text\"}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover.gcn\"},\"position\":{\"line\":1,\"character\":4}}}"
 	frame '{"jsonrpc":"2.0","id":3,"method":"shutdown"}'
 	frame '{"jsonrpc":"2.0","method":"exit"}'
 } | GCONROOT=$here "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" split | grep '"id":2,' >"$tmp/hover"
@@ -209,7 +218,7 @@ text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover2.gcn")
 {
 	frame '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
 	frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
-	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.gcn\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.gcn\",\"languageId\":\"gcon\",\"version\":1,\"text\":\"$text\"}}}"
 	frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.gcn\"},\"position\":{\"line\":3,\"character\":5}}}"
 	frame '{"jsonrpc":"2.0","id":3,"method":"shutdown"}'
 	frame '{"jsonrpc":"2.0","method":"exit"}'
@@ -233,15 +242,15 @@ mkdir "$tmp/otherroot"
 # again and again, with requests between the edits, closed and opened
 # again: programs and resolutions are kept between edits and freed when
 # the next comes (once made for every request, and never freed: 4 GB
-# for lspsession's features session on dialog.icn). Every request must
+# for lspsession's features session on dialog.gcn). Every request must
 # be answered, without an error, nothing on standard error.
-ed=$here/lib/ipl/gprocs/dialog.icn
+ed=$here/lib/gcon/gprocs/dialog.gcn
 uri="file://$ed"
 text=$(awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r/, ""); printf "%s\\n", $0 }' "$ed")
 {
 	frame '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
 	frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
-	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"languageId\":\"gcon\",\"version\":1,\"text\":\"$text\"}}}"
 	id=2
 	for v in 2 3 4 5 6 7 8 9 10 11; do
 		for at in '"line":70,"character":8' '"line":75,"character":3'; do
@@ -255,7 +264,7 @@ text=$(awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); gsub(/\r
 		id=$((id + 1))
 	done
 	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"$uri\"}}}"
-	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"languageId\":\"icon\",\"version\":12,\"text\":\"$text\"}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"languageId\":\"gcon\",\"version\":12,\"text\":\"$text\"}}}"
 	frame "{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"$uri\"},\"position\":{\"line\":70,\"character\":8}}}"
 	frame "{\"jsonrpc\":\"2.0\",\"id\":$((id + 1)),\"method\":\"shutdown\"}"
 	frame '{"jsonrpc":"2.0","method":"exit"}'

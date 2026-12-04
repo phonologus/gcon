@@ -77,7 +77,7 @@ echo "lex: mutants: $made made; tokens identical in $msame; $mboth rejected by b
 # oracle.sh proves icont's, unpreprocessed: directive lines, digraphs,
 # continued literals, and each lexical error.
 hsame=0
-for f in "$here"/self/tests/lex/*.icn "$here"/self/tests/lex/*.gcn; do
+for f in "$here"/self/tests/lex/*.gcn; do
 	$C tokens "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$tmp/lex" "$f" >"$tmp/m" 2>/dev/null; mok=$?
 	if $C linedirs "$f"; then # #line renames lines for self, not the C
@@ -96,7 +96,7 @@ echo "lex: $hsame hand-made cases agree; $fail differences in all"
 # Gcon's own sources (all of gcon's tree but the IPL's copy), whose
 # tokens icont does not know: against the C lexer, unpreprocessed.
 gsame=0 gboth=0
-find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
+find "$here" -name '*.gcn' -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
 while read -r f; do
 	$C tokens "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$tmp/lex" "$f" >"$tmp/m" 2>/dev/null; mok=$?

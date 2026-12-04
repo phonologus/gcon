@@ -5,7 +5,7 @@
 #   - Golden: src/tests/doc/probe.md, every construct of the
 #     documentation's Markdown, as HTML, text and roff (PROBE.html,
 #     .txt, .man); errors.md's errors, one of each kind (errors.golden).
-#   - Doc comments: golden files of comments.icn's, as Markdown and
+#   - Doc comments: golden files of comments.gcn's, as Markdown and
 #     text; the corpus's Icon files all give Markdown in the subset.
 #   - The tree: gcon doc -check passes (the subset, the links and
 #     anchors); -build writes a page for every topic, the stylesheet,
@@ -17,8 +17,8 @@
 #   - The reference: an entry for every built-in function and keyword of
 #     src/builtin.inc (but those not provided), and no others.
 #   - Lookup: a topic, its last element, a file; an unknown name.
-#   - The IPL: gcon doc -text ipl, a file and a procedure from their header
-#     comments, the candidates marked; every candidate a file of lib/ipl.
+#   - The IPL's ported files: gcon doc -text ipl, a file and a procedure from
+#     their header comments; a file not ported has no page.
 #   - The server: $BROWSER is given the served page's URL; its pages,
 #     the IPL's, a run, Stop, the guards on running, stopping when
 #     the browser's pages have gone (not with -http); a terminal
@@ -77,19 +77,21 @@ checks=$((checks + 1))
 (cd "$probes" && "$G" doc -text errors.md >/dev/null 2>"$tmp/out"; echo "status $?" >>"$tmp/out")
 golden errors.golden "$tmp/out"
 
-# Doc comments: src/tests/doc/comments.icn as Markdown (comments.md) and
+# Doc comments: src/tests/doc/comments.gcn as Markdown (comments.md) and
 # as text (comments.txt); one declaration alone; and the Markdown made of
-# every Icon file of the corpus (the Icon tree beside the checkout, ../icn)
-# within the documentation's subset.
-(cd "$probes" && "$G" doc -raw comments.icn >"$tmp/out" 2>&1)
+# every Icon file of the corpus (the Icon tree beside the checkout, ../icn,
+# presented as Gcon by tools/asgcn.sh) within the documentation's subset.
+(cd "$probes" && "$G" doc -raw comments.gcn >"$tmp/out" 2>&1)
 golden comments.md "$tmp/out"
-(cd "$probes" && "$G" doc -text comments.icn >"$tmp/out" 2>&1)
+(cd "$probes" && "$G" doc -text comments.gcn >"$tmp/out" 2>&1)
 golden comments.txt "$tmp/out"
 checks=$((checks + 2))
-(cd "$probes" && "$G" doc -raw comments.icn total) | head -1 | grep -qx '# total' || problem "gcon doc comments.icn total: not the procedure alone"
-(cd "$probes" && "$G" doc comments.icn nosuch >/dev/null 2>&1; [ $? = 2 ]) || problem "gcon doc comments.icn nosuch: not refused"
+(cd "$probes" && "$G" doc -raw comments.gcn total) | head -1 | grep -qx '# total' || problem "gcon doc comments.gcn total: not the procedure alone"
+(cd "$probes" && "$G" doc comments.gcn nosuch >/dev/null 2>&1; [ $? = 2 ]) || problem "gcon doc comments.gcn nosuch: not refused"
+for d in ipl tests; do [ -d "$here/../icon/$d" ] && sh "$here/tools/asgcn.sh" "$here/../icon/$d" "$tmp/corpus/$d"; done
+[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
 cn=0 cbad=0
-for f in $(find "$here/../icon/ipl" "$here/../icon/tests" "$here/../icn" -name '*.icn' 2>/dev/null); do
+for f in $(find "$tmp/corpus" -name '*.gcn' 2>/dev/null); do
 	cn=$((cn + 1))
 	"$G" doc -raw "$f" >"$tmp/c.md" 2>"$tmp/c.err" && "$G" doc -text "$tmp/c.md" >/dev/null 2>>"$tmp/c.err"
 	if [ -s "$tmp/c.err" ]; then
@@ -252,27 +254,25 @@ else
 	echo "doc: no libexec/gcon-vm (run build.sh): examples not run"
 fi
 
-# The IPL: shown apart from the tree, from its header comments; the
-# candidates for the standard library marked; every candidate a file.
-checks=$((checks + 6))
-"$G" doc -text ipl | grep -q '^procs/strings  *candidate  *Procedures for manipulating strings' ||
-	problem "gcon doc ipl: procs/strings not listed as a candidate"
-"$G" doc -text WOpen | grep -q "candidate for Gcon's standard library" && "$G" doc -text WOpen | grep -q 'ipl/gprocs/wopen' ||
-	problem "gcon doc WOpen: not wopen.icn's procedure, marked as a candidate"
-"$G" doc -text ipl/bitint | grep -q 'From the Icon Program Library' && ! "$G" doc -text ipl/bitint | grep -q 'candidate' ||
-	problem "gcon doc ipl/bitint: not the IPL's file, unmarked"
+# The IPL's files ported to Gcon's library: shown apart from the tree,
+# from their header comments, named by the IPL's names.
+checks=$((checks + 5))
+"$G" doc -text ipl | grep -q '^procs/strings  *Procedures for manipulating strings' ||
+	problem "gcon doc ipl: procs/strings not listed"
+"$G" doc -text WOpen | grep -q "ported to Gcon" && "$G" doc -text WOpen | grep -q 'ipl/gprocs/wopen' &&
+	"$G" doc -text WOpen | grep -q 'lib/gcon/gprocs/wopen.gcn' ||
+	problem "gcon doc WOpen: not wopen.gcn's procedure"
+"$G" doc -text ipl/bitint >/dev/null 2>&1 && problem "gcon doc ipl/bitint: a page, though the IPL file is not ported"
 "$G" doc -text graphics | head -1 | grep -qx 'Graphics' || problem "gcon doc graphics: not the guide's page"
 "$G" doc -check 2>&1 | grep -q 'ipl' && problem "gcon doc -check looks at the IPL"
-bad=$(grep -v '^#' "$here/doc/ipl-candidates.txt" | while read -r f; do [ -f "$here/lib/ipl/$f.icn" ] || echo "$f"; done)
-[ -z "$bad" ] || problem "doc/ipl-candidates.txt names files that are not in lib/ipl: $bad"
 
 # The browser and the server, in a root of its own: gcon doc serves the
 # tree on the loopback address and gives $BROWSER the page's URL; a
 # browser that fails is an error. With curl: the pages, the
 # IPL's, a run (with gcon-vm), and the guards on running.
 root=$tmp/root
-mkdir -p "$root/lib/ipl/procs" "$root/lib/ipl/gprocs" "$tmp/t"
-cp "$here/lib/ipl/gprocs/wopen.icn" "$root/lib/ipl/gprocs/"
+mkdir -p "$root/lib/gcon/gprocs" "$tmp/t"
+cp "$here/lib/gcon/gprocs/wopen.gcn" "$root/lib/gcon/gprocs/"
 cp -R "$here/doc" "$root/doc"
 rm -rf "$root/doc/html"
 GCONROOT=$root

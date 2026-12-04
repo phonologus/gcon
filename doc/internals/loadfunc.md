@@ -3,9 +3,9 @@
 `loadfunc(file, name)` loads a C function from a shared library and
 returns it as an Icon function, as in Icon 9.5. Functions are written
 to Icon 9.5's `icall.h`, which gcon-vm ships in `vm/include` unchanged,
-so existing code recompiles as it is. The IPL's C functions
-(`lib/ipl/cfuncs`, 29 functions) are built by `build.sh` into the
-root's `lib/libcfunc.so`, and `link cfunc` declares them.
+so existing code recompiles as it is. Gcon ships no library of them:
+the IPL's C functions (`link cfunc`) are Icon 9.5's, which icon95
+ships.
 
 ## Loading
 
@@ -16,9 +16,8 @@ root's `lib/libcfunc.so`, and `link cfunc` declares them.
   raises run-time error 216.
 - The result is a function: `image` gives `function name`, and `args`
   gives -1, as for iconx's built-ins that take any number of arguments.
-- The IPL's `pathload` (which `link cfunc` uses) finds the library
-  through `FPATH`, to which gcon-vm appends the root's `lib`, as iconx
-  appends its own directory.
+- `file` goes to the system's loader (`dlopen`) as it is: gcon-vm does
+  not search `FPATH` (the IPL's `pathload` did, for `link cfunc`).
 
 ## Calls
 

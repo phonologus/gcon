@@ -20,7 +20,7 @@ procedure main(args)
       src := ""
       while src ||:= reads(f, 65536)
       close(f)
-      decls := parse(src,, gconlang(a)) | {
+      decls := parse(src,, 1) | {
          write(&errout, a, ":", parseerror)
          exit(3)
       }

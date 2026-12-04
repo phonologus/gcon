@@ -1,7 +1,9 @@
 Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
-right at home, but Gcon adds a few things of its own to the language,
-in a .gcn file; a 9.5 program, a .icn file, behaves under Gcon as it
-does under iconx. A .gcn file has Gcon's Unicode support:
+right at home, but Gcon adds a few things of its own to the language.
+Gcon source is a .gcn file, and Gcon reads no other: Icon 9.5 source,
+a .icn file, is icon95's (github.com/phonologus/icon95: Icon 9.5
+exactly, on Gcon's runtime, display servers and tools). Gcon adds
+Unicode support:
 
 	usets, written $'...', with ranges ($'a..z') and code points as
 	\[hex] ($'caf\[e9]'), and $"..." strings, which take \[hex] too, and
@@ -12,20 +14,19 @@ does under iconx. A .gcn file has Gcon's Unicode support:
 	gprev, ufull, umember and uwidth, and with "link unicode"
 	uclass, the Unicode character classes
 
-A .icn file is exactly 9.5's, and links only .icn files: those names
-are ordinary identifiers ("with" too), $'...', $"..." and &uset are
-errors, and proc("uset") fails. A .gcn file links only .gcn files.
-Strings and csets are 9.5's everywhere, their literals and images
-included: "\u00e9" is the letters u00e9, 'a..z' the members ., a and z,
-and image("café") is "caf\xc3\xa9", as under iconx. "gcon vet -icon95"
-reports every use of Gcon's additions, for code that must also run
-under Arizona Icon.
+A 9.5 program is almost always a Gcon program as it is, named .gcn:
+the exceptions are "with", and an undeclared local named as one of
+Gcon's built-ins, which is the built-in. Strings and csets are 9.5's,
+their literals and images included: "\u00e9" is the letters u00e9,
+'a..z' the members ., a and z, and image("café") is "caf\xc3\xa9", as
+under iconx. "gcon vet -icon95" reports every use of Gcon's additions,
+for code that must also run under Arizona Icon or icon95.
 
-In a .gcn file a procedure or global whose name begins with _ is
-private to its file, and a global is declared in one file only: a
-file sees the globals of the files linked with it without declaring
-them again, so a name declared in two files, a global among them, is
-an error. Records are never private. A .icn file keeps 9.5's rules.
+A procedure or global whose name begins with _ is private to its file,
+and a global is declared in one file only: a file sees the globals of
+the files linked with it without declaring them again, so a name
+declared in two files, a global among them, is an error. Records are
+never private.
 
 The other differences:
 

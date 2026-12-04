@@ -2,7 +2,7 @@
 # Window tests: these open real windows (briefly), so they need a
 # display, and a display server ($GCONGRAPHICS, by default the one
 # build.sh installed, ../libexec/gcon-graphics; without one it says so
-# and checks nothing). Each window/NAME.icn runs with ICONSDL_TEST_EVENTS
+# and checks nothing). Each window/NAME.gcn runs with ICONSDL_TEST_EVENTS
 # set from NAME.script (the server pushes those keystrokes and clicks
 # into the window as it opens); its standard output and error must
 # match NAME.std. NAME.env, if present, holds VAR=value lines added to
@@ -37,7 +37,7 @@ esac
 export GCONVM=${GCONVM:-$here/bin/gcon-vm}
 all=
 if [ $# -eq 0 ]; then
-	set -- $(cd "$here/tests/window" && ls *.icn | sed 's/\.icn$//')
+	set -- $(cd "$here/tests/window" && ls *.gcn | sed 's/\.gcn$//')
 	all=1
 fi
 pass=0 fail=0
@@ -45,12 +45,12 @@ cd "$tmp" || exit 2
 for n; do
 	[ "$n" = vib ] && continue
 	d=$here/tests/window
-	cp "$d/$n.icn" .
+	cp "$d/$n.gcn" .
 	script=""
 	[ -f "$d/$n.script" ] && script=$(cat "$d/$n.script")
 	envs=""
 	[ -f "$d/$n.env" ] && envs=$(cat "$d/$n.env")
-	env $envs ICONSDL_TEST_EVENTS="$script" "$tmp/timeout" 30 "$GCON" run "$n.icn" >"$n.out" 2>&1 ||
+	env $envs ICONSDL_TEST_EVENTS="$script" "$tmp/timeout" 30 "$GCON" run "$n.gcn" >"$n.out" 2>&1 ||
 		echo "exit status $?" >>"$n.out"
 	if cmp -s "$d/$n.std" "$n.out"; then
 		pass=$((pass + 1))

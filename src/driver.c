@@ -176,7 +176,7 @@ static bool readfile(const char *name, Buf *b) {
 /* ------------------------------------------------------------------ */
 /* The root */
 
-bool root_is(const char *dir) { return isdir(pathjoin(dir, "lib/ipl/procs")); }
+bool root_is(const char *dir) { return isdir(pathjoin(dir, "lib/gcon")); }
 
 Root root_find(void) {
 	Root r = {NULL, "not found"};
@@ -221,23 +221,13 @@ static StrVec envpath(const char *name) {
 	return v;
 }
 
-static StrVec searchpath(const char *var, const char *root, const char *a, const char *b) {
-	StrVec v = envpath(var);
-	if (root) {
-		VPUSH(v, pathjoin(root, a));
-		if (b)
-			VPUSH(v, pathjoin(root, b));
-	}
-	return v;
-}
 
-/* cfg_libpath: $IPATH, then the IPL's procs and gprocs, then lib/gcon
- * and lib/gcon/gprocs, gcon's own library, last so that it never
- * shadows an IPL file. With -nographics, not the gprocs: linking a
- * graphics file is an error found when the program is translated, not
- * when it runs. */
+/* cfg_libpath: $IPATH, then lib/gcon and lib/gcon/gprocs, gcon's own
+ * library (its procedures and the IPL's ported). With -nographics,
+ * not the gprocs: linking a graphics file is an error found when the
+ * program is translated, not when it runs. */
 StrVec cfg_libpath(const Config *c) {
-	StrVec v = searchpath("IPATH", c->root, "lib/ipl/procs", c->nographics ? NULL : "lib/ipl/gprocs");
+	StrVec v = envpath("IPATH");
 	if (c->root) {
 		VPUSH(v, pathjoin(c->root, "lib/gcon"));
 		if (!c->nographics)
@@ -246,10 +236,9 @@ StrVec cfg_libpath(const Config *c) {
 	return v;
 }
 
-/* cfg_includepath: $LPATH, then the IPL's incl and gincl, then
- * lib/gcon/gincl (not the gincls with -nographics). */
+/* cfg_includepath: $LPATH, then lib/gcon/gincl (not with -nographics). */
 StrVec cfg_includepath(const Config *c) {
-	StrVec v = searchpath("LPATH", c->root, "lib/ipl/incl", c->nographics ? NULL : "lib/ipl/gincl");
+	StrVec v = envpath("LPATH");
 	if (c->root && !c->nographics)
 		VPUSH(v, pathjoin(c->root, "lib/gcon/gincl"));
 	return v;
@@ -268,8 +257,8 @@ static const char *const predefined[] = {
 	"_ASCII", "_CO_EXPRESSIONS", "_DYNAMIC_LOADING", "_EXTERNAL_VALUES",
 	"_KEYBOARD_FUNCTIONS", "_LARGE_INTEGERS", "_PIPES", "_SYSTEM_FUNCTION", "_GRAPHICS",
 	/* Gcon's graphics, whichever server draws; its keys are X
-	 * keysyms, which the IPL's keysyms.icn (as tools/ipl/patch.sh
-	 * changes it) names under _X_KEYSYMS, defined by this */
+	 * keysyms, which keysyms.gcn (lib/gcon/gincl, as the IPL's port
+	 * changed it) names under _X_KEYSYMS, defined by this */
 	"_GCON_GRAPHICS",
 };
 enum { NPredefined = sizeof predefined / sizeof predefined[0] };
@@ -312,7 +301,7 @@ static Unit *load(const char *path, const char *name, const char *src, size_t n,
 	u->pp = ipp_preprocess(u->name, src, n, &o);
 	for (size_t i = 0; i < u->pp->errs.n; i++)
 		VPUSH(u->errs, ipp_error(&u->pp->errs.v[i]));
-	u->file = syn_parse(u->pp->src.b, u->pp->src.n, lex_gconfile(path));
+	u->file = syn_parse(u->pp->src.b, u->pp->src.n, true);
 	for (size_t i = 0; i < u->file->errs.n; i++) {
 		const char *file;
 		long line;
@@ -366,6 +355,14 @@ static StrVec findlink(const char *name, const char *ext, const StrVec *libpath)
 }
 
 Front *front_end(const char *path, const char *src, size_t n, const Config *c, StrVec *errs) {
+	/* Gcon reads only .gcn files: Icon 9.5 is icon95's (design/design.md,
+	 * "Decision (Sean, 2026-12-04): Gcon links no .icn at all") */
+	if (!lex_gconfile(path)) {
+		Buf m = {0};
+		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)", path);
+		VPUSH(*errs, m.b);
+		return NULL;
+	}
 	StrVec libpath = cfg_libpath(c), incpath = cfg_includepath(c);
 	VEC(Unit *) units = {0};
 	VPUSH(units, load(path, path, src, n, &incpath, npredef(c)));
@@ -380,14 +377,12 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 		gconlib = xrealloc(gconlib, gl + 2);
 		gconlib[gl] = '/', gconlib[gl + 1] = 0;
 	}
-	/* a program is in its main file's language, which its links keep
-	 * (findlink); a Gcon program links Gcon's support, lib/gcon/gcon.gcn
-	 * (user steps' _stepfill), as if it said link gcon */
-	bool gcon = lex_gconfile(path);
-	const char *ext = gcon ? ".gcn" : ".icn";
+	/* every program links Gcon's support, lib/gcon/gcon.gcn (user steps'
+	 * _stepfill), as if it said link gcon; links find .gcn files only */
+	const char *ext = ".gcn";
 	char *ap = pathabs(path);
 	strmap_put(&seen, ap, strlen(ap), (void *)1);
-	if (gcon) {
+	{
 		StrVec cands = findlink("gcon", ".gcn", &libpath);
 		Buf b = {0};
 		if (cands.n && readfile(cands.v[0], &b)) {
@@ -517,10 +512,7 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	Prog *prog = compile_program(f->prog, f->files, f->n, errs);
 	if (errs->n)
 		return NULL;
-	for (size_t i = 0; i < f->prog->nfiles; i++) {
-		if (f->prog->files[i]->gcon)
-			prog->gcon = true;
-	}
+	prog->gcon = true;
 	return prog;
 }
 

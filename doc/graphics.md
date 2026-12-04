@@ -35,9 +35,8 @@ Whichever server draws:
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's
-  copy of the library carries two small changes, the same as icon-sdl's
-  (made by `tools/ipl/patch.sh`), so that `keysyms.icn`'s key names
-  work.
+  port of the library carries two small changes, the same as icon-sdl's,
+  so that `keysyms.gcn`'s key names work.
 - **Image files:** GIF, as in Icon, and PNG, JPEG, BMP and QOI, chosen by
   the file's extension for `WriteImage` (any other is written as GIF)
   and by its contents for `ReadImage`. gcon-vm reads and writes them

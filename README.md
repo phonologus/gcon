@@ -14,15 +14,16 @@ It is written in C: a translator, a virtual machine and several
 graphics display servers. One script builds everything for your
 platform, and there is no `make Configure` step. Gcon:
 
-- **Runs Icon 9.5 programs unchanged.** They give iconx's output on Icon's
-  own test suite, and the Icon Program Library runs, graphics included.
+- **Runs Icon 9.5 programs**, almost always unchanged but for their
+  name, `.gcn`. They give iconx's output on Icon's own test suite, and
+  the Icon Program Library runs, graphics included.
 - **Runs two to three times as fast** as iconx: Icon's and Jcon's benchmark
   programs in 0.48 of its time, the Benchmarks Game's problems in 0.35,
   and co-expressions hundreds of times faster
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
-- **Adds a few things of its own:** a Gcon source file, named `.gcn`,
+- **Adds a few things of its own:** Gcon source, a file named `.gcn`,
   has usets, the Unicode counterpart of csets, written `$'...'`. Given
   a uset, the string scanning functions read the subject as UTF-8. A
   handful of new built-ins support them, and `link unicode` adds the
@@ -32,11 +33,11 @@ platform, and there is no `make Configure` step. Gcon:
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
-- **Serves Arizona Icon's programmers too:** a `.icn`
-  file is exactly Icon 9.5, and the compiler, `gcon vet`, the language
-  server and the tree-sitter grammar treat it so. Gcon's
+- **Has a pure Icon edition:** [icon95](https://github.com/phonologus/icon95)
+  is Icon 9.5 exactly, for `.icn` files, on Gcon's runtime, display
+  servers and tools, with editor support of its own. Gcon's
   [editor support](doc/editors.md) (Zed, VS Code, any language-server
-  client) works for plain Icon 9.5 programs.
+  client) is for `.gcn` files.
 
 ```
 $ cat hello.gcn
@@ -183,10 +184,8 @@ OpenJDK 25, Unicon 13.3 and Object Icon, are in [Performance](doc/performance.md
 ## Licence
 
 Gcon is under the MIT licence; see [LICENSE](LICENSE). The Icon Program
-Library in `lib/ipl`, and its files ported to Gcon in `lib/gcon` and
-`progs`, are in the public domain; [NOTICE](NOTICE)
-reproduces the copyright notices on the card bitmaps in
-`lib/ipl/gprocs/cardbits.icn`, as a precaution. The display servers'
+Library's files ported to Gcon, in `lib/gcon` and `progs`, are in the
+public domain ([NOTICE](NOTICE)). The display servers'
 vendored fonts and stb_truetype (`deps/fixed`, `deps/stb`) are in the
 public domain, and the Unicode Character Database in `deps/unicode` is under the Unicode
 License v3 (`deps/unicode/LICENSE`). The benchmarks in `vm/tests/bmark` are

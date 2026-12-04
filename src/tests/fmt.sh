@@ -2,13 +2,13 @@
 # The formatter's test: gcon fmt (built here with the address and
 # undefined-behaviour sanitizers) is its own oracle.
 #
-#   - Golden: for the repository's own Icon sources (src/tests,
+#   - Golden: for the repository's own Gcon sources (src/tests,
 #     vm/tests, experiments), the output, messages and exit status
 #     recorded in src/tests/fmt/PATH.golden; and the command's flags, in
 #     src/tests/fmt/cli.golden.
-#   - For every .icn and .gcn file of the corpus (the Icon tree beside the
-#     checkout, gcon's library and tests, ../icn) and damaged variants
-#     of them (tests/variants.c): no crash (exit status 0, 1 or 2, nothing
+#   - For every .gcn file of the corpus (gcon's library and tests, and,
+#     presented as Gcon by tools/asgcn.sh, the Icon tree beside the
+#     checkout, ../icn and the oracle's .icn probes) and damaged variants
 #     from the sanitizers); a formatted file keeps its token sequence,
 #     inserted semicolons included; and formatting it again changes
 #     nothing.
@@ -43,7 +43,7 @@ fail=0
 
 # Golden files (not of vm/tests/bmark: formatted, they would be copies
 # of Jcon's programs away from its notice; the corpus pass has them).
-(cd "$here" && find src/tests vm/tests experiments \( -name '*.icn' -o -name '*.gcn' \) ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
+(cd "$here" && find src/tests vm/tests experiments -name '*.gcn' ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
 gfail=0 gn=0
 while read -r rel; do
 	gn=$((gn + 1))
@@ -62,9 +62,10 @@ done <"$tmp/golden"
 
 # The command's flags, on a small tree.
 mkdir -p "$tmp/cli/a/sub"
-cp "$here/src/tests/pp/expand.icn" "$tmp/cli/a/"
-cp "$here/vm/tests/programs/arith.icn" "$tmp/cli/a/sub/"
-printf 'procedure main(\nend\n' >"$tmp/cli/a/broken.icn"
+sh "$here/tools/asgcn.sh" "$here/src/tests/pp/expand.icn" "$tmp/cli/a/expand.gcn"
+cp "$here/vm/tests/programs/arith.gcn" "$tmp/cli/a/sub/"
+printf 'procedure main(\nend\n' >"$tmp/cli/a/broken.gcn"
+printf 'procedure main()\nend\n' >"$tmp/cli/icon.icn"
 touch "$tmp/cli/a/notes.txt"
 cli() { # label, command with $I as the formatter
 	echo "== $1"
@@ -73,13 +74,14 @@ cli() { # label, command with $I as the formatter
 }
 {
 	cli "-l" '$I -l a'
-	cli "-d" '$I -d a/sub/arith.icn'
-	cli "stdin" '$I <a/sub/arith.icn'
+	cli "-d" '$I -d a/sub/arith.gcn'
+	cli "stdin" '$I <a/sub/arith.gcn'
 	cli "-w with stdin" '$I -w'
-	cli "missing" '$I nosuch.icn'
-	cli "broken" '$I a/broken.icn'
+	cli "missing" '$I nosuch.gcn'
+	cli "icn" '$I icon.icn'
+	cli "broken" '$I a/broken.gcn'
 	cli "flag" '$I -x a'
-	cli "-w" 'rm -rf w && cp -R a w && $I -w w; cat w/sub/arith.icn w/expand.icn'
+	cli "-w" 'rm -rf w && cp -R a w && $I -w w; cat w/sub/arith.gcn w/expand.gcn'
 } >"$tmp/cli.out"
 if [ "$update" ]; then
 	cp "$tmp/cli.out" "$gold/cli.golden"
@@ -96,14 +98,17 @@ fi
 fail=$((fail + gfail))
 
 # The corpus and its variants.
+# Icon's, presented as Gcon
+[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
+[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
+for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
 {
-	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
-	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
+	find "$tmp/corpus" -name '*.gcn'
+	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 mkdir "$tmp/var"
 "$tmp/variants" "$tmp/var" <"$tmp/list"
-find "$tmp/var" \( -name '*.icn' -o -name '*.gcn' \) | sort >>"$tmp/list"
+find "$tmp/var" -name '*.gcn' | sort >>"$tmp/list"
 
 # toks: a file's tokens, as kind, implicit or not, and text
 toks() {

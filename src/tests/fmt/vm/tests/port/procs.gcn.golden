@@ -3,7 +3,7 @@
 # output with icon95's for the same program as a .icn file, linking
 # Arizona's IPL.
 link options, strings, lists, numbers, factors, hexcvt, indices, equiv,
-   io, random, cfunc
+   io, random
 
 procedure main()
    local opts, l, t, k
@@ -55,6 +55,5 @@ procedure main()
    &random := 1987
    write(rand_int(100), " ", rand_num(), " ", limage(sort(choose(3, 10))))
    write(limage(shuffle([1, 2, 3, 4, 5, 6, 7, 8])))
-   write(image(bitcount), " ", image(getpid)) # cfuncs.sh calls them
 end
 status 0

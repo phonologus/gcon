@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs tests/graphics.icn (graphics on a hidden canvas, so no display is
+# Runs tests/graphics.gcn (graphics on a hidden canvas, so no display is
 # needed) and compares its output with tests/graphics.std. Needs gcon
 # ($GCON, or built from $GCONSRC, default this checkout) and a display
 # server: $GCONGRAPHICS, by default the one build.sh installed
@@ -40,8 +40,8 @@ case $("$GCONGRAPHICS" -version 2>/dev/null) in
 *SDL*) [ "$(uname)" = Darwin ] || GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-fontconfig.std} ;;
 *Wayland*) GRAPHICSSTD=${GRAPHICSSTD:-$here/tests/graphics-fontconfig.std} ;;
 esac
-cp "$here/tests/graphics.icn" "$tmp"
-(cd "$tmp" && "$GCON" build -o graphics graphics.icn)
+cp "$here/tests/graphics.gcn" "$tmp"
+(cd "$tmp" && "$GCON" build -o graphics graphics.gcn)
 (cd "$tmp" && "$vm" ./graphics >out 2>&1) || true
 if diff "${GRAPHICSSTD:-$here/tests/graphics.std}" "$tmp/out"; then
 	echo "graphics: pass"

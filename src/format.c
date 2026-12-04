@@ -1441,7 +1441,7 @@ static void process(const char *name, FILE *in) {
 		return;
 	}
 	Buf res = {0};
-	if (!format_source(src.b, src.n, lex_gconfile(name), &res)) {
+	if (!format_source(src.b, src.n, true, &res)) {
 		Buf m = {0};
 		bufprintf(&m, "%s:\n\t", name);
 		for (size_t i = 0; i < res.n; i++) {
@@ -1483,6 +1483,12 @@ static void process(const char *name, FILE *in) {
 }
 
 static void processfile(const char *path) {
+	if (!lex_gconfile(path)) {
+		Buf m = {0};
+		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)", path);
+		report(m.b);
+		return;
+	}
 	FILE *f = fopen(path, "rb");
 	if (!f) {
 		Buf m = {0};
@@ -1512,7 +1518,7 @@ static void walk(const char *root) {
 		}
 		if (!S_ISDIR(st.st_mode)) {
 			size_t n = strlen(p);
-			if (n >= 4 && (!strcmp(p + n - 4, ".icn") || !strcmp(p + n - 4, ".gcn")))
+			if (n >= 4 && !strcmp(p + n - 4, ".gcn")) /* Gcon's files only */
 				processfile(p);
 			continue;
 		}

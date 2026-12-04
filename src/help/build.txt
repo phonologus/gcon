@@ -1,9 +1,10 @@
-usage: gcon build [-nographics] [-o out] file.gcn | file.icn
+usage: gcon build [-nographics] [-o out] file.gcn
 
-Build translates the file (Gcon if its name ends in .gcn, Icon 9.5 if
-in .icn) and the files it links into one executable file. By default
-the file is named as icont names its output: the source file's name
-without ".gcn" or ".icn", in the current directory.
+Build translates the Gcon source file and the files it links into one
+executable file. By default the file is named as icont names its
+output: the source file's name without ".gcn", in the current
+directory. Gcon reads only .gcn files: Icon 9.5 source, a .icn file,
+is icon95's (gcon help icon95).
 
 The flags are:
 

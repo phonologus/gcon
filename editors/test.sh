@@ -69,7 +69,7 @@ else
 		bad "grammar: tree-sitter generate fails"
 	fi
 	(cd "$g" && "$ts" test >"$tmp/test.out" 2>&1) || { bad "grammar: corpus tests"; sed 's/\x1b\[[0-9;]*m//g' "$tmp/test.out" | grep -E "✗|^Total"; }
-	sample=$root/vm/tests/programs/lib/linka.icn
+	sample=$root/vm/tests/programs/lib/linka.gcn
 	for q in "$g"/queries/*.scm "$here"/zed/languages/icon/*.scm; do
 		tsq query -q -p "$g" "$q" "$sample" >/dev/null 2>"$tmp/q.err" || { bad "query ${q#"$here"/} does not compile:"; grep -i error "$tmp/q.err"; }
 	done
@@ -82,7 +82,7 @@ else
 	else
 		skip "grammar: Arizona Icon's tree ($icon): gcon's files only"
 	fi
-	find "$root/src/tests" "$root/vm/tests" "$root/lib/ipl" \( -name '*.icn' -o -name '*.gcn' \) >>"$tmp/files"
+	find "$root/src/tests" "$root/vm/tests" "$root/lib" "$root/progs" \( -name '*.icn' -o -name '*.gcn' \) >>"$tmp/files"
 	tsq parse -q -s -p "$g" --paths "$tmp/files" >"$tmp/parse.out" 2>&1
 	grep -E '\((ERROR|MISSING)' "$tmp/parse.out" | awk '{ print $1 }' |
 		sed "s|^$icon/|icon:|; s|^$root/|gcon:|" | LC_ALL=C sort >"$tmp/failing"

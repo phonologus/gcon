@@ -65,13 +65,13 @@ tolerance() {
 
 bad=0
 cd "$out" || exit 2
-for f in "$ref"/*.icn; do
-	n=$(basename "$f" .icn)
+for f in "$ref"/*.gcn; do
+	n=$(basename "$f" .gcn)
 	maxpix=$(tolerance "$n" 2)
 	outrule=$(tolerance "$n" 3)
 	cp "$f" .
 	rm -f "$n.gif"
-	"$GCON" run "$n.icn" "$n.gif" >"$n.out" 2>&1 || echo "$n: exit status $?" >>"$n.out"
+	"$GCON" run "$n.gcn" "$n.gif" >"$n.out" 2>&1 || echo "$n: exit status $?" >>"$n.out"
 	if cmp -s "$ref/expected/$n.out" "$n.out"; then o="out same"
 	elif [ "$outrule" = differs ]; then o="out differs (ok)"
 	else o="out DIFFERS"; bad=1; fi

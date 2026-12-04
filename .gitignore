@@ -4,6 +4,4 @@
 !/vm/tests/ref/expected/*.out
 /bin/
 /libexec/
-/lib/libcfunc.so
-/lib/libcfunc.so.new
 /doc/html/

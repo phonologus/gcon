@@ -5,8 +5,8 @@ Server Protocol on standard input and output, and gives diagnostics as
 you type (translation errors and gcon vet's findings), hover
 documentation, go to definition, references, completion, signature
 help, rename, formatting (as gcon fmt), and semantic tokens marking
-Gcon's built-in functions in a .gcn file (a .icn file is Icon 9.5's,
-and so is everything lsp reports on it).
+Gcon's built-in functions. Every file is read as Gcon; one not named
+.gcn is reported as such.
 
 The flags are:
 

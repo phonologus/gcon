@@ -224,7 +224,7 @@ static Doc *newdoc(const char *uri, long version, const char *text, size_t n, bo
 	memcpy(d->text, text, n);
 	d->text[n] = 0;
 	d->n = n;
-	d->file = syn_parse(d->text, n, lex_gconfile(d->path[0] ? d->path : d->uri));
+	d->file = syn_parse(d->text, n, true);
 	mapper_init(&d->m, d->text, n, utf8);
 	d->sf.path = d->path[0] ? d->path : d->uri;
 	d->sf.syn = d->file;
@@ -331,7 +331,7 @@ static void sourcedirs(StrVec *v, Workspace *w, Doc *from) {
 
 /* linkdirs returns the directories searched for a file linked from
  * from: its own, the workspace folders, the client's ipath, IPATH, then
- * the root's library (the IPL's, then gcon's own). */
+ * the root's library, gcon's own. */
 static StrVec linkdirs(Workspace *w, Doc *from) {
 	StrVec v = {0};
 	sourcedirs(&v, w, from);
@@ -339,17 +339,18 @@ static StrVec linkdirs(Workspace *w, Doc *from) {
 		VPUSH(v, w->ipath.v[i]);
 	splitpath(&v, getenv("IPATH"));
 	if (w->root) {
-		VPUSH(v, pathjoin(w->root, "lib/ipl/procs"));
-		VPUSH(v, pathjoin(w->root, "lib/ipl/gprocs"));
-		VPUSH(v, pathjoin(w->root, "lib/gcon")); /* gcon's own library, last */
+		VPUSH(v, pathjoin(w->root, "lib/gcon")); /* gcon's own library */
 		VPUSH(v, pathjoin(w->root, "lib/gcon/gprocs"));
 	}
 	return v;
 }
 
-/* docext is the extension of d's language: ".gcn" for Gcon's, ".icn" for
- * Icon 9.5's, each linking only its own (driver.c, findlink). */
-static const char *docext(Doc *d) { return lex_gconfile(d->path[0] ? d->path : d->uri) ? ".gcn" : ".icn"; }
+/* docext is the extension of the files d links: Gcon's, ".gcn" (driver.c,
+ * findlink). */
+static const char *docext(Doc *d) {
+	(void)d;
+	return ".gcn";
+}
 
 /* findlink locates the source of a linked file, in from's language, or NULL. */
 static Doc *findlink(Workspace *w, const char *name, Doc *from) {
@@ -381,8 +382,6 @@ static Doc *findinclude(Workspace *w, const char *name, Doc *from) {
 		VPUSH(dirs, w->ipath.v[i]);
 	splitpath(&dirs, getenv("LPATH"));
 	if (w->root) {
-		VPUSH(dirs, pathjoin(w->root, "lib/ipl/incl"));
-		VPUSH(dirs, pathjoin(w->root, "lib/ipl/gincl"));
 		VPUSH(dirs, pathjoin(w->root, "lib/gcon/gincl"));
 	}
 	for (size_t i = 0; i < dirs.n; i++) {
@@ -961,6 +960,19 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			}
 			bufputc(b, '}');
 		}
+		/* a file not named .gcn: gcon build refuses it (front_end), so say
+		 * so once, at its start; it is read as Gcon all the same */
+		if (d->path[0] && !lex_gconfile(d->path)) {
+			if (!first)
+				bufputc(b, ',');
+			first = false;
+			bufputs(b, "{\"range\":");
+			jrange(b, &d->m, 0, 0);
+			bufputs(b, ",\"severity\":1,\"source\":\"gcon\",\"message\":");
+			const char *msg = "not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)";
+			json_string(b, msg, strlen(msg));
+			bufputc(b, '}');
+		}
 		/* gcon: string, cset and uset literals gcon build would reject
 		 * (a uset's malformed \u and \U escapes and ranges), with its messages */
 		for (size_t i = 0; i < d->file->toks.n; i++) {
@@ -1074,7 +1086,7 @@ static void update(Server *s, const char *uri, long version, const char *text, s
  * syntax errors. The edit replaces only the lines that differ. */
 static void formatting(Doc *d, Buf *b) {
 	Buf out = {0};
-	if (d->file->errs.n || !format_source(d->text, d->n, lex_gconfile(d->sf.path), &out) ||
+	if (d->file->errs.n || !format_source(d->text, d->n, true, &out) ||
 	    (out.n == d->n && !memcmp(out.b, d->text, d->n))) {
 		bufputs(b, "[]");
 		return;
@@ -1742,7 +1754,7 @@ static bool location(Buf *b, SemaFile *f, Token *t) {
 /* ---- hover */
 
 static void codeblock(Buf *b, const char *code) {
-	bufputs(b, "```icon\n");
+	bufputs(b, "```gcon\n");
 	bufputs(b, code);
 	bufputs(b, "\n```");
 }
@@ -2785,7 +2797,7 @@ static void renamesym(Server *s, PosCtx *c, const char *newname, Buf *b, int *co
 	Target t;
 	if (!renameable(s, c, &t, code, err))
 		return;
-	Tokens ts = lex_tokenize(newname, strlen(newname), lex_gconfile(c->d->sf.path)); /* `with`, in a .gcn file */
+	Tokens ts = lex_tokenize(newname, strlen(newname), true); /* `with` is reserved */
 	if (ts.n != 2 || ts.v[0].kind != T_IDENT || ts.v[0].len != strlen(newname)) {
 		Buf m = {0};
 		goquotez(&m, newname);

@@ -3,11 +3,9 @@ in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are in bytes, unless a "with" names another step
 (below).
 
-Unicode is two additions, the uset and the kset (below), in a .gcn
-file (a .icn file is exactly Icon 9.5's). A uset is a set of
-characters for UTF-8 text, drawn from the ASCII characters, the 128
-bytes from \x80 and every Unicode code point.
-Unicode code point.
+Unicode is two additions of Gcon's, the uset and the kset (below). A
+uset is a set of characters for UTF-8 text, drawn from the ASCII
+characters, the 128 bytes from \x80 and every Unicode code point.
 
 	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
 	$"..."      a string whose literal also takes \[hex]: $"caf\[e9]"

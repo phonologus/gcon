@@ -2,14 +2,16 @@
 
 Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
 right at home, but Gcon adds a few things of its own to the
-language, in a `.gcn` file: Unicode, and names private to a file.
-Beyond the language it differs in graphics, a few corners of how a
-program runs, and the toolchain.
+language: Unicode, and names private to a file. Gcon source is a
+`.gcn` file, and Gcon reads no other: Icon 9.5 source, a `.icn` file,
+is [icon95](https://github.com/phonologus/icon95)'s, Icon 9.5 exactly
+on Gcon's runtime, display servers and tools. Beyond the language Gcon
+differs in graphics, a few corners of how a program runs, and the
+toolchain.
 
-## Unicode, in `.gcn` files
+## Unicode
 
-A file named `.gcn` is Gcon source, and has Gcon's Unicode support
-([Strings and Unicode](unicode.md)):
+Gcon has Unicode support ([Strings and Unicode](unicode.md)):
 
 - **usets**, sets of Unicode characters, written `$'...'`. A uset
   literal may hold ranges, `$'a..z'`, and code points as `\[hex]`:
@@ -27,25 +29,23 @@ A file named `.gcn` is Gcon source, and has Gcon's Unicode support
   with `link unicode`, `uclass` (the
   Unicode character classes).
 
-A `.icn` file is exactly 9.5's, and links only `.icn` files:
+A 9.5 program is almost always a Gcon program as it is, named `.gcn`.
+The exceptions are `with`, a reserved word, and an undeclared local
+named as one of these built-ins, which in Gcon is the built-in.
 
-- Those names, `with` among them, are ordinary identifiers (an undeclared one is a
-  local), and `proc("uset")` fails.
-- `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
-
-Strings and csets are 9.5's everywhere, in either kind of file, their
+Strings and csets are 9.5's, their
 literals and images included: `"\u00e9"` is the letters `u00e9`,
 `'a..z'` the members `.`, `a` and `z`, and `image("café")` is
 `"caf\xc3\xa9"`, as under iconx.
 
 `gcon vet -icon95` reports any use of these additions, for code that
-must also run under Arizona Icon.
+must also run under Arizona Icon or icon95.
 
-## Names across files, in `.gcn` files
+## Names across files
 
 Icon 9.5 has one namespace: every procedure, record and global of
 every file of a program is a name in every other. Gcon keeps that,
-with two differences in `.gcn` files:
+with two differences:
 
 - **A name beginning with `_` is private to its file.** A procedure
   or global named `_helper` is a name only in the file that declares
@@ -57,8 +57,6 @@ with two differences in `.gcn` files:
   declared in two files, a `global` among them, is an error at both.
   In Icon 9.5 `global x` in two files is how they share `x`; in Gcon
   one of them declares it.
-
-A `.icn` file keeps Icon 9.5's rules.
 
 ## Graphics
 
@@ -96,8 +94,7 @@ see:
   written beside your sources. `gcon run` translates and runs a program;
   `gcon build` writes one executable file, which runs on the root's
   `gcon-vm` ([the built program](internals/program.md)).
-- **Linking is from source.** `link name` finds `name.icn` (`name.gcn`
-  from a `.gcn` file), not
+- **Linking is from source.** `link name` finds `name.gcn`, not
   `name.u1`; [where linked files are found](help/library.md) gives the
   search order. A file that declares `main` is passed over, as icont
   passes over a source file that was never translated.
@@ -108,10 +105,12 @@ see:
   and there is no limit on co-expressions (`COEXPSIZE`).
 - **`&version`** is `"Icon Version 9.5 (Gcon)"`.
 - **What is shipped:** Gcon replaces *using* Icon, not Arizona's whole
-  distribution. `lib/ipl` holds the IPL's procedures and include files
-  and the C functions (`link cfunc`, as `lib/libcfunc.so`). The programs
-  Arizona builds into its `bin` (`colrbook`, `colrpick`, `fontpick`,
-  `palette`, `vib`, `wevents`, `xgamma`) are ported to Gcon, in `progs`,
-  and built into the root's `bin`; `vib` writes Gcon (`.gcn` files,
-  and builds its prototypes with `gcon build`). The rest of the IPL is in
-  [Arizona's repository](https://github.com/gtownsend/icon).
+  distribution. Its library, `lib/gcon`, holds the IPL's files that
+  Gcon's programs need, ported to Gcon ([the IPL, ported](ipl/index.md)),
+  besides its own. The programs Arizona builds into its `bin`
+  (`colrbook`, `colrpick`, `fontpick`, `palette`, `vib`, `wevents`,
+  `xgamma`) are ported to Gcon, in `progs`, and built into the root's
+  `bin`; `vib` writes Gcon (`.gcn` files, and builds its prototypes
+  with `gcon build`). The rest of the IPL, its C functions (`link
+  cfunc`) among it, is in [Arizona's
+  repository](https://github.com/gtownsend/icon); icon95 ships it.

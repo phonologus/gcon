@@ -170,7 +170,11 @@ semaone() { # dir, files...: one program
 	d=$1; shift
 	(cd "$tmp/mirror$d" && "$icont" -s -u -o "$tmp/x" "$@") >"$tmp/i" 2>&1
 	$C semanorm <"$tmp/i" >"$tmp/in"
-	(cd "$d" && LPATH=$CLPATH $C sema "$@" "$defined") >"$tmp/c" 2>&1; cs=$?
+	(cd "$d" && LPATH=$CLPATH $C sema "$@" "$defined") >"$tmp/c0" 2>&1; cs=$?
+	# Gcon's own rule, which Icon 9.5 lacks: a global declared in two files
+	grep -v ": declared in two files, also in " "$tmp/c0" >"$tmp/c"
+	# and Gcon's built-in functions are names, which icont finds undeclared
+	grep -v -f "$tmp/gconbuiltins" "$tmp/in" >"$tmp/in2"; mv "$tmp/in2" "$tmp/in"
 	[ $cs = 3 ] && { nsskip=$((nsskip + 1)); return; }
 	if cmp -s "$tmp/in" "$tmp/c"; then
 		nsema=$((nsema + 1)); nsd=$((nsd + $(wc -l <"$tmp/c")))
@@ -178,6 +182,9 @@ semaone() { # dir, files...: one program
 		say "SEMA ${d#$root/}: $*"; show "$tmp/in" "$tmp/c"
 	fi
 }
+# Gcon's built-in functions (src/builtin.inc, marked Gcon's), as icont's
+# message for an undeclared one
+sed -n 's/^\t{"\([A-Za-z]*\)", .*, true},$/: "\1": undeclared identifier,/p' "$here/src/builtin.inc" >"$tmp/gconbuiltins"
 nsema=0 nsd=0 nsskip=0
 while read -r f; do
 	semaone "$(dirname "$f")" "$(basename "$f")"

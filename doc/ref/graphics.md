@@ -63,7 +63,7 @@ does not set `&window` (the IPL's `WOpen` does). A window with
 `canvas=hidden` is never shown, and needs no display: the examples below
 use one.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=100,80") | stop("no window")
    write(image(w), " ", type(w), " ", WAttrib(w, "size"))
@@ -763,7 +763,7 @@ Active() : W                            produce active window
 
 Active() returns a window that has one or more events pending, waiting if necessary. Successive calls avoid window starvation by checking the open windows in a different order each time. Active() fails if no window is open.
 
-```icon
+```gcon
 procedure main()
    w := Active()
    write("an event in ", image(w))
@@ -786,7 +786,7 @@ Alert() produces a beep or other signal to attract attention.
 |---|---|
 | 101 | i not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(Alert(w)))
@@ -811,7 +811,7 @@ Bg() returns the background color. If k1 is supplied, the color is first set to 
 |---|---|
 | 103 | k1 not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(Bg(w), " ", Bg(w, "light blue"), " ", Bg(w, "no such colour") | "no")
@@ -842,7 +842,7 @@ Clip() sets the clipping region to the specified rectangle; subsequent output ex
 |---|---|
 | 101 | a coordinate not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red")
    Clip(w, 0, 0, 10, 10)
@@ -873,7 +873,7 @@ Clone() produces a new window value that combines the canvas of W1 with a new gr
 | 109 | s1, s2, ..., sn not string |
 | 145 | an attribute does not exist |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50")
    c := Clone(w, "fg=red")
@@ -905,7 +905,7 @@ Color() returns the setting of mutable color i if k1 is omitted. If k1 is suppli
 
 **Gcon:** Gcon has no mutable colors (as an X server with true color has none), so Color() fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(Color(w, 1) | "no mutable colours")
@@ -932,7 +932,7 @@ ColorValue() interprets the color k and returns a string of three commaseparated
 |---|---|
 | 103 | k not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(ColorValue(w, "red"), " ", ColorValue(w, "#00ff00"), " ", ColorValue(w, "light blue"))
@@ -965,7 +965,7 @@ CopyArea() copies a rectangular region (x1, y1, w, h) of window W1 to location (
 |---|---|
 | 101 | a coordinate not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=60,60", "fg=red")
    FillRectangle(w, 0, 0, 4, 4)
@@ -992,7 +992,7 @@ Couple() produces a new window value that binds the canvas of W1 with the graphi
 |---|---|
 | 140 | W1 or W2 not window |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50")
    red := Clone(w, "fg=red")
@@ -1031,7 +1031,7 @@ DrawArc() draws an arc of the ellipse inscribed in the rectangle specified by (x
 | 102 | an angle not number |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    # a wide line: an antialiased one-pixel line only nearly covers a pixel
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red", "linewidth=3")
@@ -1067,7 +1067,7 @@ DrawCircle() draws an arc or circle of radius r centered at (x,y). theta is the 
 | 102 | the radius or an angle not number |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    # a wide line: an antialiased one-pixel line only nearly covers a pixel
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red", "linewidth=3")
@@ -1097,7 +1097,7 @@ DrawCurve() draws a smooth curve through the points given as arguments. If the f
 | 101 | a coordinate not integer |
 | 146 | a point is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red", "linewidth=3")
    DrawCurve(w, 5, 25, 25, 5, 45, 25)
@@ -1138,7 +1138,7 @@ DrawImage() normally returns the null value, but if some colors cannot be alloca
 | 101 | x or y not integer |
 | 103 | s not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=20,20")
    DrawImage(w, 0, 0, "3,g16,0F0F0F0F0")
@@ -1167,7 +1167,7 @@ DrawLine() draws line segments connecting a list of points in succession.
 | 101 | a coordinate not integer |
 | 146 | a point is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=blue")
    DrawLine(w, 0, 30, 49, 30)
@@ -1196,7 +1196,7 @@ DrawPoint() draws a point at each coordinate location given.
 | 101 | a coordinate not integer |
 | 146 | a point is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=20,20")
    DrawPoint(w, 5, 5, 6, 6)
@@ -1223,7 +1223,7 @@ DrawPolygon() draws the outline of a polygon formed by connecting the given poin
 | 101 | a coordinate not integer |
 | 146 | a point is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red")
    DrawPolygon(w, 10, 10, 40, 10, 25, 40)
@@ -1257,7 +1257,7 @@ DrawRectangle() draws the outline of the rectangle with corners at (x,y) and (x+
 | 101 | a coordinate not integer |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red")
    DrawRectangle(w, 20, 20, 10, 10)
@@ -1286,7 +1286,7 @@ DrawSegment() draws a line between two points. Additional pairs of coordinates m
 | 101 | a coordinate not integer |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=20,20")
    DrawSegment(w, 0, 0, 10, 0, 0, 5, 10, 5)
@@ -1316,7 +1316,7 @@ DrawString() draws a string of characters without altering the location of the t
 | 103 | s not string |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=60,30")
    DrawString(w, 5, 20, "Hi")
@@ -1351,7 +1351,7 @@ EraseArea() fills a rectangular area with the background color.
 |---|---|
 | 101 | a coordinate not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=20,20", "fg=red")
    FillRectangle(w)
@@ -1382,7 +1382,7 @@ Event() returns the next event from a window, waiting if necessary. The keywords
 
 **Gcon:** an event is a key's character, as a one-character string, or an integer: a key that has no character (an X keysym) or a mouse event (&lpress, &ldrag, &resize, ...).
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 30, 40)
@@ -1410,7 +1410,7 @@ Fg() returns the foreground color. If k1 is supplied, the color is first set to 
 |---|---|
 | 103 | k1 not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(Fg(w), " ", Fg(w, "red"), " ", Fg(w, "#00f"), " ", Fg(w, "no such colour") | "no")
@@ -1446,7 +1446,7 @@ FillArc() draws a filled arc of the ellipse inscribed in the rectangle specified
 | 102 | an angle not number |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red")
    FillArc(w, 10, 10, 20, 20)
@@ -1481,7 +1481,7 @@ FillCircle() draws a filled arc or circle of radius r centered at (x,y). theta i
 | 102 | the radius or an angle not number |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=50,50", "fg=red")
    FillCircle(w, 25, 25, 5)
@@ -1510,7 +1510,7 @@ FillPolygon() draws and fills the polygon formed by connecting the given points 
 | 101 | a coordinate not integer |
 | 146 | a point is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=40,40", "fg=red")
    FillPolygon(w, 10, 10, 30, 10, 20, 30)
@@ -1544,7 +1544,7 @@ FillRectangle() draws a filled rectangle.
 | 101 | a coordinate not integer |
 | 146 | a group is incomplete |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=30,30", "fg=red")
    FillRectangle(w, 10, 10, 5, 5)
@@ -1574,7 +1574,7 @@ Font() returns the text font. If s1 is supplied, the font is first set to that s
 
 **Gcon:** a font is a family and options, `"family,size"` or with `bold` and `italic`: the portable families are `mono`, `typewriter`, `sans` and `serif`, and `fixed` is the default. A family may also be one of the display server's own fonts: its family, full name, or family and style (`"Unifont Regular,12"`). What Font() produces is the font the display server found, as it names it (so `WAttrib("font")`): an X font name under X11, as Arizona Icon's, `"Menlo Regular,12"` from the Cocoa server, `"DejaVu Sans Mono Book,12"` from fontconfig's, a bitmap font's name (`"6x13"`) from the headless server. Font() accepts that name again. `GCONFONTS=log` makes the server report every font asked for and found.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    f := Font(w, "mono,12") # the font found, as the server names it
@@ -1606,7 +1606,7 @@ FreeColor() informs the graphics system that the color k no longer appears in th
 
 **Gcon:** Gcon allocates no colors, so FreeColor() frees nothing.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(FreeColor(w, "red")))
@@ -1637,7 +1637,7 @@ GotoRC() sets the text cursor position to row i1 and column i2, where the charac
 |---|---|
 | 101 | i1 or i2 not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    GotoRC(w, 2, 3)
@@ -1669,7 +1669,7 @@ GotoXY() sets the text cursor position to the specified coordinate position.
 |---|---|
 | 101 | x or y not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    GotoXY(w, 5, 6)
@@ -1693,7 +1693,7 @@ Lower(W) : W                            lower window to bottom of window stack
 
 Lower() sets a window to be "below" all other windows, causing it to become obscured by windows that overlap it.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(Lower(w)))
@@ -1718,7 +1718,7 @@ NewColor() allocates a changeable entry in the color map and returns a small neg
 
 **Gcon:** Gcon has no mutable colors, so NewColor() fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(NewColor(w, "red") | "no mutable colours")
@@ -1749,7 +1749,7 @@ PaletteChars() returns the string of characters that index the colors of palette
 |---|---|
 | 103 | s1 not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(PaletteChars(w, "g16"))
@@ -1781,7 +1781,7 @@ PaletteColor() returns the color indexed by character s2 in palette s1. The resu
 | 103 | s1 or s2 not string |
 | 205 | s2 not one character |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(PaletteColor(w, "g16", "0"), " ", PaletteColor(w, "g16", "F"))
@@ -1812,7 +1812,7 @@ PaletteKey() returns the character indexing the color of palette s1 that is clos
 |---|---|
 | 103 | s1 not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(PaletteKey(w, "g16", "white"), " ", PaletteKey(w, "g16", "black"))
@@ -1841,7 +1841,7 @@ Pattern() sets a pattern to be used for drawing when the fill style is set to "m
 
 **Gcon:** the pattern names are black, verydark, darkgray, gray, lightgray, verylight, white, vertical, diagonal, horizontal, grid, trellis, checkers, grains, scales and waves.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pattern(w, "checkers")
@@ -1869,7 +1869,7 @@ Pending() returns the list that holds the pending events of a window. If no even
 |---|---|
 | 141 | W not window open for events |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(*Pending(w))
@@ -1904,7 +1904,7 @@ Pixel() generates the colors of the pixels in the given rectangle, left to right
 |---|---|
 | 101 | a coordinate not integer |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=10,10", "fg=red")
    DrawPoint(w, 1, 0)
@@ -1929,7 +1929,7 @@ QueryPointer(W) : x, y                  produce mouse position
 relative to W (or, with no window, to the screen). It is not in the
 graphics book, which describes an earlier Icon.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    every writes(type(QueryPointer(w)), " ")
@@ -1951,7 +1951,7 @@ Raise(W) : W                            raise window to top of window stack
 
 Raise() sets a window to be "above" all other windows, so that it is not obscured by any other window.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(Raise(w)))
@@ -1985,7 +1985,7 @@ ReadImage() loads an image from file s1, placing its upper-left corner at x,y. I
 
 **Gcon:** the file may be GIF, PNG, JPEG, BMP or QOI.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=10,10", "fg=red")
    FillRectangle(w)
@@ -2019,7 +2019,7 @@ TextWidth() returns the width of string s, in pixels, as drawn using the current
 |---|---|
 | 103 | s not string |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(TextWidth(w, ""), " ", TextWidth(w, "ii") <= TextWidth(w, "iiii") & "wider")
@@ -2046,7 +2046,7 @@ Uncouple() frees the window W. If no other bindings to the same canvas exist, th
 |---|---|
 | 140 | W not window |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    k := Couple(w, Clone(w))
@@ -2075,7 +2075,7 @@ WAttrib() sets and generates window attribute values. Each string of the form na
 | 109 | s1, s2, ..., sn not string |
 | 145 | an attribute does not exist |
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=100,80")
    write(WAttrib(w, "size"), " ", WAttrib(w, "fg=green", "fg"))
@@ -2105,7 +2105,7 @@ WDefault() returns the value of option s2 for the program named s1 as registered
 
 **Gcon:** there are no such defaults (X resources) here, so WDefault() fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(WDefault(w, "prog", "font") | "no default")
@@ -2126,7 +2126,7 @@ WFlush(W) : W                           flush pending output to window
 
 WFlush() forces the execution of any window commands that have been buffered internally and not yet executed.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(WFlush(w)))
@@ -2161,7 +2161,7 @@ WriteImage() writes an image of the rectangular area (x,y,w,h) to the file s. It
 
 **Gcon:** the format is the one the name's extension says: .png, .jpg, .bmp or .qoi, and GIF otherwise.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=10,10")
    write(image(WriteImage(w, "/tmp/gcon-doc-write.gif")))
@@ -2191,7 +2191,7 @@ WSync() synchronizes the program with the graphics server on a clientserver grap
 
 **Gcon:** WSync() waits until Gcon's display server has carried out everything asked of it for W.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    write(image(WSync(w)))
@@ -2214,7 +2214,7 @@ window_1:1(demo)
 
 The value of &col is normally the column location of the mouse at the time of the last received window event. If a window is open, &col also can be changed by assignment, which affects &x, or as a side effect of assignment to &x.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "font=mono,12")
    Pending(w, &lpress, 0, 0)
@@ -2239,7 +2239,7 @@ Output:
 
 The value of &control is the null value if the control key was depressed at the time of the last received window event; otherwise, a reference to &control fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 65536 + 1, 1)
@@ -2264,7 +2264,7 @@ control held
 
 The value of &interval is the time, in milliseconds, between the last received window event and the previous event in that window. &interval is zero if this information is not available.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 1, 1 + 3 * 65536)
@@ -2289,7 +2289,7 @@ The value of &ldrag is the integer that represents the event of dragging the mou
 
 **Icon 9.5:** its value is -7.
 
-```icon
+```gcon
 procedure main()
    write(&ldrag)
 end
@@ -2313,7 +2313,7 @@ The value of &lpress is the integer that represents the event of pressing the le
 
 **Icon 9.5:** its value is -1.
 
-```icon
+```gcon
 procedure main()
    write(&lpress)
 end
@@ -2337,7 +2337,7 @@ The value of &lrelease is the integer that represents the event of releasing the
 
 **Icon 9.5:** its value is -4.
 
-```icon
+```gcon
 procedure main()
    write(&lrelease)
 end
@@ -2359,7 +2359,7 @@ The value of &mdrag is the integer that represents the event of dragging the mou
 
 **Icon 9.5:** its value is -8.
 
-```icon
+```gcon
 procedure main()
    write(&mdrag)
 end
@@ -2379,7 +2379,7 @@ Output:
 
 The value of &meta is the null value if the meta key was depressed at the time of the last received window event; otherwise, a reference to &meta fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 1, 1)
@@ -2406,7 +2406,7 @@ The value of &mpress is the integer that represents the event of pressing the mi
 
 **Icon 9.5:** its value is -2.
 
-```icon
+```gcon
 procedure main()
    write(&mpress)
 end
@@ -2428,7 +2428,7 @@ The value of &mrelease is the integer that represents the event of releasing the
 
 **Icon 9.5:** its value is -5.
 
-```icon
+```gcon
 procedure main()
    write(&mrelease)
 end
@@ -2450,7 +2450,7 @@ The value of &rdrag is the integer that represents the event of dragging the mou
 
 **Icon 9.5:** its value is -9.
 
-```icon
+```gcon
 procedure main()
    write(&rdrag)
 end
@@ -2472,7 +2472,7 @@ The value of &resize is the integer that represents a window resizing event.
 
 **Icon 9.5:** its value is -10.
 
-```icon
+```gcon
 procedure main()
    write(&resize)
 end
@@ -2492,7 +2492,7 @@ Output:
 
 The value of &row is normally the row location of the mouse at the time of the last received window event. If a window is open, &row also can be changed by assignment, which affects &y, or as a side effect of assignment to &y.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "font=mono,12")
    Pending(w, &lpress, 30, 30)
@@ -2519,7 +2519,7 @@ The value of &rpress is the integer that represents the event of pressing the ri
 
 **Icon 9.5:** its value is -3.
 
-```icon
+```gcon
 procedure main()
    write(&rpress)
 end
@@ -2541,7 +2541,7 @@ The value of &rrelease is the integer that represents the event of releasing the
 
 **Icon 9.5:** its value is -6.
 
-```icon
+```gcon
 procedure main()
    write(&rrelease)
 end
@@ -2561,7 +2561,7 @@ Output:
 
 The value of &shift is the null value if the shift key was depressed at the time of the last received window event; otherwise, a reference to &shift fails.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 1, 1)
@@ -2588,7 +2588,7 @@ The value of &window is the subject window, the default window for most graphics
 
 **Gcon:** open() does not set &window (as in Icon 9.5); assign to it, or use the IPL's WOpen().
 
-```icon
+```gcon
 procedure main()
    write(image(&window))
    &window := open("demo", "g", "canvas=hidden")
@@ -2611,7 +2611,7 @@ Output:
 
 The value of &x is normally the x-coordinate of the mouse at the time of the last received window event. If a window is open, &x also can be changed by assignment, which affects &col, or as a side effect of assignment to &col.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, &lpress, 30, 40)
@@ -2636,7 +2636,7 @@ Output:
 
 The value of &y is normally the y-coordinate of the mouse at the time of the last received window event. If a window is open, &y also can be changed by assignment, which affects &row, or as a side effect of assignment to &row.
 
-```icon
+```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden")
    Pending(w, "a", 5, 7)

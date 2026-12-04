@@ -5,7 +5,7 @@ Tcl/Tk binding for Gcon, as a C library loaded by `loadfunc`
 (gcon-vm only; under Gcon's Go VM `loadfunc` is error 121). Native
 widgets from Icon, beside (not instead of) Icon's own graphics.
 
-```icon
+```gcon
 link tk
 
 procedure main()
@@ -20,20 +20,20 @@ end
 - `icontk.c` (about 150 lines): `tk_init`, `tk_eval` and `tk_event`,
   written to Icon 9.5's `icall.h`, so the same library also works with
   iconx.
-- `tk.icn`: stubs that load those on first use (from `$FPATH`, as the
+- `tk.gcn`: stubs that load those on first use (from `$FPATH`, as the
   IPL's `cfunc.icn` does), and helpers: `tk(word, ...)` makes one Tcl
   command of its arguments, each quoted with `tclq`; `tk_args()` gives
   the last event's words as a list.
-- `tktest.icn`: every part, with no one at the keyboard (a transparent
+- `tktest.gcn`: every part, with no one at the keyboard (a transparent
   window; Tk makes the events). Its output is the same on iconx and
   gcon-vm but for Gcon's UTF-8 text (iconx shows `"héllo"` as bytes).
-- `demo.icn`: a window with an entry, buttons and a canvas you click,
+- `demo.gcn`: a window with an entry, buttons and a canvas you click,
   and an animation run by Icon between events.
 
 Build and run (Tcl/Tk 9 from pkg-config; macOS: Homebrew `tcl-tk`, Aqua):
 
     ./build.sh
-    FPATH=. ../../bin/gcon run demo.icn
+    FPATH=. ../../bin/gcon run demo.gcn
 
 ## Design
 
@@ -56,7 +56,7 @@ run-time error 500 with Tcl's message as the offending value.
 
 ## To do, when this is taken up
 
-- Ship it: Gcon could build `libicontk.so` and put `tk.icn` on the link
+- Ship it: Gcon could build `libicontk.so` and put `tk.gcn` on the link
   path, with a default `$FPATH` (as iconx's) so `link tk` just works.
 - Faster calls: each `tk_eval` parses a script; a `tk_call(word, ...)`
   taking the words as separate arguments (Tcl_EvalObjv) would skip the

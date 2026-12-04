@@ -91,8 +91,8 @@ usage() {
 	awk '/^$/ { exit } { print }' "$pages/$1.txt"
 	echo "Run 'gcon help $1' for details."
 }
-for misuse in "run" "dis" "dis a b" "build" "build -x f.icn" "build -o" "build a.icn b.icn" \
-	"vet" "vet -x f.icn" "fmt -x" "lsp -x" "env x" "version x" "doc -x" "doc a b"; do
+for misuse in "run" "dis" "dis a b" "build" "build -x f.gcn" "build -o" "build a.gcn b.gcn" \
+	"vet" "vet -x f.gcn" "fmt -x" "lsp -x" "env x" "version x" "doc -x" "doc a b"; do
 	set -- $misuse
 	usage "$1" >"$tmp/usage"
 	case "$misuse" in

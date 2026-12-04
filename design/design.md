@@ -3864,3 +3864,48 @@ interface without `ui_atts`, saves it and quits by keys (meta-s,
 meta-q), and the file it wrote, geometry left out (each server's fonts
 size labels), is recorded. icon95's vib wrote the same file byte for
 byte; the prototype was built and run by hand.
+
+**Built (2026-12-04): step 4, Gcon reads only `.gcn`.** A file not
+named `.gcn` is refused by `gcon build`, `run`, `fmt`, `vet` and `doc`
+("PATH: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is
+icon95's)"); `gcon lsp` reads any document as Gcon and adds that
+diagnostic at its start; standard input to `gcon fmt` is Gcon.
+`self/` the same (`gconlang` fails for any other name; `build.gcn`
+refuses). `lib/ipl`, `tools/ipl`, `tools/iplclosure.sh` and
+`doc/ipl-candidates.txt` are gone: a root is a directory with
+`lib/gcon` (`root_is`), and the search paths are `IPATH` or `LPATH`
+then Gcon's library. The IPL's C functions went with them
+(`lib/libcfunc.so`, `vm/tests/cfuncs.sh`, gcon-vm's addition of the
+root's `lib` to `FPATH`, and the port of `cfunc`, which only loaded
+them: 42 ported files remain); `loadfunc` stays, as Icon 9.5's built-in
+(`experiments/tk` uses it). `gcon doc ipl` shows the ported files,
+each named by the IPL file its header names (`ipl/procs/strings`), so
+the pages keep their names; the candidates' marks are gone.
+
+The open question above, how the front end is tested once it reads
+only `.gcn`, is settled the first way (Claude, 2026-12-04): Icon's
+corpus is presented as Gcon (`tools/asgcn.sh`: `FILE.icn` copied as
+`FILE.gcn`, its `$include`s renamed, the `.icn` kept beside it as
+data; `-names` renames file names in recorded output), and icont and
+iconx stay the oracles. Two differences of Gcon's are set aside where
+they show, each named: a global declared in two files is an error
+(`src/tests/sema/link2`; `igrep` in `expected.sh`), and Gcon's built-in
+functions are names, so icont's "undeclared identifier" for one is not
+gcon's (`idolboot`'s `prefix`); `oracle.sh` and `self/tests/sema.sh`
+drop those messages. The oracle's own probes (`src/tests/sema`,
+`compile`, `pp`) stay `.icn`, icont's inputs, and are presented as Gcon
+wherever gcon reads them. Every other test reads `.gcn`: the probes of
+`fmt`, `vet`, `lsp`, `doc` and `lit`, `self/tests/lex`, the
+experiments; `tools/iconx/expect.sh` records a `.gcn` program from
+iconx as `.icn`. Icon's `cfuncs` and `extlvals` tests no longer pass
+(86 of 89), and vet's corpus lost two programs' findings (`strpsgml`,
+`gramanal`: they link IPL files Gcon does not port).
+
+`self/`'s resolver reported a global declared in two files as the
+translator's error, where the C relates it to the other declaration and
+so reports it as the linker's; the translator's error hid the linker's
+other diagnostics (`self/tests/sema.sh` on `link2`, now presented to
+it). It now does as the C. Still to do: cull the code of Icon 9.5's
+mode (the `gcon` flag the lexer, parser and resolver still take, and
+what hangs on it), which nothing now reaches; `gcon vet -icon95` stays,
+for code that must also run under icon95.

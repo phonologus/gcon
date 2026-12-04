@@ -93,7 +93,7 @@ echo "parse: mutants: $made made; trees identical in $ntree; $nrej rejected by b
 # Gcon's own sources (all of gcon's tree but the IPL's copy), against
 # the C parser, unpreprocessed.
 gsame=0 gboth=0
-find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
+find "$here" -name '*.gcn' -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
 while read -r f; do
 	$C trees "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$P" "$f" >"$tmp/m" 2>/dev/null; mok=$?

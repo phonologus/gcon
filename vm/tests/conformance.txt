@@ -6,7 +6,6 @@ augment
 btrees
 case
 center
-cfuncs
 checkc
 checkfpc
 ck
@@ -22,7 +21,6 @@ errkwds
 errors
 evalx
 every
-extlvals
 fncs
 fncs1
 gc1

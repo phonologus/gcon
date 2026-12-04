@@ -1,32 +1,27 @@
-A Gcon root is a directory holding the Icon Program Library (lib/ipl),
-Gcon's own library (lib/gcon) and gcon-vm (libexec), as a Go root holds
-Go's library and tools. A checkout that build.sh has built is a root.
-gcon finds its root from its own location (bin/..); GCONROOT names
-another.
+A Gcon root is a directory holding Gcon's library (lib/gcon) and
+gcon-vm (libexec), as a Go root holds Go's library and tools. A
+checkout that build.sh has built is a root. gcon finds its root from
+its own location (bin/..); GCONROOT names another.
 
-A declaration "link name" in a .icn file links name.icn, and in a
-.gcn file name.gcn (each language links only its own), the first
-found of:
+A declaration "link name" links name.gcn, the first found of:
 
-	name.icn (or .gcn) in the current directory
-	name.icn (or .gcn) in each directory of IPATH
-	the IPL's procedures: lib/ipl/procs, then lib/ipl/gprocs
-	Gcon's own library: lib/gcon, then lib/gcon/gprocs (.gcn files only)
+	name.gcn in the current directory
+	name.gcn in each directory of IPATH
+	Gcon's library: lib/gcon, then lib/gcon/gprocs
 
 A file that declares main is passed over: it is a program, not a
 library. Gcon links from source, so no .u1 or .u2 files are needed or
 written; nothing is written beside your sources.
 
-In a .gcn file, a procedure or global whose name begins with _ is a
-name only in that file, and a global is declared in one file: the
-files linked see it without declaring it again (gcon help icon95).
+A procedure or global whose name begins with _ is a name only in its
+file, and a global is declared in one file: the files linked see it
+without declaring it again (gcon help icon95).
 
 A directive "$include file" includes the first found of:
 
 	file, as named (relative to the current directory)
 	file in each directory of LPATH
-	the IPL's include files: lib/ipl/incl, then lib/ipl/gincl
-	Gcon's own include files: lib/gcon/gincl
+	Gcon's include files: lib/gcon/gincl
 
 IPATH and LPATH hold directories separated by spaces or colons, as
 icont's do. "gcon env" prints both search paths in full.
@@ -37,13 +32,14 @@ directory, it searches the linking file's own directory, then the
 editor's workspace folders (and before IPATH, the directories the
 editor's "ipath" setting names). It finds $include files the same way.
 
-Gcon's own library is searched last, so it never hides a file of the
-IPL. It holds unicode (usets and their classes; gcon help unicode);
-gcon, which every Gcon program links; and the IPL's files that Gcon's
-programs need, ported to Gcon: strings, lists, options, io, numbers
-and the rest of the procedures in lib/gcon, the graphics procedures
-(graphics, wopen, the vidgets, vsetup, dialog, ...) in lib/gcon/gprocs,
-and their include files vdefns.gcn and keysyms.gcn in lib/gcon/gincl.
-With -nographics, the gprocs and gincl directories are not searched.
+Gcon's library holds unicode (usets and their classes; gcon help
+unicode); gcon, which every program links; and the Icon Program
+Library's files that Gcon's programs need, ported to Gcon (gcon doc
+ipl): strings, lists, options, io, numbers and the rest of the
+procedures in lib/gcon, the graphics procedures (graphics, wopen, the
+vidgets, vsetup, dialog, ...) in lib/gcon/gprocs, and their include
+files vdefns.gcn and keysyms.gcn in lib/gcon/gincl. With -nographics,
+the gprocs and gincl directories are not searched. The rest of the IPL
+is Icon 9.5's, for icon95.
 
 See also: gcon help environment.

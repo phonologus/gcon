@@ -1,5 +1,5 @@
 usage: gcon doc [-raw | -html | -man | -text | -http addr] [-path] [name]
-       gcon doc [-raw | -html | -man | -text | -http addr] file.icn [name]
+       gcon doc [-raw | -html | -man | -text | -http addr] file.gcn [name]
        gcon doc -list
        gcon doc ipl
        gcon doc -check
@@ -30,13 +30,12 @@ help pages are help/index and help/NAME (help/run). gcon doc -list
 lists the topics.
 
 When nothing in the tree has the name, doc looks in the Icon Program
-Library: a file (strings) or a procedure (WOpen), or explicitly
-ipl/strings, shown from its header comment as Arizona wrote it, apart
-from Gcon's own pages. gcon doc ipl lists its files (gcon doc -text ipl
-as text); those marked "candidate" are candidates for Gcon's standard
-library (doc/ipl-candidates.txt).
+Library's files ported to Gcon's library: a file (strings) or a
+procedure (WOpen), or explicitly ipl/strings, shown from its header
+comment as its author wrote it, apart from Gcon's own pages. gcon doc
+ipl lists them (gcon doc -text ipl as text).
 
-Given an Icon source file, doc shows its doc comments, as go doc shows a
+Given a Gcon source file, doc shows its doc comments, as go doc shows a
 package's: the comment at the top of the file, and each procedure,
 record and global with the comment directly above it (or an IPL-style
 "#:" on its line); given a name too, that declaration alone.

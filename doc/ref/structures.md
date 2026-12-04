@@ -16,7 +16,7 @@ If X is a set, delete(X, x) deletes x from X. If X is a table, delete(X, x) dele
 |---|---|
 | 122 | X not set or table. |
 
-```icon
+```gcon
 procedure main()
    S := set(["a", "b", "c"])
    delete(S, "b")
@@ -44,7 +44,7 @@ get(L) produces the leftmost element of L and removes it from L, but fails if L 
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    Q := []
    put(Q, "first", "second")
@@ -78,7 +78,7 @@ If X is a table, insert(X, x1, x2) inserts key x1 with value x2 into X. If X is 
 |---|---|
 | 122 | X not set or table |
 
-```icon
+```gcon
 procedure main()
    T := table()
    insert(T, "x", 10)
@@ -107,7 +107,7 @@ key(T) generates the keys in table T.
 |---|---|
 | 124 | T not table |
 
-```icon
+```gcon
 procedure main()
    T := table()
    T["one"] := 1
@@ -145,7 +145,7 @@ list(i, x) produces a list of size i in which each value is x.
 | 101 | i not integer |
 | 205 | i \< 0 |
 
-```icon
+```gcon
 procedure main()
    L := list(3, 0)
    L[2] := 5
@@ -176,7 +176,7 @@ If X is a set, member(X, x) succeeds if x is a member of X but fails otherwise. 
 |---|---|
 | 122 | X not set or table |
 
-```icon
+```gcon
 procedure main()
    S := set([1, 2, 3])
    write(member(S, 2))
@@ -205,7 +205,7 @@ pop(L) produces the leftmost element of L and removes it from L, but fails if L 
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    stack := []
    push(stack, 1)
@@ -234,7 +234,7 @@ pull(L) produces the rightmost element of L and removes it from L, but fails if 
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    L := [1, 2, 3]
    write(pull(L), " ", *L)
@@ -261,7 +261,7 @@ push(L, x1, x2, ..., xn) pushes x1, x2, ..., onto the left end of L. Values are 
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    L := [1, 2]
    push(L, 3, 4)
@@ -290,7 +290,7 @@ put(L, x1, x2, ..., xn) puts x1, x2, ..., xn onto the right end of L. Values are
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    L := [1, 2]
    put(L, 3, 4)
@@ -323,7 +323,7 @@ set(L) produces a set whose members are the distinct values in the list L.
 |---|---|
 | 108 | L not list |
 
-```icon
+```gcon
 procedure main()
    S := set([3, 1, 3, 2, 1])
    write(*S)
@@ -361,7 +361,7 @@ sort(X, i) produces a list containing values from x. If X is a record, list, or 
 
 **Gcon:** usets sort after csets, and ksets after usets. sort(K) of a finite [kset](unicode.md#kset) is its strings in byte order (an infinite one is run-time error 116, as !K is).
 
-```icon
+```gcon
 procedure main()
    every writes(image(!sort([3, "a", 1.5, 2, &null, "B"])), " ")
    write()
@@ -403,7 +403,7 @@ sortf(X, i) produces a sorted list of the values from the record, list, or set X
 | 125 | X not list, set, or a record |
 | 205 | i = 0 |
 
-```icon
+```gcon
 record point(x, y)
 procedure main()
    pts := [point(3, "c"), point(1, "b"), point(2, "a")]
@@ -435,7 +435,7 @@ table(x) produces a table with a default value x.
 |---|---|
 | `x` | &null |
 
-```icon
+```gcon
 procedure main()
    count := table(0)
    every count[!"banana"] +:= 1

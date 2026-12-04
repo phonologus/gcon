@@ -2,14 +2,14 @@
 
 A doc comment is the comment directly above a procedure, record or
 global declaration, with no blank line between them. `gcon doc
-prog.icn` shows a file's doc comments, as `go doc` shows a package's;
-`gcon doc prog.icn name` shows one declaration's; and the language
+prog.gcn` shows a file's doc comments, as `go doc` shows a package's;
+`gcon doc prog.gcn name` shows one declaration's; and the language
 server shows a declaration's doc comment when you hover over its name.
 The comment at the top of a file, separated from the first declaration
 by a blank line (or followed by code that is not a declaration), is the
 file's own.
 
-```icon
+```gcon
 # total adds up the numbers in L, which may be integers or reals.
 #
 # It fails for an empty list:
@@ -66,7 +66,7 @@ the tag at the comment's column 40, one blank line between blocks, and
 the fields together with their values aligned, a Default's or Error's
 items one to a line:
 
-```icon
+```gcon
 # ucount(s, c) : i                        count elements
 #
 # ucount(s, c) produces the number of elements of s, under the step in

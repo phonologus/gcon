@@ -1,9 +1,0 @@
-# Without link gcon (or unicode), a uset literal, a $"..." string and
-# &uset are errors, as in Icon 9.5; the language server reports what
-# gcon build reports.
-procedure main()
-   write(*$'abc')
-   write($"abc")
-   write(*&uset)
-   write(*'abc')
-end
