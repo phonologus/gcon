@@ -3688,8 +3688,9 @@ which answers the vet idea above for `.gcn` (it stays a possible check
 for `.icn` programs).
 
 Open, to settle before building:
-- a module is a file (as `lib/gcon` now) or a directory (Go's
-  package);
+- decided (Sean, 2026-12-04): a module is a file, as `lib/gcon` has
+  it (Go's package directories are an elegant hack for a scale
+  Gcon is nowhere near, yet);
 - the main file: a module of its own, or the program's unqualified
   names;
 - records in modules (now an error): the type `m.point`, but Icon's
