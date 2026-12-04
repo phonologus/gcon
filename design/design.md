@@ -972,6 +972,127 @@ link no longer resolves, and the driver's error, and the language
 server's (through vet, `VetLinkMissing`), say "Gcon's utf8 is now link
 gcon". The sections above keep their history's names.
 
+### The step: how it was reached (Sean and Claude, 2026-12-02)
+
+Worked out in the workspace's `notes/step.txt` (retired 2026-12-04;
+this section and "Sets of strings: what was tried" keep what it
+established). The decisions that follow it build on these.
+
+**Generalized Icon.** Icon's scanning is parameterised by two things
+Arizona fixed at the byte: a *step* (how far one element goes, `i +
+1`) and a *membership test* (is this element in that set, a cset).
+Every scanning function is a shape over those two: `any` one element
+in the set, `many` a run, `upto` the positions before members, `bal`
+runs with nesting, `move` n elements, `trim` elements from the right.
+Gcon names the two parameters and keeps Arizona's values as the
+defaults, so every 9.5 program, and every expression outside a `with`,
+is the default instance. (Icon itself generalised SNOBOL's patterns
+into ordinary expressions in the same way.)
+
+**Segmentation, not encoding.** A step decides where elements are:
+bytes, code points, graphemes, words, lines, each a segmentation of
+the one below. Encodings are another axis. Everything that compares an
+element with something the program wrote (a literal, a set, `find`'s
+argument, `map`'s tables, `==`, table keys) compares bytes, and the
+program's side is UTF-8 because the source is: under a UTF-16 step
+`s[1]` of "é" would be `"\xe9\x00"` and `any('a')` would fail on
+`"a\x00"`. So the step abstracts segmentation only; UTF-8 is the
+internal encoding (ASCII is itself, it self-synchronises, and byte
+order is code point order), and other encodings are converted at I/O,
+Go's way (`unicode/utf16`). Notes for that library, when it comes: a
+module per family, both directions and a byte order (a BOM read on
+input, written when asked); invalid input fails by default, with a
+replacing variant; unpaired surrogates (Windows file names) need
+WTF-8 if ever; a stream reader holds back a cut unit, as `ufull` does.
+
+**Positions are Icon's, held as bytes.** Icon defines positions
+*between* characters and never mentions bytes; Arizona is the case
+where an element is a byte, so its positions look like C's indices.
+Under a step everything positional moves together (`s[i]`, `*s`, `!s`,
+`?s`, `&pos`, `tab`, `move`, the scanning functions' results, `left`,
+`reverse`, ...), while the representation stays bytes and `==`, `<<`,
+hashing, `ord`, `char`, `image` and I/O stay bytes always. No integer
+position can then fall inside an element, so `find` and `match` are
+aligned by construction and `*s` is still a position. The prices:
+`s[i]` is a walk (the boundary array, below, makes it a lookup), and
+non-additivity: under graphemes `s ||:= c` may leave `*s` unchanged
+(a combining mark joins the element before). That is grapheme
+algebra, not Gcon's (Sean); the docs show it.
+
+**Crossing steps.** A position means something only under the step it
+was computed by. `&pos` is held in bytes and read and assigned through
+the scan's step, with error 220 where it is not on a boundary: the
+one implicit crossing, and a checked one. An integer passed between
+code under different steps (to the IPL, say) cannot be checked: it is
+Python 2's byte-offset bug, and Gcon can only make it visible: the
+step as an ordinary parameter, explicit casts, a vet warning. Typed
+positions (Swift's `String.Index`) are safe but end integer arithmetic
+on positions, too far from Icon. **Not built:** the two casts (the
+byte position of element position i in s, and back, failing off a
+boundary), and vet's warning (a position computed under a step passed
+straight to a procedure that takes no step).
+
+**Segment first.** A C built-in cannot call a Gcon procedure (gcon-vm
+never recurses in C). The options were (A) a re-entrant interpreter,
+ruled out (vm/design, "Built-ins that call back"); (B) resumable
+built-ins, each a state machine; (C) handing over to a Gcon
+implementation of the function; (D) segment first: the built-ins read
+a boundary array (the byte offsets of s's elements under the step),
+cached per string and step, filled in C for the built-in steps and in
+Gcon for a user's. D was chosen because everything bolted on beside
+the stepper derives from the array: the back step is a binary search
+(no mirror to register), the casts are lookups, the cache is the
+array, the `&pos` check is membership in it, and a step's contract
+(pure, increasing) is what a segmentation is, checked on the array
+(error 205). One O(n) pass per new string and step, 4 bytes an
+element; a step in Gcon costs a call per element (about 0.3 µs), once
+per string.
+
+**Built in to graphemes (Sean).** Icon is still seen as a
+text-processing language and the mailing list's interest is
+graphemes, so bytes, code points and graphemes are steps in C, fast; a
+user's step in Gcon is supported and documented as markedly slower.
+Unicode's other segmentations (words and sentences, UAX #29; line
+breaks, UAX #14) can be added as built-in steps if wanted. BiDi (UAX
+#9) and shaping are not segmentation at all: they are libraries,
+whatever the step design (the display servers' text is a graphics
+question).
+
+**Scope: lexical for random access, dynamic for scanning.** Scanning
+is already dynamically scoped (`&subject` and `&pos` are seen by
+matching procedures), random access is not; each keeps that scoping.
+`&step` (per procedure, dynamic) blurred them and is withdrawn (below):
+it made `*s` depend on a value set elsewhere, allowed a crossing in
+mid-procedure by assignment, and gave a built-in passed as a value its
+caller's step. An inner `with` in a scan changes the scan's step for
+its extent (`&pos` checked on each side), rather than being forbidden
+or starting a nested scan. `with` is an expression, as `while` is,
+because Icon has no blocks (`{...}` is a compound expression); no
+identifier `with` was found in the IPL, Arizona's tests or `icn/`
+(2026-12-02).
+
+**Error numbers.** 156 (step expected, a type error) and 220
+(position not on a boundary, a value error) were chosen free in gcon,
+Unicon (`data.r`: 1xx to 192, 2xx to 218, 224, 240) and Object Icon
+(1xx to 179, 2xx to 219), so that `&errornumber` means one thing
+across the Icons where it can; 129/130 and 217/218, next in sequence,
+are taken by both. (Gcon's own 127/128 already clash; not worth
+moving.)
+
+**Parked.** Porting the IPL to steps: `lib/ipl` stays as it is
+(grandfathered, bytes, tracked from upstream); procedures worth a
+place in Gcon's library are ported into `lib/gcon`, deliberately:
+classify by a static scan (byte-natured: `ord`, `char`, bit
+operations, binary formats; text-natured: scanning, positions,
+`left`, `map`, `reverse`), close over the call graph
+(`tools/iplclosure.sh`) so that helpers get the step too, and prove
+each port under `&bytes` identical to the IPL original on the corpus
+(the IPL as oracle); start from `doc/ipl-candidates.txt`. Also parked:
+a function giving a string's elements as a list (Go's `[]rune(s)`:
+the random-access form under a step), the encodings library,
+normalization's siblings (word and sentence steps, line breaking),
+BiDi.
+
 ### Withdrawn (Sean, 2026-12-02): `&step`
 
 `&step`, a per-procedure keyword naming the step (what a character
@@ -989,7 +1110,8 @@ points and graphemes are steps in C. The decision follows.
 
 ### Decision (Sean, 2026-12-02): `with p do e`
 
-The design is the workspace's `notes/step.txt`; it is built in stages.
+The design is "The step: how it was reached", above; it is built in
+stages.
 
 **Built (random access):** `with` is reserved where a file links gcon
 (the lexer tokenizes again with it reserved when the file has both the
@@ -1060,8 +1182,8 @@ copied into other programs (Sean's editors). `left`, `right`, `center`,
 columns is left to the users (Sean: start conservatively).
 
 **Built (steps in Gcon):** a procedure p(s, i), producing the end of
-the element that begins at byte position i, is a step (decision D in
-`notes/step.txt`): the built-ins never call it, they read the boundary
+the element that begins at byte position i, is a step ("Segment first",
+above): the built-ins never call it, they read the boundary
 array as for the built-in steps. Where one is missing, `step_bounds`
 leaves the built-in by `longjmp` (code 2; every step-aware operation
 asks for its arrays before it changes anything, and `detab`/`entab`
@@ -2969,12 +3091,12 @@ Decided (Sean, 2026-11-27): the internal notes are in `design/` (and
 
 The uset was made a set of strings (8ae3c8e: `${...}`, ranges of
 strings and interval notation, `&U`), then read by the step (5d62974,
-52a172b: the step gave the alphabet). All three are reverted, on the
-branch `predicates`. A code point is a letter of the alphabet and a
-string a word over it: one set holding both made the set infinite,
+52a172b: the step gave the alphabet). All three are reverted
+(7197894, first on the branch `predicates`). A code point is a letter
+of the alphabet and a string a word over it: one set holding both made
+the set infinite,
 its complement unable to keep its strings, and membership dependent on
-the step (the workspace's `notes/step.txt`, "Usets are sets of code
-points again", and "Holding it wrong" before it).
+the step ("Sets of strings: what was tried", below).
 
 - **A uset is a set of characters**: code points, and the bytes that
   are not valid UTF-8, as before 8ae3c8e. It is written `$'...'`, with
@@ -3026,3 +3148,164 @@ category error, as asking whether a syllable is in {a, e, i} is.
   wanted: the Introduction's accent-blind search finds a bare vowel
   by code point after NFD, then takes the grapheme by `with &graphemes
   do move(1)`.
+- **Superseded in part (2026-12-04):** under a segmenting step the
+  scanning functions take a kset ("Decision (Sean, 2026-12-04):
+  ksets", below); a cset or uset there stays error 157.
+
+### Sets of strings: what was tried (Sean and Claude, 2026-12-02 to 04)
+
+Graphemes made sets of characters hard, because a grapheme is a
+string. Six designs were tried in three days, four of them built; what
+each established is kept here, since the kset (below) is assembled
+from their working parts.
+
+1. **One set of strings for everything** (S1 to S4, 8ae3c8e,
+   reverted). Membership as "is this element, a string, in the set",
+   so csets, usets and grapheme sets are one kind; `${...}` with
+   string ranges and interval notation; `&U`. Facts found:
+   - *Order.* Byte order on UTF-8 is code point order: total, stable,
+     the order of `<<` and `sort`, Go's `sort.Strings`. Collation (é
+     with e, ß with ss) is a library's service, never a set's order.
+     Membership is by bytes, as `==` is: precomposed and decomposed
+     é are different members; normalization is explicit.
+   - *Successors.* Every string s has a least successor, `s ||
+     "\x00"`: an excluded lower end is a closed one. No string has a
+     greatest predecessor ("l", "lz", "lzz", ... below "m"), so only
+     an upper end needs marks: closed, open or absent.
+   - *Enumeration.* A string interval cannot be generated in byte
+     order (between "a" and "b" lie "a\x00", "a\x00\x00", ...;
+     shortlex would enumerate, but is not the set's order). Arizona's
+     precedent: an operator with no meaning for its value is a
+     run-time error (`*x` 112, `?x` 113, `!x` 116); a conversion that
+     cannot be made fails.
+   - *What broke:* letters and words in one type. `"a".."z"` holds
+     "apple"; a lexicographic range is asymmetric at the top (a + U+0301
+     is in `"a".."z"`, z + U+0301 is not), cured for classes by
+     half-open ranges `[c, c+1)`, "the strings beginning with c".
+2. **The step gives the alphabet** (5d62974, 52a172b, reverted). `*u`,
+   `!u`, `member(u, s)` read the uset through the step in force,
+   `u ∩ A(p)`; a stray byte read as U+FFFD for membership. Sound
+   (restriction to an alphabet is a Boolean homomorphism: `(~u) ∩ A =
+   A - (u ∩ A)`), but machinery for taming an infinity the literal
+   had created, and a set's meaning hung on where it was used.
+3. **Enumerations instead of ranges** (not built). A set written as a
+   string split by the step: SNOBOL's `ANY('aeiou')`, Icon's
+   `any("aeiou")`. Finite by construction, but complement (`many(~'
+   ')` is everyday Icon) needs cofinite sets, and "a letter with any
+   marks" is lost.
+4. **Predicates, sets by intension** (branch `predicates`, d66a271 and
+   ac228cc, reverted by 1b08062). A procedure accepted where a set is,
+   with a mixed algebra and Zermelo's separation deciding which results
+   can be counted (`u ** p` finite when u is). What broke ("Holding it
+   wrong", Sean): every example ran unchanged in plain 9.5 as a
+   matching procedure over `move(1)`, step-aware for free, so the
+   predicates only duplicated `with` inside the runtime and turned the
+   primitives into higher-order functions. The mechanism they needed,
+   built-ins that call back by continuation, is built and parked on
+   the branch (`vm/design/design.md`, "Built-ins that call back").
+5. **Code points again, with a base rule** (7197894), then **error 157**
+   (above): a uset tests code points; under graphemes it tested the
+   base for a few hours, then not at all: asking whether a grapheme is
+   in a set of letters is a category error.
+6. **Sets with their universe, `<U, S>`** (not built). Complement is
+   only defined relative to a universe; csets never showed it, all
+   sharing `&cset`. Icon already obeys this: csets have `~`, sets
+   (no universe) do not. As a value carrying any U it fails: difference
+   cannot be component-wise (`<U,S> -- <U,T>` would have an empty
+   universe), mixed universes break De Morgan (`~(A ** B)` and `~A ++
+   ~B` get different universes), and Icon's sets as `<all values, S>`
+   cannot enumerate a complement. Fixed universes per type, the kset's,
+   keep the point and lose the problems.
+
+The kset takes the interval representation from 1, the base rule from
+5 as an explicit function (`prefix`), and a universe per type from 6;
+it leaves out what broke: letters and words in one type, a set read
+through the step, and syntax for string intervals.
+
+### Decision (Sean, 2026-12-04): ksets
+
+A third set type beside the cset and the uset (K for Kleene):
+
+| type | members | universe | finite |
+|---|---|---|---|
+| cset | bytes | `&cset` | yes |
+| uset | characters (code points, stray bytes) | `&uset` | yes |
+| kset | strings | `&kset`, every string | no |
+
+Csets and usets are unchanged. A kset is an immutable value, as a
+cset: `++`, `**`, `--`, and `~` relative to `&kset`; `===` by value;
+a table key by value; `type(K)` is "kset"; in `sort`'s order of types
+it follows the uset.
+
+- **Ksets never follow the step.** A kset is a set of strings: `*K`
+  counts strings, `!K` generates them in byte order, `member(K, s)`
+  tests s. Only finite ksets can be counted or generated: `*`, `?`,
+  `!` (and `sort`) on an infinite one are errors 112, 113 and 116.
+  Membership always works. (The step-relative reading was design 2's
+  trap.)
+- **Under every step** `any`, `many`, `upto`, `bal` and `trim` take a
+  kset, testing each element (a byte, a character, a grapheme, a
+  user's element) as a string. A cset or uset under `&graphemes` or a
+  user's step stays error 157, whose text points to ksets.
+- **Constructors, no literal** (Sean: revisit a restricted literal if
+  constructors prove burdensome, defining an alphabet say):
+  - `kset(x)`: exactly x's members: a list's strings, a uset's
+    one-character strings, a cset's one-byte strings. A plain string
+    is an error: `{"abc"}` or `{"a", "b", "c"}` is ambiguous.
+  - `prefix(x)`: every string beginning with one of x's members: a
+    string, a list of strings, a uset or a cset. "Graphemes whose base
+    is a letter" is `prefix(letters)`, the withdrawn base rule as a
+    function; `prefix("")` is `&kset`.
+  - `uset(K)`, `cset(K)`: K's one-character, one-byte members. Always
+    defined, even for an infinite K (there are finitely many
+    characters), and lossy, as 9.5's `cset("hello")`.
+  - `&kset`, every string.
+- **No implicit coercions** between strings, csets, usets and ksets:
+  a kset operator with another kind of operand is a run-time error (a
+  new 1xx, "kset expected", chosen free across the Icons as 156 was).
+- **Representation**: canonical, sorted, disjoint half-open intervals
+  `[lo, hi)` of strings in byte order, `hi` possibly absent; a closed
+  upper end b is `[.., b || "\x00")`. A member p is `[p, p ||
+  "\x00")`; `prefix(p)` is `[p, q)`, q being p with its trailing
+  `\xff` bytes dropped and its last byte incremented (absent if none
+  is left). Membership is a binary search; the algebra is a merge;
+  complement swaps gaps for intervals. The interval form is internal
+  only.
+- **image reads back** (Sean): `image(K)` is an expression of
+  `kset(...)` and `prefix(...)` over list and uset literals with `~`,
+  `++` and `--` (`kset(["ch", "dz"])`, `prefix($'a..z')`,
+  `prefix("a") -- prefix("ab")`, `~kset([""])`), canonical (one kset,
+  one image) and as short as can be found: the complement's form under
+  `~` where it is shorter. Every kset has one, since every kset is
+  made from `kset` and `prefix` by the operators, so every interval
+  end is a member's successor or a prefix's bound; turning intervals
+  back into prefixes is CIDR aggregation (address ranges into
+  prefixes), with differences allowed to keep it short.
+- **Built programs are unchanged** (format 4): ksets have no literal,
+  and built-ins are named, not numbered, in the program.
+
+**Plan of work.**
+
+1. gcon-vm: `T_KSET` and `vm/src/kset.c`, from 8ae3c8e's
+   `vm/src/uset.c` (canonical ranges, successors, membership, merge,
+   complement, size, generation, hash, compare), without its literal
+   and step-reading parts; the type's places in `gc`, `conv`,
+   `image`, `ops`, `struct`, `trace`, `type`, `sort`, `copy`.
+2. Built-ins (Gcon files only): `kset`, `prefix`, `&kset`, `member`,
+   the kset cases of `uset` and `cset`, the operators, the errors.
+3. Scanning: `any`, `many`, `upto`, `bal`, `trim` with a kset under
+   every step; error 157's text.
+4. `image` and its round trip: random ksets built from the
+   constructors and operators, each image compiled and run, `===` to
+   the original (as 8ae3c8e checked its ranges by brute force).
+5. Tests (`vm/tests/programs/kset.icn`: the algebra and De Morgan,
+   finite and infinite, both conversions, `prefix` at `\xff` and `""`,
+   scans under each step, a decomposed "Käse" by `prefix(letters)`),
+   `programs.sh`, `expected.sh`, the fmt and lsp goldens, `help.sh`,
+   `doc.sh`, the sanitizers; `conformance.sh` untouched (9.5 files
+   cannot see ksets).
+6. Docs: `doc/ref` entries (`kset`, `prefix`, `&kset`, with examples
+   `gcon doc -test` runs), `doc/unicode.md`, `doc/ref/errors.md`,
+   the help pages, and the Introduction's grapheme scans by
+   `prefix`. Editors need nothing: no syntax, and `gcon lsp` reads
+   the built-ins' names from `src/builtin.inc`.

@@ -1289,11 +1289,13 @@ generational, bump-pointer collector ("Where performance stands")
 would keep a nursery in the cache but must move objects, and is still a
 project of its own.
 
-## Planned (Sean, 2026-12-03): built-ins that call back
+## Planned (Sean, 2026-12-03): built-ins that call back (parked)
 
-Not built. Predicates (procedures as sets, `notes/step.txt`, "Predicates:
-sets by intension") need `any`, `many`, `upto`, `bal`, `trim` and
-`member` to call a Gcon procedure per element. A user's step avoided
+Built and parked on the branch `predicates` (d66a271; its clients
+reverted by 1b08062), not on trunk. Predicates (procedures as sets,
+`design/design.md`, "Sets of strings: what was tried", 4; withdrawn:
+matching procedures do the same) needed `any`, `many`, `upto`,
+`bal`, `trim` and `member` to call a Gcon procedure per element. A user's step avoided
 the need (`_stepfill`: the built-in leaves by `longjmp`, the step fills
 its boundaries in Gcon, the built-in runs again from the start); this is
 the general mechanism.
