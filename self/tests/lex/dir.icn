@@ -1,0 +1,6 @@
+$define X 1
+  $ include
+$
+procedure main()
+   write(X)
+end

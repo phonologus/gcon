@@ -3402,3 +3402,43 @@ The order:
    step calls, boundaries cached per string), portable only.
 
 Past the lexer (parser, compiler), self-hosting is Sean's decision.
+
+**The lexer, built and measured (2026-12-04).** `self/lex.icn` is
+Icon 9.5's lexer in Gcon: the step `token` cuts source into tokens,
+blank runs, newlines, comments and directive lines (operators by
+icont's longest prefix, inside the step); every other decision is
+kset membership: reserved words, `prefix(&letters ++ '_') -- reserved`,
+numbers (`prefix(&digits) ++ prefix([".0", ..., ".9"])`), icont's
+Beginners and Enders for semicolon insertion. `self/tests/lex.sh`:
+token streams identical to icont's on all 1188 corpus files (the C
+lexer's count in `oracle.sh`), 300 mutants, and hand-made cases against
+the C lexer (directives, digraphs, continued literals, each lexical
+error). Two of Icon's own traps met on the way: `return &pos` inside a
+scan returns the restored `&pos` (iconx agrees; `.&pos`), and `move(1)
+== "^"` failing undoes the move.
+
+Profile, 2.3 MB of the corpus (569,000 elements, 306,000 tokens),
+gcon-vm on arm64, linear in size:
+
+| | ms |
+|---|---|
+| the step procedure called in a plain loop | 96 |
+| `*src` under the step (boundaries found and cached) | 104 |
+| `!src` under the step | 130 |
+| the lexer, without output | 255-273 |
+| the lexer, writing icontok's stream | 465 |
+
+So the step machinery itself, the calls into Icon and the boundary
+bookkeeping, is under 10 ms of 270 (about 3%), `!`'s substrings another
+26. The time is ordinary interpretation: the step's own scanning (about
+a third) and the classification by ksets, line counting and semicolon
+logic (about half). Output is iconx's cost too (600,000 writes: 0.33 s
+of system time in each).
+
+Step 4, recommended (Claude; Sean decides): the callback mechanism is
+not needed for speed here: what it would save is the 3%. User steps
+are practical as they are (about 5 MB/s, twice the C lexer's time); what
+would speed idiomatic Gcon is the interpreter's general speed
+(quickening, `jit/design.md`), and kset membership if the profile ever
+names it. `predicates` stays parked unless something other than speed
+calls for it.
