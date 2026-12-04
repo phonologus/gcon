@@ -260,7 +260,7 @@ typedef struct PComp {
 	Lines lines; /* when there is no map */
 	const char *file; /* the file of the code being compiled (see emit) */
 	Proc *proc;
-	const char *gname; /* the procedure's global name: module.name in a library module */
+	const char *gname; /* the procedure's global name: scope.name if private */
 	Node *decl;
 	InstrVec code;
 	VEC(int32_t) pos;   /* label -> code index, or -1 */
@@ -2632,8 +2632,7 @@ static int cmplocals(const void *a, const void *b) {
 }
 
 /* gname is the global name of the procedure name declared in sf:
- * scope.name in a module of Gcon's library, or for a .gcn file's private
- * name (sema_scope, sema_globalname). */
+ * scope.name for a .gcn file's private name (sema_scope, sema_globalname). */
 static const char *gname(const SemaFile *sf, const char *name) {
 	const char *scope = sema_scope(sf, name);
 	if (!scope)
@@ -2738,8 +2737,8 @@ static void collectname(void *ctx, const char *key, size_t n, void *val) {
 	VPUSH(*(StrVec *)ctx, xstrndup(key, n));
 }
 
-/* collectmodname collects the global names of a library module's
- * procedures and globals: module.name (sema_globalname). */
+/* collectmodname collects the global names of the private procedures
+ * and globals: scope.name (sema_globalname). */
 static void collectmodname(void *ctx, const char *key, size_t n, void *val) {
 	(void)key, (void)n;
 	SymVec *v = val;
@@ -2757,10 +2756,8 @@ typedef struct ProcInfo {
 /* invocable records which globals string invocation can find. icont's
  * linker discards the globals that main does not reach, directly or
  * through the procedures it refers to, unless they are declared
- * invocable (lglob.c, scanrefs); "invocable all" keeps them all. A name
- * declared invocable keeps a library module's procedure of that name
- * too (mods: the modules among the program's files). */
-static void invocable(Compiler *c, const StrVec *mods) {
+ * invocable (lglob.c, scanrefs); "invocable all" keeps them all. */
+static void invocable(Compiler *c) {
 	if (c->invocall)
 		return;
 	size_t n = c->prog->globals.n;
@@ -2769,12 +2766,6 @@ static void invocable(Compiler *c, const StrVec *mods) {
 	VPUSH(work, "main");
 	for (size_t i = 0; i < c->invoc.n; i++) {
 		VPUSH(work, c->invoc.v[i]);
-		/* and a library module's procedure of that name */
-		for (size_t k = 0; k < mods->n; k++) {
-			Buf b = {0};
-			bufprintf(&b, "%s.%s", mods->v[k], c->invoc.v[i]);
-			VPUSH(work, b.b);
-		}
 	}
 	while (work.n) {
 		const char *name = work.v[--work.n];
@@ -2902,10 +2893,6 @@ Prog *compile_program(Program *sp, CompileFile *files, size_t nfiles, StrVec *er
 	 * (gcon-vm's run_program: `record main()` is a program) */
 	if (m && (c->prog->globals.v[m - 1].kind == V_PROC || c->prog->globals.v[m - 1].kind == V_RECORD))
 		c->prog->main = (int64_t)m - 1;
-	StrVec mods = {0};
-	for (size_t k = 0; k < nfiles; k++)
-		if (files[k].info->file->module)
-			VPUSH(mods, (char *)files[k].info->file->module);
-	invocable(c, &mods);
+	invocable(c);
 	return c->prog;
 }

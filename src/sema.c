@@ -127,23 +127,26 @@ const char *sema_globalname(const Symbol *s) {
 }
 
 const char *sema_scope(const SemaFile *f, const char *name) {
-	if (f->module)
-		return f->module;
 	return f->privscope && name[0] == '_' ? f->privscope : NULL;
 }
 
-/* privscopes gives each .gcn file of files that is not a module its
- * private scope: its base name less .gcn, unless an earlier file's
- * scope or any module has it, then with #2, #3, ... */
+/* privscopes gives each .gcn file of files its private scope: a file of
+ * Gcon's library its module name (gcon-vm calls gcon._stepfill by
+ * name), any other its base name less .gcn, unless a library file or an
+ * earlier file has it, then with #2, #3, ... */
 static void privscopes(SemaFile **files, size_t n) {
 	StrMap taken = {0};
-	for (size_t i = 0; i < n; i++)
-		if (files[i]->module)
-			strmap_put(&taken, files[i]->module, strlen(files[i]->module), (void *)1);
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
 		free((char *)f->privscope);
 		f->privscope = NULL;
+		if (f->module && f->gcon) {
+			f->privscope = xstrndup(f->module, strlen(f->module));
+			strmap_put(&taken, f->module, strlen(f->module), (void *)1);
+		}
+	}
+	for (size_t i = 0; i < n; i++) {
+		SemaFile *f = files[i];
 		if (f->module || !f->gcon)
 			continue;
 		const char *base = strrchr(f->path, '/');
@@ -175,12 +178,10 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	privscopes(files, n);
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* a module of Gcon's library sees its own names */
+		/* the base names of the files it links */
 		for (size_t k = 0; k < f->linknames.n; k++)
 			free((char *)f->linknames.v[k]);
 		f->linknames.n = 0;
-		if (f->module)
-			linkmodule(f, f->module);
 		for (size_t j = 0; j < f->syn->decls.n; j++) {
 			Node *d = f->syn->decls.v[j];
 			switch (d->kind) {
@@ -382,29 +383,24 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 	SymVec *syms = strmap_get(&p->modglobals, name, n);
 	for (size_t i = 0; syms && i < syms->n; i++) {
 		Symbol *s = syms->v[i];
-		bool own = (f->module && !strcmp(f->module, s->module)) || s->file == f;
 		/* a name beginning with _ is its file's own, private */
-		if (own || (name[0] != '_' && sema_links(f, s->module)))
+		if (s->file == f)
 			return s;
 	}
 	return NULL;
 }
 
-/* global finds a global name as the resolver's file sees it: the
- * program's own declarations first, as a declaration hides a built-in;
- * then the procedures and globals of the library modules the file links;
- * then the built-ins, Gcon's only in a .gcn file (sema_links). In a
- * module's own file its modules' names come first, and in any file its
- * private ones, so that a program cannot reach inside it. */
+/* global finds a global name as the resolver's file sees it: its own
+ * private names (those beginning with _) first; then the program's
+ * declarations, as a declaration hides a built-in; then the built-ins,
+ * Gcon's only in a .gcn file (sema_links). */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
-	if (m && (r->f->module || m->file == r->f))
+	if (m)
 		return m;
 	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
 	if (s && s->kind != S_BUILTIN)
 		return s;
-	if (m)
-		return m;
 	if (s && s->builtin && !sema_links(r->f, builtin_module(s->builtin)))
 		return NULL;
 	return s;
@@ -540,9 +536,6 @@ static void decl(Resolver *r, Node *d) {
 			globaldeclname(r, d->global.names.elems.v[i], S_GLOBAL);
 		break;
 	case N_RECORD: {
-		if (r->f->module && d->record.name)
-			diag(r, d->record.name, SEV_ERROR,
-				"a record in a module of Gcon's library, whose values would carry its names into the program");
 		globaldeclname(r, d->record.name, S_RECORD);
 		StrMap seen = {0};
 		for (size_t i = 0; i < d->record.fields.elems.n; i++) {

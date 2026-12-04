@@ -1,0 +1,5 @@
+É
+procedure uupper X
+procedure ulower éa
+no unicode.ulower
+&null no _mapchars

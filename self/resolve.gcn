@@ -6,11 +6,11 @@
 # name, in any files, "inconsistent redeclaration" (tsym.c, lglob.c); a
 # duplicate record field "redeclared identifier"; an unknown keyword
 # "invalid keyword"; an undeclared identifier the linker's, in the
-# procedures it keeps (lsym.c, under -u). And Gcon's library modules, as
-# sema.c has them: a file of lib/gcon is a module (srcfile's module, its
-# name), whose procedures and globals are names only in the files that
-# link it (and then not those beginning with _), compiled as
-# module.name; a record in one is an error.
+# procedures it keeps (lsym.c, under -u). And Gcon's names across .gcn
+# files, as sema.c has them: a procedure or global whose name begins
+# with _ is private to its file, compiled as scope._name (a file of
+# lib/gcon, srcfile's module, has its name as its scope); a name
+# declared in two .gcn files, a global among them, is an error.
 
 link parser, builtins
 
@@ -52,7 +52,6 @@ procedure resolve(fs)
    privscopes()
    every i := 1 to *files do {
       files[i].links := set()
-      linkmodule(files[i], \files[i].module) # a module sees its own names
       every d := !files[i].decls do
          case type(d) of {
             "linkdecl":   every linkmodule(files[i], linkedname(!d.names))
@@ -86,17 +85,18 @@ procedure linkmodule(f, name)
    insert(f.links, name)
 end
 
-# addglobal declares a global name: a module's procedures and globals
-# apart from the program's.
-# privscopes gives each .gcn file that is not a module its private
-# scope: its base name less .gcn, unless an earlier file's scope or
-# any module has it, then with #2, #3, ... (sema.c's privscopes).
+# privscopes gives each .gcn file its private scope: a file of Gcon's
+# library its module name (gcon-vm calls gcon._stepfill by name), any
+# other its base name less .gcn, unless a library file or an earlier
+# file has it, then with #2, #3, ... (sema.c's privscopes).
 procedure privscopes()
    local taken, f, base, s, k
    taken := set()
-   every insert(taken, \(!files).module)
    every f := !files do {
       f.privscope := &null
+      if \f.module & \f.gcon then insert(taken, f.privscope := f.module)
+   }
+   every f := !files do {
       if \f.module | /f.gcon then next
       base := f.name
       while base ?:= (tab(find("/")) & move(1) & tab(0))
@@ -110,12 +110,14 @@ procedure privscopes()
 end
 
 # scope is the scope a procedure or global name declared in file f is
-# apart in (sema.c's sema_scope): f's module, or f's private scope if
-# name begins with _; it fails if the name is the program's.
+# apart in (sema.c's sema_scope): f's private scope if name begins
+# with _; it fails if the name is the program's.
 procedure scope(f, name)
-   return \f.module | (name[1] == "_" & \f.privscope)
+   return name[1] == "_" & \f.privscope
 end
 
+# addglobal declares a global name: a private procedure or global apart
+# from the program's.
 procedure addglobal(t, kind, i, d)
    local m
    if kind ~== "record" & m := scope(files[i], t.text) then {
@@ -126,14 +128,13 @@ procedure addglobal(t, kind, i, d)
    put(globals[t.text], sym(kind, t.text, t, i, d))
 end
 
-# modglobal is the meaning of name as a module's procedure or global in
-# file i: one of its own module's or its own private ones, or of a
-# module it links if name is not private (_name).
+# modglobal is the meaning of name as a private procedure or global of
+# file i's own.
 procedure modglobal(name, i)
    local s, f
    f := files[i]
    every s := !\modglobals[name] do
-      if s.module === f.module | s.file = i | (name[1] ~== "_" & member(f.links, s.module)) then
+      if s.file = i then
          return s
 end
 
@@ -145,7 +146,7 @@ end
 # links gcon. Without i, the program's, as icont's linker sees them.
 procedure globalsym(name, i)
    local L, s, m
-   if \i & (m := modglobal(name, i)) & (\files[i].module | m.file = i) then return m
+   if \i & (m := modglobal(name, i)) then return m
    if L := \globals[name] then {
       every s := !L do
          if s.kind ~== "global" then return s
@@ -199,8 +200,6 @@ procedure resolvedecl(d)
    local seen, t
    case type(d) of {
       "recorddecl": {
-         if \files[cur].module then
-            diag(d.name, "a record in a module of Gcon's library, whose values would carry its names into the program")
          globaldeclname(d.name, "record")
          seen := set()
          every t := !d.fields do {

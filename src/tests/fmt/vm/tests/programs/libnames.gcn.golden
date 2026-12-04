@@ -1,0 +1,16 @@
+# A file of Gcon's library, linked, gives the program its public
+# procedures, as any linked file does (Icon's one namespace: a
+# program's own uupper would be an inconsistent redeclaration), and
+# string invocation finds them by their own names. Its private
+# procedures (_names) are names only in it.
+link unicode
+invocable "ulower"
+
+procedure main()
+   write(uupper("é"))
+   write(image(proc("uupper")), " ", proc("uupper")("x"))
+   write(image(proc("ulower")), " ", proc("ulower")("ÉA"))
+   write(image(proc("unicode.ulower")) | "no unicode.ulower")
+   write(image(_mapchars), " ", image(proc("_mapchars")) | "no _mapchars")
+end
+status 0

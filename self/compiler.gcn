@@ -100,12 +100,9 @@ procedure compile(fs)
    if i := \gindex["main"] & type(gvals[i + 1]) == ("cproc" | "rtype") then m := i
    if /invocall then {
       keep := set()
-      mods := []
-      every put(mods, \(!fs).module)
       t := ["main"]
       every name := !invoc do {
          put(t, name)
-         every put(t, !mods || "." || name) # and a module's procedure of that name
       }
       while name := pop(t) do {
          if /gindex[name] | member(keep, name) then next
@@ -118,8 +115,7 @@ procedure compile(fs)
 end
 
 # gname is the global name of a procedure declared in scope m (resolve.gcn's
-# scope): m.name in a module of Gcon's library or for a .gcn file's
-# private name.
+# scope): m.name for a .gcn file's private name.
 procedure gname(m, name)
    return (\m || "." || name) | name
 end

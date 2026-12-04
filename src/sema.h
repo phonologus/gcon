@@ -66,11 +66,9 @@ typedef struct Symbol {
 	 * the N_GLOBAL for globals. */
 	Node *node;
 	const BuiltinFunc *builtin; /* for S_BUILTIN */
-	/* the module of Gcon's library (lib/gcon) whose file declares it, or
-	 * the private scope of a .gcn file (privscope) for a name beginning
-	 * with _: such a procedure or global is a name only in the files that
-	 * link the module (a private one only in its own file), and is
-	 * compiled as module.name (sema_globalname) */
+	/* for a private procedure or global (its name begins with _, in a
+	 * .gcn file), its file's private scope (privscope): it is a name only
+	 * in that file, and is compiled as scope.name (sema_globalname) */
 	const char *module;
 	MacroDef *macro;            /* for S_MACRO */
 } Symbol;
@@ -91,12 +89,13 @@ struct SemaFile {
 	 * $"..." strings allowed (Icon 9.5 otherwise) */
 	bool gcon;
 	/* set by the caller (sema_modulename) for a file of Gcon's library,
-	 * lib/gcon: the module's name, its base name less .gcn */
+	 * lib/gcon: its base name less .gcn, which is its private scope */
 	const char *module;
-	/* set by sema_program for a .gcn file not a module: the scope of its
-	 * private names, those beginning with _, which are names only in it
-	 * and compiled as scope._name (sema_globalname): its base name less
-	 * .gcn, made unique in the program by #2, #3, ... */
+	/* set by sema_program for a .gcn file: the scope of its private
+	 * names, those beginning with _, which are names only in it and
+	 * compiled as scope._name (sema_globalname): module for a file of
+	 * Gcon's library (gcon-vm calls gcon._stepfill), else its base name
+	 * less .gcn, made unique in the program by #2, #3, ... */
 	const char *privscope;
 	/* the base names of the files it links (sema_program) */
 	VEC(const char *) linknames;
@@ -107,8 +106,8 @@ typedef struct Program {
 	size_t nfiles;
 	StrMap globals; /* name -> SymVec *: procedures, records and globals */
 	StrMap fields;  /* name -> SymVec *: record fields */
-	/* name -> SymVec *: the procedures and globals of Gcon's library
-	 * modules (lib/gcon), apart: each is a name only where linked */
+	/* name -> SymVec *: the private procedures and globals of .gcn
+	 * files, apart: each is a name only in its own file */
 	StrMap modglobals;
 	/* false if some linked files could not be found, so that
 	 * unresolved names may be declared there; undeclared identifiers
@@ -159,30 +158,28 @@ typedef struct SemaInfo {
 /* sema_program collects the global declarations of files. */
 Program *sema_program(SemaFile **files, size_t n, bool complete);
 
-/* sema_links reports whether f has the names of module ("gcon" or
- * "unicode", as builtin_module gives it; NULL, Icon 9.5's, always). */
+/* sema_links reports whether f has the built-ins of module ("gcon", as
+ * builtin_module gives it: f is a .gcn file; NULL, Icon 9.5's, always),
+ * or links the file module. */
 bool sema_links(const SemaFile *f, const char *module);
 
-/* sema_modulename gives the module of Gcon's library a file is, if its
- * absolute path is directly in libdir (lib/gcon, with or without a
- * trailing /), or in any Gcon tree's lib/gcon: its base name less .icn;
- * else NULL. */
+/* sema_modulename gives the name of the file of Gcon's library a file
+ * is, if its absolute path is directly in libdir (lib/gcon, with or
+ * without a trailing /), or in any Gcon tree's lib/gcon: its base name
+ * less .gcn; else NULL. */
 const char *sema_modulename(const char *libdir, const char *abspath);
 
-/* sema_globalname is the name s is compiled as: module.name for a
- * symbol of Gcon's library (no identifier can spell it), else its name. */
+/* sema_globalname is the name s is compiled as: scope.name for a
+ * private symbol (no identifier can spell it), else its name. */
 const char *sema_globalname(const Symbol *s);
 
-/* sema_scope is the scope a procedure or global named name declared in
- * f is apart in: f's module, or f's private scope (privscope) if name
- * begins with _; NULL if it is the program's. Records are always the
- * program's. */
+/* sema_scope is the private scope a procedure or global named name
+ * declared in f is apart in: f's privscope if name begins with _; NULL
+ * if it is the program's. Records are always the program's. */
 const char *sema_scope(const SemaFile *f, const char *name);
 
-/* sema_modglobal finds the procedure or global of a module of Gcon's
- * library, or the private one of f's own (privscope), that a name is
- * in f: one of a module f links (or is); one whose name begins with _
- * is private, a name only in its own file. */
+/* sema_modglobal finds the private procedure or global of f's own
+ * (privscope) that a name is in f, if any. */
 Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n);
 
 /* sema_global returns the symbol a global name refers to: preferably a

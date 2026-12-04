@@ -3814,3 +3814,15 @@ are icon95's extensions' (the tree-sitter grammar's file types too).
 So they no longer clash with icontools' or Unicon's extensions. The
 TextMate scope stays `source.icon`, internal; the grammar still parses
 Icon 9.5, which Gcon contains.
+
+**Built (2026-12-04): `lib/gcon`'s files are ordinary `.gcn` files.**
+Step 2's first part, as the plan above has it: a file of `lib/gcon` is
+no longer a module whose names exist only where it is linked
+(`module.name`). Its public procedures and globals are the program's,
+as any linked file's (Icon's one namespace, so a program's own
+`uupper` beside `link unicode` is an inconsistent redeclaration), and
+its `_names` are private under the underscore rule, their scope its
+module name (`sema_scope`, `privscopes`): gcon-vm still calls
+`gcon._stepfill` by name. Records in a library file are allowed. The
+test `ushadow` became `libnames`. `self/resolve.gcn` and
+`compiler.gcn` follow.
