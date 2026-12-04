@@ -342,6 +342,7 @@ static StrVec linkdirs(Workspace *w, Doc *from) {
 		VPUSH(v, pathjoin(w->root, "lib/ipl/procs"));
 		VPUSH(v, pathjoin(w->root, "lib/ipl/gprocs"));
 		VPUSH(v, pathjoin(w->root, "lib/gcon")); /* gcon's own library, last */
+		VPUSH(v, pathjoin(w->root, "lib/gcon/gprocs"));
 	}
 	return v;
 }
@@ -382,6 +383,7 @@ static Doc *findinclude(Workspace *w, const char *name, Doc *from) {
 	if (w->root) {
 		VPUSH(dirs, pathjoin(w->root, "lib/ipl/incl"));
 		VPUSH(dirs, pathjoin(w->root, "lib/ipl/gincl"));
+		VPUSH(dirs, pathjoin(w->root, "lib/gcon/gincl"));
 	}
 	for (size_t i = 0; i < dirs.n; i++) {
 		Doc *d = load(w, pathjoin(dirs.v[i], name));

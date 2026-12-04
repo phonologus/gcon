@@ -1,0 +1,60 @@
+# The procs of the IPL's port (lib/gcon): a sample of each file's,
+# deterministic (random's under a fixed &random). port.sh compares the
+# output with icon95's for the same program as a .icn file, linking
+# Arizona's IPL.
+link options, strings, lists, numbers, factors, hexcvt, indices, equiv,
+   io, random, cfunc
+
+procedure main()
+   local opts, l, t, k
+   opts := options(["-a", "-n", "12", "-s", "x y", "rest"], "an+s:b")
+   every k := !sort(opts) do write("option ", k[1], " ", image(k[2]))
+
+   write(cat("ab", "cd", "ef"), " ", charcnt("mississippi", 's'),
+      " ", collate("abc", "123"), " ", compress("aaabbbccc"),
+      " ", coprefix("prefix", "preform"), " ", cosuffix("running", "jumping"))
+   write(csort("banana"), " ", deletec("banana", 'a'), " ", deletes("banana", "an"),
+      " ", diffcnt("hello"), " ", extend("abc", 8), " ", interleave("abc", "123"))
+   write(image(ispal("racecar")), " ", maxlen(["a", "abc", "ab"]),
+      " ", replace("a-b-c", "-", "+"), " ", replc("abc", [1, 2, 3]),
+      " ", rotate("abcdef", 2), " ", schars("hello world"), " ", reflect("abc"))
+   every writes(words("the quick  brown fox"), "|")
+   write()
+   every writes(substrings("abc", 2), " ")
+   write()
+   every writes(permutes("abc"), " ")
+   write()
+   write(transpose("abc", "bca", "xyz"))
+
+   l := [3, 1, 4, 1, 5, 9, 2, 6]
+   write(limage(lreverse(l)), " ", limage(lrotate(l, 3)), " ", limage(lunique(l)))
+   write(limage(lextend([1, 2, 3], 7)), " ", limage(lblock([1, 2], [2, 3])),
+      " ", limage(linterl([1, 2, 3], ["a", "b", "c"])), " ", lst2str(lswap([1, 2, 3, 4])))
+   write(limage(lpalin([1, 2, 3])),
+      " ", limage(str2lst("abcdef", 2)), " ", lmaxlen(["ab", "cde"]))
+   t := table()
+   t["b"] := 2; t["a"] := 3; t["c"] := 1
+   write(limage(sortkeys(t)), " ", limage(sortvalues(t)))
+   write(image(equiv([1, [2, 3]], [1, [2, 3]])), " ", image(equiv([1], [2])))
+
+   write(gcd(84, 36), " ", lcm(4, 6), " ", amean(1, 2, 3, 4), " ", commas(1234567),
+      " ", roman(1987), " ", unroman("MCMLXXXVII"), " ", spell(4321))
+   write(digsum(98765), " ", digroot(98765), " ", sigma(28), " ", fix(2, 3, 5, 2),
+      " ", decimal(1, 7), " ", ceil(2.3), " ", floor(-2.3), " ", round(2.5))
+   write(factorial(20), " ", nxtprime(100),
+      " ", limage(prdecomp(360)), " ", image(isprime(97)))
+   every writes(limage(factors(360)) | (prime() \ 10), " ")
+   write()
+   every writes(divisors(36), " ")
+   write()
+   write(hex("ff"), " ", hexstring(48879), " ", limage(indices("2,4-6,8-", 10)))
+
+   write(limage(tail("/usr/local/lib/x.gcn")), " ", suffix("a/b.c/d.gcn")[2],
+      " ", limage(components("/usr/local/bin")))
+
+   &random := 1987
+   write(rand_int(100), " ", rand_num(), " ", limage(sort(choose(3, 10))))
+   write(limage(shuffle([1, 2, 3, 4, 5, 6, 7, 8])))
+   write(image(bitcount), " ", image(getpid)) # cfuncs.sh calls them
+end
+status 0

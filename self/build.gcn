@@ -35,8 +35,8 @@ procedure main(args)
    libpath := envpath("IPATH")
    incpath := envpath("LPATH")
    if \root then {
-      every put(libpath, pathjoin(root, "lib/ipl/procs" | "lib/ipl/gprocs" | "lib/gcon"))
-      every put(incpath, pathjoin(root, "lib/ipl/incl" | "lib/ipl/gincl"))
+      every put(libpath, pathjoin(root, "lib/ipl/procs" | "lib/ipl/gprocs" | "lib/gcon" | "lib/gcon/gprocs"))
+      every put(incpath, pathjoin(root, "lib/ipl/incl" | "lib/ipl/gincl" | "lib/gcon/gincl"))
       gconlib := pathabs(pathjoin(root, "lib/gcon")) || "/"
    }
    predef := []

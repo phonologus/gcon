@@ -231,19 +231,28 @@ static StrVec searchpath(const char *var, const char *root, const char *a, const
 	return v;
 }
 
-/* cfg_libpath: $IPATH, then the IPL's procs and gprocs, then lib/gcon,
- * gcon's own library, last so that it never shadows an IPL file. With
- * -nographics, not gprocs: linking a graphics module is an error found
- * when the program is translated, not when it runs. */
+/* cfg_libpath: $IPATH, then the IPL's procs and gprocs, then lib/gcon
+ * and lib/gcon/gprocs, gcon's own library, last so that it never
+ * shadows an IPL file. With -nographics, not the gprocs: linking a
+ * graphics file is an error found when the program is translated, not
+ * when it runs. */
 StrVec cfg_libpath(const Config *c) {
 	StrVec v = searchpath("IPATH", c->root, "lib/ipl/procs", c->nographics ? NULL : "lib/ipl/gprocs");
-	if (c->root)
+	if (c->root) {
 		VPUSH(v, pathjoin(c->root, "lib/gcon"));
+		if (!c->nographics)
+			VPUSH(v, pathjoin(c->root, "lib/gcon/gprocs"));
+	}
 	return v;
 }
 
+/* cfg_includepath: $LPATH, then the IPL's incl and gincl, then
+ * lib/gcon/gincl (not the gincls with -nographics). */
 StrVec cfg_includepath(const Config *c) {
-	return searchpath("LPATH", c->root, "lib/ipl/incl", c->nographics ? NULL : "lib/ipl/gincl");
+	StrVec v = searchpath("LPATH", c->root, "lib/ipl/incl", c->nographics ? NULL : "lib/ipl/gincl");
+	if (c->root && !c->nographics)
+		VPUSH(v, pathjoin(c->root, "lib/gcon/gincl"));
+	return v;
 }
 
 /* ------------------------------------------------------------------ */

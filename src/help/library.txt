@@ -11,7 +11,7 @@ found of:
 	name.icn (or .gcn) in the current directory
 	name.icn (or .gcn) in each directory of IPATH
 	the IPL's procedures: lib/ipl/procs, then lib/ipl/gprocs
-	Gcon's own library: lib/gcon (.gcn files only)
+	Gcon's own library: lib/gcon, then lib/gcon/gprocs (.gcn files only)
 
 A file that declares main is passed over: it is a program, not a
 library. Gcon links from source, so no .u1 or .u2 files are needed or
@@ -26,6 +26,7 @@ A directive "$include file" includes the first found of:
 	file, as named (relative to the current directory)
 	file in each directory of LPATH
 	the IPL's include files: lib/ipl/incl, then lib/ipl/gincl
+	Gcon's own include files: lib/gcon/gincl
 
 IPATH and LPATH hold directories separated by spaces or colons, as
 icont's do. "gcon env" prints both search paths in full.
@@ -37,7 +38,12 @@ editor's workspace folders (and before IPATH, the directories the
 editor's "ipath" setting names). It finds $include files the same way.
 
 Gcon's own library is searched last, so it never hides a file of the
-IPL. It holds unicode (usets and their classes; gcon help unicode),
-and gcon, which every Gcon program links.
+IPL. It holds unicode (usets and their classes; gcon help unicode);
+gcon, which every Gcon program links; and the IPL's files that Gcon's
+programs need, ported to Gcon: strings, lists, options, io, numbers
+and the rest of the procedures in lib/gcon, the graphics procedures
+(graphics, wopen, the vidgets, vsetup, dialog, ...) in lib/gcon/gprocs,
+and their include files vdefns.gcn and keysyms.gcn in lib/gcon/gincl.
+With -nographics, the gprocs and gincl directories are not searched.
 
 See also: gcon help environment.

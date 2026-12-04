@@ -1,0 +1,33 @@
+############################################################################
+#
+#	File:     vidgets.gcn
+#
+#	Subject:  Procedures for vidgets
+#
+#	Author:   Jon Lipp
+#
+#	Date:     September 17, 1997
+#
+############################################################################
+#
+#   Gcon's port (2026-12-04) of the Icon Program Library's
+#   gprocs/vidgets.icn, from Icon 9.5; the IPL is in the public domain.
+#
+############################################################################
+#
+#   This file is in the public domain.
+#
+############################################################################
+#
+#  Links to basic vidget files needed to use the library.
+#
+############################################################################
+
+link graphics
+link vcoupler
+link vframe
+link viface
+link vlist
+link vmenu
+link vpane
+link vstd

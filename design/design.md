@@ -3826,3 +3826,24 @@ module name (`sema_scope`, `privscopes`): gcon-vm still calls
 `gcon._stepfill` by name. Records in a library file are allowed. The
 test `ushadow` became `libnames`. `self/resolve.gcn` and
 `compiler.gcn` follow.
+
+**Built (2026-12-04): step 2, the port.** The IPL's 43 files of
+`doc/ipl-candidates.txt` are `.gcn` files of Gcon's library: the 11
+procs in `lib/gcon`, the 32 gprocs in `lib/gcon/gprocs`, and the
+includes `vdefns.gcn` and `keysyms.gcn` (as `tools/ipl/patch.sh` left
+it) in `lib/gcon/gincl`. The graphics files have directories of their
+own so that `-nographics` leaves them off the search paths, as it
+leaves the IPL's gprocs and gincl (`cfg_libpath`, `cfg_includepath`;
+`gcon lsp` and `self/build.gcn` the same). Each file keeps its authors'
+header, with a block saying it is Gcon's port of which IPL file; the
+changes are `File:` and `See also:`/`Includes:` names, the includes'
+names, and `_Vbomb` as `Vbomb`. The port was a one-off: from now on
+these are Gcon's own sources, edited in place (no update script).
+Checked by `vm/tests/port.sh`: vib's busy-box (every kind of vidget,
+values set through the vidget procedures, bevel, color and gpxop
+drawing) on a hidden canvas, a checksum of every 16 rows of pixels,
+and a sample of every procs file, each run as `.gcn` on gcon and as
+`.icn` on icon95 with Arizona's IPL: identical, and recorded. The
+reference's completeness check (`doc.sh`) covers only Gcon's own files
+in `lib/gcon`; the port is documented by its header comments, which
+`gcon doc` still shows from `lib/ipl` until step 4.

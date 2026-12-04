@@ -212,14 +212,16 @@ sh "$here/tools/unicode.sh" -o "$tmp/uclass" >/dev/null &&
 
 # The reference is complete: an entry for every function and keyword of
 # src/builtin.inc but those not provided (fattrib, the Win functions), and
-# for every documented procedure ("#:") of Gcon's own library, lib/gcon;
+# for every documented procedure ("#:") of Gcon's own files in lib/gcon
+# (not the IPL's port, documented by its header comments);
 # no other entries, and none twice (the index, operations and control
 # structures, entries of the book's with headings of their own, apart).
 awk -F'"' '/^static const BuiltinFunc functions/ { f = 1 } /^static const Keyword keywords/ { f = 0; k = 1 }
 	/^static const Predefined/ { k = 0 } f && /^\t\{"/ { print $2 } k && /^\t\{"/ { print "&" $2 }' "$here/src/builtin.inc" |
 	grep -v '^Win\|^fattrib$' >"$tmp/want.0"
 for f in "$here"/lib/gcon/*.gcn; do
-	[ -f "$f" ] && sed -n 's/^procedure \([A-Za-z_][A-Za-z0-9_]*\)(.*#:.*/\1/p' "$f"
+	[ -f "$f" ] && ! grep -q "^#   Gcon's port (" "$f" &&
+		sed -n 's/^procedure \([A-Za-z_][A-Za-z0-9_]*\)(.*#:.*/\1/p' "$f"
 done >>"$tmp/want.0"
 sort "$tmp/want.0" >"$tmp/want"
 ls "$here"/doc/ref/*.md | grep -Ev '/(index|operators|control)\.md$' |

@@ -1,0 +1,70 @@
+slider1 600 stations KJZZ text  list3 list_524(1)
+DUMP Vbutton_rec
+QUIT Vbutton_rec
+Toggles Vbutton_rec
+b1 Vbutton_rec
+b2 Vbutton_rec
+b3 Vbutton_rec
+b4 Vbutton_rec
+b5 Vbutton_rec
+check1 Vbutton_rec
+checko Vbutton_rec
+circlo Vbutton_rec
+line1 Vline_rec
+line2 Vline_rec
+line3 Vline_rec
+list1 Vframe_rec
+list2 Vframe_rec
+list3 Vframe_rec
+menu1 Vframe_rec
+rect1 Vpane_rec
+rect2 Vpane_rec
+rect3 Vpane_rec
+rect4 Vpane_rec
+rectx Vpane_rec
+root Vframe_rec
+sbar1 Vscrollbar_frame_rec
+sbar2 Vscrollbar_frame_rec
+slider1 Vslider_rec
+slider2 Vslider_rec
+stations Vradio_frame_rec
+tcheck Vbutton_rec
+tcircle Vbutton_rec
+text Vtext_rec
+title1 Vbutton_rec
+title2 Vbutton_rec
+tline Vline_rec
+trect Vpane_rec
+tregular Vbutton_rec
+tsimple Vbutton_rec
+xgrooved Vbutton_rec
+27306,10239,0 54612,54612,54612
+5396581
+8891847
+rows 0: 580177223
+rows 16: 505079914
+rows 32: 53783671
+rows 48: 308600195
+rows 64: 796340308
+rows 80: 972913771
+rows 96: 593943645
+rows 112: 501248733
+rows 128: 643188317
+rows 144: 525167135
+rows 160: 38807754
+rows 176: 539512162
+rows 192: 677732242
+rows 208: 765393431
+rows 224: 690665005
+rows 240: 593259824
+rows 256: 334888583
+rows 272: 806099997
+rows 288: 401127788
+rows 304: 853969835
+rows 320: 606497639
+rows 336: 531278047
+rows 352: 863783630
+rows 368: 685308900
+rows 384: 199681871
+rows 400: 18406773
+status 0

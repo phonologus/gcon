@@ -1,0 +1,105 @@
+# The vidgets of the IPL's port (lib/gcon/gprocs), drawn on a hidden
+# canvas: vib's busy-box (the IPL's gpacks/vib/busy.icn, public domain),
+# its values set through the vidget procedures, then the bevel, color
+# and gpxop procedures; a checksum of every 16 rows of pixels. port.sh
+# compares the output with icon95's for the same program as a .icn
+# file, linking Arizona's IPL.
+link vsetup, bevel, color, gpxop
+
+procedure main()
+   local win, v, y, h, c, w, p
+   win := WOpen ! (["canvas=hidden"] ||| ui_atts()) | stop("no window")
+   v := ui(win)
+   VSetItems(v["list1"], ["Select", " your", "custom", "pizza", "below"])
+   VSetItems(v["list2"], ["individual", "small", "medium", "large", "family"])
+   VSetItems(v["list3"], ["anchovies", "bacon", "black olive", "bell pepper",
+      "broccoli", "capicolla", "garlic", "green olive", "linguisa", "mushroom",
+      "onion", "pepperoni", "pineapple", "sausage", "spinach", "tomato",
+      "extra cheese"])
+   VSetState(v["slider1"], 600)
+   VSetState(v["sbar2"], 100)
+   VSetState(v["stations"], "KJZZ")
+   VSetState(v["checko"], 1)
+   VSetState(v["text"], "open sesame")
+   VSetState(v["list3"], 7)
+   write("slider1 ", VGetState(v["slider1"]), " stations ", VGetState(v["stations"]),
+      " text ", VGetState(v["text"]), " list3 ", image(VGetState(v["list3"])))
+   every p := !sort(v) do write(p[1], " ", type(p[2]))
+   BevelRectangle(win, 200, 330, 60, 20)
+   BevelCircle(win, 280, 345, 12, -2)
+   BevelDiamond(win, 240, 380, 10)
+   write(ColorValue("dark reddish brown"), " ", ColorValue("pale gray"))
+   every write(ScaleGamma(16384 | 49152, 2.2))
+   Fg(win, "navy")
+   Translate(win, 5, 5)
+   Zoom(win, 400, 380, 20, 10, 400, 360, 40, 20)
+   w := WAttrib(win, "width")
+   y := 0
+   while y < WAttrib(win, "height") do {
+      h := 0
+      every c := Pixel(win, 0 - 5, y - 5, w, 16) do
+         every h := (h * 31 + ord(!c)) % 1000000007
+      write("rows ", y, ": ", h)
+      y +:= 16
+   }
+end
+
+procedure ui_atts()
+   return ["size=490,401", "bg=pale gray", "label=An Icon Busy-Box"]
+end
+
+procedure ui(win, cbk)
+return vsetup(win, cbk,
+   [":Sizer:::0,0,490,401:An Icon Busy-Box",],
+   ["DUMP:Button:regular::11,31,73,20:DUMP",],
+   ["QUIT:Button:regular::11,56,73,20:QUIT",],
+   ["Toggles:Label:::25,159,49,13:Toggles",],
+   ["b1:Button:regular::129,189,28,27:1",],
+   ["b2:Button:regular::129,216,28,27:2",],
+   ["b3:Button:regular::129,243,28,27:3",],
+   ["b4:Button:regular::129,270,28,27:4",],
+   ["b5:Button:regular::129,297,28,27:5",],
+   ["check1:Button:xbox:1:21,282,37,37:",],
+   ["checko:Button:check:1:123,108,69,20:checko",],
+   ["circlo:Button:circle:1:123,83,69,20:circlo",],
+   ["line1:Line:::128,154,186,171:",],
+   ["line2:Line:::131,147,189,164:",],
+   ["line3:Line:::12,24,150,24:",],
+   ["list1:List:r::350,10,120,115:",],
+   ["list2:List:w::350,141,120,115:",],
+   ["list3:List:a::350,274,120,115:",],
+   ["menu1:Menu:pull::12,110,71,21:Food Menu",,
+      ["American",
+         ["Burgers","Barbecue","Tex-Mex","Creole","New England"],
+      "Chinese",
+         ["Cantonese","Mandarin","Szechuan"],
+      "Greek","Italian",
+         ["Pasta","Pizza","Sandwiches",
+            ["Grinder","Hoagie","Poor Boy","Submarine"]],
+      "Mexican",
+         ["Sonoran","Chihuahuan","Angelino","Taco Bell"],
+      "Japanese","Korean","French","German","English",
+      "Scottish","Irish"]],
+   ["sbar1:Scrollbar:v:1:316,10,18,379:77,22,66",],
+   ["sbar2:Scrollbar:h::20,345,280,18:999,1,777",],
+   ["slider1:Slider:h::20,369,280,18:0,1000,200",],
+   ["slider2:Slider:v:1:290,10,18,312:33,67,44",],
+   ["stations:Choice::5:204,83,57,105:",,
+      ["KUAT","KUAZ","KXCI","KJZZ","WOI"]],
+   ["tcheck:Button:checkno:1:23,235,62,20:check",],
+   ["tcircle:Button:circleno:1:22,256,69,20:circle",],
+   ["text:Text::12:122,54,157,19:password:\\=swordfish",],
+   ["title1:Label:::11,10,126,13:Some VIB Experimen",],
+   ["title2:Label:::137,10,14,13:ts",],
+   ["tline:Line:::26,181,92,181:",],
+   ["tregular:Button:regular:1:23,189,56,20:regular",],
+   ["tsimple:Button:regularno:1:24,213,77,20:no-outline",],
+   ["xgrooved:Button:xboxno:1:64,284,33,33:",],
+   ["rectx:Rect:grooved::62,282,37,37:",],
+   ["rect1:Rect:grooved::188,202,30,50:",],
+   ["rect2:Rect:sunken::229,201,30,50:",],
+   ["rect3:Rect:raised::188,263,30,50:",],
+   ["rect4:Rect:invisible::230,263,30,50:",],
+   ["trect:Rect:grooved::12,151,98,176:",],
+   )
+end
