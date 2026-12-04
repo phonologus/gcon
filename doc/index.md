@@ -1,11 +1,13 @@
 # Gcon documentation
 
-Gcon is an implementation of the [Icon](https://www.cs.arizona.edu/icon/)
-programming language, version 9.5, written in C: a translator, a virtual
-machine and a graphics display server, with modern tools in one `gcon`
-command. Icon 9.5 programs run unchanged, about twice as fast as under
-iconx, and graphics draw natively (Cocoa on macOS, Wayland or X11
-elsewhere), not only through X11.
+Gcon is a dialect of the [Icon](https://www.cs.arizona.edu/icon/)
+programming language, version 9.5. If you know Icon 9.5 you will feel
+right at home, but Gcon adds a few things of its own to the language.
+It is written in C: a translator, a virtual machine and a graphics
+display server, with modern tools in one `gcon` command. Icon 9.5
+programs run unchanged, about twice as fast as under iconx, and
+graphics draw natively (Cocoa on macOS, Wayland or X11 elsewhere), not
+only through X11.
 
 This is the documentation of the Gcon you have installed. `gcon doc`
 opens it in your browser; `gcon doc NAME` opens one page, and `gcon doc
@@ -14,8 +16,8 @@ be edited and run where it stands.
 
 ## Start here
 
-- [Introduction to Gcon](intro.md): it is Icon 9.5; what a `.gcn` file
-  adds, and stepping through strings by code point, grapheme or a step
+- [Introduction to Gcon](intro.md): Icon 9.5 at heart; what Gcon adds,
+  and stepping through strings by code point, grapheme or a step
   of your own
 
 ## Using Gcon

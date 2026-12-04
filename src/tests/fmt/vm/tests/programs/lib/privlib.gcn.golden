@@ -1,0 +1,20 @@
+# The library of private.gcn: its _helper and _count are its own.
+
+global _count
+
+record _pair(a, b)
+
+procedure twice(x)
+   /_count := 0
+   _count +:= 1
+   return _helper(x) * 2
+end
+
+procedure counted()
+   return _count
+end
+
+procedure _helper(x)
+   return x
+end
+status 0

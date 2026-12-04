@@ -1806,16 +1806,17 @@ int doc_main(int argc, char **argv) {
 		base = base ? base + 1 : name;
 		Buf md = {0};
 		int found = 0;
-		/* a module of Gcon's library: its private names, beginning with _,
-		 * are not shown unless asked for */
+		/* a .gcn file (a module of Gcon's library among them): its private
+		 * names, procedures and globals beginning with _, are not shown
+		 * unless asked for */
 		const char *rd = root_find().dir;
-		bool module = rd && sema_modulename(pathjoin(rd, "lib/gcon/"), pathabs(name));
+		bool private = lex_gconfile(name) || (rd && sema_modulename(pathjoin(rd, "lib/gcon/"), pathabs(name)));
 		if (!decl)
 			bufprintf(&md, "# %s\n\n%s%s", base, filedoc, *filedoc ? "\n\n" : "");
 		for (size_t i = 0; i < ds.n; i++) {
 			if (decl && strcmp(ds.v[i].name, decl))
 				continue;
-			if (!decl && module && ds.v[i].name[0] == '_')
+			if (!decl && private && ds.v[i].name[0] == '_' && strncmp(ds.v[i].decl, "record", 6))
 				continue;
 			found++;
 			if (!strncmp(ds.v[i].doc, "```\n", 4)) /* a synopsis stands for the declaration */

@@ -1,8 +1,10 @@
 # Differences from Icon 9.5
 
-Gcon's language is Icon 9.5's. It differs in four places: an opt-in
-Unicode extension, graphics, a few corners of how a program runs, and
-the toolchain.
+Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
+right at home, but Gcon adds a few things of its own to the
+language, in a `.gcn` file: Unicode, and names private to a file.
+Beyond the language it differs in graphics, a few corners of how a
+program runs, and the toolchain.
 
 ## Unicode, in `.gcn` files
 
@@ -38,6 +40,25 @@ literals and images included: `"\u00e9"` is the letters `u00e9`,
 
 `gcon vet -icon95` reports any use of these additions, for code that
 must also run under Arizona Icon.
+
+## Names across files, in `.gcn` files
+
+Icon 9.5 has one namespace: every procedure, record and global of
+every file of a program is a name in every other. Gcon keeps that,
+with two differences in `.gcn` files:
+
+- **A name beginning with `_` is private to its file.** A procedure
+  or global named `_helper` is a name only in the file that declares
+  it; another file may have its own `_helper`, and neither sees the
+  other's (nor does `proc("_helper")`). Records are never private:
+  a record's name is its values' type.
+- **A global is declared in one file.** Every file sees the globals
+  of the files linked with it without declaring them again, so a name
+  declared in two files, a `global` among them, is an error at both.
+  In Icon 9.5 `global x` in two files is how they share `x`; in Gcon
+  one of them declares it.
+
+A `.icn` file keeps Icon 9.5's rules.
 
 ## Graphics
 

@@ -1,0 +1,14 @@
+# In .gcn files a global is declared once: a file sees the globals of
+# the files linked with it without declaring them again. Here total is
+# declared in both, an error in twofiles/lib.gcn; Icon 9.5 (.icn)
+# shares it so.
+link "twofiles/lib"
+
+global total
+
+procedure main()
+   total := 1
+   bump()
+   write(total)
+end
+status 0

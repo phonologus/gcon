@@ -1,16 +1,18 @@
 # Gcon
 
 > **New to Gcon? Start with the [Introduction to Gcon](doc/intro.md).**
-> It is Icon 9.5, unchanged; then what a `.gcn` file adds, shown in examples
-> you can run: text read by code point and by grapheme, usets, classic
-> scanning and reversal that keep accents, flags and emoji whole.
+> If you know Icon 9.5 you will feel right at home; it shows what Gcon
+> adds, in examples you can run: text read by code point and by
+> grapheme, usets, classic scanning and reversal that keep accents,
+> flags and emoji whole.
 > Once built, `gcon doc intro` opens it in your browser.
 
-Gcon is an implementation of the [Icon](https://www.cs.arizona.edu/icon/)
-programming language, version 9.5, written in C. It has a translator,
-a virtual machine and several graphics display servers. One script builds
-everything for your platform, and there is no `make Configure` step.
-Gcon:
+Gcon is a dialect of the [Icon](https://www.cs.arizona.edu/icon/)
+programming language, version 9.5. If you know Icon 9.5 you will feel
+right at home, but Gcon adds a few things of its own to the language.
+It is written in C: a translator, a virtual machine and several
+graphics display servers. One script builds everything for your
+platform, and there is no `make Configure` step. Gcon:
 
 - **Runs Icon 9.5 programs unchanged.** They give iconx's output on Icon's
   own test suite, and the Icon Program Library runs, graphics included.
@@ -20,11 +22,13 @@ Gcon:
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
-- **Has opt-in Unicode:** a source file named `.gcn` is Gcon, and
-  gets usets, the Unicode counterpart of csets, written `$'...'`. Given
+- **Adds a few things of its own:** a Gcon source file, named `.gcn`,
+  has usets, the Unicode counterpart of csets, written `$'...'`. Given
   a uset, the string scanning functions read the subject as UTF-8. A
   handful of new built-ins support them, and `link unicode` adds the
-  Unicode character classes ([Strings and Unicode](doc/unicode.md)).
+  Unicode character classes ([Strings and Unicode](doc/unicode.md)). A
+  name beginning with `_` is private to its file
+  ([Differences from Icon 9.5](doc/icon95.md)).
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.

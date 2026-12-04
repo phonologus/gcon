@@ -17,6 +17,10 @@ A file that declares main is passed over: it is a program, not a
 library. Gcon links from source, so no .u1 or .u2 files are needed or
 written; nothing is written beside your sources.
 
+In a .gcn file, a procedure or global whose name begins with _ is a
+name only in that file, and a global is declared in one file: the
+files linked see it without declaring it again (gcon help icon95).
+
 A directive "$include file" includes the first found of:
 
 	file, as named (relative to the current directory)

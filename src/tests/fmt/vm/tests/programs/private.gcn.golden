@@ -1,0 +1,18 @@
+# A .gcn file's names beginning with _ are its own: here and in
+# lib/privlib.gcn, _helper and _count are two of each, and main sees
+# only its own. Records are never private.
+link privlib
+
+global _count
+
+procedure main()
+   _count := 10
+   write(_helper(), " ", twice(3), " ", _count, " ", counted())
+   write(image(_helper), " ", type(_pair(1, 2)))
+   write(image(proc("_helper")) | "no _helper by name")
+end
+
+procedure _helper()
+   return "main's"
+end
+status 0

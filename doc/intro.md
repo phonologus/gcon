@@ -1,12 +1,13 @@
 # Introduction to Gcon
 
-Gcon is Arizona's Icon, version 9.5. An Icon program runs under Gcon
-unchanged, and means what it meant under iconx: the same strings, the
-same generators, the same output. What Gcon adds, it adds only to a
-file named `.gcn`. A `.icn` file is exactly Icon 9.5's, whatever the
-files around it do.
+Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
+right at home, but Gcon adds a few things of its own to the language,
+in a source file named `.gcn`. An Icon program runs under Gcon
+unchanged, as a `.icn` file, and means what it meant under iconx: the
+same strings, the same generators, the same output. A `.icn` file is
+exactly Icon 9.5's, whatever the files around it do.
 
-## It's Icon 9.5
+## Icon 9.5 at heart
 
 This is an Icon 9.5 program, and a Gcon one:
 
@@ -45,7 +46,11 @@ A `.gcn` file is Gcon source. Beyond Icon 9.5, it has:
 - **the keyword `&uset`**, every character, as `&cset` is every byte;
 - **the built-ins** `uchar`, `uord`, `uset`, `uvalid`, `uimage`,
   `uwidth`, `ufull`, and the steps by hand, `unext`, `uprev`, `gnext`
-  and `gprev` ([the reference](ref/unicode.md)).
+  and `gprev` ([the reference](ref/unicode.md));
+- **private names:** a procedure or global whose name begins with `_`
+  is its own file's, and a global is declared in one file, the others
+  seeing it without declaring it again
+  ([Differences from Icon 9.5](icon95.md#names-across-files-in-gcn-files)).
 
 In a `.gcn` file, `link unicode` adds what needs the Unicode
 Character Database: `uclass`, the character classes, `uupper` and

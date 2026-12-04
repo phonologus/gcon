@@ -66,9 +66,11 @@ typedef struct Symbol {
 	 * the N_GLOBAL for globals. */
 	Node *node;
 	const BuiltinFunc *builtin; /* for S_BUILTIN */
-	/* the module of Gcon's library (lib/gcon) whose file declares it: such a
-	 * procedure or global is a name only in the files that link the
-	 * module, and is compiled as module.name (sema_globalname) */
+	/* the module of Gcon's library (lib/gcon) whose file declares it, or
+	 * the private scope of a .gcn file (privscope) for a name beginning
+	 * with _: such a procedure or global is a name only in the files that
+	 * link the module (a private one only in its own file), and is
+	 * compiled as module.name (sema_globalname) */
 	const char *module;
 	MacroDef *macro;            /* for S_MACRO */
 } Symbol;
@@ -91,6 +93,11 @@ struct SemaFile {
 	/* set by the caller (sema_modulename) for a file of Gcon's library,
 	 * lib/gcon: the module's name, its base name less .gcn */
 	const char *module;
+	/* set by sema_program for a .gcn file not a module: the scope of its
+	 * private names, those beginning with _, which are names only in it
+	 * and compiled as scope._name (sema_globalname): its base name less
+	 * .gcn, made unique in the program by #2, #3, ... */
+	const char *privscope;
 	/* the base names of the files it links (sema_program) */
 	VEC(const char *) linknames;
 };
@@ -166,9 +173,16 @@ const char *sema_modulename(const char *libdir, const char *abspath);
  * symbol of Gcon's library (no identifier can spell it), else its name. */
 const char *sema_globalname(const Symbol *s);
 
+/* sema_scope is the scope a procedure or global named name declared in
+ * f is apart in: f's module, or f's private scope (privscope) if name
+ * begins with _; NULL if it is the program's. Records are always the
+ * program's. */
+const char *sema_scope(const SemaFile *f, const char *name);
+
 /* sema_modglobal finds the procedure or global of a module of Gcon's
- * library that a name is in f: one of a module f links (or is); one
- * whose name begins with _ is private, a name only in its own module. */
+ * library, or the private one of f's own (privscope), that a name is
+ * in f: one of a module f links (or is); one whose name begins with _
+ * is private, a name only in its own file. */
 Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n);
 
 /* sema_global returns the symbol a global name refers to: preferably a

@@ -22,8 +22,9 @@ record sym(kind, name, tok, file, decl, module)
 
 # A srcfile is a file of the program: its name (as diagnostics give
 # it), its declarations, whether it is Gcon (its name ends in .gcn), its
-# module if it is one, and the names it links (a set).
-record srcfile(name, decls, gcon, module, links)
+# module if it is one, the names it links (a set), and, for a .gcn file
+# not a module, the scope of its private names (privscopes).
+record srcfile(name, decls, gcon, module, links, privscope)
 
 # A procinfo is what resolving a procedure found: the procedures it
 # names, its undeclared identifiers, and its locals (a table by name of
@@ -47,9 +48,10 @@ procedure resolve(fs)
    warns := []
    infos := table()
    symof := table()
+   every files[i := 1 to *files].gcon := gconlang(files[i].name)
+   privscopes()
    every i := 1 to *files do {
       files[i].links := set()
-      files[i].gcon := gconlang(files[i].name)
       linkmodule(files[i], \files[i].module) # a module sees its own names
       every d := !files[i].decls do
          case type(d) of {
@@ -86,9 +88,37 @@ end
 
 # addglobal declares a global name: a module's procedures and globals
 # apart from the program's.
+# privscopes gives each .gcn file that is not a module its private
+# scope: its base name less .gcn, unless an earlier file's scope or
+# any module has it, then with #2, #3, ... (sema.c's privscopes).
+procedure privscopes()
+   local taken, f, base, s, k
+   taken := set()
+   every insert(taken, \(!files).module)
+   every f := !files do {
+      f.privscope := &null
+      if \f.module | /f.gcon then next
+      base := f.name
+      while base ?:= (tab(find("/")) & move(1) & tab(0))
+      if *base > 4 & base[-4:0] == ".gcn" then base := base[1:-4]
+      s := base
+      k := 1
+      while member(taken, s) do s := base || "#" || (k +:= 1)
+      insert(taken, s)
+      f.privscope := s
+   }
+end
+
+# scope is the scope a procedure or global name declared in file f is
+# apart in (sema.c's sema_scope): f's module, or f's private scope if
+# name begins with _; it fails if the name is the program's.
+procedure scope(f, name)
+   return \f.module | (name[1] == "_" & \f.privscope)
+end
+
 procedure addglobal(t, kind, i, d)
    local m
-   if (m := \files[i].module) & kind ~== "record" then {
+   if kind ~== "record" & m := scope(files[i], t.text) then {
       /modglobals[t.text] := []
       return put(modglobals[t.text], sym(kind, t.text, t, i, d, m))
    }
@@ -97,23 +127,25 @@ procedure addglobal(t, kind, i, d)
 end
 
 # modglobal is the meaning of name as a module's procedure or global in
-# file i: one of its own module's, or of a module it links if name is
-# not private (_name).
+# file i: one of its own module's or its own private ones, or of a
+# module it links if name is not private (_name).
 procedure modglobal(name, i)
    local s, f
    f := files[i]
    every s := !\modglobals[name] do
-      if s.module === f.module | (name[1] ~== "_" & member(f.links, s.module)) then return s
+      if s.module === f.module | s.file = i | (name[1] ~== "_" & member(f.links, s.module)) then
+         return s
 end
 
 # globalsym is the global meaning of name, in file i (sema.c's global):
-# in a module, its modules' names first; then the program's own
+# in a module, its modules' names first, and in any file its private
+# ones; then the program's own
 # declarations (a procedure or record before a global); then the
 # modules'; then the built-in functions, Gcon's only where the file
 # links gcon. Without i, the program's, as icont's linker sees them.
 procedure globalsym(name, i)
    local L, s, m
-   if \i & (m := modglobal(name, i)) & \files[i].module then return m
+   if \i & (m := modglobal(name, i)) & (\files[i].module | m.file = i) then return m
    if L := \globals[name] then {
       every s := !L do
          if s.kind ~== "global" then return s
@@ -138,15 +170,27 @@ procedure before(a, b)
    return a.file < b.file | (a.file = b.file & a.tok.off < b.tok.off)
 end
 
-# globaldecl reports a procedure or record t that clashes with an
-# earlier one.
+# globaldeclname reports a procedure or record t that clashes with an
+# earlier one; in a .gcn program, a name declared in two files, a
+# global among them, at each (sema.c's globaldeclname). A private name meets
+# only its scope's.
 procedure globaldeclname(t, kind)
-   local mine, s, g
-   g := if \files[cur].module & kind ~== "record" then modglobals else globals
+   local mine, s, g, other
+   g := if kind ~== "record" & scope(files[cur], t.text) then modglobals else globals
    every s := !g[t.text] do
       if s.tok === t then mine := s
    every s := !g[t.text] do {
-      if s === mine | s.kind == "global" then next
+      if s === mine | (\mine.module & s.module ~== mine.module) then next
+      if s.kind == "global" | kind == "global" then {
+         if \files[cur].gcon & /mine.module & s.file ~= mine.file then {
+            # the other file by its base name (the place is related)
+            other := files[s.file].name
+            while other ?:= (tab(find("/")) & move(1) & tab(0))
+            return diag(t, "declared in two files, also in " || other ||
+               ": .gcn files share their globals without declaring them again")
+         }
+         next
+      }
       if before(s, mine) then return diag(t, "inconsistent redeclaration", s)
    }
 end
@@ -164,6 +208,7 @@ procedure resolvedecl(d)
             insert(seen, t.text)
          }
       }
+      "globaldecl": every globaldeclname(!d.names, "global")
       "procdecl": {
          globaldeclname(d.name, "procedure")
          resolveproc(d)

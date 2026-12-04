@@ -3780,3 +3780,28 @@ program, so `self/tests/compile.sh` now compares the 25 Gcon programs
 it skipped while they said `link gcon` (uset constants listed by
 `image`). The underscore rule and the error for a global declared in
 two `.gcn` files are not built yet.
+
+**Built (2026-12-04): names across `.gcn` files.** The two rules of
+"`.gcn` files; names private by an underscore", for every `.gcn` file,
+before the port (Sean). A procedure or global whose name begins with `_`
+is private to its file: a file not a module gets a private scope
+(`privscopes`: its base name less `.gcn`, made unique in the program
+with `#2`, `#3`, ...), its private names live apart beside the
+modules' (`sema_scope`) and compile as `scope._name`, so that the
+runtime never confuses two files' `_helper`, and `proc("_helper")`
+does not reach one, as with modules. Records are never private (a
+record's name is its values' type). A name declared in two `.gcn`
+files, a global among them, is an error at each declaration, naming
+the other file by its base name (the place is the related one), so
+that an editor shows it in whichever file is open: "declared in two
+files, also in F: .gcn files share their globals without declaring
+them again". It caught `self/`'s `vmfunctions`, declared in both
+`builtins.gcn` and `compiler.gcn`. `.icn` keeps Icon 9.5's rules.
+`self/` mirrors both (its resolver now also checks `global`
+declarations, as the C does); `gcon doc` hides any `.gcn` file's
+private names, as it did a module's.
+
+**Framing (Sean, 2026-12-04).** Gcon is a dialect of Icon 9.5: if you
+know Icon 9.5 you will feel right at home, but Gcon adds a few things
+of its own to the language. The README, `doc/index.md`, the
+introduction, the differences page and `gcon help icon95` open so.

@@ -57,8 +57,10 @@ for f in "$probes"/*.icn "$probes"/*.gcn; do
 	(cd "$probes" && "$tmp/gcon" vet $flag "$file") >"$tmp/out" 2>&1
 	echo "status $?" >>"$tmp/out"
 	golden "$name" "$tmp/out"
-	# each finding, as the server reports it ("LINE # MESSAGE")
-	grep -v '^status ' "$tmp/out" | sed -e 's/^File [^;]*; Line \([0-9]*\) # /\1 # /' -e 's/^[^:]*:\([0-9]*\): /\1 # /' >"$tmp/cli"
+	# each finding in the probe itself (one in a file it links is the
+	# server's on that file), as the server reports it ("LINE # MESSAGE")
+	grep -v '^status ' "$tmp/out" | awk -v f="$file" '!/^File / || index($0, "File " f ";") == 1' |
+		sed -e 's/^File [^;]*; Line \([0-9]*\) # /\1 # /' -e 's/^[^:]*:\([0-9]*\): /\1 # /' >"$tmp/cli"
 	if [ "$flag" ]; then
 		LSPICON95=1 "$tmp/lspsession" basic "$f" 1
 	else

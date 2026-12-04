@@ -42,7 +42,7 @@ record usetv(bits, ranges) # a uset: its bytes, a cset, and its code points from
 
 # The program.
 global consts, constkeys, gvals, gnames, gindex, refs, invoc, invocall, cerrs
-global vmfunctions, literr
+global literr # vmfunctions is builtins.gcn's
 # The procedure being compiled.
 global pcode, ppos, palias, pntemps, plocals, ploops, pscans, pinco, pstep, pline, pfile
 global pproc, pgname, psrc
@@ -92,7 +92,7 @@ procedure compile(fs)
          }
    every d := !procs do {
       psrc := fs[d[2]].name
-      gn := gname(fs[d[2]].module, d[1].name.text)
+      gn := gname(scope(fs[d[2]], d[1].name.text) | &null, d[1].name.text)
       g := compileproc(d[1], gn)
       gvals[gindex[gn] + 1] := g
    }
@@ -117,8 +117,9 @@ procedure compile(fs)
    return prog(consts, gvals, gnames, m, keep, gc)
 end
 
-# gname is the global name of a procedure declared in module m:
-# module.name in a module of Gcon's library.
+# gname is the global name of a procedure declared in scope m (resolve.gcn's
+# scope): m.name in a module of Gcon's library or for a .gcn file's
+# private name.
 procedure gname(m, name)
    return (\m || "." || name) | name
 end

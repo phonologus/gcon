@@ -1,0 +1,7 @@
+# The library of twofiles.gcn: its global total is declared again.
+
+global total
+
+procedure bump()
+   total +:= 1
+end

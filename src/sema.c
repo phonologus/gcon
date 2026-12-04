@@ -48,9 +48,11 @@ static void addglobal(Program *p, Token *t, SymKind k, SemaFile *f, Node *n) {
 		return;
 	Symbol *s = newsym(text(f, t), t->len, k, f, t, n);
 	/* a library module's procedures and globals apart (its records are
-	 * an error: their values would carry its names into the program) */
-	if (f->module && k != S_RECORD) {
-		s->module = f->module;
+	 * an error: their values would carry its names into the program),
+	 * and a .gcn file's private ones */
+	const char *scope = k == S_RECORD ? NULL : sema_scope(f, s->name);
+	if (scope) {
+		s->module = scope;
 		VPUSH(*vecat(&p->modglobals, text(f, t), t->len), s);
 	} else
 		VPUSH(*vecat(&p->globals, text(f, t), t->len), s);
@@ -124,16 +126,56 @@ const char *sema_globalname(const Symbol *s) {
 	return b.b;
 }
 
+const char *sema_scope(const SemaFile *f, const char *name) {
+	if (f->module)
+		return f->module;
+	return f->privscope && name[0] == '_' ? f->privscope : NULL;
+}
+
+/* privscopes gives each .gcn file of files that is not a module its
+ * private scope: its base name less .gcn, unless an earlier file's
+ * scope or any module has it, then with #2, #3, ... */
+static void privscopes(SemaFile **files, size_t n) {
+	StrMap taken = {0};
+	for (size_t i = 0; i < n; i++)
+		if (files[i]->module)
+			strmap_put(&taken, files[i]->module, strlen(files[i]->module), (void *)1);
+	for (size_t i = 0; i < n; i++) {
+		SemaFile *f = files[i];
+		free((char *)f->privscope);
+		f->privscope = NULL;
+		if (f->module || !f->gcon)
+			continue;
+		const char *base = strrchr(f->path, '/');
+		base = base ? base + 1 : f->path;
+		size_t bn = strlen(base);
+		if (bn > 4 && !strcmp(base + bn - 4, ".gcn"))
+			bn -= 4;
+		Buf b = {0};
+		bufadd(&b, base, bn);
+		for (int k = 2; strmap_get(&taken, b.b, b.n); k++) {
+			b.n = 0;
+			bufadd(&b, base, bn);
+			bufprintf(&b, "#%d", k);
+		}
+		strmap_put(&taken, b.b, b.n, (void *)1);
+		f->privscope = b.b;
+	}
+	strmap_free(&taken);
+}
+
 Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	Program *p = xcalloc(1, sizeof *p);
 	p->files = files;
 	p->nfiles = n;
 	p->complete = complete;
+	/* a .gcn file is Gcon (lex_gconfile), with its private scope */
+	for (size_t i = 0; i < n; i++)
+		files[i]->gcon = lex_gconfile(files[i]->path);
+	privscopes(files, n);
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* a .gcn file is Gcon (lex_gconfile); a module of Gcon's library sees
-		 * its own names */
-		f->gcon = lex_gconfile(f->path);
+		/* a module of Gcon's library sees its own names */
 		for (size_t k = 0; k < f->linknames.n; k++)
 			free((char *)f->linknames.v[k]);
 		f->linknames.n = 0;
@@ -242,14 +284,19 @@ static Symbol *usedby(Resolver *r, Token *t) { return r->info->uses[tokindex(r->
 
 /* globaldeclname records the symbol declared by t and reports
  * inconsistent redeclarations: two procedures or records of the same
- * name, in any files of the program, as icont does. A global
- * declaration may share its name with anything (it is the procedure's
- * or record's global). */
+ * name, in any files of the program, as icont does. In Icon 9.5 a
+ * global declaration may share its name with anything (it is the
+ * procedure's or record's global); in a .gcn program a name declared in
+ * two files, a global among them, is an error, at each of them (so
+ * that an editor shows it in either file): every file sees the others'
+ * globals without declaring them again. A private name (one of a
+ * module or a .gcn file's own, sema_scope) meets only its scope's. */
 static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 	if (!t || t->kind != T_IDENT)
 		return;
-	/* a library module's procedures and globals are apart (addglobal) */
-	StrMap *m = r->f->module && k != S_RECORD ? &r->p->modglobals : &r->p->globals;
+	/* a library module's procedures and globals are apart, and a .gcn
+	 * file's private ones (addglobal) */
+	StrMap *m = k != S_RECORD && sema_scope(r->f, text(r->f, t)) ? &r->p->modglobals : &r->p->globals;
 	SymVec *syms = strmap_get(m, text(r->f, t), t->len);
 	Symbol *mine = NULL;
 	for (size_t i = 0; syms && i < syms->n; i++)
@@ -261,8 +308,20 @@ static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 	/* Report at each conflicting declaration after the first. */
 	for (size_t i = 0; i < syms->n; i++) {
 		Symbol *s = syms->v[i];
-		if (s == mine || s->kind == S_GLOBAL || k == S_GLOBAL)
+		if (s == mine || (mine->module && strcmp(s->module, mine->module)))
 			continue;
+		if (s->kind == S_GLOBAL || k == S_GLOBAL) {
+			if (r->f->gcon && !mine->module && s->file != mine->file) {
+				/* the other file by its base name (the place is related) */
+				const char *other = strrchr(s->file->path, '/');
+				other = other ? other + 1 : s->file->path;
+				Buf b = {0};
+				bufprintf(&b, "declared in two files, also in %s: .gcn files share their globals without declaring them again", other);
+				diag(r, t, SEV_ERROR, b.b)->related = s;
+				return;
+			}
+			continue;
+		}
 		if (before(r->p, s, mine)) {
 			diag(r, t, SEV_ERROR, "inconsistent redeclaration")->related = s;
 			return;
@@ -323,8 +382,8 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 	SymVec *syms = strmap_get(&p->modglobals, name, n);
 	for (size_t i = 0; syms && i < syms->n; i++) {
 		Symbol *s = syms->v[i];
-		bool own = f->module && !strcmp(f->module, s->module);
-		/* a name beginning with _ is the module's own, private */
+		bool own = (f->module && !strcmp(f->module, s->module)) || s->file == f;
+		/* a name beginning with _ is its file's own, private */
 		if (own || (name[0] != '_' && sema_links(f, s->module)))
 			return s;
 	}
@@ -335,11 +394,11 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
  * program's own declarations first, as a declaration hides a built-in;
  * then the procedures and globals of the library modules the file links;
  * then the built-ins, Gcon's only in a .gcn file (sema_links). In a
- * module's own file its modules' names come first, so
- * that a program cannot reach inside it. */
+ * module's own file its modules' names come first, and in any file its
+ * private ones, so that a program cannot reach inside it. */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
-	if (m && r->f->module)
+	if (m && (r->f->module || m->file == r->f))
 		return m;
 	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
 	if (s && s->kind != S_BUILTIN)

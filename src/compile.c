@@ -2632,12 +2632,14 @@ static int cmplocals(const void *a, const void *b) {
 }
 
 /* gname is the global name of the procedure name declared in sf:
- * module.name in a module of Gcon's library (sema_globalname). */
+ * scope.name in a module of Gcon's library, or for a .gcn file's private
+ * name (sema_scope, sema_globalname). */
 static const char *gname(const SemaFile *sf, const char *name) {
-	if (!sf->module)
+	const char *scope = sema_scope(sf, name);
+	if (!scope)
 		return name;
 	Buf b = {0};
-	bufprintf(&b, "%s.%s", sf->module, name);
+	bufprintf(&b, "%s.%s", scope, name);
 	return b.b;
 }
 
