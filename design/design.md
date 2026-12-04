@@ -2772,6 +2772,17 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   not blocks (deal 1.10 times, knucleotide 1.05); a large object traced
   only to its size; gcon-jit retired, Gcon staying architecture
   agnostic.
+  v0.10.0 (2026-12-04), a minor version (Sean): Gcon reads only `.gcn`
+  (Icon 9.5 is icon95's, github.com/phonologus/icon95); `with p do e`
+  and the steps `&bytes`, `&codepoints`, `&graphemes` and procedures,
+  in scanning too; graphemes (`gnext`, `gprev`) and `uwidth`; usets
+  sets of code points again and ksets, sets of strings, for testing
+  elements under any step (error 157); `unormal`; names private to a
+  file by an underscore, a global declared in two files an error; the
+  IPL's 42 files Gcon's programs need ported to `lib/gcon`, `lib/ipl`
+  and cfuncs gone, the shipped programs ported (vib writes `.gcn`);
+  the editors Gcon's; `doc/intro.md`; the self-hosted front end in
+  `self/` (not shipped); built programs record Gcon's version.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.

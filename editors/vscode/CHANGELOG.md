@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+With Gcon v0.10.0: the extensions are named Gcon and claim only
+`.gcn` files (Icon 9.5's `.icn` files are icon95's extensions'). The
+grammars take `with p do e` and Gcon's literals everywhere in a `.gcn`
+file, and `gcon lsp` treats every file it opens as Gcon: Gcon's
+built-ins are names in every file, `with` is a reserved word, and a
+file not named `.gcn` is reported as not a Gcon file. Hovers show the
+reference's examples as `gcon` code.
+
 ## 0.9.1
 
 With Gcon v0.9.1, a faster collector; the extension is unchanged.
