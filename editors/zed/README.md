@@ -1,6 +1,7 @@
-# Icon (Gcon) for Zed
+# Gcon for Zed
 
-Icon language support for [Zed](https://zed.dev), as Gcon reads Icon:
+Support for Gcon, a dialect of Icon 9.5 (`.gcn` files), in
+[Zed](https://zed.dev):
 syntax highlighting (with Gcon's `$'...'` and `$"..."` literals, their `\[hex]`
 escapes and ranges, and built-ins), outline and bracket matching, from
 the grammar in `../tree-sitter-gcon`, and Gcon's language server, `gcon lsp`:
@@ -8,8 +9,8 @@ diagnostics and `gcon vet` warnings, hover with documentation, go to
 definition, find references, completion, signature help, rename and
 formatting with `gcon fmt`.
 
-It is a fork of icontools' Icon extension, which runs icontools'
-`iconls`. The two both claim `.icn` files: install one or the other.
+It is a fork of icontools' Icon extension. It claims only `.gcn` files;
+for Icon 9.5's `.icn` files, use [icon95](https://github.com/phonologus/icon95)'s.
 
 ## Setup
 
@@ -26,7 +27,7 @@ errors are not formatted.
 
 ```json
 "languages": {
-  "Icon": { "format_on_save": "on" }
+  "Gcon": { "format_on_save": "on" }
 }
 ```
 

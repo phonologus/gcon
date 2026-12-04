@@ -4,11 +4,10 @@
     {
       "name": "gcon",
       "camelcase": "Gcon",
-      "title": "Icon (gcon)",
+      "title": "Gcon",
       "scope": "source.icon",
       "path": ".",
       "file-types": [
-        "icn",
         "gcn"
       ],
       "highlights": "queries/highlights.scm",
@@ -18,7 +17,7 @@
   "metadata": {
     "version": "0.9.1",
     "license": "MIT",
-    "description": "Icon grammar for tree-sitter, as Gcon reads Icon",
+    "description": "Gcon grammar for tree-sitter: Gcon, a dialect of Icon 9.5",
     "links": {
       "repository": "https://github.com/phonologus/gcon"
     }

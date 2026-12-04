@@ -1,7 +1,8 @@
-# Icon (Gcon) for Visual Studio Code
+# Gcon for Visual Studio Code
 
-Support for the [Icon programming language](https://www.cs.arizona.edu/icon/)
-as [Gcon](https://github.com/phonologus/gcon) reads it:
+Support for [Gcon](https://github.com/phonologus/gcon), a dialect of the
+[Icon programming language](https://www.cs.arizona.edu/icon/) version 9.5
+(`.gcn` files):
 
 - syntax highlighting, with Gcon's uset literals (their `\u` escapes and
   ranges) and built-in functions;
@@ -17,8 +18,9 @@ as [Gcon](https://github.com/phonologus/gcon) reads it:
 - formatting with `gcon fmt`, on save by default.
 
 The language features come from Gcon's language server, `gcon lsp`. The
-extension is a fork of icontools' Icon extension, which runs icontools'
-`iconls`; the two both claim `.icn` files, so install one or the other.
+extension is a fork of icontools' Icon extension. It claims only `.gcn`
+files; for Icon 9.5's `.icn` files, use
+[icon95](https://github.com/phonologus/icon95)'s extension.
 
 ## Requirements
 
@@ -47,17 +49,7 @@ code --install-extension gcon-0.9.1.vsix
 | `gcon.trace.server` | Trace the protocol in the Output panel. |
 
 Format on save, 3-space indentation and spaces are on by default for
-Icon files; change them under `"[icon]"` in your settings.
-
-## Unicon
-
-The Unicon extensions also claim `.icn` files (as the `unicon`
-language). If both are installed, choose per workspace with, for
-example:
-
-```json
-"files.associations": { "*.icn": "icon" }
-```
+Gcon files; change them under `"[gcon]"` in your settings.
 
 ## Development
 

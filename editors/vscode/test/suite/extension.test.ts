@@ -20,7 +20,7 @@ function positionOf(doc: vscode.TextDocument, text: string): vscode.Position {
   return doc.positionAt(off);
 }
 
-suite("Icon (Gcon) extension", () => {
+suite("Gcon extension", () => {
   let doc: vscode.TextDocument;
 
   suiteSetup(async () => {
@@ -28,8 +28,8 @@ suite("Icon (Gcon) extension", () => {
     await vscode.window.showTextDocument(doc);
   });
 
-  test("files are the icon language", () => {
-    assert.strictEqual(doc.languageId, "icon");
+  test("files are the gcon language", () => {
+    assert.strictEqual(doc.languageId, "gcon");
   });
 
   test("diagnostics and vet warnings from gcon lsp", async () => {
@@ -79,8 +79,8 @@ suite("Icon (Gcon) extension", () => {
     assert.match(doc.getText(), /^   local p$/m);
   });
 
-  test("format on save and tab size are on for Icon by default", () => {
-    const cfg = vscode.workspace.getConfiguration("editor", { languageId: "icon" });
+  test("format on save and tab size are on for Gcon by default", () => {
+    const cfg = vscode.workspace.getConfiguration("editor", { languageId: "gcon" });
     assert.strictEqual(cfg.get("formatOnSave"), true);
     assert.strictEqual(cfg.get("tabSize"), 3);
   });

@@ -1,4 +1,4 @@
-; Zed highlights for Icon as gcon reads it. Later patterns take precedence.
+; Zed highlights for Gcon (and Icon 9.5). Later patterns take precedence.
 
 (identifier) @variable
 

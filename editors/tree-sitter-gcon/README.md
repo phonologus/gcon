@@ -1,7 +1,7 @@
 # tree-sitter-gcon
 
-A [tree-sitter](https://tree-sitter.github.io/) grammar for Icon as Gcon
-reads it: Icon 9.5, with Gcon's two lexical additions, the uset literal
+A [tree-sitter](https://tree-sitter.github.io/) grammar for Gcon, a dialect
+of Icon 9.5: Icon 9.5, with Gcon's two lexical additions, the uset literal
 (`$'...'`, a `uset` node: a cset's parts, `\[hex]` escapes and ranges,
 `$'a..z'`) and the string `$"..."`, which takes `\[hex]` too; plain strings
 and csets are 9.5's. The editors' extensions in `../zed` use it.

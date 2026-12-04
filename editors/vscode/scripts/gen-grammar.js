@@ -45,7 +45,7 @@ const literal = (quote, scope, extra = [], esc = escapes) => ({
 
 const grammar = {
   $schema: "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  name: "Icon",
+  name: "Gcon",
   scopeName: "source.icon",
   fileTypes: ["icn"],
   patterns: [

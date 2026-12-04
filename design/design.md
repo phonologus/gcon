@@ -3805,3 +3805,12 @@ private names, as it did a module's.
 know Icon 9.5 you will feel right at home, but Gcon adds a few things
 of its own to the language. The README, `doc/index.md`, the
 introduction, the differences page and `gcon help icon95` open so.
+
+**Decision (Sean, 2026-12-04): the editor extensions are Gcon's.** The
+Zed and VS Code extensions are named "Gcon" (their ids were already
+`gcon`), and claim only `.gcn` files, as the language Gcon (VS Code's
+id `gcon`, settings under `[gcon]`; Zed's language "Gcon"); `.icn` files
+are icon95's extensions' (the tree-sitter grammar's file types too).
+So they no longer clash with icontools' or Unicon's extensions. The
+TextMate scope stays `source.icon`, internal; the grammar still parses
+Icon 9.5, which Gcon contains.

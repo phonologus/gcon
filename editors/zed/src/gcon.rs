@@ -1,4 +1,4 @@
-//! Zed extension for Icon as gcon reads it: starts gcon's language server,
+//! Zed extension for Gcon (and Icon 9.5): starts gcon's language server,
 //! `gcon lsp`.
 //!
 //! gcon is found on the PATH of the project's shell environment, unless

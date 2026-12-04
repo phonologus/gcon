@@ -1,7 +1,7 @@
 {
   "name": "gcon",
-  "displayName": "Icon (Gcon)",
-  "description": "Icon as Gcon reads it: highlighting, diagnostics and vet warnings, hover documentation, go to definition, references, completion, rename and formatting (gcon lsp).",
+  "displayName": "Gcon",
+  "description": "Gcon, a dialect of Icon 9.5 (.gcn files): highlighting, diagnostics and vet warnings, hover documentation, go to definition, references, completion, rename and formatting (gcon lsp).",
   "version": "0.9.1",
   "publisher": "phonologus",
   "author": "Sean Jensen",
@@ -31,12 +31,11 @@
   "contributes": {
     "languages": [
       {
-        "id": "icon",
+        "id": "gcon",
         "aliases": [
-          "Icon"
+          "Gcon"
         ],
         "extensions": [
-          ".icn",
           ".gcn"
         ],
         "configuration": "./language-configuration.json"
@@ -44,13 +43,13 @@
     ],
     "grammars": [
       {
-        "language": "icon",
+        "language": "gcon",
         "scopeName": "source.icon",
         "path": "./syntaxes/icon.tmLanguage.json"
       }
     ],
     "configuration": {
-      "title": "Icon (Gcon)",
+      "title": "Gcon",
       "properties": {
         "gcon.path": {
           "type": "string",
@@ -83,7 +82,7 @@
       }
     },
     "configurationDefaults": {
-      "[icon]": {
+      "[gcon]": {
         "editor.formatOnSave": true,
         "editor.tabSize": 3,
         "editor.insertSpaces": true,
@@ -93,7 +92,7 @@
     "commands": [
       {
         "command": "gcon.restartServer",
-        "title": "Icon (Gcon): Restart Language Server"
+        "title": "Gcon: Restart Language Server"
       }
     ]
   },

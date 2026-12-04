@@ -11,14 +11,11 @@ Hovers show the reference's entries (`gcon doc ref/index`), which come
 with Gcon: for Icon 9.5's built-ins, the text of *The Icon Programming
 Language*'s reference manual, in the public domain.
 
-The editor support claims `.icn` and `.gcn` files. In a `.icn` file the
-diagnostics, completion and highlighting are exactly what Icon 9.5
-allows, so it serves Arizona Icon's programs as well as Gcon's. Gcon's
-built-in functions (`uchar`, `uord`, `uset`, `uvalid`, ...) are
-coloured only in a `.gcn` file, by the language server's
-semantic tokens, which an editor lays over the grammar's colours. The
-extensions replace icontools', which are retired; both claim `.icn`
-files, so uninstall icontools' first.
+The extensions claim `.gcn` files, as the language Gcon; for Icon 9.5's
+`.icn` files, use [icon95](https://github.com/phonologus/icon95)'s.
+Gcon's built-in functions (`uchar`, `uord`, `uset`, `uvalid`, ...) are
+coloured by the language server's semantic tokens, which an editor
+lays over the grammar's colours (the grammars name Icon 9.5's).
 
 ## Zed
 
@@ -31,7 +28,7 @@ the extension and the grammar itself.
 
    ```json
    "languages": {
-     "Icon": { "format_on_save": "on" }
+     "Gcon": { "format_on_save": "on" }
    }
    ```
 
@@ -50,7 +47,7 @@ npm run package                     # writes gcon-0.9.1.vsix
 code --install-extension gcon-0.9.1.vsix
 ```
 
-Formatting on save is on by default for Icon files. The settings
+Formatting on save is on by default for Gcon files. The settings
 `gcon.path`, `gcon.icon95` and `gcon.ipath` are described in
 `editors/vscode/README.md`.
 
