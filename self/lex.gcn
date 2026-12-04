@@ -13,7 +13,7 @@ procedure main(args)
    src := ""
    while src ||:= reads(f, 65536)
    close(f)
-   every t := lex(src,, 1) do
+   every t := lex(src) do
       write(t.kind, "\t", t.line,
          (t.kind == ("identifier" | "integer-literal" | "real-literal") & "\t" || t.text) | "")
    if *lexerrors > 0 then {

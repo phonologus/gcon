@@ -33,12 +33,8 @@ procedure encode(p, info)
       every in := !pr.code do
          addbuiltin(\in.fn)
    b := "\x89GCN\r\n\x1a\n" || uvarint(4)
-   # the build's information, and the program's own: gcon (unicode, which
-   # gcon-vm reads as it, is no longer written)
+   # the build's information, as given
    info := copy(\info) | table()
-   delete(info, "gcon")
-   delete(info, "unicode")
-   if \p.gcon then info["gcon"] := "1"
    if *info > 0 then {
       s := uvarint(*info)
       every k := !sort(info) do s ||:= estr(k[1]) || estr(k[2])

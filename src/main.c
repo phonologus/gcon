@@ -1,14 +1,14 @@
 /*
- * gcon runs Icon programs (the Go reference's cmd/gcon).
+ * gcon runs Gcon programs (the Go reference's cmd/gcon).
  *
- *	gcon run file [args...]        run Icon source, or a built program
- *	gcon build [-o out] file.icn   build a program: an executable file
+ *	gcon run file [args...]        run Gcon source, or a built program
+ *	gcon build [-o out] file.gcn   build a program: an executable file
  *	gcon dis file                  list the VM code of source or a built program
  *	gcon fmt [-l] [-w] [-d] [path ...]
- *	                               format Icon source
+ *	                               format Gcon source
  *	gcon lsp [-log file] [-docs dir]
  *	                               the language server
- *	gcon vet [-icon95] file.icn ...
+ *	gcon vet [-icon95] file.gcn ...
  *	                               report likely mistakes (-icon95: and
  *	                               what is not Icon 9.5)
  *	gcon env                       print gcon's root and library search paths
@@ -140,7 +140,7 @@ static bool inlib(const char *path) {
 	return !strncmp(ap, lib, n) && ap[n] == '/';
 }
 
-/* vet: gcon vet [-icon95] file.icn ...: each file as a program, with
+/* vet: gcon vet [-icon95] file.gcn ...: each file as a program, with
  * the files it links; findings in files outside the root's library are
  * reported as "file:line: message". Exit status 1 if there are any, 2
  * if a program cannot be translated. */

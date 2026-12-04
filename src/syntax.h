@@ -149,10 +149,9 @@ typedef struct File {
 	VEC(SynError) errs;
 } File;
 
-/* syn_parse parses a source file (n bytes), Gcon's if gcon (lex_tokenize)
- * and Icon 9.5's if not. The tokens cover the
+/* syn_parse parses a Gcon source file (n bytes). The tokens cover the
  * whole source; problems are reported in errs, the lexer's first. */
-File *syn_parse(const char *src, size_t n, bool gcon);
+File *syn_parse(const char *src, size_t n);
 
 /* syn_children calls f for each child of n, a token or a node (the
  * other NULL), in source order; absent children are skipped.

@@ -100,9 +100,6 @@ typedef struct Prog {
 	VEC(Value) consts;
 	int64_t main;    /* global index of main, or -1 */
 	bool *invocable; /* by global; NULL: all (invocable all) */
-	/* a Gcon program (.gcn): written as the info "gcon", so that proc and
-	 * string invocation find Gcon's functions */
-	bool gcon;
 } Prog;
 
 /* Csets. */

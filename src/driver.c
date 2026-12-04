@@ -278,7 +278,7 @@ static const char *const ones[NPredefined] = {
 /* A source file of the program. */
 typedef struct Unit {
 	char *path; /* where it was read from */
-	char *name; /* its name in the program: path for the main file, the link name + ".icn" or ".gcn" for others */
+	char *name; /* its name in the program: path for the main file, the link name + ".gcn" for others */
 	File *file;
 	PPResult *pp;
 	StrVec errs; /* its preprocessing and syntax errors */
@@ -301,7 +301,7 @@ static Unit *load(const char *path, const char *name, const char *src, size_t n,
 	u->pp = ipp_preprocess(u->name, src, n, &o);
 	for (size_t i = 0; i < u->pp->errs.n; i++)
 		VPUSH(u->errs, ipp_error(&u->pp->errs.v[i]));
-	u->file = syn_parse(u->pp->src.b, u->pp->src.n, true);
+	u->file = syn_parse(u->pp->src.b, u->pp->src.n);
 	for (size_t i = 0; i < u->file->errs.n; i++) {
 		const char *file;
 		long line;
@@ -323,17 +323,16 @@ static bool hasmain(Unit *u) {
 }
 
 /* findlink returns the candidates for "link name", in search order:
- * name plus ext (.gcn from a .gcn file, .icn from a .icn file: each
- * language links only its own) in the current directory, then in each
+ * name.gcn in the current directory, then in each
  * directory of the library path, as icont's pathfind searches for
  * name.u1: each
  * directory, with a "/" added if it lacks one, and the last component of
  * the name (common/filepart.c). */
-static StrVec findlink(const char *name, const char *ext, const StrVec *libpath) {
+static StrVec findlink(const char *name, const StrVec *libpath) {
 	StrVec c = {0};
 	Buf file = {0};
 	bufputs(&file, name);
-	bufputs(&file, ext);
+	bufputs(&file, ".gcn");
 	if (isfile(file.b))
 		VPUSH(c, file.b);
 	const char *base = strrchr(file.b, '/');
@@ -379,11 +378,10 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 	}
 	/* every program links Gcon's support, lib/gcon/gcon.gcn (user steps'
 	 * _stepfill), as if it said link gcon; links find .gcn files only */
-	const char *ext = ".gcn";
 	char *ap = pathabs(path);
 	strmap_put(&seen, ap, strlen(ap), (void *)1);
 	{
-		StrVec cands = findlink("gcon", ".gcn", &libpath);
+		StrVec cands = findlink("gcon", &libpath);
 		Buf b = {0};
 		if (cands.n && readfile(cands.v[0], &b)) {
 			char *ag = pathabs(cands.v[0]);
@@ -428,7 +426,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					VPUSH(*errs, errline(file, line, m.b));
 					continue;
 				}
-				StrVec cands = findlink(name, ext, &libpath);
+				StrVec cands = findlink(name, &libpath);
 				Unit *found = NULL;
 				bool already = false;
 				for (size_t m = 0; m < cands.n; m++) {
@@ -444,7 +442,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 						continue;
 					Buf uname = {0};
 					bufputs(&uname, name);
-					bufputs(&uname, ext);
+					bufputs(&uname, ".gcn");
 					Unit *cu = load(cands.v[m], uname.b, b.b, b.n, &incpath, npredef(c));
 					if (!hasmain(cu)) {
 						found = cu;
@@ -456,7 +454,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					long line;
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
 					Buf m = {0};
-					bufprintf(&m, "cannot resolve reference to file '%s%s'", name, ext);
+					bufprintf(&m, "cannot resolve reference to file '%s.gcn'", name);
 					VPUSH(*errs, errline(file, line, m.b));
 				} else if (found) {
 					char *af = pathabs(found->path);
@@ -512,7 +510,6 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	Prog *prog = compile_program(f->prog, f->files, f->n, errs);
 	if (errs->n)
 		return NULL;
-	prog->gcon = true;
 	return prog;
 }
 
@@ -666,10 +663,10 @@ const char *findvm(const char *root, const char **from) {
 }
 
 /* progname is &progname for source run as path (the Go's vm.ProgName):
- * the path without ".icn" or ".gcn", made to name a file ("./x" for "x"). */
+ * the path without ".gcn", made to name a file ("./x" for "x"). */
 static char *progname(const char *path) {
 	size_t n = strlen(path);
-	if (n >= 4 && (!strcmp(path + n - 4, ".icn") || !strcmp(path + n - 4, ".gcn")))
+	if (lex_gconfile(path))
 		n -= 4;
 	Buf b = {0};
 	if (!memchr(path, '/', n))

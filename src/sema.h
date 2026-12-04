@@ -84,10 +84,6 @@ struct SemaFile {
 	/* set when syn is the preprocessor's output, in which no identifier
 	 * is a preprocessor symbol any longer */
 	bool preprocessed;
-	/* set by sema_program for a .gcn file (lex_gconfile): only there are
-	 * Gcon's built-ins names, and `with`, &uset, uset literals and
-	 * $"..." strings allowed (Icon 9.5 otherwise) */
-	bool gcon;
 	/* set by the caller (sema_modulename) for a file of Gcon's library,
 	 * lib/gcon: its base name less .gcn, which is its private scope */
 	const char *module;
@@ -97,8 +93,6 @@ struct SemaFile {
 	 * Gcon's library (gcon-vm calls gcon._stepfill), else its base name
 	 * less .gcn, made unique in the program by #2, #3, ... */
 	const char *privscope;
-	/* the base names of the files it links (sema_program) */
-	VEC(const char *) linknames;
 };
 
 typedef struct Program {
@@ -157,11 +151,6 @@ typedef struct SemaInfo {
 
 /* sema_program collects the global declarations of files. */
 Program *sema_program(SemaFile **files, size_t n, bool complete);
-
-/* sema_links reports whether f has the built-ins of module ("gcon", as
- * builtin_module gives it: f is a .gcn file; NULL, Icon 9.5's, always),
- * or links the file module. */
-bool sema_links(const SemaFile *f, const char *module);
 
 /* sema_modulename gives the name of the file of Gcon's library a file
  * is, if its absolute path is directly in libdir (lib/gcon, with or

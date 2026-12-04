@@ -47,7 +47,7 @@ procedure main(args)
    while src ||:= reads(f, 65536)
    close(f)
    leaves := kset(["Id", "Int", "Real", "Str", "Cset", "Uset"])
-   decls := parse(src,, 1) | {
+   decls := parse(src) | {
       write(&errout, args[1], ":", parseerror)
       exit(1)
    }

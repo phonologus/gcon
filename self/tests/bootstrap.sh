@@ -24,8 +24,9 @@ gbin=$(sed -n "2s/^GCBIN='\(.*\)'$/\1/p" "$tmp/c-build")
 gvm=$(sed -n "3s/^GCVM='\(.*\)'$/\1/p" "$tmp/c-build")
 groot=$(dirname "$(dirname "$gvm")")
 info=$("$gcon" dis "$tmp/c-build" | sed -n 's/^info \(predefined\): /\1=/p')
+ver=$("$gcon" dis "$tmp/c-build" | sed -n 's/^info gcon: /gcon=/p')
 selfbuild() { # BUILDER OUT FILE
-	IPATH=self "$1" -root "$groot" -gcon "$gbin" -vm "$gvm" -info "$info" -o "$2" "$3"
+	IPATH=self "$1" -root "$groot" -gcon "$gbin" -vm "$gvm" -info "$ver" -info "$info" -o "$2" "$3"
 }
 
 # stage 2: every main of self/

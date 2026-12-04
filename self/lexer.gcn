@@ -10,8 +10,8 @@
 # Beginners and Enders (which drive semicolon insertion). Nothing in it
 # reads bytes but the step itself.
 #
-# Gcon's tokens too: $'...', $"...", the old u'...', and `with`, reserved only in
-# a .gcn file, as the C lexer has them.
+# Gcon's tokens too: $'...', $"...", the old u'...', and `with`, a reserved
+# word, as the C lexer has them.
 
 global blanks, alnum, opprefixes
 
@@ -150,7 +150,7 @@ procedure lexinit()
    reserved := kset(["break", "by", "case", "create", "default", "do", "else",
       "end", "every", "fail", "global", "if", "initial", "invocable", "link",
       "local", "next", "not", "of", "procedure", "record", "repeat", "return",
-      "static", "suspend", "then", "to", "until", "while"])
+      "static", "suspend", "then", "to", "until", "while", "with"])
    identifiers := prefix(&letters ++ '_') -- reserved
    digs := []
    every put(digs, "." || !&digits)
@@ -203,15 +203,10 @@ end
 # lexerrors. A #line comment at a line's start renumbers the lines, as
 # icont's preprocessor has it; or, given map (preproc.gcn's: the
 # [file, line] each line of src came from), the lines and files are
-# the map's. With gcon non-null, src is Gcon's, where with is reserved.
-procedure lex(src, map, gcon)
+# the map's.
+procedure lex(src, map)
    local line, bol, off, t, n, i, err, sawnl, ender, atstart, file, k
    lexinit()
-   if \gcon then { # with is reserved
-      reserved ++:= kset(["with"])
-      identifiers --:= kset(["with"])
-      enders --:= kset(["with"])
-   }
    lexerrors := []
    line := bol := off := atstart := 1
    k := 1

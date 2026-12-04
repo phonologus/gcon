@@ -8,9 +8,9 @@
 #
 # -root is the gcon root whose library is searched (else $GCONROOT);
 # -gcon and -vm the gcon and gcon-vm the header names; -info the build's
-# information (gcon build's: predefined, the symbols it predefines,
-# "_V9=1 _UNIX=1 ...", which are predefined here too). $IPATH and
-# $LPATH are searched first, as gcon's. Exit status 1, with the errors
+# information (gcon build's: gcon, its version; predefined, the symbols
+# it predefines, "_V9=1 _UNIX=1 ...", which are predefined here too).
+# $IPATH and $LPATH are searched first, as gcon's. Exit status 1, with the errors
 # on standard error, if the program has any.
 link encoder, preproc
 
@@ -18,7 +18,7 @@ global libpath, incpath, predef, berrs # berrs: errs is resolve.gcn's
 
 procedure main(args)
    local a, info, out, gconpath, vmpath, root, path, k, v, enc, units, seen, u, d, t, name
-   local cands, c, cu, found, already, gconlib, fs, r, p, f, sym, gcon, ext
+   local cands, c, cu, found, already, gconlib, fs, r, p, f, sym, ext
    info := table()
    gconpath := vmpath := ""
    root := getenv("GCONROOT")
@@ -57,12 +57,11 @@ procedure main(args)
    # The main file, then the files it links, and the files they link, all
    # Gcon; a program links Gcon's support, lib/gcon/gcon.gcn (user steps'
    # _stepfill).
-   gcon := 1
    ext := ".gcn"
    units := [load(path, path, readfile(path)) | stop("open ", path, ": cannot read")]
    units[1].module := modulename(gconlib, pathabs(path))
    seen := set([pathabs(path)])
-   if \gcon & c := findlink("gcon", ".gcn")[1] & not member(seen, pathabs(c)) &
+   if c := findlink("gcon", ".gcn")[1] & not member(seen, pathabs(c)) &
          cu := load(c, "gcon.gcn", readfile(c)) then {
       cu.module := modulename(gconlib, pathabs(c))
       insert(seen, pathabs(c))
@@ -140,7 +139,7 @@ procedure load(path, name, src)
    local pp, decls, e
    pp := preprocess(name, src, predef, incpath)
    e := copy(pp.errs)
-   if not (decls := parse(pp.src, pp.map, 1)) then {
+   if not (decls := parse(pp.src, pp.map)) then {
       decls := []
       put(e, "File " || name || "; Line " || (parseerror ? tab(upto(':'))) || " #" ||
          (parseerror ? (tab(upto(':') + 1) & tab(0))))

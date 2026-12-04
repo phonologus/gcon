@@ -564,8 +564,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			for (size_t j = 0; j < u->calls.n; j++) {
 				Buf b = {0};
 				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
-					"(Gcon's %s needs %slink %s)", u->sym->name, u->sym->name,
-					info->file->gcon ? "" : "a .gcn file and ", mod);
+					"(Gcon's %s needs link %s)", u->sym->name, u->sym->name, mod);
 				report(&v, u->calls.v[j], b.b);
 			}
 			continue;
@@ -574,19 +573,12 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			continue;
 		const char *what = g->kind == S_PROCEDURE ? "procedure" : g->kind == S_RECORD ? "record constructor"
 												 : "built-in function";
-		/* an undeclared name is a local only where Gcon's built-ins are not
-		 * names: a .icn file */
-		bool unicode = g->kind == S_BUILTIN && g->builtin && g->builtin->gcon;
-		if (u->sym->kind == S_IMPLICIT && !unicode)
+		if (u->sym->kind == S_IMPLICIT)
 			continue;
 		for (size_t j = 0; j < u->calls.n; j++) {
 			Buf b = {0};
-			if (u->sym->kind == S_IMPLICIT)
-				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
-					"(Gcon's built-in %s needs a .gcn file)", u->sym->name, u->sym->name);
-			else
-				bufprintf(&b, "call of %s \"%s\", which shadows the %s and is never assigned: run-time error 106",
-					sym_kind_name(u->sym->kind), u->sym->name, what);
+			bufprintf(&b, "call of %s \"%s\", which shadows the %s and is never assigned: run-time error 106",
+				sym_kind_name(u->sym->kind), u->sym->name, what);
 			report(&v, u->calls.v[j], b.b);
 		}
 	}

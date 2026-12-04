@@ -50,10 +50,10 @@ global pproc, pgname, psrc
 # compile compiles the resolved program of the srcfiles fs (resolve.gcn's
 # files): the program, a record prog; its errors, "File F; Line N #
 # msg", are in cerrs.
-record prog(consts, gvals, gnames, main, invoked, gcon)
+record prog(consts, gvals, gnames, main, invoked)
 
 procedure compile(fs)
-   local names, n, i, d, procs, t, name, g, m, keep, s, mods, gn, gc
+   local names, n, i, d, procs, t, name, g, m, keep, s, mods, gn
    /functions & builtininit()
    consts := []
    constkeys := table()
@@ -110,8 +110,7 @@ procedure compile(fs)
          every put(t, !\refs[name])
       }
    }
-   every gc := \(!fs).gcon
-   return prog(consts, gvals, gnames, m, keep, gc)
+   return prog(consts, gvals, gnames, m, keep)
 end
 
 # gname is the global name of a procedure declared in scope m (resolve.gcn's

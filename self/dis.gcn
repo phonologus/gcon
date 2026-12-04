@@ -20,7 +20,7 @@ procedure main(args)
       src := ""
       while src ||:= reads(f, 65536)
       close(f)
-      decls := parse(src,, 1) | {
+      decls := parse(src) | {
          write(&errout, a, ":", parseerror)
          exit(3)
       }
@@ -43,7 +43,6 @@ procedure main(args)
       exit(1)
    }
    write("format 4")
-   if \p.gcon then write("info gcon: 1")
    write("\nconstants")
    every i := 1 to *p.consts do write("  k", left(i - 1, 4), " ", constimage(p.consts[i]))
    write("\nglobals")

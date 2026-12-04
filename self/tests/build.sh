@@ -47,8 +47,9 @@ while read -r f; do
 		gvm=$(sed -n "3s/^GCVM='\(.*\)'$/\1/p" "$tmp/c")
 		groot=$(dirname "$(dirname "$gvm")")
 		info=$("$gcon" dis "$tmp/c" | sed -n 's/^info \(predefined\): /\1=/p')
+		ver=$("$gcon" dis "$tmp/c" | sed -n 's/^info gcon: /gcon=/p')
 	fi
-	(cd "$d" && "$tmp/timeout" "${TIMEOUT:-120}" "$B" -root "${groot:-}" -gcon "${gbin:-}" -vm "${gvm:-}" -info "$info" -o "$tmp/m" "$b") \
+	(cd "$d" && "$tmp/timeout" "${TIMEOUT:-120}" "$B" -root "${groot:-}" -gcon "${gbin:-}" -vm "${gvm:-}" -info "${ver:-}" -info "$info" -o "$tmp/m" "$b") \
 		>/dev/null 2>"$tmp/me"; ms=$?
 	if [ $ms -ge 128 ]; then say "KILLED ${f#$tmp/corpus/}: build ran past ${TIMEOUT:-120}s or crashed ($ms)"; continue; fi
 	if [ $cs != 0 ] || [ $ms != 0 ]; then

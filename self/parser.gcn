@@ -42,12 +42,11 @@ global andops, scanops, assignops, relops, catops, addops, mulops, limops
 global prefixops, sectops, literals, starters
 
 # parse is the declarations of the source src, a list; it fails, with
-# parseerror set, if src has lexical or syntax errors. map and gcon are
-# lex's.
-procedure parse(src, map, gcon)
+# parseerror set, if src has lexical or syntax errors. map is lex's.
+procedure parse(src, map)
    local decls
    toks := []
-   every put(toks, lex(src, map, gcon))
+   every put(toks, lex(src, map))
    if *lexerrors > 0 then {
       parseerror := lexerrors[1]
       fail

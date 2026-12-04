@@ -4,8 +4,8 @@
 global functions, gconfunctions, keywords, gconkeywords, vmfunctions
 
 # builtininit sets functions and keywords, Icon 9.5's (graphics
-# included), and gconfunctions and gconkeywords, Gcon's, names only in
-# a .gcn file; and vmfunctions, the functions gcon-vm has.
+# included), and gconfunctions and gconkeywords, Gcon's; and
+# vmfunctions, the functions gcon-vm has.
 procedure builtininit()
    functions := kset(["Active", "Alert", "Bg", "Clip", "Clone", "Color",
       "ColorValue", "CopyArea", "Couple", "DrawArc", "DrawCircle",

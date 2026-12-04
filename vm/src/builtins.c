@@ -258,35 +258,9 @@ static void setadjust(Builtin *b) {
 		b->adjmode = AdjExact, b->adjn = k;
 }
 
-/* hasinfo reports whether the program's build information has key. */
-static bool hasinfo(const char *key) {
-	const Program *p = vm.prog;
-	size_t n = strlen(key);
-	for (int k = 0; k < p->ninfo; k++)
-		if ((size_t)p->infokeys[k].n == n && !memcmp(p->infokeys[k].s, key, n))
-			return true;
-	return false;
-}
-
-/* hidden reports whether the function name is one of gcon's functions
- * (gcon's, as unicode gives them too) that no file of
- * the program links (its info has no "gcon" or "unicode"; "utf8", v0.9's
- * name for gcon, is read as it): there, as in
- * Icon 9.5, no name made at run time (proc, string invocation) finds it,
- * and function() does not generate it. */
-static bool hidden(const char *name, size_t n) {
-	static const char *const gcon[] = {"gnext", "gprev", "kset", "prefix", "uchar", "ufull", "uimage", "umember", "unext",
-		"uord", "uprev", "uset", "uvalid", "uwidth"};
-	for (size_t i = 0; i < sizeof gcon / sizeof gcon[0]; i++)
-		if (strlen(gcon[i]) == n && !memcmp(gcon[i], name, n))
-			return !hasinfo("gcon") && !hasinfo("utf8") && !hasinfo("unicode");
-	return false;
-}
-
 /* findname finds a function by a name made at run time. */
 static Builtin *findname(const char *name, size_t n) {
-	Builtin *f = findfn(name, n);
-	return f && !hidden(name, n) ? f : NULL;
+	return findfn(name, n);
 }
 
 /* globalproc finds the procedure, function or record constructor the
@@ -472,8 +446,7 @@ GENFN(f_function) {
 	g->b = gcnew((size_t)nfns * sizeof *g->b, T_RAW); /* static builtins */
 	int m = 0;
 	for (int i = 0; i < nfns; i++)
-		if (!hidden(fntab[i]->key, strlen(fntab[i]->key)))
-			g->b[m++] = fntab[i];
+		g->b[m++] = fntab[i];
 	g->n = m;
 	if (m > 0)
 		qsort(g->b, (size_t)m, sizeof *g->b, cmpfn);

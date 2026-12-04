@@ -427,15 +427,11 @@ const char *encode(const Prog *p, const char *const *inkeys, const char *const *
 	Buf *out) {
 	Encoder e = {0};
 	const char *err;
-	/* the build information, and the program's own: "gcon" ("unicode", which
-	 * gcon-vm reads as it, is no longer written) */
-	const char **infokeys = xcalloc(nin + 2, sizeof *infokeys), **infovals = xcalloc(nin + 2, sizeof *infovals);
+	/* the build information, as given */
+	const char **infokeys = xcalloc(nin + 1, sizeof *infokeys), **infovals = xcalloc(nin + 1, sizeof *infovals);
 	size_t ninfo = 0;
 	for (size_t i = 0; i < nin; i++)
-		if (strcmp(inkeys[i], "unicode") && strcmp(inkeys[i], "gcon"))
-			infokeys[ninfo] = inkeys[i], infovals[ninfo++] = invals[i];
-	if (p->gcon)
-		infokeys[ninfo] = "gcon", infovals[ninfo++] = "1";
+		infokeys[ninfo] = inkeys[i], infovals[ninfo++] = invals[i];
 	/* Number the builtins, record types and procedures in the order
 	 * they are first met, so that the encoding is deterministic. */
 	for (size_t i = 0; i < p->globals.n; i++)

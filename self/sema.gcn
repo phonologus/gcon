@@ -20,7 +20,7 @@ procedure main(args)
       src := ""
       while src ||:= reads(f, 65536)
       close(f)
-      decls := parse(src,, 1) | {
+      decls := parse(src) | {
          write(&errout, name, ":", parseerror)
          exit(3)
       }

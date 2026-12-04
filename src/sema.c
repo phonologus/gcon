@@ -58,46 +58,6 @@ static void addglobal(Program *p, Token *t, SymKind k, SemaFile *f, Node *n) {
 		VPUSH(*vecat(&p->globals, text(f, t), t->len), s);
 }
 
-/* linkedname gives the base name of a link declaration's file: the
- * name, as a string or not, or a path ending in /name, less any .icn or .gcn,
- * as the linker finds it; NULL for a malformed one. */
-static char *linkedname(SemaFile *f, Token *t) {
-	const char *s = text(f, t);
-	size_t n = t->len;
-	if (t->kind == T_STRINGLIT && n >= 2)
-		s++, n -= 2;
-	else if (t->kind != T_IDENT)
-		return NULL;
-	if (n >= 4 && (!memcmp(s + n - 4, ".icn", 4) || !memcmp(s + n - 4, ".gcn", 4)))
-		n -= 4;
-	for (size_t i = n; i-- > 0;)
-		if (s[i] == '/') {
-			s += i + 1, n -= i + 1;
-			break;
-		}
-	return xstrndup(s, n);
-}
-
-/* linkmodule records that f links the file name. */
-static void linkmodule(SemaFile *f, const char *name) {
-	if (!name)
-		return;
-	VPUSH(f->linknames, xstrndup(name, strlen(name)));
-}
-
-bool sema_links(const SemaFile *f, const char *module) {
-	if (!module)
-		return true;
-	if (!strcmp(module, "gcon"))
-		return f->gcon;
-	if (f->module && !strcmp(f->module, module))
-		return true;
-	for (size_t i = 0; i < f->linknames.n; i++)
-		if (!strcmp(f->linknames.v[i], module))
-			return true;
-	return false;
-}
-
 const char *sema_modulename(const char *libdir, const char *abspath) {
 	const char *slash = strrchr(abspath, '/');
 	if (!slash)
@@ -140,14 +100,14 @@ static void privscopes(SemaFile **files, size_t n) {
 		SemaFile *f = files[i];
 		free((char *)f->privscope);
 		f->privscope = NULL;
-		if (f->module && f->gcon) {
+		if (f->module) {
 			f->privscope = xstrndup(f->module, strlen(f->module));
 			strmap_put(&taken, f->module, strlen(f->module), (void *)1);
 		}
 	}
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		if (f->module || !f->gcon)
+		if (f->module)
 			continue;
 		const char *base = strrchr(f->path, '/');
 		base = base ? base + 1 : f->path;
@@ -172,27 +132,13 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->files = files;
 	p->nfiles = n;
 	p->complete = complete;
-	/* every file is Gcon, with its private scope */
-	for (size_t i = 0; i < n; i++)
-		files[i]->gcon = true; /* Gcon reads only Gcon */
+	/* every file has its private scope */
 	privscopes(files, n);
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* the base names of the files it links */
-		for (size_t k = 0; k < f->linknames.n; k++)
-			free((char *)f->linknames.v[k]);
-		f->linknames.n = 0;
 		for (size_t j = 0; j < f->syn->decls.n; j++) {
 			Node *d = f->syn->decls.v[j];
 			switch (d->kind) {
-			case N_LINK:
-				for (size_t k = 0; k < d->link.files.elems.n; k++)
-					if (d->link.files.elems.v[k]) {
-						char *name = linkedname(f, d->link.files.elems.v[k]);
-						linkmodule(f, name);
-						free(name);
-					}
-				break;
 			case N_GLOBAL:
 				for (size_t k = 0; k < d->global.names.elems.n; k++)
 					addglobal(p, d->global.names.elems.v[k], S_GLOBAL, f, d);
@@ -312,7 +258,7 @@ static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 		if (s == mine || (mine->module && strcmp(s->module, mine->module)))
 			continue;
 		if (s->kind == S_GLOBAL || k == S_GLOBAL) {
-			if (r->f->gcon && !mine->module && s->file != mine->file) {
+			if (!mine->module && s->file != mine->file) {
 				/* the other file by its base name (the place is related) */
 				const char *other = strrchr(s->file->path, '/');
 				other = other ? other + 1 : s->file->path;
@@ -393,17 +339,12 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 /* global finds a global name as the resolver's file sees it: its own
  * private names (those beginning with _) first; then the program's
  * declarations, as a declaration hides a built-in; then the built-ins,
- * Gcon's only in a .gcn file (sema_links). */
+ * Gcon's among them. */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
 	if (m)
 		return m;
-	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
-	if (s && s->kind != S_BUILTIN)
-		return s;
-	if (s && s->builtin && !sema_links(r->f, builtin_module(s->builtin)))
-		return NULL;
-	return s;
+	return sema_global(r->p, text(r->f, t), t->len);
 }
 
 /* ident resolves an identifier used in an expression. A preprocessor
@@ -484,22 +425,11 @@ static void expr(Resolver *r, Node *x) {
 			const Keyword *k = builtin_keyword(text(r->f, t), t->len);
 			if (!k)
 				diag(r, t, SEV_ERROR, "invalid keyword");
-			else if (!sema_links(r->f, builtin_keymodule(k))) {
-				Buf b = {0};
-				bufprintf(&b, "\"&%s\": a Gcon keyword, which needs a .gcn file", k->name);
-				Diagnostic d = {t->offset, t->offset + t->len, SEV_ERROR, b.b, NULL};
-				VPUSH(r->info->diags, d);
-			}
 			r->info->keywords[tokindex(r->f, t)] = k;
 			r->info->iskeyword[tokindex(r->f, t)] = true;
 			continue;
 		}
 		case N_LITERAL:
-			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->gcon)
-				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs a .gcn file");
-			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->gcon &&
-			    text(r->f, n->literal.tok)[0] == '$')
-				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs a .gcn file");
 			continue;
 		case N_FIELD:
 			if (n->field.name) {

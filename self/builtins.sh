@@ -43,8 +43,8 @@ END {
 	print "global functions, gconfunctions, keywords, gconkeywords, vmfunctions"
 	print ""
 	print "# builtininit sets functions and keywords, Icon 9.5'"'"'s (graphics"
-	print "# included), and gconfunctions and gconkeywords, Gcon'"'"'s, names only in"
-	print "# a .gcn file; and vmfunctions, the functions gcon-vm has."
+	print "# included), and gconfunctions and gconkeywords, Gcon'"'"'s; and"
+	print "# vmfunctions, the functions gcon-vm has."
 	print "procedure builtininit()"
 	flush("functions", substr(fn, 2))
 	flush("gconfunctions", substr(gf, 2))

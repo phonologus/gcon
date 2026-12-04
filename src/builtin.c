@@ -49,16 +49,3 @@ const Keyword *builtin_keywords(size_t *n) {
 	*n = LEN(keywords);
 	return keywords;
 }
-
-/* builtin_module names the module of Gcon's library whose link makes a
- * Gcon built-in function a name in a file: gcon, for all of them (the
- * VM's job is done at gcon; unicode, which gives gcon's too, is Gcon);
- * NULL for Icon 9.5's. */
-const char *builtin_module(const BuiltinFunc *f) {
-	if (!f->gcon)
-		return NULL;
-	return "gcon";
-}
-
-/* builtin_keymodule: the same for a keyword (&uset is gcon's). */
-const char *builtin_keymodule(const Keyword *k) { return k->gcon ? "gcon" : NULL; }

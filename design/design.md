@@ -3905,7 +3905,19 @@ iconx as `.icn`. Icon's `cfuncs` and `extlvals` tests no longer pass
 translator's error, where the C relates it to the other declaration and
 so reports it as the linker's; the translator's error hid the linker's
 other diagnostics (`self/tests/sema.sh` on `link2`, now presented to
-it). It now does as the C. Still to do: cull the code of Icon 9.5's
-mode (the `gcon` flag the lexer, parser and resolver still take, and
-what hangs on it), which nothing now reaches; `gcon vet -icon95` stays,
-for code that must also run under icon95.
+it). It now does as the C.
+
+**Built (2026-12-04): the 9.5 mode culled.** With every file Gcon,
+what decided between the two languages went: the lexer's and parser's
+`gcon` flag (`with` is always reserved), `SemaFile`'s `gcon`,
+`sema_links` and the link names it read, `builtin_module`, the
+resolver's "needs a .gcn file" diagnostics, vet's findings for a Gcon
+built-in called where it was no name, `docext` in the language server,
+the extension parameter of the driver's `findlink`, and `self/`'s the
+same. Gcon's built-ins are names in every file, so the decision above
+("At run time, `proc` and string invocation find the five functions
+only in a program some file of which links unicode") is moot: gcon-vm
+no longer hides them (`hidden` in `builtins.c` is gone), and a built
+program's information no longer carries the marker `gcon: 1` it was
+for. The key `gcon` now holds Gcon's version, as `buildinfo` always
+gave it and `encode` used to overwrite. `gcon vet -icon95` stays.

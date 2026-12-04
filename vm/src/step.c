@@ -115,7 +115,7 @@ int64_t step_width(String s, int64_t off, int kind) {
  * A user's step (a procedure) fills its arrays in Gcon: where one is
  * missing, step_bounds leaves the built-in (longjmp, before it has
  * changed anything) for run() (interp.c), which calls gcon._stepfill
- * (lib/gcon/gcon.icn) on the step and the string, and once that returns
+ * (lib/gcon/gcon.gcn) on the step and the string, and once that returns
  * the boundaries (step_install) runs the interrupted instruction again;
  * this time the array is here. Its entry keeps a copy of the string, so
  * that a collection does not lose it, and a string made afresh by each
@@ -180,7 +180,7 @@ Bounds step_bounds(String s, int kind) {
 				if (pg->globalnames[g].n == 14 && !memcmp(pg->globalnames[g].s, "gcon._stepfill", 14) &&
 				    VKIND(vm.globals[g]) == KProc)
 					vm.fillproc = vm.globals[g].w.p;
-			if (!vm.fillproc) /* the program does not hold lib/gcon/gcon.icn's */
+			if (!vm.fillproc) /* the program does not hold lib/gcon/gcon.gcn's */
 				runerrv(156, p);
 		}
 		vm.needstep = p;

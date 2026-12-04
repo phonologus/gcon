@@ -24,7 +24,7 @@ record sym(kind, name, tok, file, decl, module)
 # it), its declarations, whether it is Gcon (its name ends in .gcn), its
 # module if it is one, the names it links (a set), and, for a .gcn file
 # not a module, the scope of its private names (privscopes).
-record srcfile(name, decls, gcon, module, links, privscope)
+record srcfile(name, decls, module, privscope)
 
 # A procinfo is what resolving a procedure found: the procedures it
 # names, its undeclared identifiers, and its locals (a table by name of
@@ -48,13 +48,10 @@ procedure resolve(fs)
    warns := []
    infos := table()
    symof := table()
-   every (!files).gcon := 1
    privscopes()
    every i := 1 to *files do {
-      files[i].links := set()
       every d := !files[i].decls do
          case type(d) of {
-            "linkdecl":   every linkmodule(files[i], linkedname(!d.names))
             "globaldecl": every t := !d.names do addglobal(t, "global", i, d)
             "procdecl":   addglobal(d.name, "procedure", i, d)
             "recorddecl": addglobal(d.name, "record", i, d)
@@ -67,24 +64,6 @@ procedure resolve(fs)
    return [errs, warns]
 end
 
-# linkedname is the base name of a link declaration's file t, as the
-# linker finds it: less quotes, directories and .icn or .gcn.
-procedure linkedname(t)
-   local s
-   s := t.text
-   if s[1] == "\"" then s := s[2:-1]
-   if s[-4:0] == (".icn" | ".gcn") then s := s[1:-4]
-   s ? {
-      while tab(upto('/')) do move(1)
-      return tab(0)
-   }
-end
-
-# linkmodule records that file f links name.
-procedure linkmodule(f, name)
-   insert(f.links, name)
-end
-
 # privscopes gives each .gcn file its private scope: a file of Gcon's
 # library its module name (gcon-vm calls gcon._stepfill by name), any
 # other its base name less .gcn, unless a library file or an earlier
@@ -94,10 +73,10 @@ procedure privscopes()
    taken := set()
    every f := !files do {
       f.privscope := &null
-      if \f.module & \f.gcon then insert(taken, f.privscope := f.module)
+      if \f.module then insert(taken, f.privscope := f.module)
    }
    every f := !files do {
-      if \f.module | /f.gcon then next
+      if \f.module then next
       base := f.name
       while base ?:= (tab(find("/")) & move(1) & tab(0))
       if *base > 4 & base[-4:0] == ".gcn" then base := base[1:-4]
@@ -142,8 +121,8 @@ end
 # in a module, its modules' names first, and in any file its private
 # ones; then the program's own
 # declarations (a procedure or record before a global); then the
-# modules'; then the built-in functions, Gcon's only where the file
-# links gcon. Without i, the program's, as icont's linker sees them.
+# modules'; then the built-in functions, Gcon's among them.
+# Without i, the program's, as the linker sees them.
 procedure globalsym(name, i)
    local L, s, m
    if \i & (m := modglobal(name, i)) then return m
@@ -153,7 +132,7 @@ procedure globalsym(name, i)
       return L[1]
    }
    if \m then return m
-   if member(functions, name) | (member(gconfunctions, name) & \files[\i].gcon) then
+   if member(functions | gconfunctions, name) then
       return sym("builtin", name)
 end
 
@@ -183,7 +162,7 @@ procedure globaldeclname(t, kind)
    every s := !g[t.text] do {
       if s === mine | (\mine.module & s.module ~== mine.module) then next
       if s.kind == "global" | kind == "global" then {
-         if \files[cur].gcon & /mine.module & s.file ~= mine.file then {
+         if /mine.module & s.file ~= mine.file then {
             # the other file by its base name (the place is related)
             other := files[s.file].name
             while other ?:= (tab(find("/")) & move(1) & tab(0))
@@ -237,18 +216,10 @@ end
 
 # walk resolves the names of the expression x.
 procedure walk(x)
-   local f
    if /x then return
-   f := files[cur]
    case x.kind of {
       "Id": return ident(x.tok)
-      "Key": {
-         if member(gconkeywords, x.op) then {
-            if /f.gcon then diag(x.tok, "a Gcon keyword, which needs a .gcn file",, "\"&" || x.op || "\": ")
-         } else if not member(keywords, x.op) then diag(x.tok, "invalid keyword")
-      }
-      "Uset":  if /f.gcon then diag(x.tok, "a uset literal, which needs a .gcn file")
-      "Str":   if /f.gcon & x.tok.text[1] == "$" then diag(x.tok, "a $\"...\" string, which needs a .gcn file")
+      "Key": if not member(keywords | gconkeywords, x.op) then diag(x.tok, "invalid keyword")
       "Field": return walk(x.kids[1]) # the field's name is no variable's
    }
    every walk(!x.kids)
