@@ -1,0 +1,84 @@
+# build.icn: a program compiled by compiler.icn and encoded by
+# encoder.icn, written as gcon build writes it (src/driver.c's
+# buildfile): the shell header that runs it, then the encoding. The
+# oracle self/tests/build.sh compares the two byte for byte.
+#
+#   build [-gcon PATH] [-vm PATH] [-info KEY=VALUE]... -o OUT FILE...
+#
+# The files are one program, which must link nothing. -gcon and -vm are
+# the gcon and gcon-vm the header names; -info adds to the build's
+# information (gcon build's: gcon, its version, and predefined, the
+# symbols it predefines). Exit status 1 with errors (on standard
+# error), 3 if a file has lexical or syntax errors or links others.
+link gcon, encoder
+
+procedure main(args)
+   local fs, a, f, src, decls, d, r, p, info, out, gconpath, vmpath, enc, k, v
+   fs := []
+   info := table()
+   gconpath := vmpath := ""
+   while a := get(args) do
+      case a of {
+         "-gcon": gconpath := get(args)
+         "-vm":   vmpath := get(args)
+         "-o":    out := get(args)
+         "-info": get(args) ? (k := tab(upto('=')) & move(1) & v := tab(0) & info[k] := v)
+         default: {
+            f := open(a) | stop("build: cannot open ", image(a))
+            src := ""
+            while src ||:= reads(f, 65536)
+            close(f)
+            decls := parse(src) | {
+               write(&errout, a, ":", parseerror)
+               exit(3)
+            }
+            every d := !decls do
+               if type(d) == "linkdecl" then exit(3)
+            put(fs, srcfile(a, decls))
+         }
+      }
+   /out & stop("usage: build [-gcon PATH] [-vm PATH] [-info KEY=VALUE]... -o OUT FILE...")
+   r := resolve(fs)
+   if *r[1] > 0 then {
+      every write(&errout, !sort(r[1]))
+      exit(1)
+   }
+   p := compile(fs)
+   if *cerrs = 0 then enc := encode(p, info)
+   if *cerrs > 0 then {
+      every write(&errout, !cerrs)
+      exit(1)
+   }
+   f := open(out, "w") | stop("build: cannot create ", image(out))
+   writes(f, header(gconpath, vmpath), enc)
+   close(f)
+   system("chmod +x " || shellquote(out))
+end
+
+# header is the shell header of a built program (src/driver.c's): it
+# runs the program on gcon-vm where it can, else through gcon run.
+procedure header(gconpath, vmpath)
+   return "#!/bin/sh\nGCBIN=" || shellquote(gconpath) || "\nGCVM=" || shellquote(vmpath) ||
+      "\ncase \"$0\" in */*) GCLCL=\"${0%/*}/gcon\" ;; *) GCLCL=gcon ;; esac\n" ||
+      "[ -n \"$GCONVM\" ] && exec \"$GCONVM\" \"$0\" \"$@\"\n" ||
+      "[ -n \"$GCON\" ] && exec \"$GCON\" run \"$0\" \"$@\"\n" ||
+      "[ -x \"$GCVM\" ] && exec \"$GCVM\" \"$0\" \"$@\"\n" ||
+      "[ -x \"$GCLCL\" ] && exec \"$GCLCL\" run \"$0\" \"$@\"\n" ||
+      "[ -x \"$GCBIN\" ] && exec \"$GCBIN\" run \"$0\" \"$@\"\n" ||
+      "exec gcon run \"$0\" \"$@\"\n" ||
+      "[gcon program follows]\n"
+end
+
+# shellquote is s quoted for sh.
+procedure shellquote(s)
+   local q
+   q := "'"
+   s ? {
+      while q ||:= tab(upto('\'')) do {
+         q ||:= "'\\''"
+         move(1)
+      }
+      q ||:= tab(0)
+   }
+   return q || "'"
+end

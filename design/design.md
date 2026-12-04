@@ -3587,3 +3587,19 @@ fails; `(/d | /d[i])` backtracking into `d[i]` when `d` is null;
 `s[3:0]` failing on a short string, and with it the `write` around
 it; `left(s, 16)` truncating where Go's `%-16s` pads; and resolving
 labels in place, so that a later lookup read a code index as a label.
+
+**The encoder in Gcon (2026-12-04).** `self/encoder.icn` is
+`src/prog.c`'s `encode`, and `self/build.icn` writes what `encode`
+makes behind `src/driver.c`'s shell header, as `gcon build` does;
+`self/tests/build.sh` compares the two byte for byte over the same
+programs as `compile.sh`: all 673 identical, 2,089,267 bytes. Gcon
+needed nothing it lacks to do it: a real's IEEE bits are found by
+halving and doubling, which are exact; large integers' bytes by
+division; the CRC-32 with `iand`, `ixor` and `ishift`. One more trap:
+`every s ||:= f(!L) | fail` fails the procedure after the last element,
+since the alternative is tried once `f(!L)` has no more results. And
+one finding about the C: `buildinfo` passes the version as `gcon`,
+which `encode` drops, the key being the one it keeps for a program
+that links gcon, so no built program records the version of the gcon
+that built it. `build.sh` takes the information from the C's own
+output, so it agrees either way.
