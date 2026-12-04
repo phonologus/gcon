@@ -3626,6 +3626,18 @@ errs` was the resolver's, the list `resolve` returns, so adding its
 elements to it never ended; the test now limits each build
 (`TIMEOUT`) and reports a killed one.
 
+**Self-hosted (2026-12-04).** Gcon compiles itself: `self/build.icn`,
+built by the C `gcon build` (stage 1), builds every program of `self/`
+byte-identical with the C's (stage 2), and its own build of
+`build.icn` builds `build.icn` again to the same 119,778 bytes (stage
+3, the fixed point). `self/tests/bootstrap.sh` checks the three
+stages; with `-corpus`, stage 2's build builds the whole corpus too
+(`self/tests/build.sh` with `BUILD`). The self-hosted build takes
+0.17 s for its own 4,020 lines, the C 0.01 s. Not yet in Gcon: the
+rest of the `gcon` command (run, fmt, vet, lsp, doc, dis, help); and
+how the bootstrap is shipped (a C-built `gcon-bootstrap`, Sean's
+instinct, or a committed built `build`), which waits for Sean.
+
 **Idea (Sean, 2026-12-04: recorded, not yet decided): `gcon vet` flags
 a global declared in more than one file.** Icon has one namespace: a
 program's linked files share every global, procedure and record name,
