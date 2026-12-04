@@ -521,7 +521,7 @@ static int testexamples(Tree *t, Target *only, int *nrun, int *ntrans) {
 		fprintf(stderr, "gcon doc: %s: %s\n", tmpl.b, strerror(errno));
 		return 1;
 	}
-	char *file = pathjoin(d0, "example.icn");
+	char *file = pathjoin(d0, "example.gcn");
 	int bad = 0;
 	for (size_t i = 0; i < t->pages.n; i++) {
 		Page *p = &t->pages.v[i];
@@ -1329,7 +1329,7 @@ static void rmtree(const char *dir) {
 	rmdir(dir);
 }
 
-/* runreq runs the program in the request's body, as prog.icn in a
+/* runreq runs the program in the request's body, as prog.gcn (Gcon) in a
  * directory of its own, under gcon run, and replies with its output
  * (standard output and error together) and, in X-Gcon-Status, its exit
  * status. If the browser gives up (the Stop button aborts the request)
@@ -1349,7 +1349,7 @@ static void runreq(HttpReq *r) {
 	Buf tmpl = {0};
 	bufprintf(&tmpl, "%s/gcondocXXXXXX", tmpdir && *tmpdir ? tmpdir : "/tmp");
 	char *dir = mkdtemp(tmpl.b);
-	char *file = dir ? pathjoin(dir, "prog.icn") : NULL;
+	char *file = dir ? pathjoin(dir, "prog.gcn") : NULL;
 	FILE *f = file ? fopen(file, "w") : NULL;
 	if (!f || fwrite(r->body, 1, r->nbody, f) != r->nbody || fclose(f) != 0) {
 		Buf m = {0};
@@ -1375,7 +1375,7 @@ static void runreq(HttpReq *r) {
 			dup2(in, 0);
 		if (chdir(dir) != 0)
 			_exit(127);
-		execl(executable(), "gcon", "run", "prog.icn", (char *)NULL);
+		execl(executable(), "gcon", "run", "prog.gcn", (char *)NULL);
 		_exit(127);
 	}
 	close(fds[1]);

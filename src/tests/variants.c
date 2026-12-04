@@ -5,8 +5,9 @@
  *   variants DIR < LIST
  *
  * For every 7th file named in LIST (one per line): three truncations
- * (DIR/tK-1.icn ...) and one copy with ten bytes changed (DIR/mK.icn);
- * then 50 files of up to 2,000 random bytes (DIR/rN.icn), which reach
+ * (DIR/tK-1.icn ...) and one copy with ten bytes changed (DIR/mK.icn),
+ * each .gcn for a .gcn file (Gcon's); then 50 files of up to 2,000
+ * random bytes (DIR/rN.icn), which reach
  * the error paths.
  */
 #include <stdint.h>
@@ -63,13 +64,15 @@ int main(int argc, char **argv) {
 			free(s);
 			continue;
 		}
+		size_t ln = strlen(line);
+		const char *ext = ln > 4 && !strcmp(line + ln - 4, ".gcn") ? ".gcn" : ".icn";
 		for (int c = 1; c <= 3; c++) {
-			snprintf(name, sizeof name, "t%ld-%d.icn", k, c);
+			snprintf(name, sizeof name, "t%ld-%d%s", k, c, ext);
 			put(dir, name, s, (size_t)(rnd() % n));
 		}
 		for (int i = 0; i < 10; i++)
 			s[rnd() % n] = (char)(rnd() % 256);
-		snprintf(name, sizeof name, "m%ld.icn", k);
+		snprintf(name, sizeof name, "m%ld%s", k, ext);
 		put(dir, name, s, n);
 		free(s);
 	}

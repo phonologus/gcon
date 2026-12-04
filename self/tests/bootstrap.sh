@@ -1,9 +1,9 @@
 #!/bin/sh
 # The self-hosting milestone: Gcon's front end, compiler and encoder in
-# Gcon (self/build.icn) build themselves. Stage 1: gcon build (the C)
-# builds self/build.icn. Stage 2: stage 1 builds every program of self/,
+# Gcon (self/build.gcn) build themselves. Stage 1: gcon build (the C)
+# builds self/build.gcn. Stage 2: stage 1 builds every program of self/,
 # each byte-identical with gcon build's. Stage 3: stage 2's build builds
-# self/build.icn again, the same bytes (the fixed point). With -corpus,
+# self/build.gcn again, the same bytes (the fixed point). With -corpus,
 # stage 2's build then builds the whole corpus (self/tests/build.sh).
 # Needs a built gcon ($GCON, else this checkout's bin/gcon).
 #
@@ -19,7 +19,7 @@ cd "$here" || exit 2
 
 # stage 1, and the header and information the C writes, which the
 # others are given
-IPATH=self "$gcon" build -o "$tmp/c-build" self/build.icn || exit 2
+IPATH=self "$gcon" build -o "$tmp/c-build" self/build.gcn || exit 2
 gbin=$(sed -n "2s/^GCBIN='\(.*\)'$/\1/p" "$tmp/c-build")
 gvm=$(sed -n "3s/^GCVM='\(.*\)'$/\1/p" "$tmp/c-build")
 groot=$(dirname "$(dirname "$gvm")")
@@ -30,9 +30,9 @@ selfbuild() { # BUILDER OUT FILE
 
 # stage 2: every main of self/
 n=0
-for f in self/*.icn; do
+for f in self/*.gcn; do
 	grep -q '^procedure main' "$f" || continue
-	m=$(basename "$f" .icn)
+	m=$(basename "$f" .gcn)
 	IPATH=self "$gcon" build -o "$tmp/c-$m" "$f" || { say "C cannot build $f"; continue; }
 	if ! selfbuild "$tmp/c-build" "$tmp/s-$m" "$f"; then say "stage 2: $f not built"
 	elif ! cmp -s "$tmp/c-$m" "$tmp/s-$m"; then say "stage 2: $f differs"
@@ -42,9 +42,9 @@ echo "bootstrap: stage 2: $n programs of self/ byte-identical with gcon build"
 
 # stage 3: the fixed point
 if [ -f "$tmp/s-build" ]; then
-	selfbuild "$tmp/s-build" "$tmp/s2-build" self/build.icn &&
+	selfbuild "$tmp/s-build" "$tmp/s2-build" self/build.gcn &&
 		cmp -s "$tmp/s-build" "$tmp/s2-build" &&
-		echo "bootstrap: stage 3: build.icn built by itself, the same $(wc -c <"$tmp/s-build" | tr -d ' ') bytes" ||
+		echo "bootstrap: stage 3: build.gcn built by itself, the same $(wc -c <"$tmp/s-build" | tr -d ' ') bytes" ||
 		say "stage 3: no fixed point"
 fi
 

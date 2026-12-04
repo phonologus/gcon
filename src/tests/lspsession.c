@@ -184,7 +184,7 @@ int main(int argc, char **argv) {
 	if (!strcmp(mode, "features")) {
 		/* positions of every nth identifier, as UTF-16 positions of
 		 * an ASCII line (non-ASCII lines are skipped) */
-		Tokens ts = lex_tokenize(src.b, src.n);
+		Tokens ts = lex_tokenize(src.b, src.n, lex_gconfile(path));
 		Lines lines = lines_new(src.b, src.n);
 		int count = 0, npos = 0;
 		const char *ce = getenv("LSPCOMPLETE"); /* completion at every nth position */

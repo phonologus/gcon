@@ -1,0 +1,59 @@
+############################################################################
+#
+#	File:     gcon.gcn
+#
+#	Subject:  Gcon: what a .gcn file has that Icon 9.5 does not
+#
+############################################################################
+#
+#   A .gcn file is Gcon source, and has what Gcon adds to Icon 9.5's
+#   language without asking:
+#
+#     `with p do e`, which reads strings within e by the step p:
+#     &codepoints, a code point of UTF-8 (or else a byte), &graphemes,
+#     an extended grapheme cluster (UAX #29), &bytes, Icon 9.5's byte
+#     (&null), or a procedure of the program's own, p(s, i) producing
+#     the end of the element of s that begins at i; `with` is a reserved
+#     word;
+#     the uset, a set of characters for UTF-8 text, written $'...', with
+#     ranges ($'a..z') and code points as \[hex] escapes ($'caf\[e9]');
+#     the string literal $"...", which takes \[hex] escapes too;
+#     the keyword &uset, every character;
+#     the built-in functions uset, uchar, uord, uvalid and uimage (a
+#     string's image with its printable characters as themselves), and
+#     the step over one character, unext(s, i) forwards and uprev(s, i) back,
+#     and over one grapheme, gnext(s, i) and gprev(s, i);
+#     ufull(s), where a character cut off at the end of s begins;
+#     umember(u, s), whether the one character s is in the uset u; and
+#     uwidth(s, i), the width of s in terminal columns.
+#
+#   Under `with &codepoints do`, *s, s[i], !s, left, right, center,
+#   reverse, map, trim, detab, entab and the rest read code points.
+#   Given a uset, the scanning functions any, many, upto, bal and trim
+#   step over whole characters.
+#
+#   A .icn file is exactly Icon 9.5's: those names are ordinary
+#   identifiers, `with` among them, and $'...', $"..." and &uset are
+#   errors. A .gcn file links only .gcn files, and a .icn file only
+#   .icn ones. All of the above is gcon's and gcon-vm's own: every
+#   Gcon program links this file, which declares only _stepfill, which
+#   gcon-vm calls.
+#
+############################################################################
+
+# _stepfill(p, s) is the list of the positions where the elements of s
+# end under the user's step p: gcon-vm calls it where a built-in under
+# `with p do` reads a string whose boundaries it does not yet have
+# (vm/src/step.c), and checks the list (run-time error 205 unless the
+# positions increase to *s + 1). Here s is read by byte.
+procedure _stepfill(p, s)
+   local L, i, j
+   L := []
+   i := 1
+   while j := p(s, i) do {
+      put(L, j)
+      if not (i < integer(j) <= *s) then break
+      i := j
+   }
+   return L
+end

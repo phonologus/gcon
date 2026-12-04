@@ -1,9 +1,7 @@
-# link gcon gives uset, uchar, uord and uvalid, but not uclass, which
-# needs the Unicode Character Database and link unicode: here an
-# undeclared uclass is a local.
+# link gcon, before .gcn files, made a file Gcon source: now a .gcn
+# file is Gcon, and the link is an error in either language.
 link gcon
 
 procedure main()
-   write(uord("é"), image($'a..c'))  # fine: gcon's
-   write(image(uclass("Lu")))        # reported: run-time error 106
+   write("hello")
 end

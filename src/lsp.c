@@ -224,7 +224,7 @@ static Doc *newdoc(const char *uri, long version, const char *text, size_t n, bo
 	memcpy(d->text, text, n);
 	d->text[n] = 0;
 	d->n = n;
-	d->file = syn_parse(d->text, n);
+	d->file = syn_parse(d->text, n, lex_gconfile(d->path[0] ? d->path : d->uri));
 	mapper_init(&d->m, d->text, n, utf8);
 	d->sf.path = d->path[0] ? d->path : d->uri;
 	d->sf.syn = d->file;
@@ -346,16 +346,21 @@ static StrVec linkdirs(Workspace *w, Doc *from) {
 	return v;
 }
 
-/* findlink locates the source of a linked file, or NULL. */
+/* docext is the extension of d's language: ".gcn" for Gcon's, ".icn" for
+ * Icon 9.5's, each linking only its own (driver.c, findlink). */
+static const char *docext(Doc *d) { return lex_gconfile(d->path[0] ? d->path : d->uri) ? ".gcn" : ".icn"; }
+
+/* findlink locates the source of a linked file, in from's language, or NULL. */
 static Doc *findlink(Workspace *w, const char *name, Doc *from) {
 	size_t n = strlen(name);
-	char *nm = n >= 4 && !strcmp(name + n - 4, ".icn") ? xstrndup(name, n - 4) : xstrndup(name, n);
+	const char *ext = docext(from);
+	char *nm = n >= 4 && !strcmp(name + n - 4, ext) ? xstrndup(name, n - 4) : xstrndup(name, n);
 	StrVec dirs = linkdirs(w, from);
 	for (size_t i = 0; i < dirs.n; i++) {
 		char *base = nm[0] == '/' ? xstrndup(nm, strlen(nm)) : pathjoin(dirs.v[i], nm);
 		Buf p = {0};
 		bufputs(&p, base);
-		bufputs(&p, ".icn");
+		bufputs(&p, ext);
 		Doc *d = load(w, p.b);
 		if (d)
 			return d;
@@ -598,9 +603,9 @@ static StrVec links(Doc *d) {
 	return v;
 }
 
-/* program assembles the program containing d: d itself; the other .icn
- * files in its directory, except those defining main when d does (they
- * are other programs); and, transitively, the files they link. */
+/* program assembles the program containing d: d itself; the other files
+ * of its language (docext) in its directory, except those defining main
+ * when d does (they are other programs); and, transitively, the files they link. */
 typedef VEC(Doc *) DocVec;
 
 static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
@@ -608,6 +613,7 @@ static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)
 typedef struct OpenCtx {
 	const char *dir;
 	StrVec *paths;
+	const char *ext;
 } OpenCtx;
 
 static void opendir_each(void *ctx, const char *key, size_t n, void *val) {
@@ -616,7 +622,7 @@ static void opendir_each(void *ctx, const char *key, size_t n, void *val) {
 		return;
 	char *p = xstrndup(key, n);
 	char *d = dirname_(p);
-	if (!strcmp(d, c->dir) && n >= 4 && !strcmp(p + n - 4, ".icn"))
+	if (!strcmp(d, c->dir) && n >= 4 && !strcmp(p + n - 4, c->ext))
 		VPUSH(*c->paths, p);
 }
 
@@ -641,7 +647,7 @@ static Program *program(Workspace *w, Doc *d, DocVec *order) {
 			struct dirent *e;
 			while ((e = readdir(dh))) {
 				size_t n = strlen(e->d_name);
-				if (n < 4 || strcmp(e->d_name + n - 4, ".icn"))
+				if (n < 4 || strcmp(e->d_name + n - 4, docext(d)))
 					continue;
 				char *p = pathjoin(dir, e->d_name);
 				struct stat st;
@@ -650,7 +656,7 @@ static Program *program(Workspace *w, Doc *d, DocVec *order) {
 			}
 			closedir(dh);
 		}
-		OpenCtx oc = {dir, &paths};
+		OpenCtx oc = {dir, &paths, docext(d)};
 		strmap_each(&w->open, opendir_each, &oc);
 		if (paths.n)
 			qsort(paths.v, paths.n, sizeof *paths.v, cmpstr);
@@ -1066,7 +1072,8 @@ static void update(Server *s, const char *uri, long version, const char *text, s
  * syntax errors. The edit replaces only the lines that differ. */
 static void formatting(Doc *d, Buf *b) {
 	Buf out = {0};
-	if (d->file->errs.n || !format_source(d->text, d->n, &out) || (out.n == d->n && !memcmp(out.b, d->text, d->n))) {
+	if (d->file->errs.n || !format_source(d->text, d->n, lex_gconfile(d->sf.path), &out) ||
+	    (out.n == d->n && !memcmp(out.b, d->text, d->n))) {
 		bufputs(b, "[]");
 		return;
 	}
@@ -1864,7 +1871,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf k = {0};
 		if (f->gcon)
-			bufprintf(&k, "Gcon built-in function (link %s) \xc2\xb7 `gcon doc %s`", builtin_module(f), f->name);
+			bufprintf(&k, "Gcon built-in function \xc2\xb7 `gcon doc %s`", f->name);
 		else
 			bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
 		addpart(&parts, k.b);
@@ -1882,7 +1889,7 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 	}
 	Buf k = {0};
 	if (f->gcon)
-		bufprintf(&k, "Gcon built-in function (link %s) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")", builtin_module(f));
+		bufprintf(&k, "Gcon built-in function \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufputs(&k, f->graphics ? "Built-in graphics function" : "Built-in function");
 	addpart(&parts, k.b);
@@ -1897,7 +1904,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf f = {0};
-		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword (link gcon)" : "Keyword", kn.b);
+		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword" : "Keyword", kn.b);
 		addpart(&parts, f.b);
 		return joinparts(&parts);
 	}
@@ -1919,7 +1926,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	}
 	Buf l = {0};
 	if (k->gcon)
-		bufputs(&l, "Gcon keyword (link gcon) \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
+		bufputs(&l, "Gcon keyword \xc2\xb7 [Gcon design notes](" GCONDOC_URL ")");
 	else
 		bufputs(&l, "Keyword");
 	addpart(&parts, l.b);
@@ -2466,7 +2473,7 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 	const BuiltinFunc *fs = builtin_functions(&nf);
 	for (size_t i = 0; i < nf; i++) {
 		if (fs[i].gcon && !(c->info && sema_links(c->info->file, builtin_module(&fs[i]))))
-			continue; /* gcon's built-ins: names only with link gcon or unicode */
+			continue; /* Gcon's built-ins: names only in a .gcn file */
 		Item it = {sdup(fs[i].name), sdup(fs[i].signature), capitalize(fs[i].summary), cat2("2", fs[i].name), 3};
 		ADDITEM(it);
 	}
@@ -2776,7 +2783,7 @@ static void renamesym(Server *s, PosCtx *c, const char *newname, Buf *b, int *co
 	Target t;
 	if (!renameable(s, c, &t, code, err))
 		return;
-	Tokens ts = lex_tokenize(newname, strlen(newname));
+	Tokens ts = lex_tokenize(newname, strlen(newname), lex_gconfile(c->d->sf.path)); /* `with`, in a .gcn file */
 	if (ts.n != 2 || ts.v[0].kind != T_IDENT || ts.v[0].len != strlen(newname)) {
 		Buf m = {0};
 		goquotez(&m, newname);
@@ -2878,10 +2885,10 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 /* ---- semantic tokens */
 
 /* semantictokens marks Gcon's Unicode built-ins (uchar, uord,
- * uset, uvalid, ...) where a file's names resolve to them, which is only with
- * link gcon or unicode: the tree-sitter and TextMate grammars cannot see the
- * link, so they leave the names plain and a file without it is coloured
- * as Icon 9.5 (design/design.md, "Csets and usets"). The legend is
+ * uset, uvalid, ...) where a file's names resolve to them, which is only in
+ * a .gcn file: the tree-sitter and TextMate grammars name Icon 9.5's
+ * built-ins only, so a .icn file is coloured as Icon 9.5 (design/design.md,
+ * "Csets and usets"). The legend is
  * "function" with "defaultLibrary". */
 static void semantictokens(Server *s, Doc *d, Buf *b) {
 	ProgCache *pc = progfor(&s->ws, d);

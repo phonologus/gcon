@@ -84,14 +84,12 @@ struct SemaFile {
 	/* set when syn is the preprocessor's output, in which no identifier
 	 * is a preprocessor symbol any longer */
 	bool preprocessed;
-	/* set by sema_program when the file says "link gcon" (gcon) or "link
-	 * unicode" (both: unicode implies gcon): only then are Gcon's
-	 * built-ins of that module (builtin_module) names in it, and, with
-	 * gcon, &uset, uset literals and $"..." strings allowed (Icon 9.5
-	 * otherwise) */
-	bool gcon, unicode;
+	/* set by sema_program for a .gcn file (lex_gconfile): only there are
+	 * Gcon's built-ins names, and `with`, &uset, uset literals and
+	 * $"..." strings allowed (Icon 9.5 otherwise) */
+	bool gcon;
 	/* set by the caller (sema_modulename) for a file of Gcon's library,
-	 * lib/gcon: the module's name, its base name less .icn */
+	 * lib/gcon: the module's name, its base name less .gcn */
 	const char *module;
 	/* the base names of the files it links (sema_program) */
 	VEC(const char *) linknames;

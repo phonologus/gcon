@@ -1,0 +1,12 @@
+# An error in a step written in Gcon: the traceback shows gcon-vm
+# filling the string's boundaries (gcon._stepfill) by calling it.
+
+procedure bad(s, i)
+   return i + "x"
+end
+
+procedure main()
+   s := "abc"
+   with bad do write(*s)
+end
+status 0

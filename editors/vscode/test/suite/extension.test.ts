@@ -3,7 +3,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 
 const root = vscode.workspace.workspaceFolders![0].uri;
-const main = vscode.Uri.joinPath(root, "main.icn");
+const main = vscode.Uri.joinPath(root, "main.gcn");
 
 async function until<T>(f: () => T | undefined | Promise<T | undefined>, what: string): Promise<T> {
   for (let i = 0; i < 100; i++) {
@@ -35,16 +35,15 @@ suite("Icon (Gcon) extension", () => {
   test("diagnostics and vet warnings from gcon lsp", async () => {
     const diags = await until(() => {
       const d = vscode.languages.getDiagnostics(main);
-      return d.length >= 4 ? d : undefined;
+      return d.length >= 3 ? d : undefined;
     }, "diagnostics");
     const messages = diags.map((d) => d.message).sort();
-    assert.strictEqual(diags.length, 4, messages.join("\n"));
+    assert.strictEqual(diags.length, 3, messages.join("\n"));
     assert.ok(diags.every((d) => d.severity === vscode.DiagnosticSeverity.Warning), "all warnings");
     assert.match(messages.join("\n"), /undeclared identifier/);
     // gcon vet: an error at run time, and (gcon.icon95) a Gcon addition
     assert.match(messages.join("\n"), /numeric comparison with "abc", which is not a number: run-time error 102/);
     assert.match(messages.join("\n"), /uchar: a Gcon built-in function, not in Icon 9\.5/);
-    assert.match(messages.join("\n"), /link gcon: a Gcon library module, not in Icon 9\.5/);
   });
 
   test("hover shows the declaration and its comment", async () => {
@@ -60,7 +59,7 @@ suite("Icon (Gcon) extension", () => {
       "vscode.executeDefinitionProvider", main, positionOf(doc, "area"));
     assert.strictEqual(locs.length, 1);
     const uri = "uri" in locs[0] ? locs[0].uri : locs[0].targetUri;
-    assert.strictEqual(path.basename(uri.fsPath), "lib.icn");
+    assert.strictEqual(path.basename(uri.fsPath), "lib.gcn");
   });
 
   test("keyword completion after &", async () => {

@@ -253,13 +253,13 @@ static void visit(void *ctx, Node *n) {
 				continue;
 			VetLinkKind k = v->opts.link(v->opts.linkctx, v->info, t);
 			Buf m = {0};
-			if (k == VetLinkSelf)
+			if (t->kind == T_IDENT && t->len == 4 && (!memcmp(ttext(v, t), "utf8", 4) || !memcmp(ttext(v, t), "gcon", 4)))
+				/* v0.9.1's link utf8, and link gcon before .gcn: as the driver says it */
+				bufprintf(&m, "link %.4s is gone: Gcon source is a .gcn file", ttext(v, t));
+			else if (k == VetLinkSelf)
 				bufprintf(&m, "link %s: this is the program's own file, so nothing is linked", quoted(v, t));
 			else if (k == VetLinkGcon && v->opts.icon95)
 				bufprintf(&m, "link %s: a Gcon library module, not in Icon 9.5", quoted(v, t));
-			else if (k == VetLinkMissing && t->kind == T_IDENT && t->len == 4 && !memcmp(ttext(v, t), "utf8", 4))
-				/* v0.9's name for gcon: as the driver says it (driver.c) */
-				bufputs(&m, "cannot resolve reference to file 'utf8.icn' (Gcon's utf8 is now link gcon)");
 			else
 				continue;
 			report(v, t, m.b);
@@ -517,7 +517,7 @@ static const char *libmodule(const char *libdir, const char *name) {
 		struct dirent *e;
 		while (d && (e = readdir(d))) {
 			size_t n = strlen(e->d_name);
-			if (n < 5 || strcmp(e->d_name + n - 4, ".icn"))
+			if (n < 5 || strcmp(e->d_name + n - 4, ".gcn"))
 				continue;
 			char *mod = xstrndup(e->d_name, n - 4);
 			Buf path = {0};
@@ -564,7 +564,8 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			for (size_t j = 0; j < u->calls.n; j++) {
 				Buf b = {0};
 				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
-					"(Gcon's %s needs link %s)", u->sym->name, u->sym->name, mod);
+					"(Gcon's %s needs %slink %s)", u->sym->name, u->sym->name,
+					info->file->gcon ? "" : "a .gcn file and ", mod);
 				report(&v, u->calls.v[j], b.b);
 			}
 			continue;
@@ -573,8 +574,8 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			continue;
 		const char *what = g->kind == S_PROCEDURE ? "procedure" : g->kind == S_RECORD ? "record constructor"
 												 : "built-in function";
-		/* an undeclared name is a local only where the file does not
-		 * link the module of a Gcon built-in (gcon or unicode) */
+		/* an undeclared name is a local only where Gcon's built-ins are not
+		 * names: a .icn file */
 		bool unicode = g->kind == S_BUILTIN && g->builtin && g->builtin->gcon;
 		if (u->sym->kind == S_IMPLICIT && !unicode)
 			continue;
@@ -582,7 +583,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			Buf b = {0};
 			if (u->sym->kind == S_IMPLICIT)
 				bufprintf(&b, "call of \"%s\", here an undeclared local, never assigned: run-time error 106 "
-					"(Gcon's built-in %s needs link %s)", u->sym->name, u->sym->name, builtin_module(g->builtin));
+					"(Gcon's built-in %s needs a .gcn file)", u->sym->name, u->sym->name);
 			else
 				bufprintf(&b, "call of %s \"%s\", which shadows the %s and is never assigned: run-time error 106",
 					sym_kind_name(u->sym->kind), u->sym->name, what);

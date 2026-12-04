@@ -64,8 +64,6 @@ Output:
 otherwise. A Gcon addition, not in Icon 9.5.
 
 ```icon
-link gcon
-
 procedure main()
    s := "é"
    with &codepoints do {
@@ -119,8 +117,6 @@ valid UTF-8, or else a single byte, as [unext](unicode.md#unext) steps.
 Its value is the function unext. A Gcon addition, not in Icon 9.5.
 
 ```icon
-link gcon
-
 procedure main()
    with &codepoints do every writes(!"日本語", " ")
    write()
@@ -578,7 +574,7 @@ end
 Output:
 
 ```
-.icn
+.gcn
 ```
 
 **See also:** [&line](#line).
@@ -599,8 +595,6 @@ trim test it against a [kset](unicode.md#kset), and a cset or uset
 given them is run-time error 157. A Gcon addition, not in Icon 9.5.
 
 ```icon
-link gcon
-
 procedure main()
    s := $"cafe\[301] \[1f1ec]\[1f1e7]"
    write(*s, " ", with &codepoints do *s, " ", with &graphemes do *s)
@@ -672,8 +666,6 @@ universe of ~ on ksets: ~&kset is the empty kset, kset(\[\]). A Gcon
 addition, not in Icon 9.5.
 
 ```icon
-link gcon
-
 procedure main()
    write(image(&kset), " ", image(~&kset))
    write(member(&kset, "anything"))
@@ -1134,8 +1126,6 @@ not in Icon 9.5. `tab(any(&uset))` is the next whole character of the
 subject.
 
 ```icon
-link gcon
-
 procedure main()
    "é!" ? {
       write(tab(any(&uset)))

@@ -21,6 +21,6 @@ The flags, before the file, are:
 The exit status is the program's. If the program cannot be translated,
 run prints the errors and exits with status 1.
 
-&progname is file without ".icn" ("./prog" for prog.icn).
+&progname is file without ".gcn" or ".icn" ("./prog" for prog.gcn).
 
 See also: gcon help build, gcon help library, gcon help environment.

@@ -1,0 +1,286 @@
+# encoder.gcn: a program compiled by compiler.gcn, encoded as gcon-vm
+# reads it (format 4: vm/src/format.h; design.md, "The built program's
+# format"): the fifth piece of a self-hosting Gcon, src/prog.c's encode
+# transliterated, whose bytes it must reproduce exactly.
+#
+# The encoding is the magic, the format's version, then sections, each
+# a four-byte tag, its length and its body: info (the build's
+# information, if any), Bltn (the builtins), Recd (the record types),
+# Proc (the procedures), Cnst (the constants), Glob (the globals, main
+# and the invocable ones), and End, the CRC-32 of all before it.
+# Integers are varints, 7 bits a byte, the least significant first, a
+# signed one zigzagged; reals and csets are 64-bit words, little-endian.
+
+link compiler
+
+global ebidx, eblist, epidx, eplist, eridx, erlist
+
+# encode is the encoding of the program p (a record prog), with the
+# information info, a table of strings by key; it fails, with cerrs
+# set, on a value it cannot encode.
+procedure encode(p, info)
+   local b, v, pr, in, k, s, bits, i
+   ebidx := table()
+   eblist := []
+   epidx := table()
+   eplist := []
+   eridx := table()
+   erlist := []
+   # Builtins, record types and procedures are numbered in the order they
+   # are first met.
+   every ecollect(!p.gvals | !p.consts)
+   every pr := !eplist do
+      every in := !pr.code do
+         addbuiltin(\in.fn)
+   b := "\x89GCN\r\n\x1a\n" || uvarint(4)
+   # the build's information, and the program's own: gcon (unicode, which
+   # gcon-vm reads as it, is no longer written)
+   info := copy(\info) | table()
+   delete(info, "gcon")
+   delete(info, "unicode")
+   if \p.gcon then info["gcon"] := "1"
+   if *info > 0 then {
+      s := uvarint(*info)
+      every k := !sort(info) do s ||:= estr(k[1]) || estr(k[2])
+      b ||:= esection("info", s)
+   }
+   s := uvarint(*eblist)
+   every k := !eblist do s ||:= char(builtinkind(k)) || estr(builtinname(k))
+   b ||:= esection("Bltn", s)
+   s := uvarint(*erlist)
+   every k := !erlist do {
+      s ||:= estr(k.name) || uvarint(*k.fields)
+      every s ||:= estr(!k.fields)
+   }
+   b ||:= esection("Recd", s)
+   s := uvarint(*eplist)
+   every s ||:= eproc(!eplist)
+   b ||:= esection("Proc", s)
+   s := uvarint(*p.consts)
+   every v := !p.consts do s ||:= (evalue(v) | fail)
+   b ||:= esection("Cnst", s)
+   s := uvarint(*p.gvals)
+   every i := 1 to *p.gvals do s ||:= estr(p.gnames[i]) || (evalue(p.gvals[i]) | fail)
+   s ||:= svarint(p.main)
+   if /p.invoked then s ||:= "\x00"
+   else {
+      bits := list((*p.gvals + 7) / 8, 0)
+      every i := 1 to *p.gnames do
+         if member(p.invoked, p.gnames[i]) then
+            bits[(i - 1) / 8 + 1] +:= 2 ^ ((i - 1) % 8)
+      s ||:= "\x01"
+      every s ||:= char(!bits)
+   }
+   b ||:= esection("Glob", s)
+   return b || "End " || uvarint(4) || u32(crc32(b))
+end
+
+procedure ecollect(v)
+   case type(v) of {
+      "bref":  addbuiltin(v.ref)
+      "rtype": if /eridx[v] then (eridx[v] := *erlist, put(erlist, v))
+      "cproc": if /epidx[v] then (epidx[v] := *eplist, put(eplist, v))
+   }
+end
+
+# addbuiltin numbers the builtin ref ("op +", "function write", ...):
+# builtins are the same where their references are.
+procedure addbuiltin(ref)
+   if /ebidx[ref] then {
+      ebidx[ref] := *eblist
+      put(eblist, ref)
+   }
+end
+
+procedure builtinkind(ref)
+   local k
+   static kinds
+   initial {
+      kinds := table()
+      every k := 1 to 6 do kinds[["op", "function", "asgn", "apply", "field", "unsupported"][k]] := k - 1
+   }
+   return kinds[ref ? tab(upto(' ') | 0)]
+end
+
+procedure builtinname(ref)
+   return ref ? (tab(upto(' ')) & move(1) & tab(0)) | ""
+end
+
+procedure esection(tag, body)
+   return tag || uvarint(*body) || body
+end
+
+# uvarint is the varint of the non-negative integer x.
+procedure uvarint(x)
+   local s
+   s := ""
+   while x >= 128 do {
+      s ||:= char(x % 128 + 128)
+      x /:= 128
+   }
+   return s || char(x)
+end
+
+# svarint is the zigzag varint of the integer x.
+procedure svarint(x)
+   return uvarint(if x < 0 then -2 * x - 1 else 2 * x)
+end
+
+procedure estr(s)
+   return uvarint(*s) || s
+end
+
+# le is the n bytes of the non-negative integer x, little-endian.
+procedure le(x, n)
+   local s
+   s := ""
+   every 1 to n do {
+      s ||:= char(x % 256)
+      x /:= 256
+   }
+   return s
+end
+
+procedure u32(x)
+   return le(x, 4)
+end
+
+# eoperand is the encoding of operand o ("t3", "l0", "g2", "k1").
+procedure eoperand(o)
+   return uvarint(integer(o[2:0]) * 8 + find(o[1], "tlgk"))
+end
+
+procedure eproc(pr)
+   local s, line, in, flags, o
+   static opcodes
+   initial {
+      opcodes := table()
+      every o := 1 to 20 do
+         opcodes[["goto", "igoto", "setlabel", "move", "movevar", "assign", "oper",
+            "call", "resume", "return", "fail", "suspend", "once", "isnull", "create",
+            "activate", "coret", "cofail", "scanenter", "scanswap"][o]] := o - 1
+   }
+   s := estr(pr.name) || estr(pr.file) || uvarint(pr.nparams) ||
+      (if \pr.variadic then "\x01" else "\x00") || uvarint(pr.nlocals) ||
+      uvarint(*pr.localnames)
+   every s ||:= estr(!pr.localnames)
+   s ||:= uvarint(*pr.statics)
+   every s ||:= uvarint(!pr.statics)
+   s ||:= uvarint(*pr.files)
+   every s ||:= estr(!pr.files)
+   s ||:= uvarint(pr.ntemps) || uvarint(*pr.code)
+   line := 0
+   every in := !pr.code do {
+      flags := 0
+      if in.dst ~== "" then flags +:= 1
+      if in.x ~== "" then flags +:= 2
+      if in.h ~= 0 then flags +:= 4
+      if *in.args > 0 then flags +:= 8
+      if \in.fn then flags +:= 16
+      if in.l1 ~= 0 then flags +:= 32
+      if in.l2 ~= 0 then flags +:= 64
+      if in.file ~= 0 then flags +:= 128
+      if in.step ~== "" then flags +:= 256
+      s ||:= char(opcodes[in.op]) || uvarint(flags) || svarint(in.line - line)
+      line := in.line
+      if in.dst ~== "" then s ||:= eoperand(in.dst)
+      if in.x ~== "" then s ||:= eoperand(in.x)
+      if in.h ~= 0 then s ||:= uvarint(in.h)
+      if *in.args > 0 then {
+         s ||:= uvarint(*in.args)
+         every s ||:= eoperand(!in.args)
+      }
+      if \in.fn then s ||:= uvarint(ebidx[in.fn])
+      if in.l1 ~= 0 then s ||:= uvarint(in.l1)
+      if in.l2 ~= 0 then s ||:= uvarint(in.l2)
+      if in.file ~= 0 then s ||:= uvarint(in.file)
+      if in.step ~== "" then s ||:= eoperand(in.step)
+   }
+   return s
+end
+
+# evalue is the encoding of a value: a constant, or a global's.
+procedure evalue(v)
+   local s, k, n, c
+   case type(v) of {
+      "null": return "\x00"
+      "integer": {
+         if -9223372036854775808 <= v <= 9223372036854775807 then return "\x01" || svarint(v)
+         s := ""
+         n := abs(v)
+         while n > 0 do {
+            s := char(n % 256) || s
+            n /:= 256
+         }
+         return "\x02" || (if v < 0 then "\x01" else "\x00") || estr(s)
+      }
+      "real":   return "\x03" || le(realbits(v), 8)
+      "string": return "\x04" || estr(v)
+      "cset":   return "\x05" || bits256(v)
+      "usetv": {
+         s := "\x09" || bits256(v.bits) || uvarint(*v.ranges)
+         every s ||:= uvarint(!!v.ranges)
+         return s
+      }
+      "bref":  return "\x06" || uvarint(ebidx[v.ref])
+      "cproc": return "\x07" || uvarint(epidx[v])
+      "rtype": return "\x08" || uvarint(eridx[v])
+   }
+   put(cerrs, "encode: cannot encode a " || type(v))
+end
+
+# bits256 is the cset c as 256 bits, four 64-bit words, little-endian.
+procedure bits256(c)
+   local s, k, n, b
+   s := ""
+   every k := 0 to 31 do {
+      n := 0
+      every b := 0 to 7 do
+         if any(c, char(8 * k + b)) then n +:= 2 ^ b
+      s ||:= char(n)
+   }
+   return s
+end
+
+# realbits is the IEEE 754 binary64 representation of the finite real
+# r, as an integer: found by halving and doubling, which are exact.
+procedure realbits(r)
+   local sign, e, m
+   if r = 0 then return 0
+   sign := 0
+   if r < 0 then {
+      sign := 2 ^ 63
+      r := -r
+   }
+   e := 0
+   m := r
+   while m >= 2.0 do {
+      m /:= 2.0
+      e +:= 1
+   }
+   while m < 1.0 do {
+      m *:= 2.0
+      e -:= 1
+   }
+   if e < -1022 then # subnormal: r is a multiple of 2^-1074
+      return sign + integer(r * 2.0 ^ 537 * 2.0 ^ 537)
+   return sign + (e + 1023) * 2 ^ 52 + integer((m - 1.0) * 2.0 ^ 52)
+end
+
+# crc32 is the CRC-32 (IEEE) of the string s.
+procedure crc32(s)
+   local c, k, i
+   static tab
+   initial {
+      tab := list(256)
+      every i := 0 to 255 do {
+         c := i
+         every 1 to 8 do
+            c := if iand(c, 1) = 1 then ixor(ishift(c, -1), 16redb88320) else ishift(c, -1)
+         tab[i + 1] := c
+      }
+   }
+   c := 16rffffffff
+   every k := ord(!s) do c := ixor(tab[iand(ixor(c, k), 255) + 1], ishift(c, -8))
+   return ixor(c, 16rffffffff)
+end

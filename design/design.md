@@ -3749,3 +3749,34 @@ pictures. Open: how gcon's front end is tested once it reads only
 nearly a subset: `with` is reserved, a global declared twice an
 error), or icont's oracle role passes to icon95 and gcon's tests are
 its own recorded results.
+
+**Step 1 built (2026-12-04): `.gcn` in the front end and the editors.**
+A file is Gcon if and only if its name ends in `.gcn`
+(`lex_gconfile`), and a program is in its main file's language: a
+`.gcn` file links only `.gcn` files and a `.icn` file only `.icn` ones
+(`findlink(name, ext, ...)`), so until step 4 the two languages live
+side by side and never mix. `lib/gcon` holds `.gcn` files only, so a
+`.icn` program cannot see it. Every Gcon program links
+`lib/gcon/gcon.gcn` (`_stepfill`, which gcon-vm calls for user steps)
+as `link gcon` once did, implicitly. `link gcon` and `link utf8` are
+errors in either language ("link gcon is gone: Gcon source is a .gcn
+file"). The resolver, `gcon lsp`'s semantic tokens and `gcon vet`
+decide by the name, and the program's `unicode` information is no
+longer written (gcon-vm still reads it, as `gcon`); gcon-vm needed no
+other change. The 43 Gcon files of the tree (`self/`, the Unicode
+tests and probes, `lib/gcon`) are `.gcn`, their `link gcon` lines
+gone. The editors claim `.gcn` as the same language, the server
+telling the two apart by name.
+
+Transitional, until step 4 removes `.icn`: standard input to `gcon
+fmt` is Icon 9.5's (it has no name); `gcon vet -icon95` stays,
+reporting Gcon's additions in a `.gcn` file. The documentation's
+examples, and the served Run, are `.gcn`: every Icon 9.5 example runs
+unchanged as Gcon (doc.sh's checks), a first sign for the open
+question above. `self/` follows the name rule: `lex(src, map, gcon)`
+and `parse(src, map, gcon)` take the language (`gconlang(name)`), and
+`dis.gcn` takes `lib/gcon/gcon.gcn` as a module after a `.gcn`
+program, so `self/tests/compile.sh` now compares the 25 Gcon programs
+it skipped while they said `link gcon` (uset constants listed by
+`image`). The underscore rule and the error for a global declared in
+two `.gcn` files are not built yet.

@@ -5,8 +5,8 @@ failure, and substrings that cost nothing. What it adds is small: the
 uset, a set of characters for UTF-8 text, and a step over one character
 in each direction, [unext](ref/unicode.md#unext) and
 [uprev](ref/unicode.md#uprev). Everything below is built from those,
-in a file that says `link gcon` (or `link unicode`, which gives all of
-gcon and the Unicode Character Database). Strings stay bytes, as in
+in a `.gcn` file (with `link unicode` for the Unicode Character
+Database). Strings stay bytes, as in
 Icon 9.5 and Go: [Strings and Unicode](unicode.md) says why.
 
 ## A character at a time
@@ -18,8 +18,6 @@ characters. `s[1:unext(s)]` is the first character and `s[uprev(s):0]`
 the last.
 
 ```icon
-link gcon
-
 procedure main()
    s := "Ἐν ἀρχῇ ἦν ὁ λόγος"
    s ? while writes("[", tab(unext()), "]")
@@ -50,8 +48,6 @@ arguments, defaults and ranges as the built-ins do, and agree with them
 on every range of positions over UTF-8 text, an invalid byte included:
 
 ```icon
-link gcon
-
 record span(t, i, j)
 
 # region gives the text a scanning function reads, and its range, as
@@ -173,8 +169,6 @@ at most three bytes, goes to the next block. (Reading by lines needs
 nothing: a newline is never inside a UTF-8 sequence.)
 
 ```icon
-link gcon
-
 procedure main()
    f := open("/tmp/gcon-doc-blocks.txt", "w")
    writes(f, "Zoë, Đorđe, Σωκράτης, 李白")
@@ -205,8 +199,6 @@ each a substring that copies no text, is the buffer to change, with
 Icon's list operations, and `:=:` to swap two:
 
 ```icon
-link gcon
-
 procedure main()
    L := []
    "naïev" ? while put(L, tab(unext()))
@@ -228,8 +220,6 @@ The step back reads a string from its end, a character at a time, with
 no scan from the start:
 
 ```icon
-link gcon
-
 # lastword is the last word of s: back from its end, a character at a
 # time, to the space before it.
 procedure lastword(s)
@@ -260,8 +250,6 @@ Stráße
 `fmt` pads):
 
 ```icon
-link gcon
-
 procedure main()
    every s := "Zoë" | "Đorđe" | "Σωκράτης" do
       write("|", left(s, 10, "."), "|", with &codepoints do left(s, 10, "."), "|",
@@ -316,8 +304,8 @@ Latin 3  Greek 8  Han 2
 
 ## Unicode in Gcon
 
-`link unicode` is itself written in Gcon, on `gcon`:
-`lib/gcon/unicode.icn`, generated from the database. Its classes are
+`link unicode` is itself written in Gcon:
+`lib/gcon/unicode.gcn`, generated from the database. Its classes are
 uset literals, as readable as the ranges they hold:
 
 ```

@@ -25,7 +25,7 @@ the SDL backend; it stops if upstream has changed a line it replaces).
 | `vm/` | gcon-vm, the runtime ([vm/README.md](../vm/README.md)) |
 | `graphics/` | gcon-graphics, the display server |
 | `lib/ipl` | the Icon Program Library's source (public domain), searched after `IPATH`/`LPATH` |
-| `lib/gcon` | Gcon's own library, searched after the IPL's: `gcon.icn` and `unicode.icn`, what `link gcon` and `link unicode` link (documentation only) |
+| `lib/gcon` | Gcon's own library, `.gcn` files, searched after the IPL's: `gcon.gcn`, which every Gcon program links, and `unicode.gcn`, what `link unicode` links |
 | `deps/` | vendored data, pinned in `deps/deps.lock`: the Unicode Character Database (`deps/unicode`); only `deps/update.sh` downloads (below, "Unicode") |
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
 | `tools/iconx` | builds the reference icont and iconx; generates expected test output |
@@ -80,7 +80,8 @@ no crash over the corpus).
 
 Expected output comes from the reference implementation, never from
 Gcon or from hand. `vm/tests/programs/*.icn` are Gcon's own test
-programs; for each, `FILE.std` is iconx's standard output and
+programs (its `*.gcn` ones, which iconx cannot run, are recorded from
+Gcon, checked by hand); for each, `FILE.std` is iconx's standard output and
 `FILE.exit` its exit status if nonzero (`FILE.dat` is standard input
 and `FILE.args` the arguments, if present). After adding or changing a
 program, regenerate its expectation:
@@ -270,7 +271,7 @@ Not in `gcon help environment`, which is for users:
 
 Gcon uses the Unicode Character Database twice: gcon-vm's table of
 printable characters (`vm/src/unicode.c`, for `image` of usets), and
-Gcon's `unicode` module, `lib/gcon/unicode.icn`, in Gcon (the classes
+Gcon's `unicode` module, `lib/gcon/unicode.gcn`, in Gcon (the classes
 of `uclass` as uset literals, and the case mappings of `uupper` and
 `ulower`), with its reference page `doc/ref/uclass.md`; both generated
 by `tools/unicode.sh` and committed. All come
@@ -285,7 +286,7 @@ deps/update.sh unicode 17.0.0     # or a version
 ```
 
 `update.sh` fetches the files, rewrites the lock and regenerates
-`vm/src/unicode.c`, `lib/gcon/unicode.icn` and `doc/ref/uclass.md`; commit
+`vm/src/unicode.c`, `lib/gcon/unicode.gcn` and `doc/ref/uclass.md`; commit
 `deps/` and those three files together, after
 the tests (the counts in `vm/tests/programs/uclasses.std` are a
 version's, and move with it).

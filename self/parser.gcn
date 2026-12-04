@@ -1,0 +1,485 @@
+# parser.gcn: Icon 9.5's grammar, in Gcon: the second piece of a
+# self-hosting Gcon (design.md, "Self-hosting and the callbacks"), over
+# lexer.gcn's tokens. Plain recursive descent, a procedure for each of
+# the levels of icont's grammar (src/h/grammar.h), its precedence read
+# from the order of the levels; which tokens an operator level takes is
+# a question of membership, in a kset. Linked by parse.gcn, which
+# prints the trees, resolve.gcn, which resolves their names, and
+# compiler.gcn.
+#
+# The trees are icont's: an expression is a node, whose kind and
+# operator are those icontok -t prints, and whose kids are in the order
+# it prints them (so Activat's are the activated, then the value), the
+# empty expression &null. But icont's trees lose what gcon's compiler
+# keeps, and so three nodes are more, which parse.gcn prints as icont's:
+# Paren, an expression in parentheses (its first token is a position of
+# its own); Brace, a compound in braces ({x} is compiled as a block,
+# not as x); and Index, a subscript list x[i, j], which icont makes the
+# Binop [ nodes of x[i][j] but gcon compiles as one. Gcon's too: `with
+# p do e` is a With node, a uset literal a Uset leaf.
+
+link lexer
+
+# A node is an expression: kind ("Binop", "Loop", "Id", ...), op (the
+# operator or reserved word icontok prints after the kind, or &null; a
+# keyword's name), kids (a list of nodes and &nulls), tok (for a leaf
+# and Key the token itself; for Invok, its ( or {), and first, the
+# node's first token, whose line is where its code is.
+record node(kind, op, kids, tok, first)
+
+# The declarations: each has its first token, first; names are tokens.
+# locals: [keyword, name]; variadic: a [] after the parameters; last:
+# the end.
+record procdecl(first, name, params, locals, init, body, variadic, last)
+record recorddecl(first, name, fields)
+record globaldecl(first, names)
+record linkdecl(first, names)      # identifier and string tokens
+record invocabledecl(first, items) # identifier and string tokens
+
+global toks, at   # the tokens, and the index of the next
+global parseerror # the first error of the last source parsed: "line: message"
+global andops, scanops, assignops, relops, catops, addops, mulops, limops
+global prefixops, sectops, literals, starters
+
+# parse is the declarations of the source src, a list; it fails, with
+# parseerror set, if src has lexical or syntax errors. map and gcon are
+# lex's.
+procedure parse(src, map, gcon)
+   local decls
+   toks := []
+   every put(toks, lex(src, map, gcon))
+   if *lexerrors > 0 then {
+      parseerror := lexerrors[1]
+      fail
+   }
+   /andops & parseinit()
+   at := 1
+   parseerror := &null
+   # A syntax error transfers here, from deep in the descent: the
+   # co-expression is abandoned, as a longjmp would abandon C's stack.
+   decls := @create declarations()
+   if \parseerror then fail
+   return decls
+end
+
+procedure parseinit()
+   local o, ops
+   andops := kset(["&"])
+   scanops := kset(["?"])
+   ops := []
+   every o := !sort(operators) do
+      if o[-2:0] == ":=" | o == (":=:" | "<-" | "<->") then put(ops, o)
+   assignops := kset(ops)
+   relops := kset(["==", ">>=", ">>", "<<=", "<<", "~==", "=", ">=", ">", "<=",
+      "<", "~=", "===", "~==="])
+   catops := kset(["||", "|||"])
+   addops := kset(["+", "--", "++", "-"])
+   mulops := kset(["*", "**", "/", "%"])
+   limops := kset(["\\", "@", "!"])
+   prefixops := kset(["@", "not", "|", "||", "|||", ".", "!", "--", "+", "*",
+      "/", "^", "**", "~", "-", "=", "~=", "==", "~==", "===", "?", "~===",
+      "\\", "++"])
+   sectops := kset([":", "+:", "-:"])
+   literals := table()
+   literals["integer-literal"] := "Int"
+   literals["real-literal"] := "Real"
+   literals["string-literal"] := "Str"
+   literals["cset-literal"] := "Cset"
+   literals["uset-literal"] := "Uset"
+   # the tokens that may begin an expression: any other where one may
+   # stand is the empty expression
+   starters := prefixops ++ kset(["identifier", "break", "case", "create",
+      "every", "fail", "if", "next", "repeat", "return", "suspend", "until",
+      "while", "with", "&", "(", "[", "{"]) ++
+      kset(["integer-literal", "real-literal", "string-literal", "cset-literal",
+      "uset-literal"])
+end
+
+# kind is the next token's kind.
+procedure kind()
+   return toks[at].kind
+end
+
+# advance consumes the next token, and returns it.
+procedure advance()
+   return toks[(at +:= 1) - 1]
+end
+
+# expect consumes the next token if it is of kind k; else it is an error.
+procedure expect(k)
+   if kind() == k then return advance()
+   syntax("expected " || k)
+end
+
+# syntax records an error at the next token and abandons the parse.
+procedure syntax(msg)
+   local t
+   t := toks[at]
+   if t.line = 0 then t := toks[at - 1] # an inserted semicolon: where its line ended
+   parseerror := t.line || ": " || msg || ", not " || toks[at].kind
+   @&source # to parse, never to return
+end
+
+procedure leaf(kind, t)
+   return node(kind,, [], t, t)
+end
+
+# binop is the node of x op y, which begins at first.
+procedure binop(op, x, y, first)
+   return case op of {
+      "&" | "&:=": node("Conj", op, [x, y],, first)
+      "?" | "?:=": node("Scan", op, [x, y],, first)
+      "@" | "@:=": node("Activat", op, [y, x],, first)
+      "|":         node("Alt",, [x, y],, first)
+      "\\":        node("Limit",, [x, y],, first)
+      "!":         node("Apply",, [x, y],, first)
+      default:     node(if op[-2:0] == ":=" & op ~== ":=" then "Augop" else "Binop", op, [x, y],, first)
+   }
+end
+
+# elist is the node of an expression list: its one element, or a
+# left-nested Elist.
+procedure elist(L)
+   local x, e
+   x := L[1]
+   every e := L[2 to *L] do x := node("Elist",, [x, e])
+   return x
+end
+
+# The grammar, a level a procedure.
+
+# leftassoc parses a level of left-associative operators ops over the
+# level below, sub.
+procedure leftassoc(ops, sub)
+   local x, t0
+   t0 := toks[at]
+   x := sub()
+   while member(ops, kind()) do x := binop(advance().kind, x, sub(), t0)
+   return x
+end
+
+procedure expr()
+   return leftassoc(andops, expr1a)
+end
+
+procedure expr1a()
+   return leftassoc(scanops, expr1)
+end
+
+procedure expr1() # right-associative
+   local x, t0
+   t0 := toks[at]
+   x := expr2()
+   if member(assignops, kind()) then return binop(advance().kind, x, expr1(), t0)
+   return x
+end
+
+procedure expr2()
+   local x, y, t0
+   t0 := toks[at]
+   x := expr3()
+   while kind() == "to" do {
+      advance()
+      y := expr3()
+      if kind() == "by" then {
+         advance()
+         x := node("ToBy",, [x, y, expr3()],, t0)
+      } else
+         x := node("To",, [x, y],, t0)
+   }
+   return x
+end
+
+procedure expr3() # right-associative
+   local x, t0
+   t0 := toks[at]
+   x := expr4()
+   if kind() == "|" then {
+      advance()
+      return node("Alt",, [x, expr3()],, t0)
+   }
+   return x
+end
+
+procedure expr4()
+   return leftassoc(relops, expr5)
+end
+
+procedure expr5()
+   return leftassoc(catops, expr6)
+end
+
+procedure expr6()
+   return leftassoc(addops, expr7)
+end
+
+procedure expr7()
+   return leftassoc(mulops, expr8)
+end
+
+procedure expr8() # right-associative
+   local x, t0
+   t0 := toks[at]
+   x := expr9()
+   if kind() == "^" then {
+      advance()
+      return node("Binop", "^", [x, expr8()],, t0)
+   }
+   return x
+end
+
+procedure expr9()
+   return leftassoc(limops, expr10)
+end
+
+procedure expr10()
+   local t
+   if not member(prefixops, kind()) then return expr11()
+   t := advance()
+   return case t.kind of {
+      "@":                node("Activat", "@", [expr10(), &null], t, t)
+      "not":              node("Not",, [expr10()], t, t)
+      "|" | "||" | "|||": node("Bar",, [expr10()], t, t)
+      default:            node("Unop", t.kind, [expr10()], t, t)
+   }
+end
+
+# nexpr parses an expression, or fails, consuming nothing, where the next
+# token cannot begin one.
+procedure nexpr()
+   if member(starters, kind()) then return expr()
+end
+
+# exprlist parses a list of expressions, each possibly empty, separated
+# by commas, as a list of nodes.
+procedure exprlist()
+   local L
+   L := [nexpr() | &null]
+   while kind() == "," do {
+      advance()
+      put(L, nexpr() | &null)
+   }
+   return L
+end
+
+procedure expr11()
+   local x, t, e, L, t0
+   t0 := toks[at]
+   x := primary()
+   repeat case kind() of {
+      "[": { # a subscript, or a section
+         advance()
+         e := &null
+         if e := nexpr() & member(sectops, kind()) then {
+            t := advance().kind
+            x := node("Sect", t, [x, e, expr()],, t0)
+         } else {
+            L := [x, e]
+            while kind() == "," do {
+               advance()
+               put(L, nexpr() | &null)
+            }
+            x := node("Index",, L,, t0)
+         }
+         expect("]")
+      }
+      "{": {
+         t := advance()
+         if kind() == "}" then x := node("Invok",, [x, node("List",, [&null],, t)], t, t0)
+         else {
+            L := []
+            every put(L, node("Create",, [!exprlist()],, t))
+            x := node("Invok",, [x, node("List",, [elist(L)],, t)], t, t0)
+         }
+         expect("}")
+      }
+      "(": {
+         t := advance()
+         x := node("Invok",, [x, elist(exprlist())], t, t0)
+         expect(")")
+      }
+      ".": {
+         advance()
+         x := node("Field",, [x, leaf("Id", expect("identifier"))],, t0)
+      }
+      default: return x
+   }
+end
+
+procedure primary()
+   local t, x, y, L
+   if x := \literals[kind()] then return leaf(x, advance())
+   t := advance()
+   return case t.kind of {
+      "identifier": leaf("Id", t)
+      "&": {
+         if kind() == "fail" then node("Key", "fail", [], advance(), t)
+         else (y := expect("identifier"), node("Key", y.text, [], y, t))
+      }
+      "(": {
+         L := exprlist()
+         expect(")")
+         if *L > 1 then node("Invok",, [&null, elist(L)], t, t) else node("Paren",, L,, t)
+      }
+      "{":      (x := compound(), expect("}"), node("Brace",, [x],, t))
+      "[":      (x := elist(exprlist()), expect("]"), node("List",, [x],, t))
+      "create": node("Create",, [expr()],, t)
+      "next":   node("Next",, [],, t)
+      "break":  node("Break",, [nexpr() | &null],, t)
+      "fail":   node("Ret", "fail", [&null],, t)
+      "return": node("Ret", "return", [nexpr() | &null],, t)
+      "suspend": {
+         if x := nexpr() then
+            node("Loop", "suspend", [x, if kind() == "do" then (advance(), expr()) else &null],, t)
+         else node("Loop", "suspend", [&null, &null],, t)
+      }
+      "if": {
+         x := expr()
+         expect("then")
+         y := expr()
+         node("If",, [x, y, if kind() == "else" then (advance(), expr()) else &null],, t)
+      }
+      "while" | "until" | "every": {
+         x := expr()
+         node("Loop", t.kind, [x, if kind() == "do" then (advance(), expr()) else &null],, t)
+      }
+      "repeat": node("Loop", "repeat", [expr(), &null],, t)
+      "with":   (x := expr(), expect("do"), node("With",, [x, expr()],, t))
+      "case":   casex(t)
+      default:  (at -:= 1, syntax("expected an expression"))
+   }
+end
+
+# compound is a list of expressions separated by semicolons: a
+# right-nested Slist.
+procedure compound()
+   local L, x
+   L := [nexpr() | &null]
+   while kind() == ";" do {
+      advance()
+      put(L, nexpr() | &null)
+   }
+   x := pull(L)
+   while x := node("Slist",, [pull(L), x])
+   return x
+end
+
+procedure casex(t)
+   local x, L, l
+   x := expr()
+   expect("of")
+   expect("{")
+   L := []
+   repeat {
+      if kind() == "default" then {
+         advance()
+         expect(":")
+         put(L, node("Ccls", "default", [expr()]))
+      } else {
+         l := expr()
+         expect(":")
+         put(L, node("Ccls",, [l, expr()]))
+      }
+      if kind() ~== ";" then break
+      advance()
+   }
+   expect("}")
+   l := L[1]
+   every l := node("Clist",, [l, L[2 to *L]])
+   return node("Case",, [x, l],, t)
+end
+
+# The declarations.
+
+procedure declarations()
+   local L, t, x, y
+   L := []
+   repeat {
+      t := toks[at]
+      put(L, case kind() of {
+         "end-of-file": return L
+         "procedure":   parseproc()
+         "record": {
+            advance()
+            x := expect("identifier")
+            expect("(")
+            y := optidlist()
+            expect(")")
+            recorddecl(t, x, y)
+         }
+         "global": (advance(), globaldecl(t, idlist()))
+         "link": {
+            advance()
+            linkdecl(t, commalist(kset(["identifier", "string-literal"])))
+         }
+         "invocable": {
+            advance()
+            invocabledecl(t, invocops())
+         }
+         default: syntax("expected a declaration")
+      })
+   }
+end
+
+# commalist parses one or more tokens of the kinds in the kset k, separated
+# by commas, as a list of tokens.
+procedure commalist(k)
+   local L
+   L := []
+   repeat {
+      if member(k, kind()) then put(L, advance()) else syntax("expected " || image(k))
+      if kind() ~== "," then return L
+      advance()
+   }
+end
+
+procedure invocops()
+   local L
+   L := []
+   repeat {
+      if kind() == "identifier" then put(L, advance())
+      else {
+         put(L, expect("string-literal"))
+         if kind() == ":" then (advance(), expect("integer-literal"))
+      }
+      if kind() ~== "," then return L
+      advance()
+   }
+end
+
+procedure idlist()
+   return commalist(kset(["identifier"]))
+end
+
+procedure optidlist()
+   if kind() == "identifier" then return idlist()
+   return []
+end
+
+procedure parseproc()
+   local first, name, params, locals, init, L, k, variadic
+   first := advance()
+   name := expect("identifier")
+   expect("(")
+   params := optidlist()
+   if *params > 0 & kind() == "[" then (advance(), expect("]"), variadic := 1)
+   expect(")")
+   expect(";")
+   locals := []
+   while kind() == ("local" | "static") do {
+      k := advance().kind
+      every put(locals, [k, !idlist()])
+      expect(";")
+   }
+   if kind() == "initial" then {
+      advance()
+      init := expr()
+      expect(";")
+   }
+   L := []
+   while kind() ~== "end" do {
+      put(L, nexpr() | &null)
+      expect(";")
+   }
+   return procdecl(first, name, params, locals, init, L, variadic, advance())
+end

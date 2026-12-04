@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/dis.icn, gcon's compiler in Gcon, against the C compiler
+# Checks self/dis.gcn, gcon's compiler in Gcon, against the C compiler
 # (gcon dis): the same listing, constants, globals and instructions, for
 # every file of the Icon tree and of gcon's own that is a program alone
 # (it links nothing and needs no preprocessing; lib/gcon's modules wait
@@ -20,7 +20,7 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/token.c "$here"/src/lexer.c "$here"/src/lit.c "$here"/src/syntax.c \
 	"$here"/src/ipp.c "$here"/src/builtin.c "$here"/src/sema.c "$here"/src/prog.c \
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
-IPATH="$here/self" "$gcon" build -o "$tmp/dis" "$here/self/dis.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/dis" "$here/self/dis.gcn" || exit 2
 C=$tmp/oracle D=$tmp/dis
 predef=$(sed -n 's/.*Feature([^"]*"\([^"]*\)".*/\1/p' "$root/src/h/features.h")
 fail=0 nsame=0 nrej=0 nskip=0 ninstr=0
@@ -32,7 +32,7 @@ if [ $# -gt 0 ]; then
 else
 	{
 		find "$root" -name '*.icn' -not -path '*/.git/*'
-		find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path "$here/lib/gcon/*" -not -path '*/.git/*' \
+		find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "$here/lib/gcon/*" -not -path '*/.git/*' \
 			-not -path "$here/editors/zed/grammars/*"
 	} | sort >"$tmp/list"
 fi
@@ -42,7 +42,9 @@ while read -r f; do
 		nskip=$((nskip + 1)); continue
 	fi
 	(cd "$d" && "$gcon" dis "$b") >"$tmp/c" 2>/dev/null; cs=$?
-	(cd "$d" && "$D" "$b") >"$tmp/m" 2>"$tmp/me"; ms=$?
+	# a .gcn program links lib/gcon/gcon.gcn, as gcon build links it
+	case $b in *.gcn) set -- "$here/lib/gcon/gcon.gcn" ;; *) set -- ;; esac
+	(cd "$d" && "$D" "$b" "$@") >"$tmp/m" 2>"$tmp/me"; ms=$?
 	if [ $ms = 3 ]; then nskip=$((nskip + 1)); continue; fi # links, after all
 	if [ $cs != 0 ] || [ $ms != 0 ]; then
 		if [ $cs != 0 ] && [ $ms != 0 ]; then nrej=$((nrej + 1))

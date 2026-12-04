@@ -1,0 +1,12 @@
+# What is not Icon 9.5 (reported with -icon95 only).
+procedure main()
+   write($'\[e9]', "\x41")     # a uset's \[hex]; \x is 9.5's
+   write('a..z')                     # fine: 9.5's cset of a, . and z
+   write('a.z', "\\u")               # fine: no range; an escaped backslash
+   write(uvalid("x"), uchar(65))  # gcon built-ins
+   write($'é', uord("é"), *&uset)   # a uset literal, built-in and keyword
+   write($"caf\[e9]")               # a $"..." string
+   with &codepoints do write(*s)   # with, and a Gcon keyword
+   f := open("x", "ru")              # fine: "u" is 9.5's (untranslated)
+   g := open("y", "r")               # fine
+end

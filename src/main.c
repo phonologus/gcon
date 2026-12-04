@@ -94,7 +94,7 @@ static int build(int argc, char **argv) {
 		const char *base = strrchr(src, '/');
 		base = base ? base + 1 : src;
 		size_t n = strlen(base);
-		if (n < 4 || strcmp(base + n - 4, ".icn")) {
+		if (n < 4 || (strcmp(base + n - 4, ".icn") && strcmp(base + n - 4, ".gcn"))) {
 			fprintf(stderr, "gcon build: %s: name the output with -o\n", src);
 			return 2;
 		}

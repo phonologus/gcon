@@ -1026,7 +1026,7 @@ static const char *const kwops[] = {
 	"error", "errornumber", "errortext", "errorvalue", "line", "file", "random",
 	"trace", "level", "clock", "date", "dateline", "time", "host", "version",
 	"progname", "dump", "eventcode", "eventsource", "eventvalue",
-	/* Gcon's (link gcon): &kset, every string, made by gcon-vm, as
+	/* Gcon's (a .gcn file): &kset, every string, made by gcon-vm, as
 	 * ksets have no constant form */
 	"kset",
 	/* The graphics keywords: gcon-vm has graphics; gcon's VM does not,

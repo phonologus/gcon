@@ -3,8 +3,8 @@
 Gcon is Arizona's Icon, version 9.5. An Icon program runs under Gcon
 unchanged, and means what it meant under iconx: the same strings, the
 same generators, the same output. What Gcon adds, it adds only to a
-file that says so, with `link gcon`. A file without that line is
-exactly Icon 9.5's, whatever the files around it do.
+file named `.gcn`. A `.icn` file is exactly Icon 9.5's, whatever the
+files around it do.
 
 ## It's Icon 9.5
 
@@ -27,12 +27,12 @@ I c o n
 ```
 
 Strings are bytes, as in Icon 9.5: "naïve" is six bytes long, and its
-third is half of the "ï". `gcon run file.icn` runs it; `gcon build
-file.icn` writes a program to run later ([Getting started](start.md)).
+third is half of the "ï". `gcon run file.gcn` runs it; `gcon build
+file.gcn` writes a program to run later ([Getting started](start.md)).
 The Icon books, and everything else written about Icon 9.5, hold for
 Gcon.
 
-`link gcon` makes a file Gcon source. Only in that file, it gives:
+A `.gcn` file is Gcon source. Beyond Icon 9.5, it has:
 
 - **steps**, `with p do e` and the steps `&bytes`, `&codepoints` and
   `&graphemes`: what one element of a string is (below); `with` is a
@@ -47,13 +47,13 @@ Gcon.
   `uwidth`, `ufull`, and the steps by hand, `unext`, `uprev`, `gnext`
   and `gprev` ([the reference](ref/unicode.md)).
 
-`link unicode` gives all of that too, and what needs the Unicode
+In a `.gcn` file, `link unicode` adds what needs the Unicode
 Character Database: `uclass`, the character classes, `uupper` and
-`ulower`, case mapping, and `unormal`, normalization (below). The link
-is per file: a library written for Icon 9.5 stays 9.5's when a Gcon
-file links it, and in a file without the link those names are ordinary
-identifiers. [Differences from Icon 9.5](icon95.md) has the rest:
-graphics, the toolchain, and the few corners where running differs.
+`ulower`, case mapping, and `unormal`, normalization (below). A `.gcn`
+file links only `.gcn` files, and a `.icn` file only `.icn` ones; in a
+`.icn` file those names are ordinary identifiers. [Differences from
+Icon 9.5](icon95.md) has the rest: graphics, the toolchain, and the few
+corners where running differs.
 
 ## Stepping
 
@@ -64,8 +64,6 @@ string is, for the code written inside `with p do e`. Within e, `*s`,
 positions count elements:
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve"
    with &codepoints do write(*s, " ", s[3])
@@ -99,8 +97,6 @@ family (three people joined by zero-width joiners) and a waving hand
 with a skin tone:
 
 ```icon
-link gcon
-
 procedure main()
    s := $"nai\[308]ve \[1f1ef]\[1f1f5] \[1f469]\[200d]\[1f469]\[200d]\[1f467] \[1f44b]\[1f3fd]!"
    write(*s, " ", s)
@@ -185,8 +181,6 @@ since `left` counts what it pads. By graphemes, each column lines up
 however the accents are spelled:
 
 ```icon
-link gcon
-
 procedure main()
    lines := ["Zoë,Brontë,1847", $"Cafe\[301],Mu\[308]ller,9.50", "Ana,Ruiz,12"]
    every line := !lines do {
@@ -210,8 +204,6 @@ so one procedure serves any step, and under `&graphemes` `find` passes
 over an "e" that is only the start of an "é":
 
 ```icon
-link gcon
-
 procedure main()
    s := $"cafe\[301] ole\[301], ce\[301]pe"
    write(replace(s, "e", "E", &bytes))
@@ -249,8 +241,6 @@ bytes, is one; the comma is a uset too, since one call does not mix
 csets and usets:
 
 ```icon
-link gcon
-
 procedure main()
    open := $'(«'
    close := $')»'
@@ -283,8 +273,6 @@ of *that* scan's step. Written once, `manyp` below walks bytes, code
 points or graphemes, whichever its caller scans by:
 
 ```icon
-link gcon
-
 procedure main()
    with &graphemes do
       $"Ka\[308]se, Zoë und Mu\[308]ller!" ? until pos(0) do
@@ -334,8 +322,6 @@ of x's members, so `prefix(letters)` holds every grapheme that begins
 with a letter, and `manyp` above becomes `many`:
 
 ```icon
-link gcon
-
 procedure main()
    letters := prefix($'a..zA..Z\[c0]..\[24f]' -- $'×÷')
    with &graphemes do
@@ -425,8 +411,6 @@ and `gprev` do the same for graphemes. In a scan they move by one
 element:
 
 ```icon
-link gcon
-
 procedure main()
    s := $"nai\[308]ve"
    s ? while writes("[", tab(unext()), "]")
@@ -457,8 +441,6 @@ positions too. Here `"\r\n"` is one element, and anything else a code
 point:
 
 ```icon
-link gcon
-
 procedure main()
    s := "line\r\nnext\r\n"
    with crlf do write(*s, " ", image(s[5]))
@@ -504,8 +486,6 @@ rest of an emoji sequence). So `gfull` sets aside a cut-off code point,
 and then the last grapheme:
 
 ```icon
-link gcon
-
 procedure main()
    blocks := ["cafe\xcc", "\x81 nai", "\xcc\x88ve"]
    every full := ufull | gfull do {
@@ -550,8 +530,6 @@ code points are such a step. A cut-off code point is not: `unext` and
 UTF-8, holds back all of it. That is why `gfull` is built on `ufull`:
 
 ```icon
-link gcon
-
 procedure main()
    s := "ab\xe2\x82"                 # "ab", then a cut-off "€"
    write(myfull(s, unext), " ", ufull(s))

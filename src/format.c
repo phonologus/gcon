@@ -166,7 +166,7 @@ static bool wouldmerge(Printer *p, Token *a, Token *b) {
 	Buf s = {0};
 	bufadd(&s, text(p, a), a->len);
 	bufadd(&s, text(p, b), b->len);
-	Tokens ts = lex_tokenize(s.b, s.n);
+	Tokens ts = lex_tokenize(s.b, s.n, false); /* the same tokens in either language */
 	bool merge = ts.n != 3 || ts.v[0].len != a->len || memcmp(s.b + ts.v[0].offset, text(p, a), a->len) ||
 		ts.v[1].len != b->len || memcmp(s.b + ts.v[1].offset, text(p, b), b->len);
 	free(s.b);
@@ -1255,7 +1255,7 @@ typedef VEC(int) Ints;
 /* vibsections returns the line ranges [begin, end] (0-based, inclusive)
  * of the VIB sections of src, as pairs. */
 static Ints vibsections(const char *src, size_t n) {
-	Tokens ts = lex_tokenize(src, n);
+	Tokens ts = lex_tokenize(src, n, false); /* comments only */
 	Lines lines = lines_new(src, n);
 	Ints secs = {0};
 	int begin = -1, kind = -1;
@@ -1320,8 +1320,8 @@ static void preservevib(const char *src, size_t n, Buf *out) {
 
 /* ------------------------------------------------------------------ */
 
-bool format_source(const char *src, size_t n, Buf *out) {
-	File *f = syn_parse(src, n);
+bool format_source(const char *src, size_t n, bool gcon, Buf *out) {
+	File *f = syn_parse(src, n, gcon);
 	out->n = 0;
 	if (f->errs.n) {
 		Lines lines = lines_new(src, n);
@@ -1441,7 +1441,7 @@ static void process(const char *name, FILE *in) {
 		return;
 	}
 	Buf res = {0};
-	if (!format_source(src.b, src.n, &res)) {
+	if (!format_source(src.b, src.n, lex_gconfile(name), &res)) {
 		Buf m = {0};
 		bufprintf(&m, "%s:\n\t", name);
 		for (size_t i = 0; i < res.n; i++) {
@@ -1496,7 +1496,7 @@ static void processfile(const char *path) {
 
 static int cmpname(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
-/* walk visits path's .icn files depth first, entries in lexical order,
+/* walk visits path's .icn and .gcn files depth first, entries in lexical order,
  * as Go's filepath.WalkDir does, without recursion. */
 static void walk(const char *root) {
 	VEC(char *) stk = {0};
@@ -1512,7 +1512,7 @@ static void walk(const char *root) {
 		}
 		if (!S_ISDIR(st.st_mode)) {
 			size_t n = strlen(p);
-			if (n >= 4 && !strcmp(p + n - 4, ".icn"))
+			if (n >= 4 && (!strcmp(p + n - 4, ".icn") || !strcmp(p + n - 4, ".gcn")))
 				processfile(p);
 			continue;
 		}

@@ -3,10 +3,10 @@ in Icon 9.5. Every string operation reads and counts bytes; positions,
 subscripts and *s are in bytes, unless a "with" names another step
 (below).
 
-Unicode is two additions, the uset and the kset (below), in a file
-that says "link gcon" or "link unicode" (without either, the file is
-exactly Icon 9.5's). A uset is a set of characters for UTF-8 text,
-drawn from the ASCII characters, the 128 bytes from \x80 and every
+Unicode is two additions, the uset and the kset (below), in a .gcn
+file (a .icn file is exactly Icon 9.5's). A uset is a set of
+characters for UTF-8 text, drawn from the ASCII characters, the 128
+bytes from \x80 and every Unicode code point.
 Unicode code point.
 
 	$'...'      a uset literal, with ranges and \[hex]: $'α..ω\[e9]'
@@ -85,7 +85,7 @@ prefix("un"), are run-time errors 112, 113 and 116; a kset mixed with a
 cset or uset is error 158. uset(K) and cset(K) are its members of one
 character or one byte; image(K) is an expression that makes K again.
 
-With "link unicode", which gives all of gcon's too, the Unicode
+With "link unicode", the Unicode
 character classes: uclass("L"), uclass("Nd") or uclass("Greek") is
 that general category or script as a uset, and uupper(s) and ulower(s)
 map the case of UTF-8 text; unormal(s, form) puts it in a Unicode

@@ -181,8 +181,6 @@ scan; if it does not, run-time error 220 occurs (on leaving, the error
 always ends the program).
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve café"
    write(*s)
@@ -222,8 +220,6 @@ It must be a segmentation of s: each end after the last, the last
 operation that read the string.
 
 ```icon
-link gcon
-
 # word: a run of letters, or one other character
 procedure word(s, i)
    s ? {

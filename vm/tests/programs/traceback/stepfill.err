@@ -1,8 +1,8 @@
 
 Run-time error 205
-File stepfill.icn; Line 12
+File stepfill.gcn; Line 11
 invalid value
 offending value: 1
 Traceback:
 main()
-{*"abc"} from line 12 in stepfill.icn
+{*"abc"} from line 11 in stepfill.gcn

@@ -45,8 +45,6 @@ any(c, s, i1, i2) succeeds and produces the position of the first character in s
 **Gcon:** given a uset, `any` takes one whole UTF-8 character, and produces the position after it. Given a kset, it takes one element of the step in force (a byte under `&bytes`) if that element, as a string, is a member.
 
 ```icon
-link gcon
-
 procedure main()
    write(any('ab', "banana"))
    write(any('xy', "banana") | "no")

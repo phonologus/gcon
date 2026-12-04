@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/pp.icn, Icon's preprocessor in Gcon, against the C's
+# Checks self/pp.gcn, Icon's preprocessor in Gcon, against the C's
 # (src/tests/oracle.c's "oracle pp"): the same lines from the same files
 # and lines, the same errors and exit status, for every file of the Icon
 # tree and of gcon's own, with the predefined symbols of Icon's
@@ -19,7 +19,7 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/token.c "$here"/src/lexer.c "$here"/src/lit.c "$here"/src/syntax.c \
 	"$here"/src/ipp.c "$here"/src/builtin.c "$here"/src/sema.c "$here"/src/prog.c \
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
-IPATH="$here/self" "$gcon" build -o "$tmp/pp" "$here/self/pp.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/pp" "$here/self/pp.gcn" || exit 2
 C=$tmp/oracle P=$tmp/pp
 LPATH="$root/ipl/incl $root/ipl/gincl"
 export LPATH
@@ -31,7 +31,7 @@ if [ $# -gt 0 ]; then
 else
 	{
 		find "$root" -name '*.icn' -not -path '*/.git/*'
-		find "$here" -name '*.icn' -not -path '*/.git/*' -not -path "$here/editors/zed/grammars/*"
+		find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path '*/.git/*' -not -path "$here/editors/zed/grammars/*"
 	} | sort >"$tmp/list"
 fi
 while read -r f; do

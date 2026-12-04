@@ -6,9 +6,9 @@ meaning of the program are unchanged. A procedure's doc comment written
 as the reference writes an entry (gcon doc comments) is laid out as
 the reference does.
 
-Each path is a file or a directory; a directory's .icn files are
-formatted, in lexical order, at any depth. With no path, fmt formats
-standard input.
+Each path is a file or a directory; a directory's .gcn and .icn files
+are formatted, in lexical order, at any depth. With no path, fmt
+formats standard input, as Icon 9.5.
 
 By default fmt writes the formatted source to standard output. The flags
 are:

@@ -14,7 +14,7 @@ be edited and run where it stands.
 
 ## Start here
 
-- [Introduction to Gcon](intro.md): it is Icon 9.5; what `link gcon`
+- [Introduction to Gcon](intro.md): it is Icon 9.5; what a `.gcn` file
   adds, and stepping through strings by code point, grapheme or a step
   of your own
 

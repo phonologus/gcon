@@ -1,0 +1,76 @@
+# Usets (design/design.md, "Csets and usets"): gcon's own, so the expected
+# output is recorded from gcon, not iconx; do not regenerate it with
+# tools/iconx/expect.sh. Positions are bytes; a uset makes the scanning
+# functions read UTF-8 characters.
+
+procedure main()
+   local s, c, t, x
+   s := "abécd\xe9ef世界!"
+
+   # literals, images, sizes
+   write(type($'é'), " ", *$'aé世', " ", image($'aé世'), " ", image('é'))
+   write(image(&uset), " ", *&uset, " ", image(~$'a'))
+   write(image($'α..ω'), " ", *$'α..ω', " ", image($'a..e\x80..\x83'))
+   write(image($''), " ", *~&uset, " ", image($'\xe9é'), " ", *$'\xe9é')
+
+   # scanning: bytes with csets, characters with usets
+   s ? write(*tab(many(&uset)), " ", &pos)
+   s ? write(*tab(many(~$'!')), " ", &pos)
+   s ? write(*tab(many(~'!')), " ", &pos)
+   s ? while c := tab(any(&uset)) do writes(image(c), " ")
+   write()
+   every writes(upto(&uset, s), " ")
+   write()
+   every writes(upto($'é界\xe9', s), " ")
+   write()
+   every writes(upto('\xe9', s), " ")
+   write()
+   s ? write(image(tab(upto($'世'))), " ", &pos)
+   write(any($'é', s, 3), " ", (any($'é', s, 4) | "fails"), " ", any(&uset, s, 3, 4))
+   write(many($'é', "ééx"), " ", (many($'é', "\xc3x") | "fails"))
+   "a(é)bé" ? every writes(bal($'bé', $'(', $')'), " ")
+   write()
+   "x(y)é" ? every writes(bal(, $'(', $')'), " ")
+   write()
+
+   # trim, uord, uchar
+   write(image(trim("abcé  é", $' é')), " ", image(trim("ab\xe9", $'\xe9')),
+      " ", image(trim("abé", $'\xa9')), " ", image(trim("abé", '\xa9')))
+   write(uord("é"), " ", uord("世"), " ", uord("\xe9"), " ", uord("a"),
+      " ", image(uchar(19990)))
+
+   # the algebra, conversions, comparison
+   write(image($'a..e' ++ "xyz"), " ", type("a" ++ $'b'), " ", image($'αβγ' -- $'β'),
+      " ", image($'αβγ' ** "aβ"), " ", image(~~$'é' === $'é'))
+   write(image(uset("héllo")), " ", image(uset('é')), " ", image(uset(&letters) ** $'a..f'),
+      " ", image(string($'éa')), " ", ($'a' === 'a') | "differ")
+   every writes(image(!$'zé\xe9a'), " ")
+   write()
+   every writes(image(!sort([$'b', 'a', "x", $'a', $'é'])), " ")
+   write()
+   t := table(0)
+   every t[$'é' | $'é' | 'é'] +:= 1
+   every c := !sort(t) do writes(image(c[1]), "=", c[2], " ")
+   write()
+   write(image(?$'é'), " ", (?$'' | "fails"))
+   write(uset(&cset) === $'\x00..\xff' & "same", " ", *uset(&cset))
+
+   # a cset and a uset never mix: error 128 (no silent conversion either
+   # way); uset(c) is the one conversion
+   &error := -1
+   every x := [$'a', 'b'] | ['a', $'b'] do {
+      (x[1] ++ x[2]) | writes(&errornumber, " ")
+      (x[1] ** x[2]) | writes(&errornumber, " ")
+      (x[1] -- x[2]) | writes(&errornumber, " ")
+   }
+   cset($'a') | writes(&errornumber, " ")
+   any($'a' ++ "b", "b") & writes("ok ")
+   upto('(', "a(b") & writes("ok ")
+   bal($'a', '(', ')', "a") | writes(&errornumber, " ")
+   bal($'a', "(", ")", "a") & writes("ok ")
+   bal('a', $'(', ')', "a") | writes(&errornumber, " ")
+   uset([]) | writes("fails ")
+   bal($'a', [], , "a") | writes(&errornumber, " ")
+   ($'a' === 'a') | writes("differ ")
+   write()
+end

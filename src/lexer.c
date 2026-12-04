@@ -25,7 +25,7 @@ typedef struct Lexer {
 	bool atLineStart; /* only whitespace seen since the last newline */
 	bool sawNewline;  /* a newline occurred since the last significant token */
 	bool lastEnder;   /* the last significant token was an Ender */
-	bool withkw;      /* `with` is a reserved word (linksgcon) */
+	bool withkw;      /* `with` is a reserved word: a .gcn file */
 } Lexer;
 
 static void errorf(Lexer *l, size_t off, const char *msg) {
@@ -306,53 +306,13 @@ static size_t triviaLen(const Trivia *ts, size_t n) {
 	return k;
 }
 
-/* named reports whether token t of src is the identifier or string
- * literal naming the library module name. */
-static bool named(const char *src, const Token *t, const char *name) {
-	size_t n = strlen(name);
-	const char *s = src + t->offset;
-	if (t->kind == T_IDENT)
-		return t->len == n && !memcmp(s, name, n);
-	return t->kind == T_STRINGLIT && t->len == n + 2 && s[0] == '"' && !memcmp(s + 1, name, n);
-}
-
-/* linksgcon reports whether the tokens ts of src have the identifier
- * with and link gcon or unicode (which implies it): only there is with
- * a reserved word, so that a file without the link is exactly Icon
- * 9.5's. (sema gates the rest of Gcon's syntax; which tokens a file has
- * is the lexer's, and with changes semicolon insertion.) */
-static bool linksgcon(const char *src, const Tokens *ts) {
-	bool haswith = false, links = false;
-	for (size_t i = 0; i < ts->n; i++) {
-		const Token *t = &ts->v[i];
-		if (t->kind == T_IDENT && t->len == 4 && !memcmp(src + t->offset, "with", 4))
-			haswith = true;
-		if (t->kind != T_LINK)
-			continue;
-		for (size_t j = i + 1; j < ts->n; j += 2) {
-			const Token *x = &ts->v[j];
-			if (x->kind != T_IDENT && x->kind != T_STRINGLIT)
-				break;
-			if (named(src, x, "gcon") || named(src, x, "unicode"))
-				links = true;
-			if (j + 1 >= ts->n || ts->v[j + 1].kind != T_COMMA)
-				break;
-		}
-	}
-	return haswith && links;
-}
-
 static Tokens tokenize(const char *src, size_t n, bool withkw);
 
-Tokens lex_tokenize(const char *src, size_t n) {
-	Tokens ts = tokenize(src, n, false);
-	if (!linksgcon(src, &ts))
-		return ts;
-	for (size_t i = 0; i < ts.n; i++)
-		free(ts.v[i].lead);
-	free(ts.v);
-	free(ts.errs);
-	return tokenize(src, n, true);
+Tokens lex_tokenize(const char *src, size_t n, bool gcon) { return tokenize(src, n, gcon); }
+
+bool lex_gconfile(const char *path) {
+	size_t n = path ? strlen(path) : 0;
+	return n > 4 && !strcmp(path + n - 4, ".gcn");
 }
 
 static Tokens tokenize(const char *src, size_t n, bool withkw) {

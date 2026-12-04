@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/lex.icn, Icon's lexer in Gcon, against icont's own token
+# Checks self/lex.gcn, Icon's lexer in Gcon, against icont's own token
 # stream (tools/icontok) over the corpus, as src/tests/oracle.sh checks
 # the C lexer: each file preprocessed by icont where it needs it, ";"
 # and end of file at line 0, lines dropped where #line directives
@@ -19,7 +19,7 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
 icontok=$("$here/tools/icontok/build.sh" "$root") || exit 2
 icont=$(dirname "$icontok")/../../bin/icont
-IPATH="$here/self" "$gcon" build -o "$tmp/lex" "$here/self/lex.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/lex" "$here/self/lex.gcn" || exit 2
 C=$tmp/oracle
 LPATH="$root/ipl/incl $root/ipl/gincl"
 export LPATH
@@ -31,9 +31,9 @@ find "$root" -name '*.icn' -not -path '*/.git/*' | sort >"$tmp/list"
 while read -r f; do
 	src=$f lined=
 	if $C needspp "$f" $predef; then
-		(cd "$(dirname "$f")" && "$icont" -E "$(basename "$f")") >"$tmp/pp.icn" 2>/dev/null ||
+		(cd "$(dirname "$f")" && "$icont" -E "$(basename "$f")") >"$tmp/pp.gcn" 2>/dev/null ||
 			{ nprep=$((nprep + 1)); continue; }
-		src=$tmp/pp.icn npp=$((npp + 1))
+		src=$tmp/pp.gcn npp=$((npp + 1))
 	fi
 	$C linedirs "$src" && lined=1
 	(cd "$(dirname "$f")" && "$icontok" "$src") 2>/dev/null | semis >"$tmp/i"; iok=$(test -s "$tmp/i" && (cd "$(dirname "$f")" && "$icontok" "$src") >/dev/null 2>&1; echo $?)
@@ -77,7 +77,7 @@ echo "lex: mutants: $made made; tokens identical in $msame; $mboth rejected by b
 # oracle.sh proves icont's, unpreprocessed: directive lines, digraphs,
 # continued literals, and each lexical error.
 hsame=0
-for f in "$here"/self/tests/lex/*.icn; do
+for f in "$here"/self/tests/lex/*.icn "$here"/self/tests/lex/*.gcn; do
 	$C tokens "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$tmp/lex" "$f" >"$tmp/m" 2>/dev/null; mok=$?
 	if $C linedirs "$f"; then # #line renames lines for self, not the C
@@ -96,7 +96,7 @@ echo "lex: $hsame hand-made cases agree; $fail differences in all"
 # Gcon's own sources (all of gcon's tree but the IPL's copy), whose
 # tokens icont does not know: against the C lexer, unpreprocessed.
 gsame=0 gboth=0
-find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
+find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
 while read -r f; do
 	$C tokens "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$tmp/lex" "$f" >"$tmp/m" 2>/dev/null; mok=$?

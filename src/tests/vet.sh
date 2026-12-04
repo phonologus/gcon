@@ -2,13 +2,13 @@
 # gcon vet's test (gcon built here with the address and
 # undefined-behaviour sanitizers):
 #
-#   - Golden: for each probe in src/tests/vet (icon95*.icn with
+#   - Golden: for each probe in src/tests/vet (icon95.* with
 #     -icon95), the findings and exit status recorded in PROBE.golden;
 #     and the findings over the programs of the Icon tree beside the
 #     checkout and ../icn, each read when vet was tuned on them, in
 #     src/tests/vet/corpus.golden.
 #   - The language server reports each probe's findings too.
-#   - Every .icn file of the corpus: no crash (exit status 0, 1 or 2,
+#   - Every .icn and .gcn file of the corpus: no crash (exit status 0, 1 or 2,
 #     nothing from the sanitizers).
 #
 #   src/tests/vet.sh            check
@@ -49,12 +49,12 @@ golden() {
 
 # The probes, and the language server on them.
 n=0
-for f in "$probes"/*.icn; do
-	name=$(basename "$f" .icn)
+for f in "$probes"/*.icn "$probes"/*.gcn; do
+	file=$(basename "$f") name=${file%.*}
 	n=$((n + 1))
 	flag=
 	case $name in icon95*) flag=-icon95 ;; esac
-	(cd "$probes" && "$tmp/gcon" vet $flag "$name.icn") >"$tmp/out" 2>&1
+	(cd "$probes" && "$tmp/gcon" vet $flag "$file") >"$tmp/out" 2>&1
 	echo "status $?" >>"$tmp/out"
 	golden "$name" "$tmp/out"
 	# each finding, as the server reports it ("LINE # MESSAGE")
@@ -92,7 +92,7 @@ fi
 # Every file of the corpus: no crash.
 {
 	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.icn'
+	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
 	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
 } | sort >"$tmp/list"
 work() {

@@ -1,6 +1,6 @@
 name = "Icon"
 grammar = "gcon"
-path_suffixes = ["icn"]
+path_suffixes = ["icn", "gcn"]
 line_comments = ["# "]
 tab_size = 3
 hard_tabs = false

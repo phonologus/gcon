@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/parse.icn, Icon's grammar in Gcon, against icont's own
+# Checks self/parse.gcn, Icon's grammar in Gcon, against icont's own
 # parser (tools/icontok -t) over the corpus and mutants, as
 # src/tests/oracle.sh checks the C parser: the same trees for every
 # procedure, positions dropped where #line directives rename lines;
@@ -25,7 +25,7 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
 icontok=$("$here/tools/icontok/build.sh" "$root") || exit 2
 icont=$(dirname "$icontok")/../../bin/icont
-IPATH="$here/self" "$gcon" build -o "$tmp/parse" "$here/self/parse.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/parse" "$here/self/parse.gcn" || exit 2
 C=$tmp/oracle P=$tmp/parse
 LPATH="$root/ipl/incl $root/ipl/gincl"
 export LPATH
@@ -41,8 +41,8 @@ say() { fail=$((fail + 1)); echo "$*"; }
 prepare() {
 	src=$1 lined=
 	if $C needspp "$1" $predef; then
-		(cd "$(dirname "$1")" && "$icont" -E "$(basename "$1")") >"$tmp/pp.icn" 2>/dev/null || return 1
-		src=$tmp/pp.icn
+		(cd "$(dirname "$1")" && "$icont" -E "$(basename "$1")") >"$tmp/pp.gcn" 2>/dev/null || return 1
+		src=$tmp/pp.gcn
 	fi
 	$C linedirs "$src" && lined=1
 	return 0
@@ -93,7 +93,7 @@ echo "parse: mutants: $made made; trees identical in $ntree; $nrej rejected by b
 # Gcon's own sources (all of gcon's tree but the IPL's copy), against
 # the C parser, unpreprocessed.
 gsame=0 gboth=0
-find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
+find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
 while read -r f; do
 	$C trees "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$P" "$f" >"$tmp/m" 2>/dev/null; mok=$?

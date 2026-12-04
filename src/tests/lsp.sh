@@ -9,9 +9,9 @@
 #   - Golden: features sessions on probes in the repository (listed
 #     below, each with its STEP; completion at every fifth position),
 #     whose replies are recorded in src/tests/lsp/PATH.golden (the
-#     repository's path written as ROOT); src/tests/lsp/docs.icn hovers
+#     repository's path written as ROOT); src/tests/lsp/docs.gcn hovers
 #     the reference's entries (doc/ref).
-#   - For every .icn file of the corpus (the Icon tree beside the
+#   - For every .icn and .gcn file of the corpus (the Icon tree beside the
 #     checkout, gcon's library and tests, ../icn): a basic session, and
 #     for every tenth file a features session (FULL=1: every file, and
 #     basic sessions in both symbol forms), must get a reply to every
@@ -67,11 +67,11 @@ while read -r rel step; do
 		diff "$want" "$tmp/g.out" | cut -c1-300 | head -6
 	fi
 done <<'EOF'
-src/tests/lsp/docs.icn 1
-src/tests/lsp/usets.icn 2
+src/tests/lsp/docs.gcn 1
+src/tests/lsp/usets.gcn 2
 src/tests/lsp/plain.icn 2
-src/tests/lsp/libgate.icn 1
-src/tests/lit/literals.icn 3
+src/tests/lsp/libgate.gcn 1
+src/tests/lit/literals.gcn 3
 src/tests/sema/builtins.icn 4
 src/tests/sema/keywords.icn 3
 src/tests/sema/redecl.icn 3
@@ -90,7 +90,7 @@ fail=$((fail + gfail))
 # The corpus.
 {
 	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.icn'
+	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
 	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
 } | sort >"$tmp/list"
 
@@ -138,7 +138,7 @@ fail=$((fail + problems))
 
 # gcon's literals: the diagnostics are gcon build's errors.
 lfail=0
-for f in "$here"/src/tests/lit/*.icn; do
+for f in "$here"/src/tests/lit/*.icn "$here"/src/tests/lit/*.gcn; do
 	(cd "$(dirname "$f")" && "$tmp/gcon" build -o /dev/null "$(basename "$f")") 2>&1 |
 		sed 's/^File [^;]*; Line //' >"$tmp/lit.build"
 	"$tmp/lspsession" basic "$f" 1 | "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" errors >"$tmp/lit.lsp"
@@ -148,7 +148,7 @@ for f in "$here"/src/tests/lit/*.icn; do
 		lfail=$((lfail + 1))
 	fi
 done
-echo "lsp: $(ls "$here"/src/tests/lit/*.icn | wc -l | tr -d ' ') literal probes, $lfail differ from gcon build"
+echo "lsp: $(ls "$here"/src/tests/lit/*.icn "$here"/src/tests/lit/*.gcn | wc -l | tr -d ' ') literal probes, $lfail differ from gcon build"
 fail=$((fail + lfail))
 # Linked files are found in the linking file's directory, then in the
 # workspace folders (gcon help library): a file in sub/ links lib, which
@@ -204,13 +204,13 @@ grep -q 'generates the sequence of integer positions' "$tmp/hover" && grep -q 'g
 }
 echo "lsp: hover from the reference, $hfail problems"
 # Hover on a procedure of Gcon's own library (lib/gcon) shows its entry.
-printf 'link unicode\n\nprocedure main()\n   uclass("L")\nend\n' >"$ws/hover2.icn"
-text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover2.icn")
+printf 'link unicode\n\nprocedure main()\n   uclass("L")\nend\n' >"$ws/hover2.gcn"
+text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover2.gcn")
 {
 	frame '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
 	frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
-	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.icn\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
-	frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.icn\"},\"position\":{\"line\":3,\"character\":5}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.gcn\",\"languageId\":\"icon\",\"version\":1,\"text\":\"$text\"}}}"
+	frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover2.gcn\"},\"position\":{\"line\":3,\"character\":5}}}"
 	frame '{"jsonrpc":"2.0","id":3,"method":"shutdown"}'
 	frame '{"jsonrpc":"2.0","method":"exit"}'
 } | GCONROOT=$here "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" split | grep '"id":2,' >"$tmp/hover2"
@@ -220,13 +220,12 @@ grep -q 'general category or script' "$tmp/hover2" && grep -q 'gcon doc uclass' 
 	fail=$((fail + 1))
 }
 # A module of Gcon's library opened under another root (an editor's
-# gcon from another checkout) is still a module: gcon.icn's unext and
-# uprev are names in it, and it has no diagnostics.
+# gcon from another checkout) is still a module, with no diagnostics.
 mkdir "$tmp/otherroot"
-"$tmp/lspsession" basic "$here/lib/gcon/gcon.icn" 1 |
+"$tmp/lspsession" basic "$here/lib/gcon/gcon.gcn" 1 |
 	GCONROOT=$tmp/otherroot "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" diags >"$tmp/otherroot.diags"
 [ -s "$tmp/otherroot.diags" ] && {
-	echo "FAIL lib/gcon/gcon.icn under another root has diagnostics:"
+	echo "FAIL lib/gcon/gcon.gcn under another root has diagnostics:"
 	head -5 "$tmp/otherroot.diags"
 	fail=$((fail + 1))
 }

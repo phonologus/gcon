@@ -1,0 +1,20 @@
+# A cset and a uset never mix (run-time error 128), and are never
+# identical; uset(c) converts a cset. Findings where the kinds are
+# certain; none where they are not.
+
+procedure main(args)
+   local c, u
+   write($'é' ++ 'a')                 # mixed
+   write(&letters -- &uset)           # mixed
+   write(~$'a' ** cset("b"))          # mixed
+   write(($'a' ++ "b") ++ &digits)    # mixed: a string takes the other's kind
+   c := 'abc'
+   c ++:= $'d'                        # not found: c's kind is not certain
+   write($'a' === 'a')                # never identical
+   write(cset($'é'))                  # cset of a uset
+   write(bal($'a', '(', ')', "a"))    # bal mixed
+   write(uset(&letters) ++ $'é')      # fine: converted
+   write($'a' ++ "b", 'a' ++ "b")     # fine: strings convert
+   u := args[1]
+   write(u ++ 'a', c ++ $'b')         # fine as far as vet knows
+end

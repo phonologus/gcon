@@ -1,0 +1,9 @@
+# A .gcn file has uset, uchar, uord and uvalid, but not uclass, which
+# needs the Unicode Character Database and link unicode: here an
+# undeclared uclass is a local.
+
+procedure main()
+   write(uord("é"), image($'a..c')) # fine: Gcon's
+   write(image(uclass("Lu")))       # reported: run-time error 106
+end
+status 0

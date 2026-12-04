@@ -1,10 +1,10 @@
 
 Run-time error 102
-File steperr.icn; Line 6
+File steperr.gcn; Line 5
 numeric expected
 offending value: "x"
 Traceback:
 main()
-_stepfill(procedure bad,"abc") from line 11 in steperr.icn
-bad("abc",1) from line 53 in gcon.icn
-{1 + "x"} from line 6 in steperr.icn
+_stepfill(procedure bad,"abc") from line 10 in steperr.gcn
+bad("abc",1) from line 53 in gcon.gcn
+{1 + "x"} from line 5 in steperr.gcn

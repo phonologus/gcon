@@ -280,7 +280,7 @@ static const char *const ones[NPredefined] = {
 /* A source file of the program. */
 typedef struct Unit {
 	char *path; /* where it was read from */
-	char *name; /* its name in the program: path for the main file, the link name + ".icn" for others */
+	char *name; /* its name in the program: path for the main file, the link name + ".icn" or ".gcn" for others */
 	File *file;
 	PPResult *pp;
 	StrVec errs; /* its preprocessing and syntax errors */
@@ -303,7 +303,7 @@ static Unit *load(const char *path, const char *name, const char *src, size_t n,
 	u->pp = ipp_preprocess(u->name, src, n, &o);
 	for (size_t i = 0; i < u->pp->errs.n; i++)
 		VPUSH(u->errs, ipp_error(&u->pp->errs.v[i]));
-	u->file = syn_parse(u->pp->src.b, u->pp->src.n);
+	u->file = syn_parse(u->pp->src.b, u->pp->src.n, lex_gconfile(path));
 	for (size_t i = 0; i < u->file->errs.n; i++) {
 		const char *file;
 		long line;
@@ -325,15 +325,17 @@ static bool hasmain(Unit *u) {
 }
 
 /* findlink returns the candidates for "link name", in search order:
- * name.icn in the current directory, then in each directory of the
- * library path, as icont's pathfind searches for name.u1: each
+ * name plus ext (.gcn from a .gcn file, .icn from a .icn file: each
+ * language links only its own) in the current directory, then in each
+ * directory of the library path, as icont's pathfind searches for
+ * name.u1: each
  * directory, with a "/" added if it lacks one, and the last component of
  * the name (common/filepart.c). */
-static StrVec findlink(const char *name, const StrVec *libpath) {
+static StrVec findlink(const char *name, const char *ext, const StrVec *libpath) {
 	StrVec c = {0};
 	Buf file = {0};
 	bufputs(&file, name);
-	bufputs(&file, ".icn");
+	bufputs(&file, ext);
 	if (isfile(file.b))
 		VPUSH(c, file.b);
 	const char *base = strrchr(file.b, '/');
@@ -369,8 +371,24 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 		gconlib = xrealloc(gconlib, gl + 2);
 		gconlib[gl] = '/', gconlib[gl + 1] = 0;
 	}
+	/* a program is in its main file's language, which its links keep
+	 * (findlink); a Gcon program links Gcon's support, lib/gcon/gcon.gcn
+	 * (user steps' _stepfill), as if it said link gcon */
+	bool gcon = lex_gconfile(path);
+	const char *ext = gcon ? ".gcn" : ".icn";
 	char *ap = pathabs(path);
 	strmap_put(&seen, ap, strlen(ap), (void *)1);
+	if (gcon) {
+		StrVec cands = findlink("gcon", ".gcn", &libpath);
+		Buf b = {0};
+		if (cands.n && readfile(cands.v[0], &b)) {
+			char *ag = pathabs(cands.v[0]);
+			if (!strmap_get(&seen, ag, strlen(ag))) {
+				strmap_put(&seen, ag, strlen(ag), (void *)1);
+				VPUSH(units, load(cands.v[0], "gcon.gcn", b.b, b.n, &incpath, npredef(c)));
+			}
+		}
+	}
 	for (size_t i = 0; i < units.n; i++) {
 		Unit *u = units.v[i];
 		for (size_t k = 0; k < u->errs.n; k++)
@@ -397,7 +415,16 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 				 * would redeclare main), so the search passes over it,
 				 * as icont passes over a source file that was never
 				 * translated to ucode. */
-				StrVec cands = findlink(name, &libpath);
+				if (!strcmp(name, "gcon") || !strcmp(name, "utf8")) { /* v0.9.1's, and trunk's before .gcn */
+					const char *file;
+					long line;
+					ipp_locate(&u->pp->map, t->offset, &file, &line);
+					Buf m = {0};
+					bufprintf(&m, "link %s is gone: Gcon source is a .gcn file", name);
+					VPUSH(*errs, errline(file, line, m.b));
+					continue;
+				}
+				StrVec cands = findlink(name, ext, &libpath);
 				Unit *found = NULL;
 				bool already = false;
 				for (size_t m = 0; m < cands.n; m++) {
@@ -413,7 +440,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 						continue;
 					Buf uname = {0};
 					bufputs(&uname, name);
-					bufputs(&uname, ".icn");
+					bufputs(&uname, ext);
 					Unit *cu = load(cands.v[m], uname.b, b.b, b.n, &incpath, npredef(c));
 					if (!hasmain(cu)) {
 						found = cu;
@@ -425,9 +452,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					long line;
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
 					Buf m = {0};
-					bufprintf(&m, "cannot resolve reference to file '%s.icn'", name);
-					if (!strcmp(name, "utf8")) /* v0.9's name for gcon */
-						bufputs(&m, " (Gcon's utf8 is now link gcon)");
+					bufprintf(&m, "cannot resolve reference to file '%s%s'", name, ext);
 					VPUSH(*errs, errline(file, line, m.b));
 				} else if (found) {
 					char *af = pathabs(found->path);
@@ -486,8 +511,6 @@ Prog *translate(const char *path, const char *src, size_t n, const Config *c, St
 	for (size_t i = 0; i < f->prog->nfiles; i++) {
 		if (f->prog->files[i]->gcon)
 			prog->gcon = true;
-		if (f->prog->files[i]->unicode)
-			prog->unicode = true;
 	}
 	return prog;
 }
@@ -642,10 +665,10 @@ const char *findvm(const char *root, const char **from) {
 }
 
 /* progname is &progname for source run as path (the Go's vm.ProgName):
- * the path without ".icn", made to name a file ("./x" for "x"). */
+ * the path without ".icn" or ".gcn", made to name a file ("./x" for "x"). */
 static char *progname(const char *path) {
 	size_t n = strlen(path);
-	if (n >= 4 && !strcmp(path + n - 4, ".icn"))
+	if (n >= 4 && (!strcmp(path + n - 4, ".icn") || !strcmp(path + n - 4, ".gcn")))
 		n -= 4;
 	Buf b = {0};
 	if (!memchr(path, '/', n))

@@ -22,6 +22,7 @@
   "keywords": [
     "icon",
     "icn",
+    "gcn",
     "gcon",
     "language server"
   ],
@@ -35,7 +36,8 @@
           "Icon"
         ],
         "extensions": [
-          ".icn"
+          ".icn",
+          ".gcn"
         ],
         "configuration": "./language-configuration.json"
       }

@@ -11,11 +11,11 @@ Hovers show the reference's entries (`gcon doc ref/index`), which come
 with Gcon: for Icon 9.5's built-ins, the text of *The Icon Programming
 Language*'s reference manual, in the public domain.
 
-The editor support is Icon 9.5's: in a file without `link unicode`, the
+The editor support claims `.icn` and `.gcn` files. In a `.icn` file the
 diagnostics, completion and highlighting are exactly what Icon 9.5
 allows, so it serves Arizona Icon's programs as well as Gcon's. Gcon's
 built-in functions (`uchar`, `uord`, `uset`, `uvalid`, ...) are
-coloured only where a file links unicode, by the language server's
+coloured only in a `.gcn` file, by the language server's
 semantic tokens, which an editor lays over the grammar's colours. The
 extensions replace icontools', which are retired; both claim `.icn`
 files, so uninstall icontools' first.

@@ -6,7 +6,7 @@
 #     vm/tests, experiments), the output, messages and exit status
 #     recorded in src/tests/fmt/PATH.golden; and the command's flags, in
 #     src/tests/fmt/cli.golden.
-#   - For every .icn file of the corpus (the Icon tree beside the
+#   - For every .icn and .gcn file of the corpus (the Icon tree beside the
 #     checkout, gcon's library and tests, ../icn) and damaged variants
 #     of them (tests/variants.c): no crash (exit status 0, 1 or 2, nothing
 #     from the sanitizers); a formatted file keeps its token sequence,
@@ -43,7 +43,7 @@ fail=0
 
 # Golden files (not of vm/tests/bmark: formatted, they would be copies
 # of Jcon's programs away from its notice; the corpus pass has them).
-(cd "$here" && find src/tests vm/tests experiments -name '*.icn' ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
+(cd "$here" && find src/tests vm/tests experiments \( -name '*.icn' -o -name '*.gcn' \) ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
 gfail=0 gn=0
 while read -r rel; do
 	gn=$((gn + 1))
@@ -98,12 +98,12 @@ fail=$((fail + gfail))
 # The corpus and its variants.
 {
 	[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*'
-	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.icn'
+	find "$here/lib" "$here/experiments" "$here/vm/tests" "$here/src/tests" \( -name '*.icn' -o -name '*.gcn' \)
 	[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn'
 } | sort >"$tmp/list"
 mkdir "$tmp/var"
 "$tmp/variants" "$tmp/var" <"$tmp/list"
-find "$tmp/var" -name '*.icn' | sort >>"$tmp/list"
+find "$tmp/var" \( -name '*.icn' -o -name '*.gcn' \) | sort >>"$tmp/list"
 
 # toks: a file's tokens, as kind, implicit or not, and text
 toks() {
@@ -115,7 +115,8 @@ toks() {
 work() {
 	w=$2.tmp
 	while read -r f; do
-		"$tmp/gfmt" "$f" >"$w.out" 2>"$w.err"
+		o=$w.out.${f##*.} # the formatted text keeps the language of its name
+		"$tmp/gfmt" "$f" >"$o" 2>"$w.err"
 		s=$?
 		if grep -Eq "Sanitizer|runtime error" "$w.err" || [ $s -gt 2 ]; then
 			echo "CRASH $f (status $s)"
@@ -126,17 +127,17 @@ work() {
 			continue
 		fi
 		toks "$f" >"$w.t1"
-		toks "$w.out" >"$w.t2"
+		toks "$o" >"$w.t2"
 		if ! cmp -s "$w.t1" "$w.t2"; then
 			echo "TOKENS $f"
 			continue
 		fi
-		"$tmp/gfmt" "$w.out" >"$w.out2" 2>/dev/null
-		if ! cmp -s "$w.out" "$w.out2"; then
+		"$tmp/gfmt" "$o" >"$w.out2" 2>/dev/null
+		if ! cmp -s "$o" "$w.out2"; then
 			echo "IDEMPOTENT $f"
 			continue
 		fi
-		if cmp -s "$f" "$w.out"; then echo ok; else echo changed; fi
+		if cmp -s "$f" "$o"; then echo ok; else echo changed; fi
 	done <"$1" >"$2"
 }
 jobs=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}

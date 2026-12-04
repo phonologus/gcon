@@ -1,6 +1,6 @@
 Gcon's language is Icon 9.5's: a 9.5 program behaves under Gcon as it
-does under iconx. A file that says "link gcon" adds Gcon's Unicode
-support, for that file alone:
+does under iconx. A .gcn file is Gcon source, and has Gcon's Unicode
+support:
 
 	usets, written $'...', with ranges ($'a..z') and code points as
 	\[hex] ($'caf\[e9]'), and $"..." strings, which take \[hex] too, and
@@ -8,13 +8,12 @@ support, for that file alone:
 	"with p do e", which reads strings within e by the step p, and the
 	steps &bytes, &codepoints and &graphemes ("with" is a reserved word)
 	the built-ins uchar, uord, uset, uvalid, uimage, unext, uprev, gnext,
-	gprev, ufull, umember and uwidth, and with "link unicode" (which gives
-	all of this too)
+	gprev, ufull, umember and uwidth, and with "link unicode"
 	uclass, the Unicode character classes
 
-Without the link a file is exactly 9.5's: those names are ordinary
-identifiers ("with" too), $'...', $"..." and &uset are errors, and
-proc("uset") fails.
+A .icn file is exactly 9.5's, and links only .icn files: those names
+are ordinary identifiers ("with" too), $'...', $"..." and &uset are
+errors, and proc("uset") fails. A .gcn file links only .gcn files.
 Strings and csets are 9.5's everywhere, their literals and images
 included: "\u00e9" is the letters u00e9, 'a..z' the members ., a and z,
 and image("café") is "caf\xc3\xa9", as under iconx. "gcon vet -icon95"

@@ -8,7 +8,8 @@
       "scope": "source.icon",
       "path": ".",
       "file-types": [
-        "icn"
+        "icn",
+        "gcn"
       ],
       "highlights": "queries/highlights.scm",
       "injection-regex": "^(icon|gcon)$"

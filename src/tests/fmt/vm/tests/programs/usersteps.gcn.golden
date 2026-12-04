@@ -1,0 +1,101 @@
+# A step written in Gcon (link gcon): `with p do e` where p(s, i) is a
+# procedure producing the end of the element at i. gcon-vm fills a
+# string's boundaries by calling it (gcon._stepfill, vm/src/step.c);
+# the built-ins then read them as for the built-in steps.
+
+# word(s, i): the end of the element at i: a run of letters, or one other byte
+procedure word(s, i)
+   s ? {
+      tab(i) | fail
+      tab(many(&letters)) | move(1) | fail
+      return .&pos
+   }
+end
+
+procedure stuck(s, i) # not a segmentation: no progress
+   return i
+end
+
+procedure short(s, i) # stops before the end
+   if i < 3 then return i + 1
+end
+
+procedure bad(s, i) # an error of its own
+   return i + "x"
+end
+
+# pair: two words at a time, itself under the user's step word
+procedure pair(s, i)
+   local t, n
+   t := s[i:0]
+   with word do {
+      n := 0
+      every e := !t do {
+         n +:= bytes(e)
+         if e ~== " " then if (k +:= 1) = 2 then break
+      }
+   }
+   k := 0
+   return i + n
+end
+global k
+
+procedure bytes(e)
+   return *e
+end
+
+procedure main()
+   words()
+   others()
+end
+
+procedure words()
+   s := "the quick, brown fox"
+   with word do {
+      write(*s)
+      every writes("[", !s, "]"); write()
+      write(s[3], " ", s[-1], " ", s[2:5])
+      write(reverse(s))
+      write(left(s, 5), "|", right(s, 3), "|")
+      write(find("fox", s), " ", find("ox", s) | "no ox")
+      s ? {
+         write(tab(find(" ")), " ", &pos)
+         move(2)
+         write(tab(0), " ", &pos)
+      }
+      write(*12345, " ", *"", " ", *"ab12cd")
+   }
+   s ? with word do while write(move(1))
+   # words segment a string; they are not an alphabet: error 157
+   &error := -1
+   with word do any(&letters, s) | write(&errornumber, " ", image(&errorvalue))
+   &error := 0
+end
+
+procedure others()
+   &error := -1
+   every p := stuck | short | bad do {
+      with p do *"abcdef"
+      write(image(p), ": ", &errornumber, " ", &errortext, " ", image(&errorvalue))
+      &error := -1
+   }
+   k := 0
+   with pair do every writes("[", !"one two three four five", "]")
+   write()
+   # resumed after many strings have pushed its own out of the cache
+   s := "alpha beta gamma delta"
+   with word do every e := !s do {
+      every i := 1 to 20 do *(e || i || "x")
+      writes(e, ".")
+   }
+   write()
+   # a collection while filling: a long string, many elements
+   t := ""
+   every 1 to 3000 do t ||:= "ab cd, "
+   with word do write(*t, " ", t[-2], " ", *t[1:100])
+   # a co-expression
+   c := create with word do !"to be or not"
+   while writes("<", @c, ">")
+   write()
+end
+status 0

@@ -341,8 +341,6 @@ type(x) produces a string corresponding to the type of x.
 **Gcon:** a uset's type is `"uset"`.
 
 ```icon
-link gcon
-
 record point(x, y)
 procedure main()
    every writes(type(1 | 1.0 | "s" | 'c' | $'c' | &null | [] | point(1, 2) | write), " ")

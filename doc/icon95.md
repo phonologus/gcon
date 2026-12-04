@@ -4,10 +4,10 @@ Gcon's language is Icon 9.5's. It differs in four places: an opt-in
 Unicode extension, graphics, a few corners of how a program runs, and
 the toolchain.
 
-## Unicode, by `link gcon` and `link unicode`
+## Unicode, in `.gcn` files
 
-A file that says `link gcon` gets Gcon's Unicode support, for that
-file alone ([Strings and Unicode](unicode.md)):
+A file named `.gcn` is Gcon source, and has Gcon's Unicode support
+([Strings and Unicode](unicode.md)):
 
 - **usets**, sets of Unicode characters, written `$'...'`. A uset
   literal may hold ranges, `$'a..z'`, and code points as `\[hex]`:
@@ -22,16 +22,16 @@ file alone ([Strings and Unicode](unicode.md)):
   the step over one character, `unext` and `uprev`, and over one grapheme,
   `gnext` and `gprev`, with `ufull` and `umember`; `uwidth`, the width in
   terminal columns;
-  with `link unicode`, which gives all of this too, `uclass` (the
+  with `link unicode`, `uclass` (the
   Unicode character classes).
 
-Without the link, a file is exactly 9.5's:
+A `.icn` file is exactly 9.5's, and links only `.icn` files:
 
 - Those names, `with` among them, are ordinary identifiers (an undeclared one is a
   local), and `proc("uset")` fails.
 - `$'...'`, `$"..."` and `&uset` are errors, as they are in 9.5.
 
-Strings and csets are 9.5's everywhere, with or without the link, their
+Strings and csets are 9.5's everywhere, in either kind of file, their
 literals and images included: `"\u00e9"` is the letters `u00e9`,
 `'a..z'` the members `.`, `a` and `z`, and `image("café")` is
 `"caf\xc3\xa9"`, as under iconx.
@@ -75,7 +75,8 @@ see:
   written beside your sources. `gcon run` translates and runs a program;
   `gcon build` writes one executable file, which runs on the root's
   `gcon-vm` ([the built program](internals/program.md)).
-- **Linking is from source.** `link name` finds `name.icn`, not
+- **Linking is from source.** `link name` finds `name.icn` (`name.gcn`
+  from a `.gcn` file), not
   `name.u1`; [where linked files are found](help/library.md) gives the
   search order. A file that declares `main` is passed over, as icont
   passes over a source file that was never translated.

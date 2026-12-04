@@ -120,7 +120,7 @@ struct Node {
 		struct { Token *if_; Node *cond; Token *then; Node *body; Token *else_; Node *alt; } if_;
 		/* while/until/every cond [do body], repeat body (cond NULL) */
 		struct { Token *keyword; Node *cond; Token *do_; Node *body; } loop;
-		/* with step do body (Gcon, link gcon) */
+		/* with step do body (Gcon: a .gcn file) */
 		struct { Token *with; Node *step; Token *do_; Node *body; } with;
 		/* fail, return [x], suspend [x] [do body] */
 		struct { Token *keyword; Node *x; Token *do_; Node *body; } ret;
@@ -149,9 +149,10 @@ typedef struct File {
 	VEC(SynError) errs;
 } File;
 
-/* syn_parse parses an Icon source file (n bytes). The tokens cover the
+/* syn_parse parses a source file (n bytes), Gcon's if gcon (lex_tokenize)
+ * and Icon 9.5's if not. The tokens cover the
  * whole source; problems are reported in errs, the lexer's first. */
-File *syn_parse(const char *src, size_t n);
+File *syn_parse(const char *src, size_t n, bool gcon);
 
 /* syn_children calls f for each child of n, a token or a node (the
  * other NULL), in source order; absent children are skipped.

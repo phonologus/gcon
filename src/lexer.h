@@ -48,10 +48,16 @@ typedef struct Tokens {
 	size_t nerrs, caperrs;
 } Tokens;
 
-/* lex_tokenize splits src (n bytes) into tokens. It never fails:
+/* lex_tokenize splits src (n bytes) into tokens, as Gcon's (gcon: `with`
+ * a reserved word) or as Icon 9.5's. It never fails:
  * malformed input gives T_ILLEGAL tokens or best-effort literals, with
  * the problems in errs. */
-Tokens lex_tokenize(const char *src, size_t n);
+Tokens lex_tokenize(const char *src, size_t n, bool gcon);
+
+/* lex_gconfile reports whether path names Gcon source: a .gcn file (a
+ * .icn file is Icon 9.5's; design/design.md, "Decision (Sean,
+ * 2026-12-04): `.gcn` files"). */
+bool lex_gconfile(const char *path);
 
 /* Line positions: 1-based line, 0-based byte column of an offset. */
 typedef struct Lines {

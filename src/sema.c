@@ -57,7 +57,7 @@ static void addglobal(Program *p, Token *t, SymKind k, SemaFile *f, Node *n) {
 }
 
 /* linkedname gives the base name of a link declaration's file: the
- * name, as a string or not, or a path ending in /name, less any .icn,
+ * name, as a string or not, or a path ending in /name, less any .icn or .gcn,
  * as the linker finds it; NULL for a malformed one. */
 static char *linkedname(SemaFile *f, Token *t) {
 	const char *s = text(f, t);
@@ -66,7 +66,7 @@ static char *linkedname(SemaFile *f, Token *t) {
 		s++, n -= 2;
 	else if (t->kind != T_IDENT)
 		return NULL;
-	if (n >= 4 && !memcmp(s + n - 4, ".icn", 4))
+	if (n >= 4 && (!memcmp(s + n - 4, ".icn", 4) || !memcmp(s + n - 4, ".gcn", 4)))
 		n -= 4;
 	for (size_t i = n; i-- > 0;)
 		if (s[i] == '/') {
@@ -76,16 +76,11 @@ static char *linkedname(SemaFile *f, Token *t) {
 	return xstrndup(s, n);
 }
 
-/* linkmodule records that f links the file name: gcon and unicode give
- * their built-ins and syntax, and unicode gives gcon's too. */
+/* linkmodule records that f links the file name. */
 static void linkmodule(SemaFile *f, const char *name) {
 	if (!name)
 		return;
 	VPUSH(f->linknames, xstrndup(name, strlen(name)));
-	if (!strcmp(name, "gcon"))
-		f->gcon = true;
-	if (!strcmp(name, "unicode"))
-		f->gcon = f->unicode = true;
 }
 
 bool sema_links(const SemaFile *f, const char *module) {
@@ -93,8 +88,6 @@ bool sema_links(const SemaFile *f, const char *module) {
 		return true;
 	if (!strcmp(module, "gcon"))
 		return f->gcon;
-	if (!strcmp(module, "unicode"))
-		return f->unicode;
 	if (f->module && !strcmp(f->module, module))
 		return true;
 	for (size_t i = 0; i < f->linknames.n; i++)
@@ -118,7 +111,7 @@ const char *sema_modulename(const char *libdir, const char *abspath) {
 		return NULL;
 	const char *base = slash + 1;
 	size_t bn = strlen(base);
-	if (bn > 4 && !strcmp(base + bn - 4, ".icn"))
+	if (bn > 4 && !strcmp(base + bn - 4, ".gcn"))
 		bn -= 4;
 	return xstrndup(base, bn);
 }
@@ -138,9 +131,9 @@ Program *sema_program(SemaFile **files, size_t n, bool complete) {
 	p->complete = complete;
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		/* a module of Gcon's library sees its own names, and gcon and
-		 * unicode their own built-ins and syntax */
-		f->gcon = f->unicode = false;
+		/* a .gcn file is Gcon (lex_gconfile); a module of Gcon's library sees
+		 * its own names */
+		f->gcon = lex_gconfile(f->path);
 		for (size_t k = 0; k < f->linknames.n; k++)
 			free((char *)f->linknames.v[k]);
 		f->linknames.n = 0;
@@ -341,8 +334,8 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 /* global finds a global name as the resolver's file sees it: the
  * program's own declarations first, as a declaration hides a built-in;
  * then the procedures and globals of the library modules the file links;
- * then the built-ins, gcon's only if the file links their module (gcon
- * or unicode). In a module's own file its modules' names come first, so
+ * then the built-ins, Gcon's only in a .gcn file (sema_links). In a
+ * module's own file its modules' names come first, so
  * that a program cannot reach inside it. */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
@@ -438,7 +431,7 @@ static void expr(Resolver *r, Node *x) {
 				diag(r, t, SEV_ERROR, "invalid keyword");
 			else if (!sema_links(r->f, builtin_keymodule(k))) {
 				Buf b = {0};
-				bufprintf(&b, "\"&%s\": a Gcon keyword, which needs link %s", k->name, builtin_keymodule(k));
+				bufprintf(&b, "\"&%s\": a Gcon keyword, which needs a .gcn file", k->name);
 				Diagnostic d = {t->offset, t->offset + t->len, SEV_ERROR, b.b, NULL};
 				VPUSH(r->info->diags, d);
 			}
@@ -448,10 +441,10 @@ static void expr(Resolver *r, Node *x) {
 		}
 		case N_LITERAL:
 			if (n->literal.tok && n->literal.tok->kind == T_USETLIT && !n->literal.tok->implicit && !r->f->gcon)
-				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs link gcon");
+				diag(r, n->literal.tok, SEV_ERROR, "a uset literal, which needs a .gcn file");
 			if (n->literal.tok && n->literal.tok->kind == T_STRINGLIT && !n->literal.tok->implicit && !r->f->gcon &&
 			    text(r->f, n->literal.tok)[0] == '$')
-				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs link gcon");
+				diag(r, n->literal.tok, SEV_ERROR, "a $\"...\" string, which needs a .gcn file");
 			continue;
 		case N_FIELD:
 			if (n->field.name) {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/sema.icn, Icon's name resolution in Gcon, against icont's
+# Checks self/sema.gcn, Icon's name resolution in Gcon, against icont's
 # own (icont -s -u's diagnostics, normalized by src/tests/oracle.c's
 # semanorm), as src/tests/oracle.sh checks the C's: every file of the
 # Icon tree as a program alone, then the programs of src/tests/sema
@@ -8,7 +8,7 @@
 # naming its lines. Programs sema cannot resolve alone (a link, or
 # errors before resolution: its exit status 3) are not compared, but it
 # must agree with the C (oracle sema) on which they are. Also checks
-# that self/builtins.icn is current. Needs the reference clone (../icon,
+# that self/builtins.gcn is current. Needs the reference clone (../icon,
 # or ICON_SRC) and a built gcon ($GCON, else this checkout's bin/gcon).
 # VERBOSE=1 shows each difference.
 set -u
@@ -24,14 +24,14 @@ ${CC:-cc} -std=c11 -O1 -o "$tmp/oracle" "$here"/src/tests/oracle.c "$here"/src/u
 	"$here"/src/compile.c "$here"/vm/src/gen_tables.c -I"$here"/vm/src || exit 2
 icontok=$("$here/tools/icontok/build.sh" "$root") || exit 2
 icont=$(dirname "$icontok")/../../bin/icont
-IPATH="$here/self" "$gcon" build -o "$tmp/sema" "$here/self/sema.icn" || exit 2
+IPATH="$here/self" "$gcon" build -o "$tmp/sema" "$here/self/sema.gcn" || exit 2
 C=$tmp/oracle M=$tmp/sema
 fail=0
 say() { fail=$((fail + 1)); echo "$*"; }
 show() { [ "${VERBOSE:-}" ] && diff "$1" "$2" | head -6; }
 
-"$here/self/builtins.sh" "$tmp/builtins.icn"
-cmp -s "$tmp/builtins.icn" "$here/self/builtins.icn" || say "STALE self/builtins.icn: run self/builtins.sh"
+"$here/self/builtins.sh" "$tmp/builtins.gcn"
+cmp -s "$tmp/builtins.gcn" "$here/self/builtins.gcn" || say "STALE self/builtins.gcn: run self/builtins.sh"
 
 LPATH="$root/ipl/incl $root/ipl/gincl"
 export LPATH

@@ -25,18 +25,18 @@ if [ -z "${GCON:-}" ]; then
 fi
 td=$here/tests/programs
 if [ $# -gt 0 ]; then
-	for n in "$@"; do ls "$td/$n.icn" "$td/traceback/$n.icn" 2>/dev/null; done
+	for n in "$@"; do ls "$td/$n".[ig]cn "$td/traceback/$n".[ig]cn 2>/dev/null; done
 else
-	ls "$td"/*.icn "$td"/traceback/*.icn
+	ls "$td"/*.icn "$td"/*.gcn "$td"/traceback/*.icn "$td"/traceback/*.gcn
 fi >"$tmp/list"
 pass=0 fail=0 skip=0
 while read -r f; do
-	base=${f%.icn}
+	base=${f%.*} ext=${f##*.}
 	name=$(basename "$base")
 	d=$tmp/run/$name
 	rm -rf "$d" && mkdir -p "$d"
 	cp "$f" "$d/" && cp -R "$td/lib/." "$d/"
-	if ! (cd "$d" && "$GCON" build -o "$name" "$name.icn") >/dev/null 2>&1; then
+	if ! (cd "$d" && "$GCON" build -o "$name" "$name.$ext") >/dev/null 2>&1; then
 		skip=$((skip + 1))
 		continue
 	fi

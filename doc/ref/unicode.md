@@ -1,7 +1,7 @@
 # Unicode
 
-Gcon's additions for UTF-8 text, which Icon 9.5 lacks, in a file that
-says `link gcon` or `link unicode` ([Strings and Unicode](../unicode.md)
+Gcon's additions for UTF-8 text, which Icon 9.5 lacks, in a `.gcn`
+file ([Strings and Unicode](../unicode.md)
 explains them). Strings stay bytes; a uset is what reads UTF-8, in the
 scanning functions ([any](scanning.md#any), [bal](scanning.md#bal),
 [many](scanning.md#many), [upto](scanning.md#upto)) and in
@@ -39,8 +39,6 @@ the step back. Positions are bytes, as unext's.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    s := $"e\[301]\[1f1ec]\[1f1e7]!"
    write(gnext(s), " ", gnext(s, 4))
@@ -80,8 +78,6 @@ of range.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    s := $"cafe\[301]"
    write(gprev(s), " ", s[gprev(s):0])
@@ -120,8 +116,6 @@ equal ksets.
 | 158 | x not list, set, cset, uset or kset (a string among them) |
 
 ```icon
-link gcon
-
 procedure main()
    k := kset(["the", "a", "an"])
    write(image(k), " ", *k)
@@ -163,8 +157,6 @@ of the uset u, whatever combining marks follow it.
 | 103 | x not string, list, set, cset or uset; or a member of x not string |
 
 ```icon
-link gcon
-
 procedure main()
    p := prefix(["re", "un"])
    write(member(p, "undo") | "no", " ", member(p, "do") | "no")
@@ -204,8 +196,6 @@ above 0x10FFFF) gives U+FFFD, the replacement character.
 | 101 | i not integer |
 
 ```icon
-link gcon
-
 procedure main()
    write("h", uchar(233), "llo")
    write(*uchar(233), " ", *uchar(128512))
@@ -244,8 +234,6 @@ sequence.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    b := "café" || "\xe2\x82"     # "café" and the start of "€"
    write(ufull(b), " ", *b, " ", ufull("café"))
@@ -290,8 +278,6 @@ still a 9.5 string literal for the same bytes, and nothing invisible is
 hidden. The image of any other value is image()'s.
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve café"
    write(image(s))
@@ -330,8 +316,6 @@ i)]) succeeds.
 | 205 | s not one character |
 
 ```icon
-link gcon
-
 procedure main()
    write(umember($'α..ω', "β") | "no", " ", umember($'α..ω', "b") | "no")
    s := "naïve"
@@ -375,8 +359,6 @@ reads text by character.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    s := "aé世😀"
    write(s[1:unext(s)], " ", unext(s, 2))
@@ -411,8 +393,6 @@ as Go reads it; [ord()](strings.md#ord) gives a byte's value.
 | 205 | s not one character |
 
 ```icon
-link gcon
-
 procedure main()
    write(uord("é"), " ", uord("A"))
    write(uord("\xff"))
@@ -453,8 +433,6 @@ characters.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    s := "aé世😀"
    write(s[uprev(s):0], " ", uprev(s, 4))
@@ -492,8 +470,6 @@ work on usets as on csets; a cset and a uset never mix (run-time error
 128).
 
 ```icon
-link gcon
-
 procedure main()
    u := uset("héllo")
    write(image(u), " ", *u)
@@ -523,8 +499,6 @@ uvalid(s) produces s if it is valid UTF-8, but fails otherwise.
 | 103 | s not string |
 
 ```icon
-link gcon
-
 procedure main()
    write(uvalid("café"))
    write(uvalid("caf\xe9") | "not UTF-8")
@@ -570,8 +544,6 @@ program to copy.
 | 205 | i not 1 or 2 |
 
 ```icon
-link gcon
-
 procedure main()
    write(uwidth("abc"), " ", uwidth("日本語"), " ", uwidth($"cafe\[301]"))
    write(uwidth($"\[1f1ec]\[1f1e7]"), " ", uwidth($"\[2764]"), " ", uwidth($"\[2764]\[fe0f]"))

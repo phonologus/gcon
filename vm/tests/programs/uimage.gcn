@@ -1,0 +1,18 @@
+# uimage: image(), but a string's printable UTF-8 characters are written
+# as themselves. Invalid bytes, controls and characters that are not
+# printable (format characters, a bidirectional override, a zero-width
+# joiner, C1 controls, a soft hyphen) keep image's byte escapes, so the
+# image is still a 9.5 literal for the same bytes; other values' images
+# are image's. Without the link, uimage is no name (lib/gcon gating).
+
+procedure main()
+   every s := "" | "abc" | "café" | "日本語" | "😀👍🏽" | "naïve\tq\"\\\n\e\d" |
+         "caf\xe9" | "\xe2\x82" | "\xc0\xaf" | $"e\[301]" | $"a\[202e]b" |
+         $"x\[200d]y" | $"\[ad]\[85]\[a0]" | $"\[10ffff]\[e000]" do
+      write(uimage(s), "  ", image(s))
+   every x := 42 | 2^70 | 3.5 | &null | 'é' | $'é..ê' | [1] | main | &uset | uimage do
+      image(x) == uimage(x) | stop("FAIL ", image(x))
+   write(uimage(42), " ", uimage('é'), " ", uimage(uimage))
+   write(uimage("é") == "\"é\"")
+   write(if proc("uimage") === uimage then "found by proc" else "not found")
+end

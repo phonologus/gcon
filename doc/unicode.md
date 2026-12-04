@@ -8,21 +8,22 @@ names another step.
 
 Unicode is kept to two additions, the **uset**, a set of characters,
 and the **kset**, a set of strings, and everything Unicode-aware
-follows from them. They come in two modules of Gcon's
-library, split as Go splits `unicode/utf8` from `unicode`:
+follows from them. They are Gcon's, in a file named `.gcn`, with
+one module of Gcon's library beside them:
 
-- **`link gcon`** gives a file Gcon's own text primitives: usets,
+- **A `.gcn` file** has Gcon's own text primitives: usets,
   `$'...'`, `$"..."`, `&uset`, ksets (`kset`, `prefix`, `&kset`), the
   step (`with`), and the built-ins `uset`, `uchar`,
   `uord`, `uvalid`, `uimage` and `uwidth`.
-- **`link unicode`** gives all of that too, and its library from the Unicode
+- **`link unicode`** adds its library from the Unicode
   Character Database: `uclass`, the character classes, `uupper` and
   `ulower`, case mapping, and `unormal`, normalization. It is written in
-  Gcon, on `gcon`.
+  Gcon.
 
-Without either, the file is exactly Icon 9.5's (those names are
-ordinary identifiers, and `$'...'`, `$"..."` and `&uset` are errors).
-Each file that uses them links the module itself, as a Go file imports
+A `.icn` file is exactly Icon 9.5's (those names are ordinary
+identifiers, and `$'...'`, `$"..."` and `&uset` are errors), and
+links only `.icn` files, as a `.gcn` file links only `.gcn` ones.
+Each file that uses `unicode` links it itself, as a Go file imports
 what it uses.
 
 [UTF-8 in Icon](utf8.md) shows it at work: Icon's scanning, generators
@@ -115,8 +116,6 @@ to a lower position produces the substring passed over, so stepping
 back reverses a string's characters:
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve café"
    r := ""
@@ -136,8 +135,6 @@ each a substring that copies nothing, is the buffer to change, with
 `push`, `pop`, `put`, `pull` and `L[i] :=: L[j]`:
 
 ```icon
-link gcon
-
 procedure main()
    L := []
    "smörgåsbord" ? while put(L, tab(unext()))
@@ -181,8 +178,6 @@ segment it, into strings, so under them a cset or uset given `any`,
 members stay bytes; `==`, `<<`, `ord`, `image` and I/O are bytes always.
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve"
    write(*s)
@@ -213,8 +208,6 @@ and `find` and `match` count only a match that begins and ends on
 whole characters:
 
 ```icon
-link gcon
-
 procedure main()
    s := "naïve café"
    with &codepoints do s ? {
@@ -306,8 +299,6 @@ told apart. They are the built-ins themselves; Gcon 0.9's procedures
 `ureverse`, `uleft`, ... `uentab` that did this are gone.
 
 ```icon
-link gcon
-
 procedure main()
    with &codepoints do {
       every s := "café" | "日本" | "naïve" do
@@ -353,8 +344,8 @@ Output:
 GRÜßE, ΩΜΈΓΑ àéî i
 ```
 
-The module is Gcon's own `lib/gcon/unicode.icn`, written in Gcon on
-`gcon`: its tables are uset and string literals, generated from the
+The module is Gcon's own `lib/gcon/unicode.gcn`, written in Gcon:
+its tables are uset and string literals, generated from the
 database, and they travel only in programs that link `unicode`.
 
 ## Normalization
@@ -421,8 +412,6 @@ literals of its own, both marked by `$`.
   file, or made by `uchar`.
 
 ```icon
-link gcon
-
 procedure main()
    write("caf\u00e9")              # 9.5's: the letters u00e9
    s := $"caf\[e9]"

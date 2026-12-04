@@ -351,8 +351,6 @@ trim(s1, c) produces a string consisting of the characters of s1 up to the trail
 grapheme is a string, not a letter a cset or uset could hold), and `c` defaults to `kset([" "])`.
 
 ```icon
-link gcon
-
 procedure main()
    write("[", trim("abc   "), "]")
    write("[", trim("12.5000", '0'), "]")

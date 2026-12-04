@@ -1,0 +1,10 @@
+
+procedure main()
+   s := "日本"
+   with &codepoints do write(*s)
+   step(4)
+end
+
+procedure step(p)
+   with p do write("not reached")
+end

@@ -959,11 +959,11 @@ static void decls(Parser *p) {
 
 /* ------------------------------------------------------------------ */
 
-File *syn_parse(const char *src, size_t n) {
+File *syn_parse(const char *src, size_t n, bool gcon) {
 	File *f = xcalloc(1, sizeof *f);
 	f->src = src;
 	f->n = n;
-	f->toks = lex_tokenize(src, n);
+	f->toks = lex_tokenize(src, n, gcon);
 	for (size_t i = 0; i < f->toks.nerrs; i++) {
 		SynError e = {f->toks.errs[i].offset, f->toks.errs[i].msg};
 		VPUSH(f->errs, e);

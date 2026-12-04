@@ -82,7 +82,7 @@ else
 	else
 		skip "grammar: Arizona Icon's tree ($icon): gcon's files only"
 	fi
-	find "$root/src/tests" "$root/vm/tests" "$root/lib/ipl" -name '*.icn' >>"$tmp/files"
+	find "$root/src/tests" "$root/vm/tests" "$root/lib/ipl" \( -name '*.icn' -o -name '*.gcn' \) >>"$tmp/files"
 	tsq parse -q -s -p "$g" --paths "$tmp/files" >"$tmp/parse.out" 2>&1
 	grep -E '\((ERROR|MISSING)' "$tmp/parse.out" | awk '{ print $1 }' |
 		sed "s|^$icon/|icon:|; s|^$root/|gcon:|" | LC_ALL=C sort >"$tmp/failing"

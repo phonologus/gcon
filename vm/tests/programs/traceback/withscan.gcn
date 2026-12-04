@@ -1,0 +1,10 @@
+# Leaving a `with` with &pos inside an element of the step it gives the
+# scan back is error 220, which always ends the program.
+
+procedure main()
+   &error := -1
+   with &codepoints do "naïve" ? {
+      with &bytes do tab(4)
+      write("not reached")
+   }
+end

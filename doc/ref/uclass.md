@@ -2,7 +2,7 @@
 
 The general categories and scripts of the Unicode Character Database
 (Unicode 17.0.0), as usets: `link unicode`, then `uclass(name)`. The
-module is Gcon's own (`lib/gcon/unicode.icn`), in Gcon, generated from
+module is Gcon's own (`lib/gcon/unicode.gcn`), in Gcon, generated from
 the database; this page is generated with it. The names are those
 of Go's `unicode` package.
 

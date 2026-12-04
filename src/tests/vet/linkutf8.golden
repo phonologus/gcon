@@ -1,2 +1,2 @@
-File linkutf8.icn; Line 2 # cannot resolve reference to file 'utf8.icn' (Gcon's utf8 is now link gcon)
+File linkutf8.icn; Line 2 # link utf8 is gone: Gcon source is a .gcn file
 status 2

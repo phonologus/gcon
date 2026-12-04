@@ -1,7 +1,7 @@
 # Gcon
 
 > **New to Gcon? Start with the [Introduction to Gcon](doc/intro.md).**
-> It is Icon 9.5, unchanged; then what `link gcon` adds, shown in examples
+> It is Icon 9.5, unchanged; then what a `.gcn` file adds, shown in examples
 > you can run: text read by code point and by grapheme, usets, classic
 > scanning and reversal that keep accents, flags and emoji whole.
 > Once built, `gcon doc intro` opens it in your browser.
@@ -20,7 +20,7 @@ Gcon:
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
-- **Has opt-in Unicode:** a source file that says `link gcon` also
+- **Has opt-in Unicode:** a source file named `.gcn` is Gcon, and
   gets usets, the Unicode counterpart of csets, written `$'...'`. Given
   a uset, the string scanning functions read the subject as UTF-8. A
   handful of new built-ins support them, and `link unicode` adds the
@@ -28,16 +28,14 @@ Gcon:
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
-- **Serves Arizona Icon's programmers too:** without `link gcon`, a
+- **Serves Arizona Icon's programmers too:** a `.icn`
   file is exactly Icon 9.5, and the compiler, `gcon vet`, the language
   server and the tree-sitter grammar treat it so. Gcon's
   [editor support](doc/editors.md) (Zed, VS Code, any language-server
   client) works for plain Icon 9.5 programs.
 
 ```
-$ cat hello.icn
-link gcon
-
+$ cat hello.gcn
 procedure main()
    local s
    s := "H" || uchar(233) || "llo, 世界!"
@@ -45,7 +43,7 @@ procedure main()
    with &codepoints do every writes("<", !s, "> ")
    write()
 end
-$ gcon run hello.icn
+$ gcon run hello.gcn
 Héllo, 世界! is 15 bytes. The characters are:
 <H> <é> <l> <l> <o> <,> < > <世> <界> <!>
 ```
@@ -66,7 +64,7 @@ git clone https://github.com/phonologus/gcon
 cd gcon
 ./build.sh                          # builds into the checkout; no network
 export PATH=$PWD/bin:$PATH          # the only set-up needed
-gcon run hello.icn
+gcon run hello.gcn
 ```
 
 - On **macOS**, install the Xcode Command Line Tools.
@@ -78,10 +76,10 @@ gcon run hello.icn
   [Graphics](doc/graphics.md) says more.
 
 ```sh
-gcon run prog.icn [args]            # translate and run; nothing is written
-gcon build prog.icn                 # write ./prog, a runnable program
-gcon fmt -w *.icn                   # format sources in place
-gcon vet prog.icn                   # report likely mistakes
+gcon run prog.gcn [args]            # translate and run; nothing is written
+gcon build prog.gcn                 # write ./prog, a runnable program
+gcon fmt -w *.gcn                   # format sources in place
+gcon vet prog.gcn                   # report likely mistakes
 gcon lsp                            # language server, for your editor
 gcon help [command | topic]         # the manual
 gcon doc [name]                     # the documentation, in your browser

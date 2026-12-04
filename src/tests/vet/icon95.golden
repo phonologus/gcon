@@ -1,11 +1,10 @@
-icon95.icn:2: link gcon: a Gcon library module, not in Icon 9.5
-icon95.icn:4: uset literal: not in Icon 9.5
-icon95.icn:7: uvalid: a Gcon built-in function, not in Icon 9.5
-icon95.icn:7: uchar: a Gcon built-in function, not in Icon 9.5
-icon95.icn:8: uset literal: not in Icon 9.5
-icon95.icn:8: uord: a Gcon built-in function, not in Icon 9.5
-icon95.icn:8: &uset: a Gcon keyword, not in Icon 9.5
-icon95.icn:9: $"..." string: not in Icon 9.5
-icon95.icn:10: with: a Gcon control structure, not in Icon 9.5
-icon95.icn:10: &codepoints: a Gcon keyword, not in Icon 9.5
+icon95.gcn:3: uset literal: not in Icon 9.5
+icon95.gcn:6: uvalid: a Gcon built-in function, not in Icon 9.5
+icon95.gcn:6: uchar: a Gcon built-in function, not in Icon 9.5
+icon95.gcn:7: uset literal: not in Icon 9.5
+icon95.gcn:7: uord: a Gcon built-in function, not in Icon 9.5
+icon95.gcn:7: &uset: a Gcon keyword, not in Icon 9.5
+icon95.gcn:8: $"..." string: not in Icon 9.5
+icon95.gcn:9: with: a Gcon control structure, not in Icon 9.5
+icon95.gcn:9: &codepoints: a Gcon keyword, not in Icon 9.5
 status 1

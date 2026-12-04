@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks self/build.icn, gcon's front end, compiler and encoder in Gcon,
+# Checks self/build.gcn, gcon's front end, compiler and encoder in Gcon,
 # against gcon build: the same built program, byte for byte (its header
 # naming the same gcon and gcon-vm, its build information the same),
 # for every file of the Icon tree and of gcon's own that the C builds as
@@ -7,7 +7,7 @@
 # must too. Needs the reference clone (../icon, or ICON_SRC) and a
 # built gcon ($GCON, else this checkout's bin/gcon). VERBOSE=1 shows
 # where each difference begins; TIMEOUT (seconds, default 120) limits
-# each build; BUILD names a built build.icn to use (a self-built one,
+# each build; BUILD names a built build.gcn to use (a self-built one,
 # self/tests/bootstrap.sh) instead of the C's build of it.
 #
 #   self/tests/build.sh [FILE...]     (default: the corpus)
@@ -20,7 +20,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 ${CC:-cc} -std=c11 -O1 -o "$tmp/timeout" "$here/vm/tests/timeout.c" || exit 2
 if [ "${BUILD:-}" ]; then cp "$BUILD" "$tmp/build" || exit 2
-else IPATH="$here/self" "$gcon" build -o "$tmp/build" "$here/self/build.icn" || exit 2; fi
+else IPATH="$here/self" "$gcon" build -o "$tmp/build" "$here/self/build.gcn" || exit 2; fi
 B=$tmp/build
 fail=0 nsame=0 nrej=0 nbytes=0
 say() { fail=$((fail + 1)); echo "$*"; }
@@ -30,7 +30,7 @@ if [ $# -gt 0 ]; then
 else
 	{
 		find "$root" -name '*.icn' -not -path '*/.git/*'
-		find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path '*/.git/*' \
+		find "$here" \( -name '*.icn' -o -name '*.gcn' \) -not -path "$here/lib/ipl/*" -not -path '*/.git/*' \
 			-not -path "$here/editors/zed/grammars/*"
 	} | sort >"$tmp/list"
 fi

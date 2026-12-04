@@ -13,7 +13,7 @@ git clone https://github.com/phonologus/gcon
 cd gcon
 ./build.sh                          # builds into the checkout; no network
 export PATH=$PWD/bin:$PATH          # the only set-up needed
-gcon run hello.icn
+gcon run hello.gcn
 ```
 
 - On **macOS**, install the Xcode Command Line Tools.
@@ -43,10 +43,10 @@ icont; [where linked files are found](help/library.md) has the details.
 ## Running and building programs
 
 ```sh
-gcon run prog.icn [args]            # translate and run; nothing is written
-gcon build prog.icn                 # write ./prog, a runnable program
-gcon fmt -w *.icn                   # format sources in place
-gcon vet prog.icn                   # report likely mistakes
+gcon run prog.gcn [args]            # translate and run; nothing is written
+gcon build prog.gcn                 # write ./prog, a runnable program
+gcon fmt -w *.gcn                   # format sources in place
+gcon vet prog.gcn                   # report likely mistakes
 gcon lsp                            # language server, for your editor
 gcon help [command | topic]         # the manual
 gcon doc [name]                     # this documentation
@@ -57,11 +57,11 @@ source each time, which takes a few milliseconds. A built program is
 one executable file, which runs on the root's runtime.
 
 ```
-$ cat hello.icn
+$ cat hello.gcn
 procedure main()
    write("h", uchar(233), "llo, wörld: ", *"wörld", " bytes")
 end
-$ gcon run hello.icn
+$ gcon run hello.gcn
 héllo, wörld: 6 bytes
 ```
 
