@@ -93,10 +93,14 @@ echo "parse: mutants: $made made; trees identical in $ntree; $nrej rejected by b
 # Gcon's own sources (all of gcon's tree but the IPL's copy), against
 # the C parser, unpreprocessed.
 gsame=0 gboth=0
-find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path '*/.git/*' | sort >"$tmp/glist"
+find "$here" -name '*.icn' -not -path "$here/lib/ipl/*" -not -path "*/.git/*" -not -path "$here/editors/zed/grammars/*" | sort >"$tmp/glist"
 while read -r f; do
 	$C trees "$f" >"$tmp/c" 2>/dev/null; cok=$?
 	"$P" "$f" >"$tmp/m" 2>/dev/null; mok=$?
+	if $C linedirs "$f"; then # #line renames lines for self, not the C
+		$C strip trees <"$tmp/c" >"$tmp/c2"; mv "$tmp/c2" "$tmp/c"
+		$C strip trees <"$tmp/m" >"$tmp/m2"; mv "$tmp/m2" "$tmp/m"
+	fi
 	if [ $cok != 0 ] || [ $mok != 0 ]; then
 		if [ $cok != 0 ] && [ $mok != 0 ]; then gboth=$((gboth + 1))
 		else say "VALIDITY ${f#$here/}: C $cok, parse $mok"; fi

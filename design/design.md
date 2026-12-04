@@ -3510,3 +3510,40 @@ Next in `self/`: (3) name resolution, against `oracle sema` (icont -u's
 diagnostics), then the compiler; the parser's trees are icont's, so
 the next step will want a tree of records, not strings: the string
 form stays as the oracle's printer.
+
+**Names resolved in Gcon (2026-12-04).** The parser became a library
+too, `self/parser.icn`: `parse(src)` gives the declarations as records
+(`procdecl`, `recorddecl`, `globaldecl`, `linkdecl`, `invocabledecl`),
+expressions as `node(kind, op, kids, tok)` in icontok's terms, the
+empty expression `&null`; `self/parse.icn` prints them, the oracle's
+form only. A syntax error abandons the descent by co-expression: the
+parse runs in one, and the error activates `&source` and is never
+resumed, Icon's longjmp. `self/resolve.icn` is `src/sema.c`'s rules
+(the same local kind twice redeclared, different kinds inconsistent;
+procedures and records clashing across files; duplicate fields;
+invalid keywords; Gcon's keywords, usets and `$"..."` without `link
+gcon`; then, if the translator found nothing, the linker's undeclared
+identifiers in the procedures reachable from main and the invocable
+declarations). `self/sema.icn` prints them as `oracle sema` does; a
+file is given as icont -E makes it where it needs the preprocessor
+(`NAME=PATH`), so the lexer now honours `#line` as icont's
+preprocessor reads it. The built-in names are ksets in
+`self/builtins.icn`, generated from `src/builtin.inc` by
+`self/builtins.sh` (`sema.sh` checks it is current). Lib/gcon's
+modules are not resolved yet: a program that links is not comparable,
+as for the C oracle. About 1,130 lines in all.
+
+`self/tests/sema.sh`: icont -u's diagnostics in all 568 comparable
+programs (438 diagnostics), the C oracle's count exactly, and the same
+642 not comparable. Two more Icon traps, both mine to know better: a
+list constructor fails if an element does (`[x, if c then e]` with no
+`else`: the `If` node vanished; the corpus's trees found it), and a
+generator passed as an argument is only its first result
+(`commalist("identifier" | "string-literal")` took no strings; gcon's
+own `link "x"` found it). Also: `global` and `link` are reserved, and
+a record and a procedure share one namespace.
+
+Correction: the "830" and "816" gcon sources of the two notes above
+counted a stale copy of gcon's tree (26 November) inside Zed's ignored
+grammar checkout, `editors/zed/grammars/gcon`. The scripts now skip it:
+gcon's own sources are about 260 files, all agreeing.

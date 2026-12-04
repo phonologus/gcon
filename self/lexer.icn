@@ -22,9 +22,11 @@ global lexerrors # the lexical errors of the last source lexed, "line: message"
 
 # A tok is a token: its kind (icontok's name for it: the spelling of an
 # operator or reserved word, else "identifier", "integer-literal", ...),
-# its text, and its line and column (icont's: from 1, tabs to multiples
-# of 8), 0 for the semicolons a newline inserts and for end of file.
-record tok(kind, text, line, col)
+# its text, its line and column (icont's: from 1, tabs to multiples
+# of 8; 0 for the semicolons a newline inserts and for end of file), the
+# file a #line comment names (&null before one), and its offset in the
+# source.
+record tok(kind, text, line, col, file, off)
 
 # token is the step: the end of the element of Icon source s that begins
 # at i. Operators are the longest run that is a prefix of one, as
@@ -219,9 +221,10 @@ end
 
 # lex generates the tokens of the source src, the semicolons a newline
 # inserts among them and end-of-file last; its lexical errors go in
-# lexerrors.
+# lexerrors. A #line comment at a line's start renumbers the lines, as
+# icont's preprocessor has it.
 procedure lex(src)
-   local line, bol, off, t, n, i, err, sawnl, ender, atstart
+   local line, bol, off, t, n, i, err, sawnl, ender, atstart, file
    lexinit()
    if linksgcon(src) then { # with is reserved
       reserved ++:= kset(["with"])
@@ -233,11 +236,13 @@ procedure lex(src)
    every t := (with token do !src) do {
       if member(trivia, t) | (\atstart & member(directives, t)) then {
          if t == "\n" then sawnl := atstart := 1
+         else if off = bol & t[1:7] == "#line " & n := hashline(t) then { line := n[1]; file := \n[2] }
       } else {
          err := []
          if n := tokname(t, err) then {
-            if \sawnl & \ender & member(beginners, t) then suspend tok(";", ";", 0, 0)
-            suspend tok(n[1], t, if n[1] == ";" then 0 else line, column(src, bol, off))
+            if \sawnl & \ender & member(beginners, t) then suspend tok(";", ";", 0, 0, file, off)
+            suspend tok(n[1], t, if n[1] == ";" then 0 else line, column(src, bol, off),
+               file, off)
             ender := (member(enders, t) & 1) | &null
             sawnl := atstart := &null
          }
@@ -249,7 +254,25 @@ procedure lex(src)
       }
       off +:= *t
    }
-   suspend tok("end-of-file", "", 0, 0)
+   suspend tok("end-of-file", "", 0, 0, file, off)
+end
+
+# hashline is the line number and the file (or &null) a #line comment t
+# gives, as icont's preprocessor reads it (ipp.c's setline): the line
+# the comment is on becomes that number; fails if malformed.
+procedure hashline(t)
+   local n, f
+   t ? {
+      ="#line"
+      tab(many(blanks))
+      n := integer(tab(many(&digits))) | fail
+      tab(many(blanks))
+      if ="\"" then (f := tab(upto("\"")), move(1)) | fail
+      else if any(&letters ++ "_") then f := tab(upto(blanks) | 0)
+      tab(many(blanks))
+      pos(0) | fail
+   }
+   return [n, f]
 end
 
 # column is icont's column of s[j] in the line that begins at s[i].

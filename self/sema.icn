@@ -1,0 +1,35 @@
+# sema.icn: the names of a program resolved by resolve.icn, and its
+# diagnostics printed as src/tests/oracle.c's "oracle sema" prints the
+# C's: icont's, one a line, the translator's errors sorted, then, if
+# there are none, the linker's, sorted.
+#
+#   sema FILE...      the files as one program; a FILE written NAME=PATH
+#                     reads PATH but is called NAME (as when PATH is the
+#                     file preprocessed by icont -E)
+#
+# Exit status 1 with diagnostics, 3 if a file has lexical or syntax
+# errors or links others (not comparable with icont alone), else 0.
+link gcon, resolve
+
+procedure main(args)
+   local fs, a, name, path, f, src, decls, r, d
+   fs := []
+   every a := !args do {
+      a ? (name := tab(upto('=')) & move(1) & path := tab(0)) | (name := path := a)
+      f := open(path) | stop("sema: cannot open ", image(path))
+      src := ""
+      while src ||:= reads(f, 65536)
+      close(f)
+      decls := parse(src) | {
+         write(&errout, name, ":", parseerror)
+         exit(3)
+      }
+      every d := !decls do
+         if type(d) == "linkdecl" then exit(3)
+      put(fs, srcfile(name, decls))
+   }
+   r := resolve(fs)
+   every write(!sort(r[1]))
+   every write(!sort(r[2]))
+   if *r[1] > 0 | find("inconsistent", !r[2]) then exit(1) # as the C
+end
