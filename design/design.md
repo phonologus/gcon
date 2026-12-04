@@ -3643,7 +3643,7 @@ look at the runtime again).
 built `build`, which then builds the Gcon toolchain from source.
 Details (where it lives, when it is refreshed) wait for the work.
 
-**Idea (Sean, 2026-12-04: recorded, not yet decided): `gcon vet` flags
+**Idea (Sean, 2026-12-04; settled by the decision below): `gcon vet` flags
 a global declared in more than one file.** Icon has one namespace: a
 program's linked files share every global, procedure and record name,
 and two files that each declare `global errs` share one variable,
@@ -3656,48 +3656,53 @@ and never ended (on programs with resolution errors only). The clashes
 of procedures and records are errors already; a global declared in two
 files is not, and is sometimes meant: so vet's warning, naming both
 declarations, not an error. The resolver knows every declaration and
-its file, so the check is cheap. Gcon's modules (`lib/gcon`:
-`module.name`, `_name` private) already answer the question for its
-library; whether a program's own files should have them is a language
-decision, and Sean's (`self/` staying Icon 9.5 and ksets keeps the
-bootstrap simple).
+its file, so the check is cheap. The decision below settles it: in
+`.gcn` files a global declared twice is an error; in `.icn` programs,
+where it is how files share a variable, vet warns.
 
-**Decision (Sean, 2026-12-04): `.gcn` files, and modules for them.**
-The suffix says the language: a `.icn` file is exactly Icon 9.5, no
-line in it changing that (the Arizona Principle, made stronger), and a
-`.gcn` file is Gcon throughout, its features (usets, `$"..."`,
-`with`, ksets) without asking. `link gcon` goes (kept a release with
-a warning); `link unicode` becomes an ordinary module. Tools know the
-language from the name before parsing: editors choose a grammar by
-extension, and `gcon lsp`, the help and the resolver lose their
-per-file gating. A `.gcn` program links `.icn` files (the IPL is
-Icon's library); their names stay unqualified, Icon's one namespace.
+**Decision (Sean, 2026-12-04): `.gcn` files; names private by an
+underscore, never qualified.** The suffix says the language: a `.icn`
+file is exactly Icon 9.5, no line in it changing that (the Arizona
+Principle, made stronger), and a `.gcn` file is Gcon throughout, its
+features (usets, `$"..."`, `with`, ksets) without asking. `link gcon`
+goes (kept a release with a warning); `link unicode` becomes an
+ordinary library. Tools know the language from the name before
+parsing: editors choose a grammar by extension, and `gcon lsp`, the
+help and the resolver lose their per-file gating. A `.gcn` program
+links `.icn` files (the IPL is Icon's library); a `.icn` links only
+`.icn`, so that it means what icont makes of it.
 
-Modules take Go's syntax, not its export rule: a `.gcn` file is a
-module; `link m` makes its names `m.name` (as `lib/gcon` already
-compiles them); within a module its own names are written bare. A
-name is public unless it begins with an underscore, the rule
-`lib/gcon` has now: a leading underscore is already widely read as
-"tread carefully" (Sean: Go's capitalisation for export is what he
-hates in its modules). `m.name` reads as a field reference does in
-Icon; the resolver decides which, as Go's compiler decides between a
-package member and a field, since module names are known when files
-are linked, and `gcon lsp`'s hover says which it is. Because a
-module's names are qualified, two files' globals no longer collide,
-which answers the vet idea above for `.gcn` (it stays a possible check
-for `.icn` programs).
+Names in `.gcn` files follow the rule `lib/gcon` has now, extended to
+every `.gcn` file: a name beginning with an underscore is private to
+its file; every other name is public, and bare, Icon's one namespace,
+shared with the main file and the `.icn` files linked. A file sees a
+linked file's public globals without declaring them again, so in
+`.gcn` a global declared in two files is an error, as a procedure
+declared in two is already; the silent sharing that bit `self/`
+(`global errs`) is caught when compiling. `.icn` keeps Icon's rules
+(`global x` in two files is how Icon shares a variable, C's `extern`),
+and `gcon vet` warns of it there. Vet also warns of a procedure that
+replaces a built-in (`move`, `seq` in `self/`), which replaces it for
+every file of the program, those that meant the built-in included.
+Records stay as they are: `type(r)` is `"point"`.
 
-Open, to settle before building:
-- decided (Sean, 2026-12-04): a module is a file, as `lib/gcon` has
-  it (Go's package directories are an elegant hack for a scale
-  Gcon is nowhere near, yet);
-- the main file: a module of its own, or the program's unqualified
-  names;
-- records in modules (now an error): the type `m.point`, but Icon's
-  fields are looked up by name across every record type, so fields
-  stay unqualified;
-- `link m` finding `m.gcn` before `m.icn`, along `IPATH` as now;
-- string invocation: `proc("m.p")`, as `lib/gcon`'s names are already
-  invoked;
-- renaming: `lib/gcon` and `self/` to `.gcn`, the editors' second
-  extension, the corpus and oracles untouched (all `.icn`).
+Why not qualified names (considered 2026-12-04): Go's `m.name` (a
+module per file; the resolver telling a module member from a field,
+as Go's compiler does, hover saying which) and then `m::name`
+(Unicon's `pkg::name`; `::` never occurs in Icon 9.5, where no
+expression begins with `:`, and a single `:` is taken by slices and
+case clauses: `s[m:p]`) were both worked through. Qualification
+answers collisions between libraries that both export a name, a scale
+Gcon is nowhere near; it costs ink on every use, and questions
+(shadowing, `type(r)` as `"m::point"`, `proc("m::p")`, the main file
+as a module) that the underscore rule never raises. Privacy without
+qualification gives most of what modules are for at no cost on the
+page (Sean: "we're moving away from the simplicity of Icon").
+Qualified names can be added on top later, should two real libraries
+collide, without changing what this rule defines.
+
+Still to settle before building: `link m` finds `m.gcn` before `m.icn`
+in each directory along `IPATH`, both there an error; the editors,
+one grammar but two languages (Icon and Gcon); renaming `lib/gcon`
+and `self/` to `.gcn` (the corpus and oracles stay `.icn`); whether
+`lib/gcon`'s compiled names (`module.name`) stay as they are inside.
