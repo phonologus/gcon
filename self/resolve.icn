@@ -21,10 +21,12 @@ record sym(kind, name, tok, file, decl)
 record srcfile(name, decls, gcon)
 
 # A procinfo is what resolving a procedure found: the procedures it
-# names, and its undeclared identifiers.
-record procinfo(decl, file, calls, implicits)
+# names, its undeclared identifiers, and its locals (a table by name of
+# the parameters, locals, statics and undeclared identifiers).
+record procinfo(decl, file, calls, implicits, locals)
 
 global files, globals, errs, warns, infos, cur, locals, info
+global symof # what each identifier token means: a sym
 
 # resolve resolves the program of the srcfiles fs: its diagnostics,
 # [errors, warnings], each a list of lines as icont writes them: the
@@ -38,6 +40,7 @@ procedure resolve(fs)
    errs := []
    warns := []
    infos := table()
+   symof := table()
    every i := 1 to *files do
       every d := !files[i].decls do
          case type(d) of {
@@ -135,14 +138,15 @@ end
 procedure declare(t, kind)
    local old
    if old := \locals[t.text] then
-      return diag(t, if old.kind == kind then "redeclared identifier" else "inconsistent redeclaration", old)
-   locals[t.text] := sym(kind, t.text, t, cur)
+      return (symof[t] := old, diag(t, if old.kind == kind then "redeclared identifier" else
+         "inconsistent redeclaration", old))
+   symof[t] := locals[t.text] := sym(kind, t.text, t, cur)
 end
 
 procedure resolveproc(d)
    local l
    locals := table()
-   info := infos[d] := procinfo(d, cur, set(), [])
+   info := infos[d] := procinfo(d, cur, set(), [], locals)
    every declare(!d.params, "parameter")
    every l := !d.locals do declare(l[2], l[1])
    walk(d.init)
@@ -173,10 +177,11 @@ end
 procedure ident(t)
    local s
    if s := \locals[t.text] | globalsym(t.text, cur) then {
+      symof[t] := s
       if s.kind == "procedure" then insert(info.calls, s.decl)
       return
    }
-   s := locals[t.text] := sym("implicit", t.text, t, cur)
+   symof[t] := s := locals[t.text] := sym("implicit", t.text, t, cur)
    put(info.implicits, s)
 end
 

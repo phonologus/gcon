@@ -16,6 +16,14 @@ procedure show(x)
    local s, k
    if /x then return "()"
    if member(leaves, x.kind) then return "(" || x.kind || " " || x.tok.line || ":" || x.tok.col || ")"
+   case x.kind of { # parser.icn's three nodes that icont has not
+      "Paren" | "Brace": return show(x.kids[1])
+      "Index": { # x[i, j] is x[i][j] (icont's buildarray)
+         s := show(x.kids[1])
+         every k := !x.kids[2:0] do s := "(Binop [ " || s || " " || show(k) || ")"
+         return s
+      }
+   }
    s := "(" || x.kind
    if \x.op then s ||:= " " || x.op
    every k := !x.kids do s ||:= " " || show(k)

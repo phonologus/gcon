@@ -3547,3 +3547,43 @@ Correction: the "830" and "816" gcon sources of the two notes above
 counted a stale copy of gcon's tree (26 November) inside Zed's ignored
 grammar checkout, `editors/zed/grammars/gcon`. The scripts now skip it:
 gcon's own sources are about 260 files, all agreeing.
+
+**Order from here (Sean, 2026-12-04: agreed).** (1) The compiler in
+Gcon, on the programs that link nothing, checked against the C
+compiler's output: first the instructions, as `gcon dis` lists them,
+then the encoder, byte for byte against `gcon build`. It is where the
+unknowns are, and it tests early whether icont's tree shapes, which
+`self/` copies, compile as well as gcon's own syntax tree does. (2)
+The whole-program front end: linking along the search path, the
+preprocessor (icont -E is a crutch of the tests), `lib/gcon`'s modules
+and `module.name`. (3) The milestone: self-hosted Gcon compiles
+`self/`, identical to the C's output; then the bootstrap questions get
+their answers.
+
+**The compiler in Gcon (2026-12-04).** `self/compiler.icn` is
+`src/compile.c` transliterated, recursively, as the Go reference was
+(an expression kind a procedure, which calls its parts'), with the
+label resolution, `optimise` and `valuesubs` as they are; `self/dis.icn`
+lists what it makes as `gcon dis` does, and `self/tests/compile.sh`
+compares them: 673 programs of the corpus and gcon's own tree
+identical, 130,619 instructions (those that link nothing and need no
+preprocessing; `lib/gcon`'s modules wait for the linker). icont's tree
+shapes did not compile as well as gcon's own tree: they lose three
+things the compiler keeps, so `parser.icn` has three more nodes, which
+`parse.icn` prints back as icont's: Paren (`(e)` has a position of its
+own, which a line of code can carry), Brace (`{e}` is a block, with an
+entry jump) and Index (`x[i, j]` is compiled as one operation, not as
+`x[i][j]`). Every node carries its first token, from which the
+instructions take their lines, and the resolver records what each
+identifier token means. The bugs met on the way were Icon's, all of
+them, and worth recording as the traps of writing in it: names (a
+procedure is a global, so the compiler's `expr` was the parser's;
+`seq`, `move` and `index` are built-ins; `fail`, `next`, `then`,
+`local`, `to` and `invocable` are reserved, even as field names);
+`aug := *o > 2 & ...`, which assigns `*o > 2` (`&` binds looser than
+`:=`); `if c then 1` as an argument, which fails the call when `c`
+fails; `(/d | /d[i])` backtracking into `d[i]` when `d` is null;
+`c.op == "default"` when `op` is null (an error, not a failure);
+`s[3:0]` failing on a short string, and with it the `write` around
+it; `left(s, 16)` truncating where Go's `%-16s` pads; and resolving
+labels in place, so that a later lookup read a code index as a label.

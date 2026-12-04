@@ -1,0 +1,132 @@
+# dis.icn: a program compiled by compiler.icn, listed as gcon dis lists
+# the C compiler's (vm/src/dis.c), the oracle self/tests/compile.sh
+# compares it with.
+#
+#   dis FILE...      the files as one program, which must link nothing
+#
+# Exit status 1 with errors (on standard error), 3 if a file has lexical
+# or syntax errors or links others.
+link gcon, compiler
+
+procedure main(args)
+   local fs, a, f, src, decls, d, r, p, i, v, seen
+   fs := []
+   every a := !args do {
+      f := open(a) | stop("dis: cannot open ", image(a))
+      src := ""
+      while src ||:= reads(f, 65536)
+      close(f)
+      decls := parse(src) | {
+         write(&errout, a, ":", parseerror)
+         exit(3)
+      }
+      every d := !decls do
+         if type(d) == "linkdecl" then exit(3)
+      put(fs, srcfile(a, decls))
+   }
+   r := resolve(fs)
+   if *r[1] > 0 then {
+      every write(&errout, !sort(r[1]))
+      exit(1)
+   }
+   p := compile(fs)
+   if *cerrs > 0 then {
+      every write(&errout, !cerrs)
+      exit(1)
+   }
+   write("format 4")
+   write("\nconstants")
+   every i := 1 to *p.consts do write("  k", left(i - 1, 4), " ", constimage(p.consts[i]))
+   write("\nglobals")
+   every i := 1 to *p.gvals do
+      write("  g", left(i - 1, 4), " ", pad(p.gnames[i], 16), " ", constimage(p.gvals[i]))
+   write(if p.main >= 0 then "main g" || p.main else "no main")
+   if /p.invoked then write("invocable all")
+   else {
+      writes("invocable")
+      every i := 1 to *p.gnames do
+         if member(p.invoked, p.gnames[i]) then writes(" g", i - 1)
+      write()
+   }
+   seen := set()
+   every v := !p.gvals do
+      if type(v) == "cproc" & not member(seen, v) then {
+         insert(seen, v)
+         listproc(v)
+      }
+end
+
+# constimage is the listing of a constant or a global's initial value.
+procedure constimage(v)
+   return case type(v) of {
+      "cproc": "procedure " || v.name
+      "rtype": "record " || v.name || "(" || commas(v.fields) || ")"
+      "bref":  v.ref
+      default: image(v)
+   }
+end
+
+procedure commas(L)
+   local s
+   s := ""
+   every s ||:= ", " || !L
+   return s[3:0] | ""
+end
+
+procedure listproc(pr)
+   local s, i, in
+   write("\nprocedure ", pr.name, " (", pr.file, ")")
+   s := "  params " || pr.nparams || (if \pr.variadic then " variadic" else "") || "; locals " || pr.nlocals
+   if *pr.localnames > 0 then {
+      s ||:= " ("
+      every s ||:= !pr.localnames || " "
+      s := s[1:-1] || ")"
+   }
+   s ||:= "; temps " || pr.ntemps
+   if *pr.statics > 0 then {
+      s ||:= "; statics"
+      every s ||:= " g" || !pr.statics
+   }
+   write(s)
+   every i := 1 to *pr.files do write("  file ", i, ": ", pr.files[i])
+   every i := 1 to *pr.code do
+      write("  ", right(i - 1, 5), " ", right(pr.code[i].line, 5), "  ", instrimage(pr.code[i]))
+end
+
+procedure operand(o)
+   return if o == "" then "-" else o
+end
+
+procedure instrimage(in)
+   local s
+   s := in.op
+   s ||:= " [" || \in.fn || "]"
+   if in.dst ~== "" then s ||:= " " || in.dst || " :="
+   if in.x ~== "" then s ||:= " " || in.x
+   every s ||:= " " || operand(!in.args)
+   case in.op of {
+      "goto" | "setlabel" | "once" | "suspend" | "create" | "coret": {
+         s ||:= " ->" || in.l1
+         if in.l2 ~= 0 then s ||:= " L2=" || in.l2
+      }
+      "oper" | "call" | "resume" | "isnull" | "activate" | "assign":
+         s ||:= " ->" || in.l1 || "/" || in.l2
+      "scanenter": {
+         s ||:= " fail->" || in.l2
+         if in.l1 ~= 0 then s ||:= " L1=" || in.l1
+      }
+      default: {
+         if in.l1 ~= 0 then s ||:= " L1=" || in.l1
+         if in.l2 ~= 0 then s ||:= " L2=" || in.l2
+      }
+   }
+   if in.h ~= 0 | in.op == ("call" | "resume") then s ||:= " h=t" || in.h
+   if in.file ~= 0 then s ||:= " file=" || in.file
+   if in.step ~== "" then s ||:= " step=" || in.step
+   return s
+end
+
+# pad is s padded with blanks to at least n characters (Go's %-*s).
+procedure pad(s, n)
+   return if *s < n then left(s, n) else s
+end

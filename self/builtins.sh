@@ -1,8 +1,9 @@
 #!/bin/sh
 # Writes self/builtins.icn, the built-in function and keyword names as
 # ksets, from the C front end's catalogue, src/builtin.inc, so that
-# resolve.icn knows what the C resolver knows. self/tests/sema.sh checks
-# that the committed file is current.
+# resolve.icn knows what the C resolver knows, and those gcon-vm has,
+# from vm/src/gen_tables.c, as compiler.icn must. self/tests/sema.sh
+# checks that the committed file is current.
 #
 #   self/builtins.sh [OUT]     (default self/builtins.icn)
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,6 +22,9 @@ function flush(name, list,   i, n, line, s) {
 	}
 	printf "])\n"
 }
+FILENAME ~ /gen_tables/ && /^const char \*const gen_functions\[\]/ { invm = 1; next }
+invm && /^};/ { invm = 0; next }
+invm && /^\t"/ { split($0, f, "\""); vm = vm " " f[2]; next }
 /^static const BuiltinFunc functions/ { inf = 1; next }
 /^static const Keyword keywords/ { ink = 1; next }
 /^};/ { inf = ink = 0; next }
@@ -38,15 +42,16 @@ END {
 	print ""
 	print "link gcon"
 	print ""
-	print "global functions, gconfunctions, keywords, gconkeywords"
+	print "global functions, gconfunctions, keywords, gconkeywords, vmfunctions"
 	print ""
 	print "# builtininit sets functions and keywords, Icon 9.5'"'"'s (graphics"
 	print "# included), and gconfunctions and gconkeywords, Gcon'"'"'s, names only in"
-	print "# a file that links gcon."
+	print "# a file that links gcon; and vmfunctions, the functions gcon-vm has."
 	print "procedure builtininit()"
 	flush("functions", substr(fn, 2))
 	flush("gconfunctions", substr(gf, 2))
 	flush("keywords", substr(kw, 2))
 	flush("gconkeywords", substr(gk, 2))
+	flush("vmfunctions", substr(vm, 2))
 	print "end"
-}' "$here/src/builtin.inc" >"$out"
+}' "$here/src/builtin.inc" "$here/vm/src/gen_tables.c" >"$out"
