@@ -43,8 +43,8 @@ a package and install it:
 ```sh
 cd editors/vscode
 npm install
-npm run package                     # writes gcon-0.9.1.vsix
-code --install-extension gcon-0.9.1.vsix
+npm run package                     # writes gcon-0.10.0.vsix
+code --install-extension gcon-0.10.0.vsix
 ```
 
 Formatting on save is on by default for Gcon files. The settings
