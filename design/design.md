@@ -3344,3 +3344,43 @@ it follows the uset.
   gcon reports them in a 9.5 file too (idolboot's local `prefix`).
 - Not done: `gcon vet` does not yet report a kset mixed with a cset or
   uset, as it does csets with usets.
+
+### Decision (Sean, 2026-12-04): ksets test elements; tokenizing is a step
+
+Ksets are general: whatever a step cuts, a kset tests, so they serve
+tokenizing as much as graphemes, and that may be the bigger win. How:
+
+- **A kset is tested by membership only.** It is a set of strings, as a
+  cset is of bytes and a uset of characters: the step says what an
+  element is, the set says yes or no to it. The three stay parallel
+  categories; none consumes input as a pattern does.
+- **Withdrawn before it was built: `match(K)`** (the longest member of
+  K at `&pos`, maximal munch over bytes) and `find(K)`. They would make
+  a kset a pattern, mixing the categories again (Sean: "another
+  rabbit-hole"; what we have is in some sense "pure").
+- **Tokenizing is a step.** A procedure p(s, i) giving the end of the
+  token that begins at i makes a string's elements its tokens; under
+  `with p do`, `move(1)`, `*s`, `!s` and positions count tokens, and
+  `any`, `many`, `upto` and `bal` take ksets of them
+  (`kset(["if", "then"])`, `kset(["("])`). Maximal munch, where a
+  language needs it, lives inside that one procedure, written with
+  csets, usets and comparisons as usual.
+
+Open, in order:
+
+1. **The idiom.** A worked tokenizer for something real (Icon itself,
+   or a small expression language for the docs): a step that cuts
+   tokens, then scanning over them with ksets, and `bal` over brackets.
+   It shows where the idiom reads well and where it is clumsy.
+2. **The step procedure's work**: what a tokenizing step needs from
+   the language, and whether anything in the library helps write one.
+3. **Speed**: a user step is the slow path (gcon-vm calls p along each
+   string the first time it is read by it). If tokenizing is idiomatic,
+   that cost decides whether it is practical on real files; portable
+   runtime work only (the "happy place" rule).
+
+**Presentation** (Sean): this shapes how the Introduction presents
+Gcon's features. Steps and ksets are one general mechanism, segment
+then test; tokenizing shows it, and grapheme scanning is then
+*derived* from it, `&graphemes` being one segmentation among others,
+rather than presented as a Unicode feature of its own.
