@@ -1,0 +1,101 @@
+# Runs Unicode's emoji-test.txt (standard input) against the grapheme
+# step: every emoji sequence it lists, of any status, is one extended
+# grapheme cluster (UTS #51 and UAX #29), by gnext, gprev, !s and *s
+# under `with &graphemes do`; and all the sequences but the components
+# (a skin tone or hair style alone, which joins what precedes it), one
+# after another in a single string, are as many clusters as sequences,
+# each where it was written.
+
+procedure main()
+   local line, s, n, bad, t, all, ends, got, e, i, status
+   n := bad := 0
+   all := ""
+   ends := [1]
+   while line := read() do {
+      line ? {
+         if ="#" | pos(0) then next
+         s := ""
+         while tab(many(' ')) | (t := tab(many(&digits ++ 'ABCDEF')), s ||:= uchar(integer("16r" || t)))
+         =";" | next
+         tab(many(' '))
+         status := tab(upto(' #') | 0)
+      }
+      n +:= 1
+      bad +:= one(s, line)
+      if status ~== "component" then {
+         all ||:= s
+         put(ends, *all + 1)
+      }
+   }
+   # the whole, forward and backward
+   got := [1]
+   all ? while tab(gnext()) do put(got, &pos)
+   bad +:= check("gnext all", got, ends)
+   got := [*all + 1]
+   all ? { tab(0); while tab(gprev()) do push(got, &pos) }
+   bad +:= check("gprev all", got, ends)
+   with &graphemes do {
+      if *all ~= *ends - 1 then {
+         write("*all: ", *all, " clusters, want ", *ends - 1)
+         bad +:= 1
+      }
+      i := 0
+      every e := !all do {
+         i +:= 1
+         if e ~== bytes(all, ends, i) then {
+            write("!all: cluster ", i, " is ", image(e), ", want ", image(bytes(all, ends, i)))
+            bad +:= 1
+            break
+         }
+      }
+   }
+   write(n, " sequences, ", *ends - 1, " together (", *all, " bytes), ", bad, " failures")
+   if bad > 0 then exit(1)
+end
+
+# one is 0 if s is one grapheme every way, else 1, shown.
+procedure one(s, line)
+   local e, k
+   s ? {
+      if tab(gnext()) & pos(0) then &null
+      else return fail1("gnext", line)
+   }
+   s ? {
+      tab(0)
+      if tab(gprev()) & pos(1) then &null
+      else return fail1("gprev", line)
+   }
+   with &graphemes do {
+      if *s ~= 1 then return fail1("*s = " || *s, line)
+      k := 0
+      every e := !s do k +:= 1
+      if k ~= 1 | e ~== s then return fail1("!s", line)
+   }
+   return 0
+end
+
+procedure fail1(what, line)
+   write(what, ": ", line)
+   return 1
+end
+
+# bytes is the i-th sequence of all, by the byte positions in ends
+# (outside any `with`, a section is bytes).
+procedure bytes(all, ends, i)
+   return all[ends[i]:ends[i + 1]]
+end
+
+# check is 0 if got and want are the same boundaries, else 1.
+procedure check(what, got, want)
+   local i
+   if *got = *want then {
+      every i := 1 to *got do
+         if got[i] ~= want[i] then break
+      if i = *got & got[i] = want[i] then return 0
+   }
+   every i := 1 to *got & got[i] ~= want[i] do {
+      write(what, ": boundary ", i, " at byte ", got[i], ", want ", want[i] | "none")
+      break
+   }
+   return 1
+end

@@ -11,7 +11,9 @@
 # GraphemeBreakProperty.txt, emoji-data.txt, DerivedCoreProperties.txt
 # and EastAsianWidth.txt, with GraphemeBreakTest.txt
 # (vm/tests/graphemes.sh), and for unormal CompositionExclusions.txt,
-# with NormalizationTest.txt (vm/tests/normalization.sh), from
+# with NormalizationTest.txt (vm/tests/normalization.sh), and for the
+# step tests (vm/tests/stepbench.sh, steps.sh) WordBreakProperty.txt,
+# WordBreakTest.txt and the emoji data's emoji-test.txt, from
 # unicode.org, with Unicode's licence (license.txt,
 # kept as LICENSE: the Unicode License v3 asks that its notice go with
 # copies of the data): of VERSION (as 17.0.0), or the
@@ -81,7 +83,7 @@ unicode)
 		base="https://www.unicode.org/Public/UCD/latest/ucd"
 	fi
 	# the UCD files gcon uses, under ucd/; kept flat in deps/unicode
-	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt EastAsianWidth.txt CompositionExclusions.txt NormalizationTest.txt"
+	ucd="UnicodeData.txt Scripts.txt auxiliary/GraphemeBreakProperty.txt auxiliary/GraphemeBreakTest.txt emoji/emoji-data.txt DerivedCoreProperties.txt EastAsianWidth.txt CompositionExclusions.txt NormalizationTest.txt auxiliary/WordBreakProperty.txt auxiliary/WordBreakTest.txt"
 	for p in $ucd; do
 		fetch "$base/$p" "$tmp/${p##*/}"
 	done
@@ -91,17 +93,23 @@ unicode)
 	[ -z "$ver" ] || [ "$ver" = "$got" ] || die "asked for $ver, Scripts.txt says $got"
 	ver=$got
 	awk -F';' 'NF < 14 { bad = 1 } END { exit bad }' "$tmp/UnicodeData.txt" || die "UnicodeData.txt is malformed"
+	# emoji-test.txt is beside the UCD, in emoji/
+	emoji="${base%/ucd}/emoji/emoji-test.txt"
+	fetch "$emoji" "$tmp/emoji-test.txt"
+	grep -q "^# Version: ${ver%.*}$" "$tmp/emoji-test.txt" || die "emoji-test.txt is not version ${ver%.*}"
 	fetch https://www.unicode.org/license.txt "$tmp/LICENSE"
 	grep -q "UNICODE LICENSE V3" "$tmp/LICENSE" || die "license.txt is not the Unicode License v3: read it before going on"
 	mkdir -p "$here/unicode"
 	for p in $ucd; do
 		mv "$tmp/${p##*/}" "$here/unicode/"
 	done
-	mv "$tmp/LICENSE" "$here/unicode/"
+	mv "$tmp/LICENSE" "$tmp/emoji-test.txt" "$here/unicode/"
 	for p in $ucd; do
 		printf '%-24s %-8s %s https://www.unicode.org/Public/@V@/ucd/%s\n' \
 			"unicode/${p##*/}" "$ver" "$(sha256 "$here/unicode/${p##*/}")" "$p"
 	done >"$tmp/lines"
+	printf '%-24s %-8s %s %s\n' unicode/emoji-test.txt "$ver" \
+		"$(sha256 "$here/unicode/emoji-test.txt")" https://www.unicode.org/Public/@V@/emoji/emoji-test.txt >>"$tmp/lines"
 	printf '%-24s %-8s %s https://www.unicode.org/license.txt\n' unicode/LICENSE "$ver" \
 		"$(sha256 "$here/unicode/LICENSE")" >>"$tmp/lines"
 	relock unicode "$tmp/lines"
