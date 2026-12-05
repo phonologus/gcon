@@ -495,7 +495,11 @@ static bool operint(Frame *f, Instr *in, Builtin *b) {
 		switch (op) {
 		case OpSize:
 			switch (VKIND(x)) {
-			case KString: v = intval((int64_t)VN(x)); break;
+			case KString: /* in bytes: under a step, its elements are o_size's */
+				if (in->step.kind)
+					return false;
+				v = intval((int64_t)VN(x));
+				break;
 			case KList: v = intval(((List *)x.w.p)->n); break;
 			case KTable: v = intval(((Table *)x.w.p)->m.live); break;
 			case KSet: v = intval(((Set *)x.w.p)->m.live); break;
@@ -671,9 +675,9 @@ static char *fromstr(Frame *f) {
 
 /* SETSTEP sets the step of an operator or call: its `with`'s hidden local
  * (compile.c, F_WITH), or &null, bytes (step.c), written only when it
- * changes (most instructions have none). An integer operator's fast
- * path, taken only without a step (it sizes strings by bytes), runs
- * before it. */
+ * changes (most instructions have none). Only builtins read vm.step, so
+ * operint and the quickened forms, under a step or not, run without it
+ * (operint leaves a string's size under a step to o_size). */
 #define SETSTEP(f, in) \
 	do { \
 		if ((in)->step.kind) \
@@ -720,7 +724,7 @@ static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Bu
 	int op = b->intop, q = -1;
 	/* The string operations, on two strings (strings only: a number
 	 * converted is the generic handler's). */
-	if (!in->step.kind && in->nargs == 2 && b->key && (b->intop == IntNone || b->intop == OpIdent)) {
+	if (in->nargs == 2 && b->key && (b->intop == IntNone || b->intop == OpIdent)) {
 		int s = !strcmp(b->key, "==") ? QSEqSS : !strcmp(b->key, "~==") ? QSNeSS :
 			!strcmp(b->key, "===") ? QIdSS : !strcmp(b->key, "||") ? QCatSS : -1;
 		if (s >= 0 && VKIND(deref(get(f, in->args[0]))) == KString && VKIND(deref(get(f, in->args[1]))) == KString) {
@@ -732,7 +736,7 @@ static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Bu
 			return;
 		}
 	}
-	if (op == IntNone || in->step.kind || in->nargs < 1 || in->nargs > 2) { /* under a step, as operint, never */
+	if (op == IntNone || in->nargs < 1 || in->nargs > 2) { /* under a step too: no form depends on it */
 		in->qmiss = QMaxMiss;
 		return;
 	}
@@ -1041,7 +1045,7 @@ static void loop(Frame *f) {
 			NEXT;
 		CASE(OpOper) {
 			Builtin *b = in->fnp;
-			if (b->intop != IntNone && !in->step.kind && operint(f, in, b))
+			if (b->intop != IntNone && operint(f, in, b))
 				NEXT;
 			SETSTEP(f, in);
 			Value *args = scratchargs(f, in->args, in->nargs, 0);

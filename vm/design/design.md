@@ -212,7 +212,11 @@ Go VM is the reference, and the tests compare the two.
   read from a terminal returns what is there). One difference from
   Gcon: at exit, gcon-vm waits for the commands of pipes still open for
   writing, so their output is complete when it ends; Gcon waits only
-  when it relays their output, and iconx never waits.
+  when it relays their output, and iconx never waits. Each `write`,
+  `writes` and `stop` flushes its file, as iconx's `fflush` (fsys.r,
+  `Finish`): buffering across writes is faster (a quarter of the macro
+  benchmark's time under &bytes, most of revcomp's), and refused for
+  conformance with Arizona (Sean, 2026-12-05, as before).
   `reads(f, n)` allocates its result once, at its exact size: the
   buffer's bytes are copied whole and the rest is read straight into
   the string, sized for a regular file by what is left of it (`fstat`);
@@ -1602,3 +1606,61 @@ comparison) segments in 1,462 ms, from about 1,650; the rest 0.98 to
 dispatches suggested: three conversions and an indirect call per
 operation, not one dispatch. String-heavy Gcon (a macro processor,
 say) is where this shows.
+
+## The macro benchmark: a troff-like expander, bytes and code points (2026-12-05)
+
+`vm/tests/macro.sh` runs `tests/macro/macro.gcn`, a small troff-like
+macro expander written for it (Sean plans troff in Gcon: its macro
+language is string munging): requests, macros with arguments, strings,
+registers, escapes, conditionals, filling and justifying. Its document
+is the package `tests/macro/tmac`, then sections made from
+`tests/stepbench`'s eleven texts (headings, paragraphs with font
+changes, characters such as `\(em`, strings and registers, a list, a
+quotation), repeated to size. The same program runs under `&bytes`
+and under `&codepoints`; every procedure opens with `with step do`, a
+step being lexical. Under `&bytes` a Cyrillic line is justified to 72
+bytes, about 40 letters; under `&codepoints` to 72 letters. Checked:
+the English sections made ASCII format alike under both, and each
+step's output against `tests/macro/sums`. (`&graphemes` would need
+ksets for the cset tests: error 157 there, by design.)
+
+**The profile, and what came of it** (Apple M5; 4 MB of input; time
+in seconds, then codepoints over bytes):
+
+| | bytes | codepoints | ratio |
+|---|---|---|---|
+| c706181 | 0.317 | 0.431 | 1.36 |
+| quickening under a step | 0.283 | 0.378 | 1.34 |
+| and the boundary cache's changes | 0.286 | 0.349 | 1.22 |
+
+- **`write`: a quarter of the time under `&bytes`**, to /dev/null:
+  each `write` flushes, as iconx's. Kept (Sean: conformance with
+  Arizona; "Files" above).
+- **Nothing written inside a `with` was quickened** (nor took
+  `operint`): an operation with a step operand was left to the generic
+  handler, though only one of `operint`'s cases depends on the step,
+  `*s` on a string. Now all quicken under a step and `operint` runs,
+  but for that case (left to `o_size`). Only built-ins read `vm.step`,
+  and every path to one sets it, so a quickened form needs no
+  `SETSTEP`. A mutant without the `*s` exception fails programs,
+  steps and graphemes.
+- **The boundary cache** (step.c), under `&codepoints` about 30% of
+  the time: `*w` on each fresh word (a miss: an array malloc'd, filled
+  by a call per byte, the evicted one freed), `many`, `upto` and `find`
+  on each fresh line, and a linear search of the 8 slots on every
+  call for the same subject. Now: `*s` of a string up to 256 bytes is
+  counted, eight ASCII bytes at a time, without an array
+  (`step_count`); arrays are built with ASCII stepped inline; an
+  evicted slot's array is reused if it has room and is not over four
+  times the size; the slot last found is tried first. Checks added to
+  `steps.gcn`: `*s` against `!s`'s count on valid and malformed UTF-8,
+  short and long (a mutant miscounting fails them).
+- **Tried and dropped:** a shared identity array (`off[i] = i`) for
+  ASCII strings, found by a scan instead of made: 0.5%, noise, since
+  most lines hold some non-ASCII after expansion (the dashes and
+  quotes), even in English. Also measured nothing on the ordinary
+  benchmarks: they use no `with`.
+
+What UTF-8 costs a macro expander now, over bytes: about a fifth, in
+finding each fresh line's element boundaries once, and in `step_member`
+decoding each code point a cset test reads.

@@ -250,7 +250,7 @@ FN(o_size) {
 	String s;
 	if (cvstr(x, &s)) {
 		int k = curstep(); /* elements, under a `with`'s step (step.c) */
-		*out = intval(k == StepBytes ? s.n : step_bounds(s, k).n);
+		*out = intval(k == StepBytes ? s.n : step_count(s, k));
 		return true;
 	}
 	runerrv(112, x);

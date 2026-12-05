@@ -19,6 +19,7 @@ procedure main(a)
    generators()
    categories()
    ksetscan(1000, 200000 * n)
+   counts()
    write("steps: ", checks, " checks, ", bad, " failures")
    if bad > 0 then exit(1)
 end
@@ -194,4 +195,23 @@ procedure maps(L)
    P := []
    every put(P, (!L)[1+:3])
    return P
+end
+
+# *s under &codepoints is counted directly for short strings, from the
+# boundary array for long ones: both as many as !s generates, on valid
+# UTF-8 and on malformed (stray continuations, truncated and overlong
+# sequences, surrogates), each alone, among ASCII on either side of an
+# eight-byte boundary, and repeated past the direct count's length.
+procedure counts()
+   local pieces, p, s, k, pad
+   pieces := ["", "abc", "na\xc3\xafve", "\x80", "\x80\x80abc", "\xc3", "ab\xe2\x82",
+      "\xf0\x9f\x98", "\xc0\xaf", "\xed\xa0\x80", "\xf4\x90\x80\x80", "\xff\xfe",
+      "\xe2\x80\x94\xe2\x80\x94", "\xf0\x9f\x98\x80x"]
+   every p := !pieces & pad := "" | "1234567" | "12345678" do
+      every s := pad || p || pad | repl(pad || p, 300) do
+         with &codepoints do {
+            k := 0
+            every !s do k +:= 1
+            expect("count " || image(s[1+:12]) || " of " || *s, *s, k)
+         }
 end

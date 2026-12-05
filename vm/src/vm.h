@@ -611,6 +611,7 @@ void step_init(void);
 void step_forget(void);              /* a collection: strings may be freed */
 int step_kind(Value v);              /* -1 if v is not a step */
 Bounds step_bounds(String s, int kind); /* valid until 8 more are made */
+int64_t step_count(String s, int kind); /* the elements: *s */
 int64_t step_width(String s, int64_t off, int kind); /* of the element at off; one byte at least */
 int64_t step_gnext(const char *s, int64_t n, int64_t off);   /* the grapheme at off ends */
 int64_t step_gprev(const char *s, int64_t n, int64_t off); /* the grapheme ending at off starts */

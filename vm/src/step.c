@@ -130,7 +130,7 @@ static struct {
 	int64_t n;
 	int kind;
 	char *key;     /* a user's step's: a copy of the string */
-	int64_t *off, nel;
+	int64_t *off, nel, cap; /* cap: off's room, for reuse */
 	uint64_t used; /* when last returned, kept across step_forget */
 } cache[NCACHE];
 static uint64_t tick;
@@ -145,15 +145,24 @@ void step_forget(void) {
 	}
 }
 
-/* lookup is the slot holding s's array under kind, or -1; *lru the slot
- * least recently used. */
+/* lookup is the slot holding s's array under kind, or -1; *lru then the
+ * slot least recently used. The slot last found is tried first: a
+ * scan's built-ins and generators ask for their subject's, again and
+ * again. */
+static int mru;
+
 static int lookup(String s, int kind, int *lru) {
+	if (cache[mru].off && cache[mru].s == s.s && cache[mru].n == s.n && cache[mru].kind == kind) {
+		cache[mru].used = ++tick;
+		return mru;
+	}
 	*lru = 0;
 	for (int i = 0; i < NCACHE; i++) {
 		if (cache[i].off && cache[i].n == s.n && cache[i].kind == kind &&
 		    (cache[i].s == s.s || (cache[i].key && !memcmp(cache[i].key, s.s, (size_t)s.n)))) {
 			cache[i].s = s.s;
 			cache[i].used = ++tick;
+			mru = i;
 			return i;
 		}
 		if (cache[i].used < cache[*lru].used)
@@ -162,11 +171,12 @@ static int lookup(String s, int kind, int *lru) {
 	return -1;
 }
 
-static void store(int slot, String s, int kind, char *key, int64_t *off, int64_t nel) {
+static void store(int slot, String s, int kind, char *key, int64_t *off, int64_t nel, int64_t cap) {
 	free(cache[slot].off);
 	free(cache[slot].key);
 	cache[slot].s = s.s, cache[slot].n = s.n, cache[slot].kind = kind, cache[slot].key = key;
-	cache[slot].off = off, cache[slot].nel = nel, cache[slot].used = ++tick;
+	cache[slot].off = off, cache[slot].nel = nel, cache[slot].cap = cap, cache[slot].used = ++tick;
+	mru = slot;
 }
 
 Bounds step_bounds(String s, int kind) {
@@ -191,12 +201,42 @@ Bounds step_bounds(String s, int kind) {
 		vm.needstr = strval(s);
 		longjmp(vm.jmp, 2);
 	}
-	int64_t *off = xmalloc((size_t)(s.n + 1) * sizeof *off), k = 0;
-	for (int64_t j = 0; j < s.n; j += step_width(s, j, kind))
+	/* The evicted slot's array, if it has room and is not much larger (a
+	 * slot is not to keep a long string's array for short ones): it is
+	 * no longer valid either way, step_bounds's arrays lasting until 8
+	 * more are made. */
+	int64_t *off, k = 0, cap = s.n + 1;
+	if (cache[slot].off && cache[slot].cap >= cap && cache[slot].cap <= 4 * cap + 64) {
+		off = cache[slot].off, cap = cache[slot].cap;
+		cache[slot].off = NULL;
+	} else
+		off = xmalloc((size_t)cap * sizeof *off);
+	for (int64_t j = 0; j < s.n; j += kind == StepCodepoints ? step_cpwidth(s, j) : step_width(s, j, kind))
 		off[k++] = j;
 	off[k] = s.n;
-	store(slot, s, kind, NULL, off, k);
+	store(slot, s, kind, NULL, off, k, cap);
 	return (Bounds){off, k};
+}
+
+/* step_count is the number of s's elements under kind: *s. A short
+ * string's code points are counted, eight ASCII bytes at a time, not
+ * found by making its array: a word is sized once, as a formatter does,
+ * and an array made for it would be a cache miss's malloc and fill. A
+ * longer one's are step_bounds's, cached for the next time. */
+int64_t step_count(String s, int kind) {
+	if (kind != StepCodepoints || s.n > 256)
+		return step_bounds(s, kind).n;
+	int64_t k = 0, j = 0;
+	while (j < s.n) {
+		uint64_t w;
+		if (j + 8 <= s.n && (memcpy(&w, s.s + j, 8), (w & 0x8080808080808080ULL) == 0)) {
+			j += 8, k += 8;
+			continue;
+		}
+		j += step_cpwidth(s, j);
+		k++;
+	}
+	return k;
 }
 
 /* step_install takes the boundaries of the string sv under the user's
@@ -229,7 +269,7 @@ void step_install(Value step, Value sv, Value lv) {
 	}
 	char *key = xmalloc((size_t)s.n + 1);
 	memcpy(key, s.s, (size_t)s.n);
-	store(slot, s, kind, key, off, l->n);
+	store(slot, s, kind, key, off, l->n, l->n + 1);
 }
 /* step_slice is s's elements i to j (positions, i <= j) under b. */
 String step_slice(String s, Bounds b, int64_t i, int64_t j) {
