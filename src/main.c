@@ -97,8 +97,8 @@ static int build(int argc, char **argv) {
 		const char *base = strrchr(src, '/');
 		base = base ? base + 1 : src;
 		size_t n = strlen(base);
-		if (n < 4 || strcmp(base + n - 4, ".gcn")) {
-			fprintf(stderr, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)\n", src);
+		if (n < 4 || (strcmp(base + n - 4, ".gcn") && strcmp(base + n - 4, ".icn"))) {
+			fprintf(stderr, "%s: not a Gcon file: Gcon reads .gcn files, and whole programs of Icon 9.5 from .icn files\n", src);
 			return 2;
 		}
 		out = xstrndup(base, n - 4);

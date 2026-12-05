@@ -91,6 +91,16 @@ if [ -x "$here/libexec/gcon-vm" ]; then
 		cmp -s "$tmp/before" "$tmp/after" || { fail=$((fail + 1)); echo "FAIL cvtbuild/$name: files written beside the sources"; }
 		golden "../cvtbuild/$name"
 	done
+	# gcon build of a .icn main file names the program without ".icn",
+	# as gcon help build says, and it prints what gcon run printed
+	d=$(ls -d "$here"/src/tests/cvtbuild/*/ | head -1)
+	rm -rf "$tmp/c" && cp -R "$d" "$tmp/c"
+	(cd "$tmp/c" && IPATH=$tmp/c/lib "$tmp/gcon" run main.icn) >"$tmp/r.out" 2>&1
+	if ! (cd "$tmp/c" && IPATH=$tmp/c/lib "$tmp/gcon" build main.icn) || [ ! -x "$tmp/c/main" ]; then
+		fail=$((fail + 1)); echo "FAIL gcon build main.icn: no program main"
+	elif (cd "$tmp/c" && ./main) >"$tmp/b.out" 2>&1; ! cmp -s "$tmp/r.out" "$tmp/b.out"; then
+		fail=$((fail + 1)); echo "FAIL gcon build main.icn: main does not print as gcon run main.icn"
+	fi
 fi
 
 ipl=$here/../icon/ipl

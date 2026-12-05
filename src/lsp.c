@@ -960,7 +960,7 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			bufputs(b, "{\"range\":");
 			jrange(b, &d->m, 0, 0);
 			bufputs(b, ",\"severity\":1,\"source\":\"gcon\",\"message\":");
-			const char *msg = "not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)";
+			const char *msg = "not a Gcon file: gcon lsp reads .gcn files (Gcon builds and runs Icon 9.5, but edits Gcon; gcon cvt converts it)";
 			json_string(b, msg, strlen(msg));
 			bufputc(b, '}');
 		}
