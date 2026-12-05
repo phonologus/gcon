@@ -12,6 +12,7 @@
 #include "driver.h"
 
 #include "compile.h"
+#include "cvt.h"
 #include "ipp.h"
 #include "lit.h"
 #include "sema.h"
@@ -293,11 +294,16 @@ static char *errline(const char *file, long line, const char *msg) {
 /* load preprocesses and parses the source of a file known as name.
  * Each file is preprocessed on its own, from the predefined symbols, as
  * icont translates each file on its own. */
+/* An Icon 9.5 program's files, converted (cvt_program): its .icn files
+ * are read as converted. NULL for a Gcon program. */
+static CvtSource *icnsrc;
+
 static Unit *load(const char *path, const char *name, const char *src, size_t n, const StrVec *incpath, int npre) {
 	Unit *u = xcalloc(1, sizeof *u);
 	u->path = xstrndup(path, strlen(path));
 	u->name = xstrndup(name, strlen(name));
-	PPOptions o = {predefined, ones, npre, incpath->v, incpath->n};
+	PPOptions o = {predefined, ones, npre, incpath->v, incpath->n,
+		icnsrc ? icnsrc->source : NULL, icnsrc ? icnsrc->ctx : NULL};
 	u->pp = ipp_preprocess(u->name, src, n, &o);
 	for (size_t i = 0; i < u->pp->errs.n; i++)
 		VPUSH(u->errs, ipp_error(&u->pp->errs.v[i]));
@@ -328,13 +334,24 @@ static bool hasmain(Unit *u) {
  * name.u1: each
  * directory, with a "/" added if it lacks one, and the last component of
  * the name (common/filepart.c). */
+static void findext(StrVec *c, const char *name, const char *ext, const StrVec *libpath);
+
 static StrVec findlink(const char *name, const StrVec *libpath) {
 	StrVec c = {0};
+	/* an Icon 9.5 program links its .icn files first, as icont, then
+	 * Gcon's (its library's ports of the IPL's) */
+	if (icnsrc)
+		findext(&c, name, ".icn", libpath);
+	findext(&c, name, ".gcn", libpath);
+	return c;
+}
+
+static void findext(StrVec *c, const char *name, const char *ext, const StrVec *libpath) {
 	Buf file = {0};
 	bufputs(&file, name);
-	bufputs(&file, ".gcn");
+	bufputs(&file, ext);
 	if (isfile(file.b))
-		VPUSH(c, file.b);
+		VPUSH(*c, file.b);
 	const char *base = strrchr(file.b, '/');
 	base = base ? base + 1 : file.b;
 	for (size_t i = 0; i < libpath->n; i++) {
@@ -348,17 +365,36 @@ static StrVec findlink(const char *name, const StrVec *libpath) {
 			bufputc(&p, '/');
 		bufputs(&p, base);
 		if (isfile(p.b))
-			VPUSH(c, p.b);
+			VPUSH(*c, p.b);
 	}
-	return c;
 }
 
 Front *front_end(const char *path, const char *src, size_t n, const Config *c, StrVec *errs) {
-	/* Gcon reads only .gcn files: Icon 9.5 is icon95's (design/design.md,
-	 * "Decision (Sean, 2026-12-04): Gcon links no .icn at all") */
-	if (!lex_gconfile(path)) {
+	/* Gcon source is a .gcn file; a whole program of Icon 9.5, from its
+	 * .icn main file, is built as gcon cvt converts it (design/design.md,
+	 * "Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
+	 * cvt"), its lines and file names its own */
+	StrVec cvterrs = {0};
+	size_t pn = strlen(path);
+	if (pn > 4 && !strcmp(path + pn - 4, ".icn")) {
+		static CvtSource cs;
+		/* what cvt cannot decide is reported once the files are read and
+		 * linked without errors of their own (a link to nothing, a syntax
+		 * error), which come first */
+		cvt_program(path, c, &cs, &cvterrs);
+		icnsrc = &cs;
+		if (!cs.source(cs.ctx, path, &src, &n)) {
+			for (size_t i = 0; i < cvterrs.n; i++) /* the main file unread */
+				VPUSH(*errs, cvterrs.v[i]);
+			Buf m = {0};
+			bufprintf(&m, "%s: not converted", path);
+			if (!errs->n)
+				VPUSH(*errs, m.b);
+			return NULL;
+		}
+	} else if (!lex_gconfile(path)) {
 		Buf m = {0};
-		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)", path);
+		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files, and whole programs of Icon 9.5 from .icn files", path);
 		VPUSH(*errs, m.b);
 		return NULL;
 	}
@@ -443,11 +479,19 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 						break;
 					}
 					Buf b = {0};
-					if (!readfile(cands.v[m], &b))
+					size_t cn = strlen(cands.v[m]);
+					bool icn = cn > 4 && !strcmp(cands.v[m] + cn - 4, ".icn");
+					if (icn) { /* an Icon 9.5 file of the program, converted */
+						const char *s;
+						size_t sn;
+						if (!icnsrc->source(icnsrc->ctx, cands.v[m], &s, &sn))
+							continue;
+						bufadd(&b, s, sn);
+					} else if (!readfile(cands.v[m], &b))
 						continue;
 					Buf uname = {0};
 					bufputs(&uname, name);
-					bufputs(&uname, ".gcn");
+					bufputs(&uname, icn ? ".icn" : ".gcn");
 					Unit *cu = load(cands.v[m], uname.b, b.b, b.n, &incpath, npredef(c));
 					if (!hasmain(cu)) {
 						found = cu;
@@ -459,7 +503,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					long line;
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
 					Buf m = {0};
-					bufprintf(&m, "cannot resolve reference to file '%s.gcn'", name);
+					bufprintf(&m, "cannot resolve reference to file '%s%s'", name, icnsrc ? ".icn" : ".gcn");
 					VPUSH(*errs, errline(file, line, m.b));
 				} else if (found) {
 					char *af = pathabs(found->path);
@@ -473,6 +517,9 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 			}
 		}
 	}
+	if (!errs->n) /* what cvt could not decide, once nothing else is wrong */
+		for (size_t i = 0; i < cvterrs.n; i++)
+			VPUSH(*errs, cvterrs.v[i]);
 	if (errs->n)
 		return NULL;
 	SemaFile **files = xcalloc(units.n, sizeof *files);
@@ -674,7 +721,7 @@ const char *findvm(const char *root, const char **from) {
  * the path without ".gcn", made to name a file ("./x" for "x"). */
 static char *progname(const char *path) {
 	size_t n = strlen(path);
-	if (lex_gconfile(path))
+	if (lex_gconfile(path) || (n > 4 && !strcmp(path + n - 4, ".icn")))
 		n -= 4;
 	Buf b = {0};
 	if (!memchr(path, '/', n))

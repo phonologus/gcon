@@ -43,7 +43,7 @@ status 2
 stat nosuch.gcn: no such file or directory
 status 2
 == icn
-icon.icn: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)
+icon.icn: not a Gcon file: gcon fmt formats .gcn files (Gcon builds and runs Icon 9.5, but formats Gcon; gcon cvt converts it)
 status 2
 == broken
 a/broken.gcn:

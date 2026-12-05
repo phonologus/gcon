@@ -1,0 +1,7 @@
+# An included Icon 9.5 file, converted as it is read: its global with.
+$include "defs.icn"
+
+procedure main()
+   with := GREETING
+   write(with)
+end

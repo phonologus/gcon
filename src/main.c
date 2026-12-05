@@ -225,6 +225,12 @@ static int vet(int argc, char **argv) {
 	bool found = false;
 	for (; i < argc; i++) {
 		const char *path = argv[i];
+		size_t pl = strlen(path);
+		if (pl > 4 && !strcmp(path + pl - 4, ".icn")) { /* Gcon builds 9.5 but does not vet it */
+			fprintf(stderr, "gcon vet: %s: not a Gcon file: gcon vet checks .gcn files (Gcon builds and runs Icon 9.5, but vets Gcon; gcon cvt converts it)\n", path);
+			status = 2;
+			continue;
+		}
 		FILE *fp = fopen(path, "rb");
 		if (!fp) {
 			fprintf(stderr, "gcon vet: open %s: %s\n", path, strerror(errno));

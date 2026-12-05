@@ -11,8 +11,9 @@ Hovers show the reference's entries (`gcon doc ref/index`), which come
 with Gcon: for Icon 9.5's built-ins, the text of *The Icon Programming
 Language*'s reference manual, in the public domain.
 
-The extensions claim `.gcn` files, as the language Gcon; for Icon 9.5's
-`.icn` files, use [icon95](https://github.com/phonologus/icon95)'s.
+The extensions claim `.gcn` files, as the language Gcon (Gcon builds
+and runs Icon 9.5's `.icn` files, but is no editor's language for
+them); for `.icn` files, use [icon95](https://github.com/phonologus/icon95)'s.
 Gcon's built-in functions (`uchar`, `uord`, `uset`, `uvalid`, ...) are
 coloured by the language server's semantic tokens, which an editor
 lays over the grammar's colours (the grammars name Icon 9.5's).

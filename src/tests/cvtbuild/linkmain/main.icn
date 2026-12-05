@@ -1,0 +1,7 @@
+# link util: util.icn here declares main, so, as icont, the link passes
+# over it to lib/util.icn (IPATH).
+link util
+
+procedure main()
+   write(utility())
+end

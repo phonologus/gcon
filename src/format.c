@@ -1485,7 +1485,7 @@ static void process(const char *name, FILE *in) {
 static void processfile(const char *path) {
 	if (!lex_gconfile(path)) {
 		Buf m = {0};
-		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files (Icon 9.5 source is icon95's)", path);
+		bufprintf(&m, "%s: not a Gcon file: gcon fmt formats .gcn files (Gcon builds and runs Icon 9.5, but formats Gcon; gcon cvt converts it)", path);
 		report(m.b);
 		return;
 	}

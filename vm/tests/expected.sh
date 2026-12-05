@@ -4,10 +4,10 @@
 # tests/expected/SUITE/NAME.out and NAME.err (SUITE is the program's
 # directory and its parent, as "tests-general"). FILE.dat beside a
 # program, if present, is its standard input. Each program is Icon 9.5,
-# presented as Gcon (tools/asgcn.sh: its directory copied, FILE.icn as
-# FILE.gcn), linking Arizona's Icon Program Library presented the same
-# way (../../icon/ipl/procs, incl); the source file names in the
-# recordings are the .gcn files'.
+# built as it is (gcon build of a .icn program: design/design.md,
+# "Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
+# cvt"), linking Arizona's Icon Program Library as it is
+# (../../icon/ipl/procs, incl, as IPATH and LPATH).
 #
 #   tests/expected.sh [file.icn | dir] ...          check (default:
 # ../../icon/tests/general
@@ -27,8 +27,10 @@
 # "Macintosh" in &features) is marked NAME.macos with the reason, and
 # skipped elsewhere.
 #
-# With CVT set, each directory is converted by gcon cvt instead, with
-# the IPL's procs and incl it links (src/tests/cvt.sh).
+# With CVT set, each directory is copied and converted by gcon cvt
+# instead, writing .gcn files, with the IPL's procs and incl it links,
+# and the .gcn files built; the names of the sources in what they
+# print, .gcn, are read as .icn (src/tests/cvt.sh).
 #
 # Needs gcon ($GCON, or built from $GCONSRC, default this checkout).
 set -u
@@ -51,10 +53,13 @@ fi
 t=${TIMEOUT:-10}
 src=$(cd "${GCONSRC:-$here/..}" && pwd) || exit 2
 ipl=$here/../../icon/ipl
-if [ -d "$ipl" ]; then
-	sh "$src/tools/asgcn.sh" "$ipl/procs" "$tmp/ipl/procs"
-	sh "$src/tools/asgcn.sh" "$ipl/incl" "$tmp/ipl/incl"
+if [ -d "$ipl" ] && [ "${CVT:-}" ]; then
+	mkdir -p "$tmp/ipl"
+	cp -R "$ipl/procs" "$ipl/incl" "$tmp/ipl/"
 	IPATH=$tmp/ipl/procs LPATH=$tmp/ipl/incl
+	export IPATH LPATH
+elif [ -d "$ipl" ]; then
+	IPATH=$(cd "$ipl/procs" && pwd) LPATH=$(cd "$ipl/incl" && pwd)
 	export IPATH LPATH
 fi
 [ $# -gt 0 ] || set -- "$here/../../icon/tests/general" "$here/../../icon/ipl/progs"
@@ -64,20 +69,25 @@ done | sort >"$tmp/list"
 
 pass=0 fail=0 skip=0 none=0 recorded=0
 
-# run DIR NAME OUT VM...: build NAME.gcn in DIR and run it in a fresh
-# directory as ./NAME, output in OUT.out and OUT.err (with the status).
-# Status 2: not built; 142: timed out.
+# run DIR NAME OUT VM...: build NAME.icn (NAME.gcn, with CVT) in DIR and
+# run it in a fresh directory as ./NAME, output in OUT.out and OUT.err
+# (with the status). Status 2: not built; 142: timed out.
 run() {
 	d=$1 name=$2 o=$3
 	shift 3
 	w=$tmp/w && rm -rf "$w" && mkdir -p "$w"
 	in=/dev/null
 	[ -f "$d/$name.dat" ] && in=$d/$name.dat
-	if ! (cd "$d" && "$GCON" build -o "$w/$name" "$name.gcn") >/dev/null 2>&1; then
+	if ! (cd "$d" && "$GCON" build -o "$w/$name" "$name.$ext") >/dev/null 2>&1; then
 		return 2
 	fi
 	(cd "$w" && "$tmp/timeout" "$t" "$@" "./$name" <"$in" >"$o.out" 2>"$o.err")
 	s=$?
+	if [ "${CVT:-}" ]; then # the sources' names, the .icn files'
+		for x in "$o.out" "$o.err"; do
+			LC_ALL=C sed 's/\.gcn\([^A-Za-z0-9_]\)/.icn\1/g; s/\.gcn$/.icn/' "$x" >"$x.icn" && mv "$x.icn" "$x"
+		done
+	fi
 	echo "status $s" >>"$o.err"
 	[ $s -eq 142 ] && return 142
 	return 0
@@ -87,17 +97,19 @@ while read -r f; do
 	d=$(cd "$(dirname "$f")" && pwd)
 	name=$(basename "$f" .icn)
 	suite=$(basename "$(dirname "$d")")-$(basename "$d")
-	# the directory presented as Gcon, once
-	g=$tmp/src/$suite
-	if [ ! -d "$g" ]; then
-		sh "$src/tools/asgcn.sh" "$d" "$g"
-		# CVT: converted by gcon cvt, with the IPL it links, in place
-		if [ "${CVT:-}" ]; then
+	ext=icn
+	# CVT: the directory copied and converted by gcon cvt, once
+	if [ "${CVT:-}" ]; then
+		ext=gcn
+		g=$tmp/src/$suite
+		if [ ! -d "$g" ]; then
+			mkdir -p "$tmp/src"
+			cp -R "$d" "$g"
 			"$GCON" cvt -f "$tmp/ipl/procs" "$tmp/ipl/incl" "$g" >>"$tmp/cvt.notes" 2>&1
 			[ $? -le 1 ] || echo "gcon cvt failed on $d" >&2
 		fi
+		d=$g
 	fi
-	d=$g
 	e=$exp/$suite/$name
 	case $mode in
 	accept)

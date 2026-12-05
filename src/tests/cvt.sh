@@ -12,6 +12,8 @@
 #     ported by hand (lib/gcon) come out as the port has them, but for
 #     the port's own lines (its provenance blocks, and keysyms'
 #     _X_KEYSYMS, which cvt reports).
+#   - gcon run of whole Icon 9.5 programs, each directory of
+#     src/tests/cvtbuild: output, errors and status, in NAME.golden.
 #   - The programs vm/tests/expected.sh runs (Icon's tests and the
 #     IPL's programs) converted by cvt (CVT=1), against their
 #     recordings.
@@ -72,6 +74,24 @@ done
 	done
 } >"$tmp/g.out" 2>&1
 golden cli
+
+
+# gcon run of a whole Icon 9.5 program (cvt_program): each directory of
+# src/tests/cvtbuild, its main.icn run there with IPATH its lib: the
+# output, errors and status, in src/tests/cvtbuild/NAME.golden; nothing
+# written beside the sources.
+if [ -x "$here/libexec/gcon-vm" ]; then
+	for d in "$here"/src/tests/cvtbuild/*/; do
+		name=$(basename "$d")
+		rm -rf "$tmp/c" && cp -R "$d" "$tmp/c"
+		(cd "$tmp/c" && IPATH=$tmp/c/lib "$tmp/gcon" run main.icn) >"$tmp/g.out" 2>&1
+		echo "status $?" >>"$tmp/g.out"
+		(cd "$d" && find . | sort) >"$tmp/before"
+		(cd "$tmp/c" && find . | sort) >"$tmp/after"
+		cmp -s "$tmp/before" "$tmp/after" || { fail=$((fail + 1)); echo "FAIL cvtbuild/$name: files written beside the sources"; }
+		golden "../cvtbuild/$name"
+	done
+fi
 
 ipl=$here/../icon/ipl
 if [ -d "$ipl" ]; then

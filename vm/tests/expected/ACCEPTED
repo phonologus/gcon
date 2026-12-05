@@ -50,7 +50,8 @@ ipl-progs/ifncsgen       (2026-12-04) run as Gcon (step 4): function()
                          generates Gcon's built-ins too, so their wrappers
                          are written
 tests-general/tracer     (2026-12-04) run as Gcon (step 4): &file is
-                         tracer.gcn
+                         tracer.gcn; again tracer.icn since 2026-12-05,
+                         built as it is (gcon build of .icn)
 ipl-progs/igrep          (2026-12-05) built again: a global declared in
                          two files is one variable, as in Icon (Sean);
                          its run is iconx's, checked

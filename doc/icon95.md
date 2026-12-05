@@ -3,11 +3,28 @@
 Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
 right at home, but Gcon adds a few things of its own to the
 language: Unicode, and names private to a file. Gcon source is a
-`.gcn` file, and Gcon reads no other: Icon 9.5 source, a `.icn` file,
-is [icon95](https://github.com/phonologus/icon95)'s, Icon 9.5 exactly
-on Gcon's runtime, display servers and tools. Beyond the language Gcon
+`.gcn` file. Gcon also builds and runs whole programs of Icon 9.5,
+`.icn` files, converting them as `gcon cvt` does, behind the scenes
+([Icon 9.5 programs](#icon-95-programs)); for Icon 9.5 exactly there is
+[icon95](https://github.com/phonologus/icon95), on Gcon's runtime,
+display servers and tools. Beyond the language Gcon
 differs in graphics, a few corners of how a program runs, and the
 toolchain.
+
+## Icon 9.5 programs
+
+`gcon build prog.icn` and `gcon run prog.icn` build a whole program
+of Icon 9.5: `prog.icn`, the `.icn` files it links (in the current
+directory, then on `IPATH`, so Arizona's Icon Program Library links
+as it is) and the `.icn` files it `$include`s. Each is converted as
+`gcon cvt` converts it, in memory, keeping every line where it was:
+errors, `&file`, `&line` and tracebacks name the Icon source. Links
+not found as `.icn` files find Gcon's library, its ports of the IPL's
+files among them. What `cvt` cannot decide is the build's error, and
+nothing is written beside the sources (`gcon cvt` writes `.gcn`
+files to keep). `_X_WINDOW_SYSTEM` is never defined: a program runs
+as on an Icon built without X11. Gcon builds Icon 9.5; it has no
+formatter, language server or `vet` for it.
 
 ## Unicode
 

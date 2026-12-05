@@ -4149,3 +4149,59 @@ driver, with `f->pc` stored and `C[k].l1` reloaded around each; gcon-jit
 reached twice trunk only after fast calls and its inline field and
 subscript paths. Next, if Sean wants it: a profile of nbody and phwbi
 native, then those paths inline, before the stop rule is applied.
+
+**Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
+cvt.** `gcon build` and `gcon run` take `.icn` source again, whole
+programs of Icon 9.5, by running `cvt` over them as a first pass,
+behind the scenes. No `fmt`, `lsp` or `vet` for `.icn` (each refuses
+it, naming `cvt`): Gcon is not a development environment for 9.5, but
+it runs 9.5 automatically. And a sniff test for the language: a change
+to Gcon that a simple, mechanical `cvt` rule cannot carry from 9.5 is
+a step too far. "Builds `.icn` programs" first, before the native
+spike's second round, to make testing and benchmarking easier.
+
+**Built (2026-12-05).** `cvt_program` (`src/cvt.c`), called by
+`front_end` (`src/driver.c`) for a `.icn` main file:
+
+- *The program.* The main file, then the `.icn` files its files link
+  and `$include`, transitively (`collect`), found as icont finds them:
+  the name as given (the current directory), then by its last
+  component in each directory of `IPATH`, a file declaring `main`
+  passed over (`proglink`, as icont passes over a program never
+  translated to ucode: codeobj's `link gener` must not take
+  `progs/gener.icn`); includes on `LPATH`. A link not found as a
+  `.icn` file finds Gcon's library, as a `.gcn` program's does; the
+  driver's `findlink` searches `.icn` before `.gcn` for an Icon
+  program. A `.gcn` program never links `.icn` (Claude's conservative
+  reading; widen it if wanted).
+- *In memory, every line kept.* Nothing is written; the converted
+  texts are kept by absolute path, and the front end and the
+  preprocessor (`PPOptions.source`, for `$include`) read them in place
+  of the files. The `local` declaration cvt adds for a built-in's name
+  goes on the line of the procedure's first token, never a line of its
+  own; comments are left alone, and an `$include` of a `.icn` file of
+  the program stays as written. Errors, `&file`, `&line`, `&progname`
+  and tracebacks name the Icon source: a linked file is `name.icn` in
+  the program, as a `.gcn` one is `name.gcn`.
+- *Errors.* What cvt cannot decide is the build's error ("... (gcon
+  cvt)"), but only once the front end has none of its own: a link to
+  nothing and a syntax error are more basic, and reported as for Gcon.
+  Two reports are not errors in a build: `_X_WINDOW_SYSTEM` (never
+  defined: a program runs as on an Icon built without X11; Icon's own
+  `features` and `prepro` test it), and a file not parsed whole (the
+  build's parser reports it, with its line).
+- *Tests.* `vm/tests/expected.sh` builds Icon's tests and the IPL's
+  programs as they are, with Arizona's IPL on `IPATH`: 318 of 318; its
+  14 recordings that name a source now name the `.icn` file (only the
+  names changed: 198 lines each way); `CVT=1` still builds `cvt`'s
+  written `.gcn` files, the names read back as `.icn`: 318 of 318.
+  `conformance.sh` builds Icon's suite as it is: 86 of 89, as before,
+  with no rename of `tracer`'s `&file`. `benchlib.sh` (so `bmark.sh`
+  and `shootout.sh`), `bench.sh`, `strbench.sh` and `arizona.sh`
+  build `.icn` directly; `asgcn.sh` stays for the tests of Gcon's own
+  tools over Icon's corpus (fmt, lsp, vet, `self/`). `src/tests/cvt.sh`
+  runs the cases of `src/tests/cvtbuild` (the conversions together,
+  `&file` and an error's line; a link passing over a program; an
+  included file; the errors' order; Gcon's library) and checks that
+  nothing is written beside them. The skipped programs that still do
+  not build link `cfunc`, gone by decision.

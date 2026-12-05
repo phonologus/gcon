@@ -35,6 +35,11 @@ typedef struct PPOptions {
 	 * (icont's LPATH, split) */
 	const char *const *incpath;
 	size_t nincpath;
+	/* where set, the text of a file to read in place of the file at
+	 * path (an Icon 9.5 file converted: gcon build of .icn): true if it
+	 * gives one */
+	bool (*source)(void *ctx, const char *path, const char **data, size_t *n);
+	void *sourcectx;
 } PPOptions;
 
 /* An error, as icont reports them: "File %s; Line %d # %s". */

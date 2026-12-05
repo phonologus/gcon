@@ -1,0 +1,6 @@
+# The IPL's strings, linked from Gcon's library (lib/gcon's port).
+link strings
+
+procedure main()
+   write(reverse("abc"), " ", replace("a-b-c", "-", "+"))
+end

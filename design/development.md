@@ -27,7 +27,7 @@ on standard error). Scripts are sh, sed and awk.
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
 | `tools/iconx` | builds the reference icont and iconx; generates expected test output |
 | `tools/release.sh` | makes a release: the versioned files, the grammar, Zed's pin, the tag (below, "Releases") |
-| `tools/asgcn.sh` | presents Icon 9.5 source as Gcon, for the tests against Icon's corpus and oracles |
+| `tools/asgcn.sh` | presents Icon 9.5 source as Gcon (`.gcn` files), for the tests of Gcon's own tools (fmt, lsp, vet, `self/`) over Icon's corpus; the tests that build Icon's programs build the `.icn` files as they are |
 | `editors/` | editor support: the tree-sitter grammar, the Zed and VS Code extensions; not built by `build.sh` ([editors/README.md](../editors/README.md)) |
 | `doc/` | the documentation, Markdown (`gcon doc`; below, "Documentation"); `doc/html` is built by `build.sh`, not committed |
 | `design/` | design notes: [design.md](design.md) (decisions and their reasons), this file, [syntax.md](syntax.md) |
