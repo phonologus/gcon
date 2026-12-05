@@ -1,0 +1,268 @@
+# A small troff-like macro expander: the benchmark of tests/macro.sh,
+# string munging as a macro processor does it, under a step named by
+# the first argument (bytes or codepoints), reading the files named by
+# the rest and writing the formatted text.
+#
+# Requests: .de NAME (a macro, to ".."), .ds NAME STRING, .nr NAME N
+# [INCR], .br, .sp [N], .ll N, .in N, .ce [N], .ft (ignored), .if
+# 'A'B' LINE and .if !'A'B' LINE, and .NAME ARGS calling a macro, whose
+# body sees its arguments as \$1 ... \$9 and \$*. Escapes: \*x, \*(xx,
+# \*[name] (strings, expanded again), \nx, \n(xx, \n[name], \n+[name]
+# (registers, \n+ incremented first), \f (fonts, dropped), \(xx and
+# \[name] (characters: em, lq, rq, bu, de, mu, co), \e, \&, \ (a space).
+# Text is filled and justified to the line length less the indent,
+# measured in the step's elements: under &bytes a line of UTF-8 text
+# is narrower than it looks, under &codepoints as wide as it looks
+# (graphemes aside). A step is lexical, so every procedure that
+# measures or scans opens with "with step do".
+
+record source(lines, i, args)
+
+global step, macros, strs, regs, incrs, chars, sources
+global ll, indent, centre, words, width
+
+procedure main(a)
+   local name, f, lines, line
+   name := get(a) | stop("usage: macro bytes|codepoints FILE...")
+   step := case name of {
+      "bytes":      &null
+      "codepoints": &codepoints
+      default:      stop("macro: no step ", name)
+   }
+   macros := table()
+   strs := table()
+   regs := table(0)
+   incrs := table(1)
+   chars := table()
+   chars["em"] := "—"; chars["lq"] := "“"; chars["rq"] := "”"
+   chars["bu"] := "•"; chars["de"] := "°"; chars["mu"] := "×"; chars["co"] := "©"
+   ll := 65
+   indent := 0
+   centre := 0
+   words := []
+   width := 0
+   sources := []
+   every f := !a do {
+      f := open(f) | stop("macro: cannot open ", f)
+      lines := []
+      while put(lines, read(f))
+      close(f)
+      push(sources, source(lines, 1))
+      while line := nextline() do
+         dispatch(line)
+   }
+   brk()
+end
+
+# nextline is the next line of the innermost source, a macro's with its
+# arguments in place, or fails when every source is done.
+procedure nextline()
+   local src, line
+   while src := sources[1] do {
+      if line := src.lines[src.i] then {
+         src.i +:= 1
+         return if \src.args then subargs(line, src.args) else line
+      }
+      pop(sources)
+   }
+end
+
+# subargs puts a macro's arguments in place of \$1 ... \$9 and \$*.
+procedure subargs(s, args)
+   local r, c
+   with step do {
+      if not find("\\$", s) then
+         return s
+      r := ""
+      s ? {
+         while r ||:= tab(find("\\$")) do {
+            move(2)
+            c := move(1) | ""
+            r ||:= if c == "*" then join(args, " ") else (args[integer(c)] | "")
+         }
+         return r || tab(0)
+      }
+   }
+end
+
+procedure join(l, sep)
+   local r, x
+   r := ""
+   every x := !l do
+      r ||:= (if *r > 0 then sep else "") || x
+   return r
+end
+
+procedure dispatch(line)
+   with step do {
+      if line[1] == "." then
+         request(line[2:0])
+      else
+         text(expand(line))
+   }
+end
+
+# request does a request or calls a macro: s is the line after its ".".
+procedure request(s)
+   local name, rest, args, body, line, n, d, a, b, neg
+   with step do {
+      s ? {
+         name := tab(many(&letters ++ &digits)) | ""
+         tab(many(' '))
+         rest := tab(0)
+      }
+      case name of {
+         "": return # .\" a comment, or a bare .
+         "de": {
+            body := []
+            while (line := nextline()) & line ~== ".." do
+               put(body, line)
+            macros[rest] := body
+         }
+         "ds": rest ? {
+            name := tab(upto(' ') | 0)
+            tab(many(' '))
+            ="\""
+            strs[name] := tab(0)
+         }
+         "nr": {
+            args := parseargs(expand(rest))
+            regs[args[1]] := integer(args[2]) | 0
+            incrs[args[1]] := integer(args[3])
+         }
+         "br": brk()
+         "sp": {
+            brk()
+            every 1 to (integer(rest) | 1) do
+               emit("")
+         }
+         "ll": { brk(); ll := integer(expand(rest)) }
+         "in": { brk(); indent := integer(expand(rest)) }
+         "ce": { brk(); centre := integer(rest) | 1 }
+         "ft": &null
+         "if": expand(rest) ? {
+            neg := ="!" | &null
+            d := move(1)
+            a := tab(find(d))
+            move(1)
+            b := tab(find(d))
+            move(1)
+            tab(many(' '))
+            if (if a == b then /neg else \neg) then # equal and not negated, or negated and not equal
+               dispatch(tab(0))
+         }
+         default:
+            if body := \macros[name] then
+               push(sources, source(body, 1, parseargs(expand(rest))))
+      }
+   }
+end
+
+# parseargs splits a request's arguments at spaces, "quoted" ones whole.
+procedure parseargs(s)
+   local args
+   args := []
+   with step do
+      s ? while tab(many(' ')) | &null & not pos(0) do
+         put(args, if ="\"" then 1(tab(find("\"") | 0), move(1) | &null) else tab(upto(' ') | 0))
+   return args
+end
+
+# expand interprets a line's escapes; a string interpolated is expanded
+# in its turn, to a depth.
+procedure expand(s, depth)
+   local r, c, nm
+   /depth := 0
+   with step do {
+      if depth > 8 | not upto('\\', s) then
+         return s
+      r := ""
+      s ? {
+         while r ||:= tab(upto('\\')) do {
+            move(1)
+            c := move(1) | break
+            case c of {
+               "*": r ||:= expand(\strs[escname()], depth + 1)
+               "n": {
+                  if ="+" then {
+                     nm := escname()
+                     regs[nm] +:= incrs[nm]
+                  } else
+                     nm := escname()
+                  r ||:= regs[nm]
+               }
+               "f":     escname()
+               "(":     r ||:= \chars[move(2)]
+               "[":     r ||:= \chars[1(tab(find("]")), move(1))]
+               "e":     r ||:= "\\"
+               "&":     &null
+               default: r ||:= c
+            }
+         }
+         return r || tab(0)
+      }
+   }
+end
+
+# escname reads an escape's name: x, (xx or [name].
+procedure escname()
+   with step do {
+      if ="(" then
+         return move(2)
+      if ="[" then
+         return 1(tab(find("]")), move(1))
+      return move(1)
+   }
+end
+
+# text fills a line of text: its words onto output lines, each
+# justified when the next word would not fit; or centres it, or
+# breaks at an empty line.
+procedure text(s)
+   local w
+   with step do {
+      if centre > 0 then {
+         centre -:= 1
+         return emit(center(trim(s), ll - indent))
+      }
+      if *s = 0 then {
+         brk()
+         return emit("")
+      }
+      s ? while tab(many(' ')) | &null & w := tab(upto(' ') | 0) & *w > 0 do {
+         if *words > 0 & width + 1 + *w > ll - indent then
+            justify()
+         width +:= (if *words > 0 then 1 else 0) + *w
+         put(words, w)
+      }
+   }
+end
+
+# justify writes the words collected, spaces added between them to fill
+# the line, the extra ones to the leftmost gaps.
+procedure justify()
+   local line, gaps, extra, i
+   with step do {
+      gaps := *words - 1
+      extra := ll - indent - width
+      line := get(words)
+      i := 0
+      while line ||:= repl(" ", 1 + (if gaps > 0 then extra / gaps + (if (i +:= 1) <= extra % gaps then 1 else 0) else 0)) || get(words)
+      emit(line)
+      width := 0
+   }
+end
+
+# brk writes the words collected as they are, not justified.
+procedure brk()
+   if *words > 0 then {
+      emit(join(words, " "))
+      while get(words)
+      width := 0
+   }
+end
+
+procedure emit(s)
+   write(repl(" ", indent), s)
+end
+status 0

@@ -4310,3 +4310,46 @@ Gatekeeper's for a downloaded copy (a Developer ID and notarization,
 as for gcon-vm itself). Open then: graphics (the display server is an
 executable of its own: found from an installation, or carried and
 unpacked), and whether the script form stays.
+
+**Decision (Sean, 2026-12-05): `self/` is frozen, a workload, not a
+compiler.** Gcon keeps one compiler, the C. Why (Claude's analysis,
+agreed): nothing uses `self/`'s compiler (`gcon build`, `fmt`, `vet`,
+`lsp`, `doc` and `cvt` all run on the C front end), so keeping it in
+step doubled every language change for a second oracle; moving the
+front end to Gcon instead would take the tools with it (about 7,800
+lines of C over the front end's tree) and costs about 17 times the
+time (0.17 s against 0.01 s for build.gcn's 4,020 lines; about 0.4 s
+an edit for the language server on a vib-sized program, against 25
+ms); and Gcon's language changes are mostly the runtime's (usets,
+ksets, steps), C whatever the front end is in, and were made in the C
+first every time. Self-hosting proved what it set out to (a real
+program of 4,300 lines in Gcon; Icon's one namespace, met four times,
+gave the underscore rule and two of vet's checks).
+
+- The tag `self-hosted` (at 3f52dde, pushed) keeps it as it was:
+  byte-identical with the C at three stages, and its six tests
+  (`lex`, `parse`, `sema` against icont, `pp`, `compile`, `build`
+  against the C), all passing there.
+- `self/`'s programs and sources stay, unchanged: they are the
+  workload's inputs as well as its program. `self/tests/workload.sh`
+  builds them with today's gcon and runs lex, parse, pp, sema and dis
+  over every file of the Icon tree (frozen: a read-only clone), `self/`
+  and the lexer's probes, and build over `self/`'s mains against a
+  frozen root (`self/tests/root`, `lib/gcon/gcon.gcn` as it was); what
+  they print, and the fixed point, are checked against what they
+  printed at the freeze (`self/tests/sums`, 166 sums), not against
+  the C. It is a runtime test (a large program whose output must not
+  change) and a benchmark (lex and parse over the IPL's procs, 46,141
+  lines, about 0.34 s each; build of build.gcn 0.17 s).
+- Gone: the tests against the C and icont, and `self/builtins.sh`
+  (`builtins.gcn` is frozen). The decision of 2026-12-04, the
+  bootstrap as a ready-built `build`, lapses: there is no Gcon
+  compiler to bootstrap. The native back end's generator (branch
+  `native`, parked) runs on the self-hosted front end; that branch
+  keeps its own copy.
+- Should the language change so that `self/` no longer compiles (a
+  new reserved word it uses as a name), it is mended as any test
+  program would be, and its sums recorded again if what it prints
+  must change; it never follows the language otherwise.
+- If self-hosting comes back as a goal, it is with a second engine
+  (the native back end) that closes most of the 17 times.

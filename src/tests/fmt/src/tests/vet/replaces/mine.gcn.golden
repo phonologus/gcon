@@ -1,0 +1,6 @@
+# Replaces the built-in tab, for the files that link it: replaces/caller.gcn
+# and the main file mean this tab, so there is no finding.
+procedure tab(n)
+   return repl(" ", n)
+end
+status 0

@@ -1,0 +1,24 @@
+# A procedure, record or global named as a built-in function replaces it
+# in every file of the program. Reported where other files use the name:
+# replaces/lib.gcn calls move and reads seq, meaning the built-ins, but
+# gets this file's procedure move and record seq. trim is replaced too,
+# but used only here: deliberate, no finding; and replaces/lib.gcn's own
+# private _left is no replacement at all. replaces/mine.gcn replaces tab
+# for replaces/caller.gcn and this file, both of which link it: meant.
+link "replaces/lib", "replaces/mine", "replaces/caller"
+
+record seq(a, b)
+
+procedure move(n)
+   return n + 1
+end
+
+procedure trim(s)
+   return s
+end
+
+procedure main()
+   write(move(1), " ", trim("x "), " ", lib("abc"), " ", image(upto))
+   write(tab(1), indented("y"))
+end
+status 0

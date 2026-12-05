@@ -1,0 +1,39 @@
+# Table element variables kept within an expression while the table
+# changes under them: a deletion, growth and compaction, a re-insertion,
+# a default, a key equal but not the same string.
+procedure main()
+   t := table(0)
+   every k := !["a", "b", "c", "d"] do t[k] := *k
+   t["b"] +:= 10
+   write("b ", t["b"])
+   t["b"] := (delete(t, "b"), 7) # read nothing, then re-insert
+   write("re-inserted ", t["b"], " ", *t)
+   t["b"] +:= (delete(t, "b"), 100) # read 8, delete, store 108
+   write("augmented over a delete ", t["b"], " ", *t)
+   every k := !"acd" do delete(t, k)                 # dead entries
+   t["b"] +:= (every t[string(1 to 300)] := 1, 1000) # grows, compacts
+   write("over growth ", t["b"], " ", *t)
+   t["zz"] +:= (t["zz"] := 5, 1) # default read, then set
+   write("zz ", t["zz"], " ", *t)
+   s := "x" || "y"
+   t[s] := 1
+   t["x" || "y"] +:= 1
+   write("xy ", t["xy"], " ", *t)
+   every !t +:= 1
+   n := 0
+   every n +:= !t
+   write("sum ", n)
+   every k := key(t) do t[k] := (delete(t, k), 2) # each deleted under its variable
+   n := 0
+   every n +:= !t
+   write("each over a delete ", n, " ", *t)
+   t["p"] :=: t["q"]
+   t["p"] := 3
+   t["p"] :=: t["q"]
+   write("swap ", t["p"], " ", t["q"], " ", *t)
+   t2 := table()
+   every i := 1 to 1000 do t2[i % 7] := (/t2[i % 7] := 0) + i
+   every k := 0 to 6 do writes(t2[k], " ")
+   write()
+end
+status 0

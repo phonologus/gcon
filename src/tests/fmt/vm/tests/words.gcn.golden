@@ -1,0 +1,136 @@
+# words(s, i) is a user step: the end of the word-boundary segment of s
+# (UAX #29, "Word Boundaries") that begins at byte position i, so that
+# `with words do` cuts a string at Unicode's default word boundaries.
+# Written in Gcon, from the rules WB1 to WB999, for the step tests
+# (tests/steps.sh checks it against WordBreakTest.txt, and
+# tests/stepbench.sh times it): a real algorithm, as a user's step is.
+#
+# The rules see units: a character with the Extend, Format and ZWJ
+# characters that follow it (WB4), except a CR, LF or Newline, which
+# take none. A unit is a record of its bytes, its first character's
+# class and whether it ends in a ZWJ (WB3c).
+
+link wbclass
+
+record wbunit(i, j, cls, zwj)
+
+procedure words(s, i)
+   local prev, a, b, ri
+   wbinit()
+   a := _unit(s, i) | fail
+   ri := if a.cls == "RI" then 1 else 0
+   while b := _unit(s, a.j) do {
+      if _break(s, prev, a, b, ri) then return a.j
+      prev := a
+      a := b
+      ri := if a.cls == "RI" then ri + 1 else 0
+   }
+   return a.j
+end
+
+# break succeeds if the rules break between the units a and b, prev
+# before a in this segment (or &null), ri the run of Regional
+# Indicators that ends at a.
+procedure _break(s, prev, a, b, ri)
+   local c
+   if a.cls == "CR" & b.cls == "LF" then fail        # WB3
+   if a.cls == ("CR" | "LF" | "Newline") then return # WB3a
+   if b.cls == ("CR" | "LF" | "Newline") then return # WB3b
+   if \a.zwj & _extpict(s, b) then fail              # WB3c
+   if a.cls == "WSegSpace" & a.j = _next(s, a.i) & b.cls == "WSegSpace" then
+      fail                                                         # WB3d
+   if _ah(a) & _ah(b) then fail                                    # WB5
+   if _ah(a) & _midletq(b) & _ah(_unit(s, b.j)) then fail          # WB6
+   if _ah(\prev) & _midletq(a) & _ah(b) then fail                  # WB7
+   if a.cls == "Hebrew_Letter" & b.cls == "Single_Quote" then fail # WB7a
+   if a.cls == "Hebrew_Letter" & b.cls == "Double_Quote" &
+      (c := _unit(s, b.j)) & c.cls == "Hebrew_Letter" then fail # WB7b
+   if (\prev).cls == "Hebrew_Letter" & a.cls == "Double_Quote" &
+      b.cls == "Hebrew_Letter" then fail                # WB7c
+   if a.cls == "Numeric" & b.cls == "Numeric" then fail # WB8
+   if _ah(a) & b.cls == "Numeric" then fail             # WB9
+   if a.cls == "Numeric" & _ah(b) then fail             # WB10
+   if (\prev).cls == "Numeric" & _midnumq(a) & b.cls == "Numeric" then
+      fail # WB11
+   if a.cls == "Numeric" & _midnumq(b) & (c := _unit(s, b.j)) &
+      c.cls == "Numeric" then fail                        # WB12
+   if a.cls == "Katakana" & b.cls == "Katakana" then fail # WB13
+   if (_ah(a) | a.cls == ("Numeric" | "Katakana" | "ExtendNumLet")) &
+      b.cls == "ExtendNumLet" then fail # WB13a
+   if a.cls == "ExtendNumLet" &
+      (_ah(b) | b.cls == ("Numeric" | "Katakana")) then fail # WB13b
+   if a.cls == "RI" & b.cls == "RI" & ri % 2 = 1 then fail   # WB15, WB16
+   return                                                    # WB999
+end
+
+procedure _ah(u)
+   return u.cls == ("ALetter" | "Hebrew_Letter")
+end
+
+procedure _midletq(u)
+   return u.cls == ("MidLetter" | "MidNumLet" | "Single_Quote")
+end
+
+procedure _midnumq(u)
+   return u.cls == ("MidNum" | "MidNumLet" | "Single_Quote")
+end
+
+procedure _extpict(s, u)
+   return umember(wb_ExtPict, s[u.i:_next(s, u.i)])
+end
+
+# next is the end of the character at i (bytes; a byte that is not
+# UTF-8, alone).
+procedure _next(s, i)
+   return unext(s, i)
+end
+
+# unit is the unit that begins at i, if i is within s.
+procedure _unit(s, i)
+   local j, cls, zwj, k, c
+   if i > *s then fail
+   j := _next(s, i)
+   cls := _class(s[i:j])
+   zwj := if cls == "ZWJ" then 1
+   if cls == ("CR" | "LF" | "Newline") then return wbunit(i, j, cls)
+   while j <= *s do {
+      k := _next(s, j)
+      c := _class(s[j:k])
+      if c == ("Extend" | "Format" | "ZWJ") then {
+         zwj := if c == "ZWJ" then 1 else &null
+         j := k
+      } else break
+   }
+   return wbunit(i, j, cls, zwj)
+end
+
+# class is the Word_Break class of the character c (one UTF-8
+# character, or a byte), remembered.
+procedure _class(c)
+   static memo
+   initial memo := table()
+   return \memo[c] | (memo[c] := _lookup(c))
+end
+
+procedure _lookup(c)
+   if umember(wb_ALetter, c) then return "ALetter"
+   if umember(wb_Extend, c) then return "Extend"
+   if umember(wb_Numeric, c) then return "Numeric"
+   if umember(wb_Katakana, c) then return "Katakana"
+   if umember(wb_Hebrew_Letter, c) then return "Hebrew_Letter"
+   if umember(wb_Format, c) then return "Format"
+   if umember(wb_ZWJ, c) then return "ZWJ"
+   if umember(wb_Regional_Indicator, c) then return "RI"
+   if umember(wb_WSegSpace, c) then return "WSegSpace"
+   if umember(wb_MidLetter, c) then return "MidLetter"
+   if umember(wb_MidNum, c) then return "MidNum"
+   if umember(wb_MidNumLet, c) then return "MidNumLet"
+   if umember(wb_ExtendNumLet, c) then return "ExtendNumLet"
+   if umember(wb_Single_Quote, c) then return "Single_Quote"
+   if umember(wb_Double_Quote, c) then return "Double_Quote"
+   if umember(wb_CR, c) then return "CR"
+   if umember(wb_LF, c) then return "LF"
+   if umember(wb_Newline, c) then return "Newline"
+   return "Other"
+end
+status 0
