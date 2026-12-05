@@ -1,0 +1,11 @@
+w 3 20
+main.icn 10 ./main
+
+Run-time error 102
+File main.icn; Line 11
+numeric expected
+offending value: "abc"
+Traceback:
+main(list_1 = [])
+{"abc" + 1} from line 11 in main.icn
+status 1

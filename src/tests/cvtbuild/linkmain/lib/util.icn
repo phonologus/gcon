@@ -1,0 +1,3 @@
+procedure utility()
+   return "lib/util.icn"
+end

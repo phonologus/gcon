@@ -1,0 +1,3 @@
+File main.icn; Line 5 # expected "," or ")", found newline
+File main.icn; Line 2 # cannot resolve reference to file 'nothere.icn'
+status 1

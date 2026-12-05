@@ -345,6 +345,8 @@ static bool ppopen(PP *pp, const char *fname, const char *data, size_t n) {
 			pfatal(pp, "circular include", fname);
 			return true; /* treat as success */
 		}
+	if (!data && pp->opts->source)
+		pp->opts->source(pp->opts->sourcectx, fname, &data, &n);
 	if (!data) {
 		Buf b = {0};
 		if (!readall(fname, &b))

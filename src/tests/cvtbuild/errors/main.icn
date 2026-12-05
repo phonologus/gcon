@@ -1,0 +1,6 @@
+# A link to nothing, and a syntax error: each named by its .icn line.
+link nothere
+
+procedure main()
+   write("unreached"
+end

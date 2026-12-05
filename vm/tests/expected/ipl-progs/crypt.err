@@ -1,9 +1,9 @@
 
 Run-time error 103
-File crypt.gcn; Line 47
+File crypt.icn; Line 47
 string expected
 offending value: &null
 Traceback:
 main(list_1 = [])
-open(&null,"ur") from line 47 in crypt.gcn
+open(&null,"ur") from line 47 in crypt.icn
 status 1

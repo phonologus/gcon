@@ -103,9 +103,8 @@ bench_systems() {
 			${CC:-cc} -std=c11 -O2 -DGCON_VERSION='"test"' -I"$src/vm/src" -o "$tmp/gconbin/gcon" "$src"/src/*.c "$src/vm/src/gen_tables.c" || exit 2
 			GCON=$tmp/gconbin/gcon
 		fi
-		# the suites are Icon 9.5, which gcon reads presented as Gcon
-		asgcn=$(cd "${GCONSRC:-$here/..}" && pwd)/tools/asgcn.sh
-		bench_add gcon "f=%s; sh $asgcn \$f \${f%.icn}.gcn && $GCON build -o %o \${f%.icn}.gcn" "${VM:-$here/bin/gcon-vm} %o" ;;
+		# the suites are Icon 9.5, which gcon builds as they are
+		bench_add gcon "$GCON build -o %o %s" "${VM:-$here/bin/gcon-vm} %o" ;;
 	esac
 	[ "${JCONT:-}" ] && bench_add jcon "$JCONT -s -o %o %s" "%o"
 	i=1

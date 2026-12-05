@@ -1,10 +1,18 @@
-usage: gcon build [-nographics] [-o out] file.gcn
+usage: gcon build [-nographics] [-o out] file.gcn | file.icn
 
 Build translates the Gcon source file and the files it links into one
 executable file. By default the file is named as icont names its
-output: the source file's name without ".gcn", in the current
-directory. Gcon reads only .gcn files: Icon 9.5 source, a .icn file,
-is icon95's (gcon help icon95).
+output: the source file's name without ".gcn" (or ".icn"), in the
+current directory.
+
+A .icn file is the main file of a whole program in Icon 9.5, which is
+built as gcon cvt converts it, in memory: the .icn files it links and
+$includes too, linking .icn files before Gcon's library (gcon help
+library). Errors, &file, &line and tracebacks name the Icon source
+and its lines; what cvt cannot decide is the build's error. Nothing
+is written beside the sources (gcon help cvt writes .gcn files to
+keep). Gcon has no formatter, language server or vet for .icn: it
+builds and runs Icon 9.5, and is a development environment for Gcon.
 
 The flags are:
 

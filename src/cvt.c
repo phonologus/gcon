@@ -97,6 +97,9 @@ static StrMap chosen; /* the new names */
 static StrMap rename_; /* old name -> new name */
 static int status;
 static bool dryrun, force;
+static bool progmode; /* cvt_program: a program converted in memory */
+static char *progfind(const char *name, size_t n, const char *ext, const StrVec *dirs);
+static long proglink(const char *name);
 
 static const char *errtext(int e) { return strerror(e); }
 
@@ -429,6 +432,8 @@ static void directives(size_t fi) {
 		for (size_t k = 0; k < t->nlead; k++) {
 			Trivia *tv = &t->lead[k];
 			const char *s = f->src + tv->offset;
+			if (tv->kind == TV_COMMENT && progmode)
+				continue; /* comments are not built */
 			if (tv->kind == TV_COMMENT) {
 				/* a file name, name.icn, of a file converted or of
 				 * Gcon's library: name.gcn, as the IPL's headers
@@ -447,8 +452,18 @@ static void directives(size_t fi) {
 			if (tv->kind != TV_DIRECTIVE)
 				continue;
 			Directive d = directive(s, tv->len);
-			if (isdir(d, "include") && hassuffix(s + d.arg, d.argn, ".icn")) {
-				edit(f, tv->offset + d.arg + d.argn - 4, 4, ".gcn");
+			char *icn = NULL;
+			if (progmode && isdir(d, "include") && hassuffix(s + d.arg, d.argn, ".icn")) {
+				/* an Icon 9.5 file of the program (collect):
+				 * included as it is, read converted */
+				StrVec inc = cfg_includepath(cfg);
+				icn = progfind(s + d.arg, d.argn, "", &inc);
+				Buf b = {0};
+				if (icn && readfile(icn, &b))
+					defines(b.b, b.n, &f->macros);
+			}
+			if (!icn && isdir(d, "include") && hassuffix(s + d.arg, d.argn, ".icn")) {
+				edit(f,tv->offset + d.arg + d.argn - 4, 4, ".gcn");
 				char *found = findinclude(f, s + d.arg, d.argn);
 				if (found) {
 					Buf b = {0};
@@ -463,7 +478,8 @@ static void directives(size_t fi) {
 			 * and changed keysyms.icn by hand) */
 			static const char x11[] = "_X_WINDOW_SYSTEM";
 			size_t xn = sizeof x11 - 1;
-			for (size_t j = 0; j + xn <= tv->len; j++) {
+			/* in a build, a program runs as on an Icon without X11 */
+			for (size_t j = 0; !progmode && j + xn <= tv->len; j++) {
 				if (memcmp(s + j, x11, xn) || (j && isword((unsigned char)s[j - 1])) ||
 				    (j + xn < tv->len && isword((unsigned char)s[j + xn])))
 					continue;
@@ -481,6 +497,16 @@ static long resolvelink(size_t fi, const char *name, size_t off) {
 	CFile *f = files.v[fi];
 	const char *base = baseof(name);
 	Buf b = {0};
+	if (progmode) {
+		/* as the build will find it (driver.c's findlink): name.icn,
+		 * as given then on the library path, then name.gcn */
+		StrVec lp = cfg_libpath(cfg);
+		long k = proglink(name); /* found already, by collect */
+		if (k >= 0)
+			return k;
+		char *p = progfind(name, strlen(name), ".gcn", &lp);
+		return p ? addfile(p, true) : -1;
+	}
 	if (!f->lib) {
 		/* a set file: in its directory, then by name anywhere in the set */
 		bufprintf(&b, "%s/%s.icn", f->dir, name);
@@ -546,6 +572,10 @@ static void links(size_t fi) {
 			files.v[fi]->unresolved = true;
 			if (files.v[fi]->lib)
 				continue;
+			if (progmode) {
+				note(fi, t->offset, true, "cannot resolve reference to file '%s.icn'", name);
+				continue;
+			}
 			Buf b = {0};
 			bufprintf(&b, "%s/%s.icn", files.v[fi]->dir, name);
 			if (exists(b.b))
@@ -828,9 +858,9 @@ static void builtins(void) {
 			bufputs(&decl, "local ");
 			for (size_t j = 0; j < want.v[pi].n; j++)
 				bufprintf(&decl, "%s%s", j ? ", " : "", want.v[pi].v[j]);
-			bool ownline = false;
+			bool ownline = false; /* in a build, every line kept: never */
 			for (size_t k = 0; k < t->nlead; k++)
-				ownline = ownline || t->lead[k].kind == TV_NEWLINE;
+				ownline = !progmode && (ownline || t->lead[k].kind == TV_NEWLINE);
 			if (!ownline) {
 				bufputs(&decl, "; ");
 				edit(f, t->offset, 0, decl.b);
@@ -911,7 +941,7 @@ static bool mkdirs(const char *dir) {
 	return true;
 }
 
-static void output(CFile *f) {
+static Buf convert(CFile *f) {
 	if (f->edits.n)
 		qsort(f->edits.v, f->edits.n, sizeof *f->edits.v, cmpedit);
 	Buf b = {0};
@@ -925,6 +955,11 @@ static void output(CFile *f) {
 		at = e->off + e->len;
 	}
 	bufadd(&b, f->src + at, f->n - at);
+	return b;
+}
+
+static void output(CFile *f) {
+	Buf b = convert(f);
 	if (dryrun)
 		return;
 	if (!force && exists(f->out)) {
@@ -1104,4 +1139,184 @@ int cvt_main(int argc, char **argv, const Config *c) {
 	if (status)
 		return status;
 	return check ? 1 : 0;
+}
+/* ---- A program, for gcon build and gcon run of Icon 9.5 ----
+ *
+ * cvt_program converts a whole program in memory (design.md, "Decision
+ * (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon cvt"): its main
+ * file, the .icn files it links and $includes, transitively, found as
+ * icont finds them (the name as given, then each directory of the
+ * library path, or of the include path); Gcon's library for the rest.
+ * Every line stays where it was, so that errors, &line and tracebacks
+ * name the Icon source. What needs a person is the build's error. */
+
+/* progcands is name with ext, as given, then by its last component in
+ * each of dirs: the files found, in that order. */
+static StrVec progcands(const char *name, size_t n, const char *ext, const StrVec *dirs) {
+	StrVec c = {0};
+	Buf b = {0};
+	bufadd(&b, name, n);
+	bufputs(&b, ext);
+	if (exists(b.b))
+		VPUSH(c, xstrndup(b.b, b.n));
+	const char *base = name + n;
+	while (base > name && base[-1] != '/')
+		base--;
+	for (size_t i = 0; i < dirs->n; i++) {
+		b.n = 0;
+		bufputs(&b, dirs->v[i]);
+		bufputc(&b, '/');
+		bufadd(&b, base, (size_t)(name + n - base));
+		bufputs(&b, ext);
+		if (exists(b.b))
+			VPUSH(c, xstrndup(b.b, b.n));
+	}
+	free(b.b);
+	return c;
+}
+
+static char *progfind(const char *name, size_t n, const char *ext, const StrVec *dirs) {
+	StrVec c = progcands(name, n, ext, dirs);
+	return c.n ? (char *)c.v[0] : NULL;
+}
+
+static bool declaresmain(CFile *f) {
+	for (size_t i = 0; i < f->syn->decls.n; i++) {
+		Node *d = f->syn->decls.v[i];
+		if (d->kind == N_PROC && d->proc.name && d->proc.name->len == 4 && !memcmp(f->src + d->proc.name->offset, "main", 4))
+			return true;
+	}
+	return false;
+}
+
+/* proglink is the Icon 9.5 file "link name" names, as the build finds
+ * it: the first .icn file found that does not declare main (icont
+ * passes over a program, never translated to ucode), each one tried
+ * added to the set; -1 if none. */
+static long proglink(const char *name) {
+	StrVec lp = cfg_libpath(cfg);
+	StrVec c = progcands(name, strlen(name), ".icn", &lp);
+	for (size_t i = 0; i < c.n; i++) {
+		long k = addfile(c.v[i], false);
+		if (k < 0)
+			continue;
+		if (!files.v[k]->out)
+			files.v[k]->out = "";
+		if (!declaresmain(files.v[k]))
+			return k;
+	}
+	return -1;
+}
+/* linkname is the file a link token t names, its quotes removed. */
+static char *linkname(CFile *f, Token *t) {
+	const char *s = f->src + t->offset;
+	size_t n = t->len;
+	if (n >= 2 && s[0] == '"')
+		s++, n -= 2;
+	return xstrndup(s, n);
+}
+
+/* progfile adds the Icon 9.5 file at path to the program's set. */
+static void progfile(const char *path) {
+	long i = addfile(path, false);
+	if (i >= 0 && !files.v[i]->out)
+		files.v[i]->out = "";
+}
+
+/* collect adds to the set the .icn files the set's files link and
+ * include, transitively. */
+static void collect(void) {
+	StrVec inc = cfg_includepath(cfg);
+	for (size_t k = 0; k < files.n; k++) {
+		CFile *f = files.v[k];
+		for (size_t i = 0; i < f->syn->decls.n; i++) {
+			Node *d = f->syn->decls.v[i];
+			if (d->kind != N_LINK)
+				continue;
+			for (size_t j = 0; j < d->link.files.elems.n; j++) {
+				Token *t = d->link.files.elems.v[j];
+				if (!t)
+					continue;
+				char *name = linkname(f, t);
+				proglink(name);
+			}
+		}
+		for (size_t i = 0; i < f->syn->toks.n; i++) {
+			Token *t = &f->syn->toks.v[i];
+			for (size_t j = 0; j < t->nlead; j++) {
+				Trivia *tv = &t->lead[j];
+				if (tv->kind != TV_DIRECTIVE)
+					continue;
+				const char *s = f->src + tv->offset;
+				Directive d = directive(s, tv->len);
+				if (!isdir(d, "include") || !hassuffix(s + d.arg, d.argn, ".icn"))
+					continue;
+				char *p = progfind(s + d.arg, d.argn, "", &inc);
+				if (p)
+					progfile(p);
+			}
+		}
+	}
+}
+
+/* The converted texts, by absolute path. */
+static StrMap progtexts;
+
+static bool progsource(void *ctx, const char *path, const char **data, size_t *n) {
+	(void)ctx;
+	char *abs = pathabs(path);
+	CvtText *t = strmap_get(&progtexts, abs, strlen(abs));
+	free(abs);
+	if (!t)
+		return false;
+	*data = t->s, *n = t->n;
+	return true;
+}
+
+bool cvt_program(const char *path, const Config *c, CvtSource *src, StrVec *errs) {
+	cfg = c;
+	progmode = dryrun = true;
+	input(path, baseof(path));
+	if (status) {
+		Buf m = {0};
+		bufprintf(&m, "open %s: cannot read", path);
+		VPUSH(*errs, m.b);
+		return false;
+	}
+	collect();
+	size_t nset = files.n;
+	for (size_t k = 0; k < nset; k++)
+		files.v[k]->broken = files.v[k]->syn->errs.n > 0;
+	for (size_t k = 0; k < files.n; k++)
+		links(k);
+	for (size_t k = 0; k < files.n; k++)
+		scan(files.v[k]);
+	for (size_t k = 0; k < nset; k++)
+		directives(k);
+	for (size_t k = 0; k < files.n; k++)
+		reach(k);
+	withs();
+	shared();
+	builtins();
+	if (notes.n)
+		qsort(notes.v, notes.n, sizeof *notes.v, cmpnote);
+	for (size_t k = 0; k < notes.n; k++) {
+		if (!notes.v[k].check)
+			continue;
+		CFile *f = files.v[notes.v[k].file];
+		Buf m = {0};
+		/* as the build names it: the main file as given, another by its name */
+		bufprintf(&m, "File %s; Line %d # %s (gcon cvt)", notes.v[k].file ? baseof(f->path) : f->path, line(f, notes.v[k].off), notes.v[k].msg);
+		VPUSH(*errs, m.b);
+	}
+	for (size_t k = 0; k < nset; k++) {
+		CvtText *t = xcalloc(1, sizeof *t);
+		Buf b = convert(files.v[k]);
+		t->s = b.b ? b.b : "";
+		t->n = b.n;
+		strmap_put(&progtexts, files.v[k]->abs, strlen(files.v[k]->abs), t);
+	}
+	src->source = progsource;
+	src->ctx = NULL;
+	return errs->n == 0;
 }

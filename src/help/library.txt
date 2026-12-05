@@ -9,6 +9,12 @@ A declaration "link name" links name.gcn, the first found of:
 	name.gcn in each directory of IPATH
 	Gcon's library: lib/gcon, then lib/gcon/gprocs
 
+In a program of Icon 9.5 (a .icn main file: gcon help build), name.icn
+in the current directory and in each directory of IPATH comes first,
+then the above, so that Arizona's Icon Program Library, on IPATH,
+is linked as it is, and Gcon's ports of its files are found where it
+is not.
+
 A file that declares main is passed over: it is a program, not a
 library. Gcon links from source, so no .u1 or .u2 files are needed or
 written; nothing is written beside your sources.

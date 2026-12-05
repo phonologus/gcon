@@ -112,7 +112,7 @@ static void privscopes(SemaFile **files, size_t n) {
 		const char *base = strrchr(f->path, '/');
 		base = base ? base + 1 : f->path;
 		size_t bn = strlen(base);
-		if (bn > 4 && !strcmp(base + bn - 4, ".gcn"))
+		if (bn > 4 && (!strcmp(base + bn - 4, ".gcn") || !strcmp(base + bn - 4, ".icn")))
 			bn -= 4;
 		Buf b = {0};
 		bufadd(&b, base, bn);

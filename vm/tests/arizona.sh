@@ -12,8 +12,8 @@
 #
 # By default, the programs gcon ships, ported to Gcon (../progs): gcon
 # runs the port, and iconx the IPL file it was ported from (its header
-# names it), from Arizona's tree; a .icn program both run, gcon
-# presented as Gcon (tools/asgcn.sh). Each runs
+# names it), from Arizona's tree; a .icn program both run as it is (gcon
+# builds Icon 9.5 through gcon cvt). Each runs
 # in a copy of its directory (for iconx, its other files translated to
 # ucode, for its links). A program
 # whose output depends on the clock or chance differs from itself, and
@@ -94,13 +94,8 @@ for f in "$@"; do
 		[ $side = a ] && sd=$ad
 		(cd "$sd" && tar cf - --exclude='*.u1' --exclude='*.u2' .) | (cd "$w/$side" && tar xf -)
 	done
-	gext=$ext
-	if [ "$ext" = icn ]; then # gcon reads it presented as Gcon
-		rm -rf "$w/g" && sh "$src/tools/asgcn.sh" "$w/a" "$w/g"
-		gext=gcn
-	fi
 	# the two runs at once
-	(cd "$w/g" && "$tmp/timeout" -term "$T" "$GCON" run "$n.$gext" </dev/null >out 2>&1
+	(cd "$w/g" && "$tmp/timeout" -term "$T" "$GCON" run "$n.$ext" </dev/null >out 2>&1
 		echo "status $?" >>out) &
 	gp=$!
 	(cd "$w/a" && export IPATH="$w/a" &&
