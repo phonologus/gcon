@@ -1464,3 +1464,107 @@ read; generator fusion (`every i := 1 to n` as a counted loop: `...`
 type inference is not worth it for the interpreter (quickening has
 its types; values are already unboxed): it is the multiplier for
 native code, if that is ever unparked.
+
+## Proposed (Sean, 2026-12-05): a value, not a variable
+
+**The idea.** `a[i]` and `r.f` make variables (`KListElem`, `KField`);
+where all that uses one reads it, at once, the variable is made only
+to be dereferenced. Make the value instead.
+
+**What exists.** The compiler has the analysis already: `valuesubs`
+(src/compile.c) turns a `[]` or `[:]` whose result, a temporary, has
+one use, reached from the subscript's success alone through gotos and
+pure operations, and dereferencing it, into `[].` or `[:].` (with
+the callee as an extra argument where the use is a call: a value
+only if that callee dereferences its arguments). gcon-vm makes a value
+from these for strings (no substring variable) and tables (no
+element variable; ops.c, `o_indexv`). Lists are left out: `QIndexLI`
+and `operint`'s `OpIndex` make a `KListElem` for `[].` as for `[]`.
+Fields have no value form: the compiler emits `field f` alone.
+
+**The work.**
+
+1. Lists: `[].` with two arguments on a list and an integer quickens
+   to a form storing the element (`QIndexLIV`); `operint` likewise.
+   Small: a quickened form, its fallbacks, the matrix.
+2. Fields: `valuesubs` also for field references (an `r.f` whose one
+   use reads it at once), compiled as a second key of the field
+   operation (`.f.`, as `[].`), and `QField`'s value form beside it.
+   The disassembler, tracing (trace.c names `[].` as `[]`) and
+   `self/compiler.gcn` (which must stay byte for byte with the C:
+   `self/tests/compile.sh`) follow.
+
+**Measured (a spike of step 1, not committed).** Against trunk with
+the inline `deref` (4404700), best of three, repeated: nbody 0.93,
+fasta 0.96, queens 0.97, spectralnorm 1.00, phwbi 1.01, fannkuchredux
+1.02 to 1.03, ipxref 1.02. Little: the inline `deref` already took
+most of what the variable cost (an index variable is not allocated;
+reading one is now a few loads, not a call), and the extra handler
+costs fannkuchredux about what it saves. Fields would be the same
+shape.
+
+**Recommendation: not now.** Step 1 alone is noise on balance; step
+2 is more work (the compiler, its Gcon twin, a new key in the program
+format's operation names) for a gain of the same size. Revisit if a
+change elsewhere makes variables dearer again (a moving collector,
+say), or together with superinstructions, where an index whose
+result is a value fuses with its use.
+
+## Proposed (Sean, 2026-12-05): generator fusion
+
+**The idea.** A loop `every i := e1 to e2 do body` runs, each
+iteration: the body, then `resume` of the `to` generator, then
+`assign i := t`, two dispatches of loop control. Likewise `every x
+:= !l` and `every !r := e` over lists and records. Fusion does each
+iteration's control in one instruction, without the generator
+protocol.
+
+**What exists.** `OpResume` already steps `i to j by k` inline when
+the generator is `to`'s (`tonext`): no indirect call, no `Gen`
+protocol, an integer stepped in place. What is left per iteration is
+two dispatches (resume, assign) where one would do, and for `!` the
+indirect call through `listnext` or `recnext`.
+
+**Counts** (a scratch tally of every resume by its generator and by
+the instruction after it, as a share of all instructions executed):
+
+| program | `to` then assign to a local | `!` list | `!` record |
+|---|---|---|---|
+| knucleotide | 14.2% | | |
+| queens | 12.5% | | |
+| fasta | 7.4% | | |
+| spectralnorm | 5.9% | | |
+| nbody | 2.0% | 0.7% | |
+| ipxref | | 17.3% (not then assigned) | |
+| phwbi | | | 7.0% (then assigned through the field) |
+| the rest | under 1% | | |
+
+**The work, in two steps.**
+
+1. *VM only:* `!` over a list or a record stepped inline in
+   `OpResume`, as `to` is (`ListGen`, `RecGen`: the next index, the
+   bounds rechecked each time, since the list can change size under
+   it; producing the same `KListElem` or `KField` variable). No
+   compiler or format change; the generic path stays for the rest.
+   Estimate, at the 2 to 3 ns an indirect `next` and its returns cost:
+   ipxref about 10%, phwbi about 5%.
+2. *Compiler and VM:* `resume` followed by `assign local := t`, with
+   t used nowhere else, fused into one instruction (`OpResumeTo
+   local`, or a resume carrying a destination local) when the
+   generator is `to` with integer state; any other generator, or a
+   `to` over reals or large integers, takes the generic resume and
+   then assigns as now. The call that starts the loop the same
+   (`call ... op to` then assign). Saves one dispatch per iteration:
+   from the counts at about 1.5 ns each, knucleotide and fasta about
+   3%, spectralnorm 3%, queens about 7%. Touches the compiler (a peephole
+   after `optimise`), `self/compiler.gcn` and `encoder.gcn`, the
+   program format (an opcode: format 5, `gcon dis`, the loader), the
+   tracer (a resumed `to` is not traced, so nothing visible changes)
+   and error conversion (assignment to a local cannot fail).
+
+**Recommendation: step 1 now** (the VM alone, a quickening-sized
+change, with programs over lists and records that change under `!`
+added to the tests, checked against iconx), **step 2 only if step 1's
+measurements and a spike of step 2 together justify a format
+change**: its gain is a few percent on four programs, against the
+compiler, its Gcon twin and a new program format.
