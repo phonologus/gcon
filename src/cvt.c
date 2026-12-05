@@ -24,6 +24,12 @@
  * replaces, as in Icon. (A global declared in two files is Icon's in
  * Gcon too: gcon vet warns of one that may be shared by accident.)
  */
+/* lstat, realpath: POSIX, which glibc hides under -std=c11 */
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE
+#else
+#define _DEFAULT_SOURCE
+#endif
 #include "cvt.h"
 
 #include "builtin.h"
