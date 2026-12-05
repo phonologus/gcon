@@ -1,4 +1,6 @@
 gcon:lib/gcon/gprocs/viface.gcn
+gcon:src/tests/cvt/fragment/frag.icn
+gcon:src/tests/cvtbuild/errors/main.icn
 gcon:src/tests/lex.gcn
 gcon:src/tests/lex2.gcn
 gcon:src/tests/lit/literals.gcn
