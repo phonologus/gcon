@@ -576,6 +576,7 @@ void gc_collect(void) {
 	step_forget(); /* boundary arrays whose strings are garbage */
 	sweep();
 	ncollections++;
+	vm.collections[0]++; /* &collections: every collection, as iconx counts */
 	if (debug)
 		fprintf(stderr, "gcon-vm: collection %lld: %zu KB allocated since the last, %zu KB live, %d chunks\n",
 			(long long)ncollections, before / 1024, live / 1024, nchunks);

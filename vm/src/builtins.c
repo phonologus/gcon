@@ -513,18 +513,33 @@ FN(f_variable) {
 	return false;
 }
 
+/* collect(i1, i2) collects, as iconx's (fmisc.r): at the safe point
+ * that follows the call, the only place gcon-vm collects (gc.c), so
+ * before the next instruction. Gcon has one heap: the region i1 is
+ * checked and counted in &collections, as iconx counts a collection
+ * by the region that caused it; for the string and block regions (2,
+ * 3), collect fails where iconx could not reserve i2 bytes, here where
+ * the system cannot give them. The total of &collections is the
+ * collector's own count, every collection (gc_collect). */
 FN(f_collect) {
 	(void)b;
-	int64_t region = 0;
+	int64_t region = 0, bytes = 0;
 	if (!ISNULL(ARG(0)))
 		region = mustint(a[0]);
-	if (!ISNULL(ARG(1)) && mustint(a[1]) < 0)
+	if (!ISNULL(ARG(1)) && (bytes = mustint(a[1])) < 0)
 		runerrv(205, a[1]);
 	if (region < 0 || region > 3)
 		runerrv(205, intval(region));
-	vm.collections[0]++;
+	if (region >= 2 && bytes > 0) {
+		/* volatile: a malloc only tested and freed may be removed */
+		void *volatile p = (uint64_t)bytes <= SIZE_MAX ? malloc((size_t)bytes) : NULL;
+		if (!p)
+			return false;
+		free(p);
+	}
 	if (region > 0)
 		vm.collections[region]++;
+	gc_pending = true;
 	*out = NULLV;
 	return true;
 }

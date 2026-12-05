@@ -28,7 +28,7 @@ If i1 is 0, a collection is done, but no region is identified and i2 has no effe
 |---|---|
 | 101 | i1 or i2 not integer |
 | 205 | i1 not between 0 and 3 inclusive or i2 \< 0. |
-**Gcon:** Gcon has one heap, so the region `i1` and the amount `i2` make no difference, beyond their checks.
+**Gcon:** Gcon has one heap: every call collects it all, once the call returns. The region `i1` is counted in [&collections](keywords.md#collections), and for the string and block regions (2 and 3) collect() fails if the system cannot give `i2` bytes, as Icon's fails if it cannot reserve them.
 
 ```gcon
 procedure main()

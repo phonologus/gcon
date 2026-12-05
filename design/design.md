@@ -2486,9 +2486,11 @@ a procedure, `$line`, the predefined symbols and digraphs against iconx.
   `&row`, `&col`, `&interval`, `&control`, `&shift`, `&meta`,
   `&window` and `&column` fail, as in an Icon without graphics.
   The storage keywords describe iconx's regions, which Gcon does not
-  have: `&collections` counts `collect()` calls as iconx counts
-  collections (total, and by region), which are the only collections
-  in a program that does not fill iconx's regions; `&regions` gives
+  have: `&collections` counts every collection (since 2026-12-05;
+  before, only `collect()`'s calls, and `collect()` did not collect),
+  `collect(i)` by region i too, as iconx counts
+  collections (total, and by region);
+  `&regions` gives
   iconx's initial sizes (0, 500000, 500000); `&storage` gives
   zeros, where iconx reports bytes used; `&allocated` gives the bytes
   allocated since the start (see "Deliberate simplifications").

@@ -141,7 +141,7 @@ function unext
 
 &collections generates the total number of garbage collections followed by the numbers caused by allocation in the static, string, and block regions, respectively.
 
-**Gcon:** Gcon has one heap, so the counts for the static, string and block regions are 0.
+**Gcon:** Gcon has one heap: the total counts every collection, made by collect() or as memory fills, and the static, string and block counts the calls collect(1), collect(2) and collect(3).
 
 ```gcon
 procedure main()
