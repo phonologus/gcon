@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+
+With Gcon v0.11.0: the language server shows `gcon vet`'s new findings
+(a kset mixed with a cset, uset or string; a procedure or global that
+replaces a built-in that another file uses), and a global declared in
+two files is one variable again, as in Icon 9.5, no longer an error.
+Icon 9.5 source (`.icn`) is built and run by `gcon build` and `gcon
+run`, but not edited with Gcon's tools: `gcon lsp`, `fmt` and `vet`
+refuse it, naming `gcon cvt`.
+
 ## 0.10.0
 
 With Gcon v0.10.0: the extensions are named Gcon and claim only

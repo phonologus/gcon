@@ -2813,6 +2813,16 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   and cfuncs gone, the shipped programs ported (vib writes `.gcn`);
   the editors Gcon's; `doc/intro.md`; the self-hosted front end in
   `self/` (not shipped); built programs record Gcon's version.
+  v0.11.0 (2026-12-05), a minor version (Sean): `gcon cvt` (Icon 9.5 to
+  Gcon), and `gcon build` and `run` of whole Icon 9.5 programs
+  through it; a global declared in two files one variable again, as
+  in Icon, `gcon vet` warning where neither file links the other;
+  vet's kset-mix and replaced-built-in checks; `collect()` collects;
+  the interpreter's quickening and tail-calling loop (gcon-jit's
+  portable wins), inline dereferencing, table elements kept, strings
+  quickened, the steps' boundary cache cheaper (loop programs 0.64 to
+  0.81 of v0.10.0's time); `self/` frozen as a workload; gcon-vm clean
+  under GCC and glibc's sanitizers too.
 - Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
   but kept as close to Icon as it can be:
   - `link` stays as it is: transitive, one namespace. Go's discipline

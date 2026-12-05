@@ -14,12 +14,14 @@ It is written in C: a translator, a virtual machine and several
 graphics display servers. One script builds everything for your
 platform, and there is no `make Configure` step. Gcon:
 
-- **Runs Icon 9.5 programs**, almost always unchanged but for their
-  name, `.gcn`. They give iconx's output on Icon's own test suite, and
-  the Icon Program Library runs, graphics included.
-- **Runs two to three times as fast** as iconx: Icon's and Jcon's benchmark
-  programs in 0.48 of its time, the Benchmarks Game's problems in 0.35,
-  and co-expressions hundreds of times faster
+- **Runs Icon 9.5 programs** as they are: `gcon build` and `gcon run`
+  take a `.icn` program whole, converted to Gcon in memory (`gcon
+  cvt`). They give iconx's output on Icon's own test suite, and the
+  Icon Program Library runs, graphics included.
+- **Runs two and a half to three and a half times as fast** as iconx:
+  Icon's and Jcon's benchmark programs in 0.42 of its time, the
+  Benchmarks Game's problems in 0.29, and co-expressions hundreds of
+  times faster
   ([Performance](doc/performance.md)).
 - **Draws natively:** Cocoa on macOS, Wayland and X11 elsewhere, a
   portable SDL3 server, and a headless one for pictures without a screen.
