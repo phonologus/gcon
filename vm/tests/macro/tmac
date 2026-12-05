@@ -1,0 +1,32 @@
+.\" The macro package of tests/macro.sh's document.
+.nr sh 0 1
+.nr li 0 1
+.ds co \(co\ Gcon
+.ds bu \(bu
+.ds note \*[bu] note \n[sh].\n[li]
+.de SH
+.sp
+.ce
+\n+[sh]. \$1
+.nr li 0 1
+.sp
+..
+.de PP
+.br
+.if 'wide'\$1' .ll 72
+.if !'wide'\$1' .ll 65
+.in 0
+.sp
+..
+.de LI
+.br
+.in 4
+\*[bu] \n+[li]. \$*
+.in 0
+..
+.de QP
+.PP \$1
+.in 8
+.ll 56
+\(lq\$2\(rq \(em
+..
