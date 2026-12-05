@@ -110,9 +110,10 @@ extern const char *const opnames[NumOps];
 typedef struct Instr {
 	uint8_t op;
 	/* Quickening (gcon-jit; interp.c), in what was padding, so that an
-	 * Instr is no larger for them (qrec, at the end, makes it 80): what the loop dispatches
+	 * Instr is the size it was (72 bytes): what the loop dispatches
 	 * on, op or a specialised form of it; the times a guard has
-	 * missed; QField's field index. */
+	 * missed; QField's field index. QField keeps its record type in h,
+	 * which an oper never uses (interp.c, QREC). */
 	uint8_t qop, qmiss, qfield;
 	Operand dst, x;
 	int32_t h;
@@ -124,9 +125,8 @@ typedef struct Instr {
 	int32_t line;
 	int32_t file; /* 0: the procedure's file; k: its files[k-1] */
 	Operand step; /* where the step is (a `with`'s hidden local), or none: bytes */
-	uint32_t qrec; /* QField's record type: its address's low 32 bits */
 } Instr;
-_Static_assert(sizeof(Instr) == 80 || sizeof(void *) != 8, "Instr grew");
+_Static_assert(sizeof(Instr) == 72 || sizeof(void *) != 8, "Instr grew");
 
 typedef struct Proc {
 	Str name, file;

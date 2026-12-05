@@ -711,6 +711,10 @@ enum {
 };
 enum { QMaxMiss = 4 };
 
+/* QREC is QField's record type, the low 32 bits of its address, kept
+ * in the instruction's h: an oper (QField's op) never uses h, which only
+ * calls and resumptions do (their generators), so Instr stays 72 bytes. */
+#define QREC(in) (*(uint32_t *)&(in)->h)
 static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Builtin *b) {
 	int op = b->intop, q = -1;
 	if (op == IntNone || in->step.kind || in->nargs < 1 || in->nargs > 2) { /* under a step, as operint, never */
@@ -752,7 +756,7 @@ static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Bu
 				/* Every record type is in vm.prog->records,
 				 * one array, so its address's low 32 bits
 				 * identify it. */
-				in->qrec = (uint32_t)(uintptr_t)t;
+				QREC(in) = (uint32_t)(uintptr_t)t;
 				in->qfield = (uint8_t)i;
 				q = QField;
 			}
@@ -809,7 +813,84 @@ static __attribute__((noinline, cold)) void unquicken(Instr *in) {
 #define QGUARD(c) __builtin_expect(!!(c), 1)
 #endif
 
-#if defined(__GNUC__) && !defined(GCONVM_SWITCH)
+/* The opcodes the loop dispatches on, in order: what its tables of
+ * labels or handlers are made from. */
+#define OPLIST(X)                                                                 \
+	X(OpGoto) X(OpIGoto) X(OpSetLabel) X(OpMove) X(OpMoveVar) X(OpAssign)     \
+	X(OpOper) X(OpCall) X(OpResume) X(OpReturn) X(OpFail) X(OpSuspend)        \
+	X(OpOnce) X(OpIsNull) X(OpCreate) X(OpActivate) X(OpCoRet) X(OpCoFail)    \
+	X(OpScanEnter) X(OpScanSwap)                                              \
+	X(QAddII) X(QSubII) X(QMulII) X(QLtII) X(QLeII) X(QGtII) X(QGeII)         \
+	X(QEqII) X(QNeII)                                                         \
+	X(QAddRR) X(QSubRR) X(QMulRR) X(QDivRR) X(QLtRR) X(QLeRR) X(QGtRR) X(QGeRR) \
+	X(QIndexLI) X(QField) X(QAssignL) X(QAssignG) X(QAssignLE) X(QAssignF)    \
+	X(QOperInit) X(QAssignInit)
+
+/* The handlers below (CASE ... NEXT) are written once and run one of
+ * three ways (gcon-jit, stage 1b: jit/design.md):
+ *
+ * - tail calls, where the compiler has musttail: each handler is a
+ *   function of its own, and NEXT a guaranteed tail call through a
+ *   table, so that the compiler allocates each handler's registers
+ *   alone, not those of one function of all of them; preserve_none,
+ *   where there is one, so that no handler saves registers for the
+ *   next;
+ * - computed goto in one function (GCONVM_GOTO, or no musttail);
+ * - a switch (GCONVM_SWITCH, or not GNU C). */
+#if defined(__GNUC__) && !defined(GCONVM_SWITCH) && !defined(GCONVM_GOTO) && defined(__has_attribute)
+#if __has_attribute(musttail)
+#define GCONVM_TAIL 1
+#endif
+#endif
+
+#ifdef GCONVM_TAIL
+/* no_stack_protector: a handler runs once an instruction, and a canary
+ * stored and checked in each (Apple's clang protects by default any
+ * function whose locals' addresses are taken) costs more than the
+ * one-function loop's, checked once a call of loop. */
+#if __has_attribute(no_stack_protector)
+#define HNOSP __attribute__((no_stack_protector))
+#else
+#define HNOSP
+#endif
+#if __has_attribute(preserve_none)
+#define HCONV __attribute__((preserve_none))
+#else
+#define HCONV
+#endif
+#define HCC HCONV HNOSP /* a calling convention, then what is not one */
+#define HDECL(op) static HCC void h_##op(Frame *f, Instr *in);
+OPLIST(HDECL)
+typedef HCONV void (*Handler)(Frame *f, Instr *in);
+static Handler const handlers[] = {
+#define HENTRY(op) h_##op,
+	OPLIST(HENTRY)
+};
+_Static_assert(sizeof handlers / sizeof handlers[0] == NumQOps, "handlers");
+#define CASE(op)                                     \
+	}                                            \
+	static HCC void h_##op(Frame *f, Instr *in) {
+#define DEFAULT                                      \
+	}                                            \
+	static HCC __attribute__((unused)) void h_bad(Frame *f, Instr *in) { \
+		(void)f, (void)in;
+#define DISPATCH(o) __attribute__((musttail)) return handlers[o](f, in)
+#define NEXT                                         \
+	do {                                         \
+		if (gc_pending) {                    \
+			vm.cur = f;                  \
+			gc_collect();                \
+		}                                    \
+		in = &f->proc->code[f->pc];          \
+		DISPATCH(in->qop);                   \
+	} while (0)
+#define QSLOW DISPATCH(in->op)
+#define QMISS                                \
+	do {                                 \
+		unquicken(in);               \
+		DISPATCH(in->op);            \
+	} while (0)
+#elif defined(__GNUC__) && !defined(GCONVM_SWITCH)
 #define CASE(op) L_##op:
 #define DEFAULT L_bad: __attribute__((unused));
 #define NEXT                                         \
@@ -846,21 +927,18 @@ static __attribute__((noinline, cold)) void unquicken(Instr *in) {
 
 static Frame *unfill(Frame *f, Value v);
 
+#ifdef GCONVM_TAIL
+/* What the first CASE closes. */
+static HCC __attribute__((unused)) void h_start(Frame *f, Instr *in) {
+	(void)f, (void)in;
+#else
 static void loop(Frame *f) {
 	vm.cur = f;
 	Instr *in;
 #if defined(__GNUC__) && !defined(GCONVM_SWITCH)
 	static void *const labels[] = {
-		&&L_OpGoto, &&L_OpIGoto, &&L_OpSetLabel, &&L_OpMove, &&L_OpMoveVar,
-		&&L_OpAssign, &&L_OpOper, &&L_OpCall, &&L_OpResume, &&L_OpReturn,
-		&&L_OpFail, &&L_OpSuspend, &&L_OpOnce, &&L_OpIsNull, &&L_OpCreate,
-		&&L_OpActivate, &&L_OpCoRet, &&L_OpCoFail, &&L_OpScanEnter, &&L_OpScanSwap,
-		&&L_QAddII, &&L_QSubII, &&L_QMulII, &&L_QLtII, &&L_QLeII, &&L_QGtII,
-		&&L_QGeII, &&L_QEqII, &&L_QNeII,
-		&&L_QAddRR, &&L_QSubRR, &&L_QMulRR, &&L_QDivRR, &&L_QLtRR, &&L_QLeRR,
-		&&L_QGtRR, &&L_QGeRR,
-		&&L_QIndexLI, &&L_QField, &&L_QAssignL, &&L_QAssignG, &&L_QAssignLE, &&L_QAssignF,
-		&&L_QOperInit, &&L_QAssignInit,
+#define LENTRY(op) &&L_##op,
+		OPLIST(LENTRY)
 	};
 	_Static_assert(sizeof labels / sizeof labels[0] == NumQOps, "labels");
 	NEXT;
@@ -875,6 +953,7 @@ static void loop(Frame *f) {
 		}
 		in = &f->proc->code[f->pc];
 		switch (generic ? (generic = 0, in->op) : in->qop) {
+#endif
 #endif
 		CASE(OpGoto)
 			f->pc = in->l1;
@@ -1357,7 +1436,7 @@ static void loop(Frame *f) {
 		}
 		CASE(QField) {
 			Value qx = deref(get(f, in->args[0]));
-			if (!QGUARD(VKIND(qx) == KRecord && (uint32_t)(uintptr_t)((Record *)qx.w.p)->t == in->qrec))
+			if (!QGUARD(VKIND(qx) == KRecord && (uint32_t)(uintptr_t)((Record *)qx.w.p)->t == QREC(in)))
 				QMISS;
 			f->temps[in->dst.index] = idxval(KField, qx.w.p, in->qfield);
 			f->pc = in->l1;
@@ -1398,9 +1477,21 @@ static void loop(Frame *f) {
 #undef QREAL
 		DEFAULT
 			abort();
+#ifdef GCONVM_TAIL
+}
+
+static void loop(Frame *f) {
+	vm.cur = f;
+	if (gc_pending)
+		gc_collect();
+	Instr *in = &f->proc->code[f->pc];
+	handlers[in->qop](f, in);
+}
+#else
 		}
 	}
 }
+#endif
 
 /* fillframe is a frame of gcon._stepfill(p, s) (step.c, step_bounds:
  * a built-in under a user's step p wants s's boundaries), called by the

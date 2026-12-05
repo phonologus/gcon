@@ -1380,3 +1380,45 @@ now: documented as slower than a set.
 **Order.** The mechanism, with `member(p, x)` its first and smallest
 client; `any`, `many` and `upto`; `bal` and `trim`; `_stepfill` only if
 a reason appears.
+
+## Quickening and a tail-calling loop (Sean, 2026-12-05)
+
+gcon-jit's portable findings, scavenged (design.md, "Decision (Sean,
+2026-12-05): the native back end is parked"): its stage 1, quickening,
+and stage 1b, a tail-calling loop (gcon-jit's `jit/design.md`; commits
+2114854 and 3b2c720 there, cherry-picked and adapted).
+
+- **Quickening.** An oper or assign first runs its Init form, which
+  looks at its operands' types and rewrites the instruction's `qop` to
+  one of 23 forms specialised for them (integer and real arithmetic
+  and comparisons, a list subscript by an integer, a field of a cached
+  record type, assignment to a local, global, list element or field).
+  A form guards its types; a miss sends it back to Init, and after four
+  misses the site stays generic. `op` never changes, so error
+  conversion, tracing and the disassembler see what gcon wrote. New
+  since the jit: never under a step (`in->step.kind`), as `operint`;
+  and the steps' tests run in the matrix. `Instr` stays 72 bytes:
+  `qop`, `qmiss` and `qfield` in its padding, and `QField`'s record
+  type in `h`, which an oper never uses (`QREC`; with it as a field of
+  its own, 80 bytes measured the same).
+- **The loop.** The handlers are written once (`CASE ... NEXT`) and
+  compile three ways: tail calls by default where the compiler has
+  `musttail` (each handler its own function, chained through a table;
+  `preserve_none` and `no_stack_protector` where there are), computed
+  goto (`-DGCONVM_GOTO`), a switch (`-DGCONVM_SWITCH`).
+- **Tested.** `vm/tests/vmbuilds.sh`: `programs.sh`, `expected.sh`,
+  `steps.sh` and `graphemes.sh` under seven builds (as built,
+  `GCONVMQUICK=off`, every guard missing (`-DGCON_QUICKFAIL`), goto,
+  switch, and ASan with UBSan on the normal and missing builds): 28
+  of 28.
+- **Measured** (`vm/tests/vmbench.sh`, Apple M5, best of three; time
+  over trunk's): mandelbrot 0.64, fannkuchredux 0.74, spectralnorm
+  0.73, nbody 0.79, queens 0.81, fasta 0.91, binarytrees 0.92,
+  knucleotide 0.96; phwbi 1.18 times faster; rsg, tgrlink, geddump,
+  pidigits, revcomp 0.97 to 1.00; concord 1.01, ipxref 1.02, deal
+  1.03, the same in every run (stage 1 alone, the goto loop, gave the
+  same 1.01 to 1.04). The steps (`stepbench.sh`) are unchanged: they
+  are in the scanning built-ins, which quickening does not touch.
+  With `GCONVMQUICK=off` the generic paths are 2 to 19% behind trunk's:
+  the larger loop's cost, which quickening repays where it applies.
+  Profiles do not locate the string programs' 1 to 3%.
