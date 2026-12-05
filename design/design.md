@@ -1128,8 +1128,10 @@ function `gnext`) are the steps.
 Under a step, `*s`, `s[i]`, `s[i:j]`, `!s`, `?s`, `left`, `right`,
 `center`, `reverse`, `map`, `trim`, `detab` and `entab` work on
 elements (`vm/src/step.c`: a boundary array per string and step, eight
-cached, least recently used freed; a collection forgets the keys, as
-strings move). Csets stay bytes; `==`, `<<`, hashing, `ord`, `char`,
+cached, least recently used freed; a collection forgets the keys of
+the strings it frees, as of 2026-12-05: the collector moves nothing,
+and forgetting every key re-segmented a scan's subject after each
+collection, nine tenths of a subscripting loop's time). Csets stay bytes; `==`, `<<`, hashing, `ord`, `char`,
 `image` and I/O are bytes always. utf8's shadows (`ureverse` ...
 `uentab`), which the built-ins under `&codepoints` equal, are removed
 (`vm/tests/programs/ustrings.icn` checks the built-ins now);

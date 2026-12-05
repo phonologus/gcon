@@ -179,6 +179,7 @@ void gc_unallocated(const int64_t snap[4]); /* back to a snapshot */
 void *gcalloc(size_t n, int type, bool zero); /* not zeroed: the caller initialises it all */
 void *gctryalloc(size_t n, int type, bool zero); /* gcalloc, or NULL where memory runs out */
 bool markptr(const void *p);
+bool gc_survives(const void *p);
 void markvalue(Value v);
 void gcroot(void **p);
 void gc_collect(void);

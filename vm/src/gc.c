@@ -331,6 +331,27 @@ bool markptr(const void *p) {
 	return true;
 }
 
+/* gc_survives reports whether the object p points into survives the
+ * collection in progress: marked, or not in the heap at all (a
+ * constant's string). Between marking and sweeping only: for the caches
+ * that hold pointers weakly (step.c's boundary arrays). */
+bool gc_survives(const void *p) {
+	Chunk *c = lookup(p);
+	if (!c || (const char *)p < c->data)
+		return true;
+	size_t off = (size_t)((const char *)p - c->data), i;
+	if (c->cls < 0) {
+		if (off >= c->size)
+			return true;
+		i = 0;
+	} else {
+		i = off / c->bsize;
+		if (i >= c->nblocks)
+			return true;
+	}
+	return BIT(c->mark, i);
+}
+
 static void markomap(OMap *m) {
 	markptr(m->keys);
 	markptr(m->vals);
@@ -519,7 +540,6 @@ void gc_collect(void) {
 	size_t before = allocated;
 	frames_forget(); /* recycled frames are garbage: let the sweep have them */
 	concat_forget();
-	step_forget(); /* boundary arrays: their strings may be freed */
 	/* The roots. */
 	Program *p = vm.prog;
 	markvalues(vm.globals, (size_t)p->nglobals);
@@ -553,6 +573,7 @@ void gc_collect(void) {
 		markptr(*roots[i]);
 	while (nstack > 0)
 		trace(stack[--nstack]);
+	step_forget(); /* boundary arrays whose strings are garbage */
 	sweep();
 	ncollections++;
 	if (debug)

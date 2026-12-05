@@ -106,8 +106,10 @@ int64_t step_width(String s, int64_t off, int kind) {
  *
  * A small cache, by the string's bytes (address and length) and the
  * step: strings do not change, but the collector may free one and
- * another take its place, so a collection forgets the addresses
- * (step_forget). An array is freed only when its slot is reused, never
+ * another take its place, so a collection forgets the addresses of the
+ * strings it frees (step_forget, after marking: the cache holds them
+ * weakly; a string that survives keeps its address, since the collector
+ * moves nothing). An array is freed only when its slot is reused, never
  * by a collection, and the slot reused is the least recently used, so
  * that a built-in may hold the arrays of the few strings it reads (map's
  * three; fewer than NCACHE) across later calls and allocations.
@@ -135,6 +137,8 @@ static uint64_t tick;
 
 void step_forget(void) {
 	for (int i = 0; i < NCACHE; i++) {
+		if (!cache[i].s || gc_survives(cache[i].s))
+			continue; /* the string lives on, where it was: the collector moves nothing */
 		cache[i].s = NULL;
 		if (!cache[i].key)
 			cache[i].n = -1;
