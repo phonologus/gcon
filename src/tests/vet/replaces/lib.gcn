@@ -1,0 +1,14 @@
+# Means the built-ins move and seq. Its global upto replaces the built-in
+# for the main file, which links this one, so means it: no finding.
+global upto
+
+procedure lib(s)
+   local r
+   s ? r := move(2)
+   every r ||:= seq(1) \ 1
+   return r || _left(s)
+end
+
+procedure _left(s)
+   return s[1]
+end

@@ -1,3 +1,5 @@
+icn/matrix.gcn:137: procedure left replaces the built-in function left in every file of the program, and vlist.gcn uses it
+icn/matrix.gcn:144: procedure right replaces the built-in function right in every file of the program, and dialog.gcn uses it
 icon/ipl/gpacks/vib/vibbttn.gcn:15: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/gpacks/vib/vibedit.gcn:293: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/gpacks/vib/viblabel.gcn:15: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
@@ -19,6 +21,7 @@ icon/ipl/gpacks/vib/vibsizer.gcn:15: doc comment: a line indented a little direc
 icon/ipl/gpacks/vib/vibslidr.gcn:16: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/gpacks/vib/vibtext.gcn:16: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/gprogs/gif2wif.gcn:146: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
+icon/ipl/gprogs/keypunch.gcn:131: procedure key replaces the built-in function key in every file of the program, and window.gcn uses it
 icon/ipl/packs/ibpag2/ibpag2.gcn:181: no record has a field "tbl": run-time error 207
 icon/ipl/packs/idol/amiga.gcn:64: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/packs/idol/mpw.gcn:57: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text

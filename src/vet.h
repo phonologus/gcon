@@ -59,6 +59,10 @@ typedef struct VetOptions {
 	 * check of globals declared in two files is not made. */
 	bool (*related)(void *ctx, SemaFile *a, Token *ta, SemaFile *b, Token *tb);
 	void *relatedctx;
+	/* whether file a links file b, directly or through others (a
+	 * declaration in b is then a's to use, meant); relatedctx is its
+	 * ctx. NULL: not known, every other file is taken not to. */
+	bool (*links)(void *ctx, SemaFile *a, SemaFile *b);
 } VetOptions;
 
 /* VetResolver returns the resolution of a file of the program; vet

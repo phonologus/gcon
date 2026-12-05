@@ -1,0 +1,3 @@
+replaces.gcn:10: record seq replaces the built-in function seq in every file of the program, and lib.gcn uses it
+replaces.gcn:12: procedure move replaces the built-in function move in every file of the program, and lib.gcn uses it
+status 1

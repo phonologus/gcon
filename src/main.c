@@ -162,6 +162,13 @@ static bool related(void *ctx, SemaFile *a, Token *ta, SemaFile *b, Token *tb) {
 	return !strcmp(fa, fb); /* one source file: both from its $include */
 }
 
+/* links: file a links file b, directly or through others */
+static bool links(void *ctx, SemaFile *a, SemaFile *b) {
+	Related *r = ctx;
+	size_t n = r->fe->n, i = fileindex(r->fe, a), j = fileindex(r->fe, b);
+	return i < n && j < n && r->reach[i * n + j];
+}
+
 static Related relations(Front *fe) {
 	size_t n = fe->n;
 	Related r = {fe, xcalloc(n * n + 1, 1)};
@@ -256,7 +263,7 @@ static int vet(int argc, char **argv) {
 				continue;
 			VetFindings out = {0};
 			opts.link = frontlink, opts.linkctx = fe;
-			opts.related = related, opts.relatedctx = &rel;
+			opts.related = related, opts.links = links, opts.relatedctx = &rel;
 			opts.libdir = c.root ? pathjoin(c.root, "lib/gcon") : NULL;
 			vet_file(fe->prog, fe->files[j].info, frontinfo, fe, opts, &out);
 			for (size_t m = 0; m < out.n; m++) {

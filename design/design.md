@@ -132,6 +132,32 @@ run time:
   `unicode.icn` finds the program itself before `lib/gcon/unicode.icn`.
   The driver records how each link resolved (`Front.links`) and the
   language server answers from its own search (`VetOptions.link`).
+- (2026-12-05) a kset and a cset, uset or string literal that
+  certainly meet in `++`, `--`, `**` or their assignments (error
+  158: nothing converts silently to a kset), or `===` and `~===`
+  (never identical), and `kset` of a string literal (158); settype's
+  kinds gain the kset (`&kset`, `kset(...)`, `prefix(...)`). As the
+  cset and uset mix, variables are not followed
+  (`src/tests/vet/ksetmix.gcn`).
+- (2026-12-05) a procedure, record or global named as a built-in
+  function, where a file of the program that does not link the
+  declaring file (directly or through others) uses the name: the
+  declaration replaces the built-in in every file, so that file, which
+  cannot know of it, gets it in place of the built-in it meant
+  (`self/`'s `move` and `seq`, below). A file that links the
+  declaring one means the replacement, and a name used only in its
+  own file is a deliberate replacement: neither is reported. It is
+  reported at the declaration, naming the files that use it (a
+  library's findings are not shown, and a call is only half the
+  story; this supersedes the proposal, at 2026-12-04's decision, to
+  warn at the call). The driver gives the direction
+  (`VetOptions.links`, from the link graph `related` uses); the
+  language server has none and counts every other file, each one the
+  document links. In the corpus: three findings, all real: the IPL's
+  `keypunch` declares `key`, which `window.icn` calls on a table, and
+  `icn/matrix.icn`'s `left` and `right` replace the built-ins that
+  `vlist` and `dialog` call, in `icn/gui.icn`, which links all three
+  (`src/tests/vet/replaces.gcn`).
 
 The checks of the whole program are made only for a complete program
 (every link found) that declares main. With `-icon95`, also what Icon
@@ -3381,8 +3407,8 @@ it follows the uset.
 - `src/tests/oracle.c`'s `semanorm` no longer drops icont's
   "undeclared" for Gcon's built-ins: since `link gcon` gates them,
   gcon reports them in a 9.5 file too (idolboot's local `prefix`).
-- Not done: `gcon vet` does not yet report a kset mixed with a cset or
-  uset, as it does csets with usets.
+- Done (2026-12-05): `gcon vet` reports a kset mixed with a cset,
+  uset or string, as it does csets with usets ("gcon vet", above).
 
 ### Decision (Sean, 2026-12-04): ksets test elements; tokenizing is a step
 
@@ -3755,9 +3781,9 @@ files, and settles its "still to settle" list: no search order between
 `m.gcn` and `m.icn`, one language for the editors, `gcon lsp`, `gcon
 fmt` and the help. Item 3 of the plan of 2026-12-04 (vet's warning of a
 global declared in two `.icn` files) goes with it: in `.gcn` that is an
-error. Vet's warning of a procedure replacing a built-in remains, to be
-settled (Claude's proposal: warn at a call of the built-in in a file
-other than the replacing one, not at the definition).
+error. Vet's warning of a procedure replacing a built-in remains
+(built 2026-12-05, at the declaration, for files that do not link it:
+"gcon vet", above).
 
 Graphics are essential (Sean), so the IPL's library that Gcon's
 programs need is ported first: the 43 files of `doc/ipl-candidates.txt`

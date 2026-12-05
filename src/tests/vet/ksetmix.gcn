@@ -1,0 +1,23 @@
+# A kset meets a cset, a uset or a string only by conversion: kset(x)
+# of a cset, a uset or a list of strings. Without it, ++, -- and ** are
+# run-time error 158, === never succeeds (~=== always does), kset of a string
+# is error 158 too (the string, or its characters?). Variables are not
+# followed, as for csets and usets. The conversions,
+# ksets together and ksets' own operators are not reported.
+procedure main()
+   local K, k
+   K := kset(["ch", "dz"])
+   k := kset(["ch"]) ++ 'abc'           # 158
+   k := prefix("a") -- $'x..z'          # 158
+   k := kset(["a"]) ** "a"              # 158
+   k := &kset
+   k ++:= &letters                      # 158, but k is a variable: not followed
+   if prefix("a") === 'a' then write()  # never
+   if ~kset(["a"]) ~=== "a" then write() # always
+   k := kset("abc")                     # 158
+   # none of these
+   k := K ++ kset('abc') ++ kset($'x..z') ++ prefix(["q"])
+   k := ~K -- kset(["ch"])
+   if K === kset(["dz", "ch"]) then write("same")
+   write(*cset(K), " ", *uset(k ** kset('cd')))
+end

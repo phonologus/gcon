@@ -997,8 +997,11 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		VetLinkCtx lc = {&s->ws, &order};
 		/* no check of globals declared in two files (related NULL): a
 		 * document's program is what it links, so its own declaration
-		 * always reaches the other; gcon vet makes it over the program */
-		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL};
+		 * always reaches the other; gcon vet makes it over the program.
+		 * links NULL: a built-in the document replaces is reported where
+		 * another file uses the name, and every other file is one the
+		 * document links, which links it back only in a cycle. */
+		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL};
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {
 			if (!first)

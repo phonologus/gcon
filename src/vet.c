@@ -139,7 +139,7 @@ static bool nonnumeric(Vet *v, Token *t) {
 
 /* ---- setmix: a cset and a uset mixed ---- */
 
-enum { SetUnknown, SetCset, SetUset };
+enum { SetUnknown, SetCset, SetUset, SetKset };
 
 /* builtinnamed reports whether n names the built-in function name (not
  * hidden by a declaration). */
@@ -148,10 +148,10 @@ static bool builtinnamed(Vet *v, Node *n, const char *name) {
 	return s && s->kind == S_BUILTIN && !strcmp(s->name, name);
 }
 
-/* settype gives the kind of set n certainly produces, if it is a cset
- * or a uset: literals, the cset keywords and &uset, cset(...) and
- * uset(...), and ~, ++, -- and ** of these (a string literal takes the
- * kind of the other operand). */
+/* settype gives the kind of set n certainly produces, if it is a cset,
+ * a uset or a kset: literals, the cset keywords, &uset and &kset,
+ * cset(...), uset(...), kset(...) and prefix(...), and ~, ++, -- and
+ * ** of these (a string literal takes the kind of the other operand). */
 static int settype(Vet *v, Node *n) {
 	if (!n)
 		return SetUnknown;
@@ -172,6 +172,8 @@ static int settype(Vet *v, Node *n) {
 				return SetCset;
 		if (t->len == 4 && !memcmp(ttext(v, t), "uset", 4))
 			return SetUset;
+		if (t->len == 4 && !memcmp(ttext(v, t), "kset", 4))
+			return SetKset;
 		return SetUnknown;
 	}
 	case N_UNARY:
@@ -194,6 +196,8 @@ static int settype(Vet *v, Node *n) {
 			return SetCset;
 		if (builtinnamed(v, n->call.fun, "uset"))
 			return SetUset;
+		if (builtinnamed(v, n->call.fun, "kset") || builtinnamed(v, n->call.fun, "prefix"))
+			return SetKset;
 		return SetUnknown;
 	default:
 		return SetUnknown;
@@ -202,11 +206,52 @@ static int settype(Vet *v, Node *n) {
 
 static bool mixed(int a, int b) { return (a == SetCset && b == SetUset) || (a == SetUset && b == SetCset); }
 
+static bool isstrlit(Node *n) {
+	return n && n->kind == N_LITERAL && n->literal.tok && n->literal.tok->kind == T_STRINGLIT;
+}
+
+static const char *setname(int k) { return k == SetCset ? "cset" : k == SetUset ? "uset" : "string"; }
+
+/* ksetmix reports a kset meeting a cset, a uset or a string literal
+ * where gcon raises run-time error 158 (++, --, ** and their
+ * assignments: nothing converts silently to a kset), and === or ~===
+ * of them, never identical; and kset of a string literal (158: the
+ * kset of the string, or of its characters, would be ambiguous). */
+static bool ksetmix(Vet *v, Node *n) {
+	Buf m = {0};
+	if (n->kind == N_BINARY && n->binary.op) {
+		TokKind op = n->binary.op->kind;
+		int x = settype(v, n->binary.x), y = settype(v, n->binary.y);
+		int other = x == SetKset ? y : y == SetKset ? x : SetKset;
+		Node *on = x == SetKset ? n->binary.y : n->binary.x;
+		if (other == SetKset || (other == SetUnknown && !isstrlit(on)))
+			return false;
+		if (op == T_UNION || op == T_INTER || op == T_DIFF || op == T_AUGUNION || op == T_AUGINTER || op == T_AUGDIFF)
+			bufprintf(&m, "a kset and a %s mixed: run-time error 158 (kset(x) converts a %s)", setname(other),
+			          other == SetUnknown ? "list of strings" : setname(other));
+		else if (op == T_EQUIV || op == T_NEQUIV)
+			bufprintf(&m, "a kset and a %s are never identical", setname(other));
+		else
+			return false;
+		report(v, n->binary.op, m.b);
+		return true;
+	}
+	if (n->kind == N_CALL && builtinnamed(v, n->call.fun, "kset") && n->call.args.elems.n >= 1 &&
+	    isstrlit(n->call.args.elems.v[0])) {
+		bufputs(&m, "kset of a string: run-time error 158 (kset([s]) for the string, kset(uset(s)) for its characters)");
+		report(v, n->call.fun->ident.name, m.b);
+		return true;
+	}
+	return false;
+}
+
 /* setmix reports a cset and a uset that meet where gcon raises run-time
  * error 128 (++, --, **, their assignments, bal's arguments, cset of a
  * uset), and === or ~=== of the two, which compare values that can
  * never be identical. */
 static void setmix(Vet *v, Node *n) {
+	if (ksetmix(v, n))
+		return;
 	if (n->kind == N_BINARY && n->binary.op) {
 		TokKind op = n->binary.op->kind;
 		int x = settype(v, n->binary.x), y = settype(v, n->binary.y);
@@ -582,6 +627,74 @@ static void twofiles(Vet *v) {
 	}
 }
 
+/* replaces reports a procedure, record or global this file declares
+ * with the name of a built-in function, where a file of the program
+ * that does not link this one uses the name: the declaration replaces
+ * the built-in in every file, so that one, which cannot know of it,
+ * gets it in place of the built-in it meant (self/'s move and seq;
+ * the IPL's window.icn and keypunch.icn's key). A file that links
+ * this one means the replacement, and a name used only here is a
+ * deliberate replacement: neither is reported. Reported at the
+ * declaration, naming the files, since a library file's findings are
+ * not shown. */
+static void replaces(Vet *v) {
+	SemaFile *f = v->info->file;
+	for (size_t i = 0; i < v->syn->decls.n; i++) {
+		Node *d = v->syn->decls.v[i];
+		Token *one[1];
+		Token **names;
+		size_t nn;
+		const char *what;
+		if (d->kind == N_PROC) {
+			one[0] = d->proc.name, names = one, nn = 1, what = "procedure";
+		} else if (d->kind == N_RECORD) {
+			one[0] = d->record.name, names = one, nn = 1, what = "record";
+		} else if (d->kind == N_GLOBAL) {
+			names = d->global.names.elems.v, nn = d->global.names.elems.n, what = "global";
+		} else
+			continue;
+		for (size_t k = 0; k < nn; k++) {
+			Token *t = names[k];
+			if (!t || t->kind != T_IDENT || !builtin_function(ttext(v, t), t->len) ||
+			    sema_scope(f, ttext(v, t)))
+				continue;
+			SymVec *syms = strmap_get(&v->p->globals, ttext(v, t), t->len);
+			Symbol *sym = NULL;
+			for (size_t j = 0; syms && j < syms->n; j++)
+				if (syms->v[j]->file == f && syms->v[j]->decl == t)
+					sym = syms->v[j];
+			if (!sym)
+				continue;
+			Buf users = {0};
+			int nusers = 0;
+			for (size_t j = 0; j < v->p->nfiles; j++) {
+				SemaFile *sf = v->p->files[j];
+				if (sf == f || (v->opts.links && v->opts.links(v->opts.relatedctx, sf, f)))
+					continue;
+				SemaInfo *info = v->resolve(v->ctx, sf);
+				size_t ntoks = sf->syn->toks.n;
+				bool uses = false;
+				for (size_t u = 0; u < ntoks && !uses; u++)
+					uses = info->uses[u] == sym;
+				if (!uses)
+					continue;
+				if (nusers++ < 3) {
+					const char *base = strrchr(sf->path, '/');
+					bufprintf(&users, "%s%s", nusers > 1 ? ", " : "", base ? base + 1 : sf->path);
+				} else if (nusers == 4)
+					bufputs(&users, ", ...");
+			}
+			if (!nusers)
+				continue;
+			Buf m = {0};
+			bufprintf(&m, "%s %.*s replaces the built-in function %.*s in every file of the program, and %s %s it",
+			          what, (int)t->len, ttext(v, t), (int)t->len, ttext(v, t), users.b, nusers > 1 ? "use" : "uses");
+			report(v, t, m.b);
+			free(users.b);
+		}
+	}
+}
+
 void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOptions opts, VetFindings *out) {
 	Vet v = {0};
 	v.p = p, v.info = info, v.syn = info->file->syn, v.opts = opts, v.resolve = resolve, v.ctx = ctx;
@@ -654,6 +767,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		}
 	}
 	twofiles(&v);
+	replaces(&v);
 	docwarnings(&v);
 	uescapes(&v);
 	if (opts.icon95)

@@ -1,0 +1,7 @@
+ksetmix.gcn:10: a kset and a cset mixed: run-time error 158 (kset(x) converts a cset)
+ksetmix.gcn:11: a kset and a uset mixed: run-time error 158 (kset(x) converts a uset)
+ksetmix.gcn:12: a kset and a string mixed: run-time error 158 (kset(x) converts a list of strings)
+ksetmix.gcn:15: a kset and a cset are never identical
+ksetmix.gcn:16: a kset and a string are never identical
+ksetmix.gcn:17: kset of a string: run-time error 158 (kset([s]) for the string, kset(uset(s)) for its characters)
+status 1

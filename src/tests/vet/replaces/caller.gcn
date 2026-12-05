@@ -1,0 +1,5 @@
+link "replaces/mine"
+
+procedure indented(s)
+   return tab(3) || s
+end
