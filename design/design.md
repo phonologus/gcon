@@ -2809,7 +2809,8 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     architecture agnostic, as the interpreter is. Built from VM code,
     stackless (a C function per procedure, frames on the heap, a driver
     loop), the generator in Gcon (`self/`) alone: "Decision (Sean,
-    2026-12-05): a native back end through C", with its spike.
+    2026-12-05): a native back end through C", with its spike; parked
+    (Sean, 2026-12-05), its stock-take beside it.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
@@ -4123,6 +4124,52 @@ of gcon, not merged until Sean decides from its figures.
   `loadfunc`, graphics (they link the same runtime, so they should
   work, but are not measured), and `gcon build -native` itself.
 
+**The spike's results (branch `native`, 14e1c15; its design.md has
+both rounds in full).** Correct throughout: `programs.sh` 133 of 133
+and `expected.sh` 318 of 318 native, at `-O1` and under ASan and UBSan.
+The first cut (every operator but small-integer arithmetic through a
+`nat_` function) was not fast: 0.81 (nbody) to 1.59. The second round
+inlined interp.c's `operint` paths (integers and reals, fields, list
+subscripts, structure assignment). gcon-vm's time over native's, Apple
+M5, best of three: nbody 2.16, mandelbrot 2.13, fannkuchredux 2.08,
+queens 1.97, spectralnorm 1.96, phwbi 1.82, fasta 1.38, binarytrees
+1.33, fib(35) 1.14; concord, deal, ipxref, rsg, knucleotide, pidigits,
+revcomp, tgrlink and geddump 1.00 to 1.07. The stop rule was met.
+
+**Stock-take (Claude, 2026-12-05).** What emitting C buys: about twice
+on loop-bound programs, as gcon-jit's copy-and-patch did, from
+portable C; nothing on strings, tables and large integers, where the
+time is the runtime's, the same in both (and the byte paths already
+beat iconx's: "Measured (2026-12-05): the steps under stress"); little
+on calls (the driver's round trip, which the stackless design keeps);
+and one self-contained executable. What it costs: build time (phwbi,
+6246 lines: about 20 s native against 0.04 s, nearly all the C
+compiler's, on 187,000 lines and 6.6 MB of C; the generator takes 1
+s); size (4.3 MB against 289 KB); a toolchain, with its flags and
+behaviours, at every native program's build; a second execution
+engine for good (the `nat_` functions copy the loop's handlers, and
+cgen's inline paths mirror `operint`: every change to an
+instruction's semantics made and tested twice; already `collect()`'s
+collection waits, natively, for the next backward jump or call); and
+productising (the generator runs on the self-hosted front end, which
+builds no `.icn`; a native leg in the suites, over 20 minutes
+sanitized). The interpreter's portable wins from gcon-jit (quickening,
+the tail-calling loop: 1.15 to 1.5 on loop programs) help every
+program, need no toolchain, keep one engine, and narrow native's lead.
+
+**Decision (Sean, 2026-12-05): the native back end is parked.** The
+branch `native` stays, unmerged, as `predicates` does. If a real
+workload ever needs loop speed: a generator reading built VM code,
+over handlers shared with the interpreter. Sean's take-aways, the
+next work:
+
+- *Scavenge gcon-jit's portable wins* into gcon-vm (`gcon-jit`'s
+  `jit/design.md`: quickening, the tail-calling loop; its stage 0
+  profile), judged across all programs (the happy place's rule).
+- *A self-contained binary from `gcon build`*, in place of the shell
+  script that finds a gcon-vm: what the native executable showed is
+  wanted, without a C compiler (gcon-vm with the program in it).
+
 **Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
 cvt.** `gcon build` and `gcon run` take `.icn` source again, whole
 programs of Icon 9.5, by running `cvt` over them as a first pass,
@@ -4219,7 +4266,7 @@ eleven languages instead.
   profiles (concord, ipxref, rsg) are flat: the interpreter's loop
   first, then the scanning functions. Nothing cheap is left there:
   the happy place.
-- Open: `collect()` counts (`&collections`, as iconx's would) but
-  never runs the collector, though the reference says it collects;
-  setting `gc_pending` would make it collect at the next safe point.
-  Sean's call.
+- Resolved: `collect()` counted (`&collections`, as iconx's would) but
+  never ran the collector, though the reference says it collects; it
+  now collects at the next safe point, and `&collections` counts every
+  collection (Sean, 2026-12-05; "Implementation", the keywords).
