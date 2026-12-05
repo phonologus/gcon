@@ -11,9 +11,26 @@
 
 #include "vm.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 typedef Frame *(*NativeFn)(Frame *f);
+
+/* nderef is deref with the variables of structures inline too: a
+ * record's field and a list's element, read without a call. */
+static inline Value nderef(Value v) {
+	switch (VKIND(v)) {
+	case KRef:
+		return *(Value *)v.w.p;
+	case KField:
+		return ((Record *)v.w.p)->f[VN(v)];
+	case KListElem: {
+		List *l = v.w.p;
+		return (int64_t)VN(v) < l->n ? *list_at(l, (int64_t)VN(v)) : NULLV;
+	}
+	}
+	return isvar(v) ? derefvar(v) : v;
+}
 
 /* Instructions not done inline: interp.c, as its loop does them. Each
  * sets f->pc to where f goes on, or returns another frame to run. */

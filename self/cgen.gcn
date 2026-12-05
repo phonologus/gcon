@@ -80,7 +80,7 @@ end
 # val is the value of operand o, dereferenced (a constant never needs it).
 procedure _val(o)
    if o[1] == "k" then return _opnd(o)
-   return "deref(" || _opnd(o) || ")"
+   return "nderef(" || _opnd(o) || ")"
 end
 
 # var is operand o as a variable where it is one (a local or global), as
@@ -92,6 +92,85 @@ end
 
 procedure _dst(in)
    return "T[" || in.dst[2:0] || "]"
+end
+
+# fastoper writes the inline paths of an operator, as interp.c's
+# operint takes them, each going on to the instruction's labels; what
+# they do not take falls through to nat_oper. Not under a step.
+procedure _fastoper(out, in, k)
+   local fn, x, y, c, s
+   if in.step ~== "" | /in.fn then fail
+   in.fn ? {
+      if ="field " then {
+         # r.f: the field's index for the last record type seen here
+         write(out, "\t{ Value x = ", _val(in.args[1]), "; static RecordType *rt; static int fi;")
+         write(out, "\tif (VKIND(x) == KRecord) { Record *r = x.w.p;")
+         write(out, "\t\tif (r->t != rt) fi = fieldindex((Builtin *)C[", k, "].fnp, rt = r->t);")
+         write(out, "\t\tif (fi >= 0) { ", _dst(in), " = idxval(KField, r, fi); ", _jump(in.l1, k), " } } }")
+         return
+      }
+      ="op " | fail
+      fn := tab(0)
+   }
+   if *in.args = 1 then {
+      x := _val(in.args[1])
+      case fn of {
+         "u-": {
+            write(out, "\t{ Value x = ", x, ";")
+            write(out, "\tif (VKIND(x) == KInt && x.w.i != INT64_MIN) { ", _dst(in), " = intval(-x.w.i); ", _jump(in.l1, k), " }")
+            write(out, "\tif (VKIND(x) == KReal) { ", _dst(in), " = realval(-x.w.r); ", _jump(in.l1, k), " } }")
+         }
+         "u*": {
+            write(out, "\t{ Value x = ", x, ";")
+            write(out, "\tif (VKIND(x) == KString) { ", _dst(in), " = intval((int64_t)VN(x)); ", _jump(in.l1, k), " }")
+            write(out, "\tif (VKIND(x) == KList) { ", _dst(in), " = intval(((List *)x.w.p)->n); ", _jump(in.l1, k), " } }")
+         }
+      }
+      return
+   }
+   if *in.args ~= 2 then return
+   x := _val(in.args[1])
+   y := _val(in.args[2])
+   if fn == ("[]" | "[].") then {
+      # L[i]: the element's variable, or failure out of range
+      write(out, "\t{ Value x = ", x, ", y = ", y, ";")
+      write(out, "\tif (VKIND(x) == KList && VKIND(y) == KInt) { List *l = x.w.p; int64_t i = y.w.i;")
+      write(out, "\t\tif (i <= 0) i += l->n + 1;")
+      write(out, "\t\tif (i >= 1 && i <= l->n) { ", _dst(in), " = idxval(KListElem, l, i - 1); ", _jump(in.l1, k), " }")
+      write(out, "\t\t", _jump(in.l2, k), " } }")
+      return
+   }
+   if c := case fn of { "+": "+"; "-": "-"; "*": "*"; "/": "/" } then {
+      write(out, "\t{ Value x = ", x, ", y = ", y, ";")
+      s := case fn of {
+         "+": "!__builtin_add_overflow(x.w.i, y.w.i, &r)"
+         "-": "!__builtin_sub_overflow(x.w.i, y.w.i, &r)"
+         "*": "!__builtin_mul_overflow(x.w.i, y.w.i, &r)"
+         "/": "y.w.i != 0 && !(x.w.i == INT64_MIN && y.w.i == -1) && ((r = x.w.i / y.w.i), 1)"
+      }
+      write(out, "\tif (VKIND(x) == KInt && VKIND(y) == KInt) { int64_t r; if (", s, ") { ",
+         _dst(in), " = intval(r); ", _jump(in.l1, k), " } }")
+      write(out, "\telse if ((VKIND(x) == KReal || VKIND(x) == KInt) && (VKIND(y) == KReal || VKIND(y) == KInt)) {")
+      write(out, "\t\tdouble a = VKIND(x) == KReal ? x.w.r : (double)x.w.i, b = VKIND(y) == KReal ? y.w.r : (double)y.w.i;")
+      write(out, "\t\tdouble r = ", if fn == "/" then "b == 0 ? NAN : " else "", "a ", c, " b;")
+      write(out, "\t\tif (!isinf(r) && !isnan(r)) { ", _dst(in), " = realval(r); ", _jump(in.l1, k), " } } }")
+      return
+   }
+   if fn == "%" then {
+      write(out, "\t{ Value x = ", x, ", y = ", y, ";")
+      write(out, "\tif (VKIND(x) == KInt && VKIND(y) == KInt && y.w.i != 0) { ", _dst(in),
+         " = intval(y.w.i == -1 ? 0 : x.w.i % y.w.i); ", _jump(in.l1, k), " } }")
+      return
+   }
+   if c := case fn of { "<": "<"; "<=": "<="; ">": ">"; ">=": ">="; "=": "=="; "~=": "!=" } then {
+      write(out, "\t{ Value x = ", x, ", y = ", y, ";")
+      write(out, "\tif (VKIND(x) == KInt && VKIND(y) == KInt) { if (x.w.i ", c, " y.w.i) { ",
+         _dst(in), " = y; ", _jump(in.l1, k), " } ", _jump(in.l2, k), " }")
+      write(out, "\tif ((VKIND(x) == KReal || VKIND(x) == KInt) && (VKIND(y) == KReal || VKIND(y) == KInt)) {")
+      write(out, "\t\tdouble a = VKIND(x) == KReal ? x.w.r : (double)x.w.i, b = VKIND(y) == KReal ? y.w.r : (double)y.w.i;")
+      write(out, "\t\tif (a ", c, " b) { ", _dst(in), " = realval(b); ", _jump(in.l1, k), " } ", _jump(in.l2, k), " } }")
+      return
+   }
 end
 
 procedure _cinstr(out, in, k)
@@ -117,25 +196,19 @@ procedure _cinstr(out, in, k)
          if in.dst[1] == ("l" | "g") & not (\in.fn == ("asgn :=:" | "asgn <->")) then
             write(out, "\t", _opnd(in.dst), " = ", _val(in.x), ";\n\t", _jump(in.l1, k))
          else {
+            # a structure's variable: a field or list element, as assignvar
+            if *in.args = 0 & in.dst[1] == "t" & not (\in.fn == ("asgn :=:" | "asgn <->")) then {
+               write(out, "\t{ Value d = ", _opnd(in.dst), ", v = ", _val(in.x), ";")
+               write(out, "\tif (VKIND(d) == KField) { ((Record *)d.w.p)->f[VN(d)] = v; ", _jump(in.l1, k), " }")
+               write(out, "\tif (VKIND(d) == KListElem) { List *l = d.w.p; if ((int64_t)VN(d) < l->n) *list_at(l, (int64_t)VN(d)) = v; ", _jump(in.l1, k), " }")
+               write(out, "\tif (VKIND(d) == KRef) { *(Value *)d.w.p = v; ", _jump(in.l1, k), " } }")
+            }
             write(out, "\tf->pc = ", k, ";\n\tnat_assign(f, &C[", k, "]);")
             write(out, _branch(in, k))
          }
       }
       "oper": {
-         fn := (\in.fn)[4:0] | ""
-         if *in.args = 2 & in.step == "" & (\in.fn)[1:4] == "op " then {
-            if c := (if fn == "+" then "add" else if fn == "-" then "sub" else if fn == "*" then "mul") then {
-               write(out, "\t{ Value x = ", _val(in.args[1]), ", y = ", _val(in.args[2]), "; int64_t r;")
-               write(out, "\tif (VKIND(x) == KInt && VKIND(y) == KInt && !__builtin_", c,
-                  "_overflow(x.w.i, y.w.i, &r)) { ", _dst(in), " = intval(r); ", _jump(in.l1, k), " } }")
-            } else if c := case fn of {
-               "<": "<"; "<=": "<="; ">": ">"; ">=": ">="; "=": "=="; "~=": "!="
-            } then {
-               write(out, "\t{ Value x = ", _val(in.args[1]), ", y = ", _val(in.args[2]), ";")
-               write(out, "\tif (VKIND(x) == KInt && VKIND(y) == KInt) { if (x.w.i ", c, " y.w.i) { ",
-                  _dst(in), " = y; ", _jump(in.l1, k), " } ", _jump(in.l2, k), " } }")
-            }
-         }
+         _fastoper(out, in, k)
          write(out, "\tf->pc = ", k, ";\n\tnat_oper(f, &C[", k, "]);")
          write(out, _branch(in, k))
       }

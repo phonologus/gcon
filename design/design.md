@@ -4150,6 +4150,38 @@ reached twice trunk only after fast calls and its inline field and
 subscript paths. Next, if Sean wants it: a profile of nbody and phwbi
 native, then those paths inline, before the stop rule is applied.
 
+**The spike, second round (2026-12-05, branch `native`).** Profiled
+native, nbody's time was `operint` and `nat_oper` (reals, fields),
+phwbi's calls and assignments to structures' variables. Inline now,
+each as interp.c's `operint` takes it and falling through to the
+`nat_` function for the rest (`self/cgen.gcn`, `_fastoper`): `+ - * /`
+on integers and reals (an infinite or NaN result, division by zero,
+an integer overflow left to the runtime, which reports or widens), `%`
+on integers, the six numeric comparisons on integers and reals, unary
+`-`, `*` of a string or list, `r.f` (the field's index kept per site
+for the last record type seen), `L[i]` (the element's variable, or
+failure); assignment to a field, a list element or a reference; and
+operands read by `nderef` (`native.h`: deref with fields and list
+elements inline). Calls and returns are unchanged: each still goes
+through the driver, which the stackless design keeps.
+
+Correct: `programs.sh` 133 of 133 and `expected.sh` (`CVT=1`, the
+self-hosted builder links no `.icn`) 318 of 318 native, at `-O1` and
+under ASan and UBSan.
+
+Measured (Apple M5, best of three, gcon-vm's time over native's):
+nbody 2.16 (was 0.81), mandelbrot 2.13, fannkuchredux 2.08, queens
+1.97, spectralnorm 1.96, phwbi 1.82 (was 1.06), fasta 1.38,
+binarytrees 1.33, fib(35) 1.14; the programs whose time is the
+runtime's own (strings, tables, large integers: concord, deal,
+ipxref, rsg, knucleotide, pidigits, revcomp, tgrlink, geddump)
+1.00-1.07, unchanged. The stop rule (1.5 on loop-bound programs) is
+met: the loop-bound ones are at about twice gcon-vm, as gcon-jit's
+copy-and-patch was, from portable C. What remains is calls (fib):
+the driver's round trip per call and return. Whether it goes further
+(`gcon build -native`, calls, what it costs to ship a C compiler's
+use) is Sean's call.
+
 **Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
 cvt.** `gcon build` and `gcon run` take `.icn` source again, whole
 programs of Icon 9.5, by running `cvt` over them as a first pass,
