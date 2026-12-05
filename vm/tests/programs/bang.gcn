@@ -1,0 +1,39 @@
+# ! over lists and records: assigning through the elements, the list
+# changing size while it is generated, nesting, resumption to the end.
+record pt(x, y, z)
+procedure main()
+   l := [1, 2, 3, 4]
+   every !l +:= 10
+   every writes(!l, " ")
+   write()
+   every x := !l do if x = 12 then pull(l)        # shrinks under !
+   every writes(!l, " ")
+   write()
+   n := 0
+   every x := !l do if (n +:= 1) < 4 then put(l, x + 100)  # grows under !
+   every writes(!l, " ")
+   write(" ", n)
+   every x := !l do if x = 11 then pop(l)          # front removed under !
+   every writes(!l, " ")
+   write()
+   r := pt(1, 2, 3)
+   every !r := 7
+   write(r.x, r.y, r.z)
+   every !r +:= (!r := 1)
+   write(r.x, " ", r.y, " ", r.z)
+   s := 0
+   every s +:= !!([[1, 2], [3], [], [4, 5, 6]])
+   write(s)
+   every writes(!pt(4, 5, 6) || " ")
+   write()
+   write(!l)                     # bounded: the first
+   l2 := []
+   write((!l2 | "empty"))
+   every (x := !l) & x > 100 & write("over ", x)
+   c := create !r
+   while writes(@c, " ")
+   write()
+   m := [1, 2, 3]
+   every e := !m do { m[3] := 30; writes(e, " ") }
+   write()
+end

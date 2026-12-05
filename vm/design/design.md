@@ -1568,3 +1568,17 @@ added to the tests, checked against iconx), **step 2 only if step 1's
 measurements and a spike of step 2 together justify a format
 change**: its gain is a few percent on four programs, against the
 compiler, its Gcon twin and a new program format.
+
+**Step 1 measured (2026-12-05): not merged.** Built and tested
+(`OpResume` stepping `listnext` and `recnext` as it does `tonext`;
+`vmbuilds.sh` 28 of 28; the new test `programs/bang`, `!` over lists
+that shrink, grow and lose their front under it, records, nesting,
+co-expressions, checked against iconx, kept). Against 4404700, best of
+three, repeated: ipxref 0.98 to 0.99, phwbi 1.00 to 1.01, the rest
+noise. The estimate priced the indirect `next` and its return at 2 to
+3 ns; on the M5 it is well predicted and costs a fraction of that.
+The same correction applies to step 2's estimate (a dispatch saved,
+at 1.5 ns): measured gains here run at a third to a half of what the
+counts suggest. Step 2 is not worth a format change. With this, the
+loop is at its happy place: what remains is architecture (fewer,
+larger instructions; native code).
