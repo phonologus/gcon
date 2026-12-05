@@ -2797,10 +2797,12 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     9.5's in Gcon's `"..."`, and the symbol is reported). `tools/asgcn.sh`
     stays, for the oracle tests, which need the source unchanged.
   - A native back end, the whole toolchain in Gcon (Sean): under
-    discussion; LLVM IR as the target rather than C considered. Prior
-    art in the workspace: icnc (0BSD), Icon's ucode to LLVM IR,
-    stackless (heap frames, guaranteed tail calls, precise collector),
-    its runtime mostly in typed Icon.
+    discussion. Decided (Sean, 2026-12-05): C is the red line. The
+    display servers already need a C compiler, so Gcon always has that
+    dependency and no other: closer to the metal means what C gives.
+    LLVM IR (considered: icnc, Icon's ucode to LLVM IR, stackless, its
+    runtime mostly in typed Icon) is out of scope. Generated C stays
+    architecture agnostic, as the interpreter is.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
