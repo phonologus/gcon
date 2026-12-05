@@ -4118,3 +4118,32 @@ of gcon, not merged until Sean decides from its figures.
 - Not in the spike: co-expressions beyond what the tests need,
   `loadfunc`, graphics (they link the same runtime, so they should
   work, but are not measured), and `gcon build -native` itself.
+
+**Proposed (Sean, 2026-12-05): Gcon builds and runs Icon 9.5 through
+`gcon cvt`.** `gcon build` and `gcon run` take `.icn` source again,
+whole programs of Icon 9.5, by running `cvt` over them as a first pass,
+behind the scenes, and building what it writes. No `fmt`, `lsp` or
+`vet` for `.icn`: Gcon is not a development environment for 9.5, but
+it runs 9.5 automatically. And a sniff test for the language: a change
+to Gcon that a simple, mechanical `cvt` rule cannot carry from 9.5 is
+a step too far. Under discussion; points raised (Claude):
+
+- *What a note means.* cvt changes what it can and reports what it
+  cannot decide. In a build, a report that needs a person (a link to
+  nothing; `_X_WINDOW_SYSTEM`, which Gcon never defines, so an `$ifdef`
+  takes the other branch silently; a file not parsed whole) is the
+  build's error, with cvt's message: a 9.5 program either converts
+  cleanly or does not build. The sniff test is then the same rule.
+- *Lines.* Errors, `&line`, tracebacks and `&file` should name the
+  `.icn` source and its lines. cvt keeps every line but one kind: the
+  `local` line it inserts for a built-in's name. Inserted on the
+  procedure's own line instead, converted source keeps the original's
+  lines exactly, and `&file` is the `.icn` name.
+- *Where links resolve.* A `.icn` program's links find `.icn` files
+  (its own, and Arizona's IPL where given on `IPATH`, as cvt takes
+  them) and Gcon's library; whether a `.gcn` program may link a `.icn`
+  file (the unported IPL, converted as it is linked) is a separate
+  choice.
+- *What it retires.* `tools/asgcn.sh` and the `CVT=1` mode of
+  `expected.sh` become the ordinary path: Icon's tests and the IPL's
+  programs built as given.
