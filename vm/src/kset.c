@@ -113,7 +113,8 @@ static int locmp(const void *a, const void *b) { return scmp(((const Iv *)a)->lo
 /* ivmake is the kset of the intervals l, which it frees: sorted,
  * merged where they overlap or touch. */
 static Kset *ivmake(IVs *l) {
-	qsort(l->v, (size_t)l->n, sizeof *l->v, locmp);
+	if (l->n) /* no intervals: l->v may be null, which qsort may not take */
+		qsort(l->v, (size_t)l->n, sizeof *l->v, locmp);
 	String *e = xmalloc((size_t)(2 * l->n + 1) * sizeof *e);
 	int64_t n = 0;
 	for (int64_t i = 0; i < l->n;) {
@@ -666,7 +667,8 @@ void imagekset(Buf *b, const Kset *k) {
 		walk(k, *y, emitrun, emiteach, &m);
 	}
 	free(l.v);
-	qsort(t.v, (size_t)t.n, sizeof *t.v, termcmp);
+	if (t.n > 0)
+		qsort(t.v, (size_t)t.n, sizeof *t.v, termcmp);
 	if (t.n > 0 && t.v[0].prefix && t.v[0].s.n == 0) { /* &kset -- ...: ~ of the complement's */
 		Buf in = {0};
 		int64_t calls = imageterms(&in, &t, 1, true);

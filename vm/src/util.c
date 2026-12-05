@@ -45,6 +45,8 @@ static void bufgrow(Buf *b, size_t n) {
 }
 
 void bufadd(Buf *b, const void *p, size_t n) {
+	if (n == 0) /* memcpy of nothing may still not take a null pointer (glibc) */
+		return;
 	bufgrow(b, n);
 	memcpy(b->b + b->n, p, n);
 	b->n += n;

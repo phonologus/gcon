@@ -173,8 +173,10 @@ bool omap_get(OMap *m, Value k, Value *out) {
 static void growentries(OMap *m) {
 	int64_t cap = m->cap ? 2 * m->cap : 8;
 	Value *k = gcnew((size_t)cap * sizeof(Value), T_VALUES), *v = gcnew((size_t)cap * sizeof(Value), T_VALUES);
-	memcpy(k, m->keys, (size_t)m->n * sizeof(Value));
-	memcpy(v, m->vals, (size_t)m->n * sizeof(Value));
+	if (m->n) { /* m->keys is null until the first entry */
+		memcpy(k, m->keys, (size_t)m->n * sizeof(Value));
+		memcpy(v, m->vals, (size_t)m->n * sizeof(Value));
+	}
 	m->keys = k, m->vals = v, m->cap = cap; /* a traversal keeps the old ones alive */
 }
 

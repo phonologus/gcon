@@ -33,6 +33,10 @@ build goto -O2 -DGCONVM_GOTO
 build asan $san
 # shellcheck disable=SC2086
 build asan-quickfail $san -DGCON_QUICKFAIL
+# the sanitized builds are slow (ustep takes 13 s under ASan in the
+# Linux VM): a longer limit for each program than the suites' 10 s
+TIMEOUT=${TIMEOUT:-60}
+export TIMEOUT
 # ishift asks for more memory than there is, expecting failure
 ASAN_OPTIONS=detect_leaks=0:allocator_may_return_null=1
 export ASAN_OPTIONS

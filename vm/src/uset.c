@@ -81,8 +81,10 @@ static RL normalize(Range2 *rs, int n) {
 
 static RL unionr(Range2 *a, int na, Range2 *b, int nb) {
 	Range2 *all = xmalloc((size_t)(na + nb + 1) * sizeof(Range2));
-	memcpy(all, a, (size_t)na * sizeof(Range2));
-	memcpy(all + na, b, (size_t)nb * sizeof(Range2));
+	if (na) /* an empty set's ranges may be null */
+		memcpy(all, a, (size_t)na * sizeof(Range2));
+	if (nb)
+		memcpy(all + na, b, (size_t)nb * sizeof(Range2));
 	if (na + nb > 0)
 		qsort(all, (size_t)(na + nb), sizeof(Range2), rcmp);
 	RL r = normalize(all, na + nb);
