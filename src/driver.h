@@ -62,6 +62,10 @@ typedef struct Front {
 	size_t n;
 	LinkRes *links; /* each link declaration's resolution, when not an ordinary file */
 	size_t nlinks;
+	/* the links between the files: edge k from file linkfrom[k] to
+	 * file linkto[k] (indices as files and paths) */
+	size_t *linkfrom, *linkto;
+	size_t nlinkedges;
 } Front;
 Front *front_end(const char *path, const char *src, size_t n, const Config *c, StrVec *errs);
 

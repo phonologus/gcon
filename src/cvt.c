@@ -14,17 +14,15 @@
  *   - a procedure or global whose name begins with _, shared by files
  *     of one program: private to its file in Gcon: renamed without the
  *     _ (as the IPL's _Vbomb is Gcon's Vbomb);
- *   - a global declared in a file and in a file it links: Gcon has one
- *     declaration in a program: the linking file's removed;
- *   - $include of a .icn file: .gcn; _X_WINDOW_SYSTEM in a directive:
- *     _GCON_GRAPHICS, whose display servers behave as Icon's X11
- *     graphics; a header's "File: name.icn": name.gcn.
+ *   - .icn as .gcn in $include, and in comments naming a file converted
+ *     or of the library (a header's File:, Includes:, See also:).
  *
  * Reported, not changed: links to files neither in the set nor in
- * Gcon's library; $includes of .icn files the same; a global declared
- * in two files that a program links, neither linking the other; and a
- * procedure, record or global named as one of Gcon's built-ins, which
- * it replaces, as in Icon.
+ * Gcon's library; $includes of .icn files the same; _X_WINDOW_SYSTEM,
+ * never defined in Gcon; files not parsed whole; and a procedure,
+ * record or global named as one of Gcon's built-ins, which it
+ * replaces, as in Icon. (A global declared in two files is Icon's in
+ * Gcon too: gcon vet warns of one that may be shared by accident.)
  */
 #include "cvt.h"
 
@@ -52,7 +50,6 @@ typedef struct Decl {
 	char *name; /* its name after renaming */
 	int kind;
 	Token *tok;
-	bool dropped; /* a global declaration removed */
 } Decl;
 
 /* An identifier in a procedure that is not one of its own: a global, a
@@ -61,10 +58,6 @@ typedef struct Use {
 	Token *tok;
 	Node *proc;
 } Use;
-
-typedef struct Include {
-	size_t file, off;
-} Include;
 
 typedef struct CFile {
 	char *path; /* as reported */
@@ -84,7 +77,6 @@ typedef struct CFile {
 	StrMap macros;  /* $define'd names, its own and its includes' */
 	StrMap idents;  /* its identifiers, but the names of files it links */
 	StrMap renamed; /* old name -> new: the names renamed in it */
-	VEC(Include) includes; /* the files of the set it $includes */
 	VEC(Edit) edits;
 	bool *reach;    /* the files of its program (set files) */
 	bool complete;  /* every link of its program resolved */
@@ -254,16 +246,16 @@ static void scan(CFile *f) {
 			for (size_t k = 0; k < d->global.names.elems.n; k++) {
 				Token *t = d->global.names.elems.v[k];
 				if (t && t->kind == T_IDENT)
-					VPUSH(f->decls, ((Decl){xstrndup(f->src + t->offset, t->len), D_GLOBAL, t, false}));
+					VPUSH(f->decls, ((Decl){xstrndup(f->src + t->offset, t->len), D_GLOBAL, t}));
 			}
 			break;
 		case N_RECORD:
 			if (d->record.name && d->record.name->kind == T_IDENT)
-				VPUSH(f->decls, ((Decl){xstrndup(f->src + d->record.name->offset, d->record.name->len), D_RECORD, d->record.name, false}));
+				VPUSH(f->decls, ((Decl){xstrndup(f->src + d->record.name->offset, d->record.name->len), D_RECORD, d->record.name}));
 			break;
 		case N_PROC: {
 			if (d->proc.name && d->proc.name->kind == T_IDENT)
-				VPUSH(f->decls, ((Decl){xstrndup(f->src + d->proc.name->offset, d->proc.name->len), D_PROC, d->proc.name, false}));
+				VPUSH(f->decls, ((Decl){xstrndup(f->src + d->proc.name->offset, d->proc.name->len), D_PROC, d->proc.name}));
 			for (size_t k = 0; k < d->proc.params.elems.n; k++) {
 				Token *t = d->proc.params.elems.v[k];
 				if (t) {
@@ -459,11 +451,6 @@ static void directives(size_t fi) {
 				edit(f, tv->offset + d.arg + d.argn - 4, 4, ".gcn");
 				char *found = findinclude(f, s + d.arg, d.argn);
 				if (found) {
-					void *v = strmap_get(&byabs, found, strlen(found));
-					if (v && !files.v[(size_t)v - 1]->lib)
-						VPUSH(f->includes, ((Include){(size_t)v - 1, tv->offset}));
-				}
-				if (found) {
 					Buf b = {0};
 					if (readfile(found, &b))
 						defines(b.b, b.n, &f->macros);
@@ -653,7 +640,7 @@ static Decl *declares(CFile *g, const char *name) {
 	if (g->lib && name[0] == '_')
 		return NULL;
 	for (size_t i = 0; i < g->decls.n; i++)
-		if (!g->decls.v[i].dropped && !strcmp(g->decls.v[i].name, name))
+		if (!strcmp(g->decls.v[i].name, name))
 			return &g->decls.v[i];
 	return NULL;
 }
@@ -785,165 +772,6 @@ static void shared(void) {
 	}
 }
 
-/* globals removes a global declaration that a file it links makes too,
- * and reports one that a program has twice otherwise. */
-static void globals(void) {
-	for (size_t i = 0; i < files.n; i++) {
-		CFile *f = files.v[i];
-		if (f->lib)
-			continue;
-		for (size_t k = 0; k < f->decls.n; k++) {
-			Decl *d = &f->decls.v[k];
-			if (d->kind != D_GLOBAL || d->dropped || f->broken)
-				continue;
-			for (size_t j = 0; j < files.n; j++) {
-				Decl *o;
-				if (j == i || !f->reach[j] || !(o = declares(files.v[j], d->name)))
-					continue;
-				d->dropped = true;
-				note(i, d->tok->offset, false, "global %s removed: %s, which this file links, declares it", d->name, fname(j));
-				break;
-			}
-		}
-	}
-	/* the declarations removed, with their commas; a declaration of no
-	 * names left, whole */
-	for (size_t i = 0; i < files.n; i++) {
-		CFile *f = files.v[i];
-		if (f->lib)
-			continue;
-		for (size_t m = 0; m < f->syn->decls.n; m++) {
-			Node *g = f->syn->decls.v[m];
-			if (g->kind != N_GLOBAL)
-				continue;
-			TokList *l = &g->global.names;
-			size_t kept = 0;
-			bool *drop = xcalloc(l->elems.n + 1, 1);
-			for (size_t e = 0; e < l->elems.n; e++) {
-				for (size_t k = 0; k < f->decls.n; k++)
-					if (f->decls.v[k].tok == l->elems.v[e] && f->decls.v[k].dropped)
-						drop[e] = true;
-				kept += !drop[e];
-			}
-			if (kept == l->elems.n) {
-				free(drop);
-				continue;
-			}
-			if (!kept) {
-				/* the whole declaration, to the end of its line */
-				size_t from = g->global.global->offset;
-				Token *last = l->elems.v[l->elems.n - 1];
-				size_t to = last->offset + last->len;
-				Token *after = last + 1;
-				while (after->kind == T_SEMICOL && after->implicit)
-					after++;
-				if (after->kind == T_SEMICOL)
-					to = after->offset + after->len;
-				/* the line's indentation and newline too, if it is alone on it */
-				size_t a = from;
-				while (a > 0 && (f->src[a - 1] == ' ' || f->src[a - 1] == '\t'))
-					a--;
-				size_t z = to;
-				while (z < f->n && (f->src[z] == ' ' || f->src[z] == '\t'))
-					z++;
-				if ((a == 0 || f->src[a - 1] == '\n') && z < f->n && f->src[z] == '\n')
-					from = a, to = z + 1;
-				edit(f, from, to - from, "");
-			} else {
-				/* the names kept, as a list again (comments within
-				 * the list are lost) */
-				Buf keep = {0};
-				for (size_t e = 0; e < l->elems.n; e++)
-					if (!drop[e]) {
-						Token *t = l->elems.v[e];
-						const char *nm = NULL;
-						for (size_t k = 0; k < f->decls.n && !nm; k++)
-							if (f->decls.v[k].tok == t)
-								nm = f->decls.v[k].name;
-						bufprintf(&keep, "%s%s", keep.n ? ", " : "", nm);
-					}
-				Token *first = l->elems.v[0], *last = l->elems.v[l->elems.n - 1];
-				edit(f, first->offset, last->offset + last->len - first->offset, keep.b);
-			}
-			free(drop);
-		}
-	}
-	/* two declarations in a program, neither file linking the other */
-	StrMap said = {0};
-	for (size_t h = 0; h < files.n; h++) {
-		CFile *H = files.v[h];
-		if (H->lib)
-			continue;
-		for (size_t i = 0; i < files.n; i++) {
-			CFile *f = files.v[i];
-			if (!H->reach[i] || f->lib)
-				continue;
-			for (size_t k = 0; k < f->decls.n; k++) {
-				Decl *d = &f->decls.v[k];
-				if (d->kind != D_GLOBAL || d->dropped)
-					continue;
-				for (size_t j = 0; j < files.n; j++) {
-					if (j == i || !H->reach[j] || !declares(files.v[j], d->name))
-						continue;
-					Buf key = {0};
-					bufprintf(&key, "%zu %s", i, d->name);
-					if (!strmap_get(&said, key.b, key.n)) {
-						strmap_put(&said, key.b, key.n, (void *)1);
-						note(i, d->tok->offset, true, "global %s: %s declares it too, and %s links both: Gcon has one declaration in a program",
-						     d->name, fname(j), fname(h));
-					}
-					free(key.b);
-					break;
-				}
-			}
-		}
-	}
-	strmap_free(&said);
-}
-
-/* included reports a file of the set that declares globals or
- * procedures and is $included by two files of one program: each
- * declares them again, which Icon allows and Gcon does not. */
-static void included(void) {
-	StrMap said = {0};
-	for (size_t h = 0; h < files.n; h++) {
-		CFile *H = files.v[h];
-		if (H->lib)
-			continue;
-		for (size_t i = 0; i < files.n; i++) {
-			if (!H->reach[i] || files.v[i]->lib)
-				continue;
-			for (size_t k = 0; k < files.v[i]->includes.n; k++) {
-				Include *in = &files.v[i]->includes.v[k];
-				if (!files.v[in->file]->decls.n)
-					continue;
-				/* another file of H's program including it */
-				for (size_t j = i + 1; j < files.n; j++) {
-					if (!H->reach[j] || files.v[j]->lib)
-						continue;
-					bool also = false;
-					for (size_t m = 0; m < files.v[j]->includes.n && !also; m++)
-						also = files.v[j]->includes.v[m].file == in->file;
-					if (!also)
-						continue;
-					Buf key = {0};
-					bufprintf(&key, "%zu", in->file);
-					if (!strmap_get(&said, key.b, key.n)) {
-						strmap_put(&said, key.b, key.n, (void *)1);
-						note(i, in->off, true, "%s declares %s %s and is included by %s and %s, which %s links both: "
-						     "Gcon declares a name once in a program: declare them in a file that the others link",
-						     fname(in->file), declkind(files.v[in->file]->decls.v[0].kind), files.v[in->file]->decls.v[0].name,
-						     fname(i), fname(j), fname(h));
-					}
-					free(key.b);
-					break;
-				}
-			}
-		}
-	}
-	strmap_free(&said);
-}
-
 /* builtins declares local, in its procedure, an undeclared identifier
  * named as one of Gcon's built-ins, which in Icon is a local, and
  * reports a declaration that replaces one. */
@@ -955,7 +783,7 @@ static void builtins(void) {
 		for (size_t k = 0; k < f->decls.n; k++) {
 			Decl *d = &f->decls.v[k];
 			const BuiltinFunc *b = builtin_function(d->name, strlen(d->name));
-			if (b && b->gcon && !d->dropped)
+			if (b && b->gcon)
 				note(i, d->tok->offset, false, "%s %s replaces Gcon's built-in function %s, as in Icon", declkind(d->kind), d->name, d->name);
 		}
 		/* proc -> the names to declare, in order of first use */
@@ -1262,9 +1090,7 @@ int cvt_main(int argc, char **argv, const Config *c) {
 		reach(k);
 	withs();
 	shared();
-	globals();
 	builtins();
-	included();
 	if (notes.n)
 		qsort(notes.v, notes.n, sizeof *notes.v, cmpnote);
 	bool check = false;

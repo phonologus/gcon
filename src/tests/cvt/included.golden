@@ -1,5 +1,4 @@
-./one.icn:1: globals.icn declares global n and is included by one.icn and two.icn, which main.icn links both: Gcon declares a name once in a program: declare them in a file that the others link
-status 1
+status 0
 
 ==> globals.gcn <==
 global n

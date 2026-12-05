@@ -28,6 +28,8 @@ icon/ipl/packs/idol/os2.gcn:60: doc comment: a line indented a little directly a
 icon/ipl/packs/idol/unix.gcn:63: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/packs/idol/vms.gcn:59: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/packs/tcll1/gramanal.gcn:414: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
+icon/ipl/packs/tcll1/gramanal.gcn:414: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
+icon/ipl/packs/tcll1/gramanal.gcn:414: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/progs/icalc.gcn:378: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/ipl/progs/icalc.gcn:386: doc comment: a line indented a little directly after text is shown as code; put a blank line before code, or take the indentation off to continue the text
 icon/tests/general/errors.gcn:67: numeric comparison with 'abc', which is not a number: run-time error 102

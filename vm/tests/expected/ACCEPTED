@@ -51,3 +51,6 @@ ipl-progs/ifncsgen       (2026-12-04) run as Gcon (step 4): function()
                          are written
 tests-general/tracer     (2026-12-04) run as Gcon (step 4): &file is
                          tracer.gcn
+ipl-progs/igrep          (2026-12-05) built again: a global declared in
+                         two files is one variable, as in Icon (Sean);
+                         its run is iconx's, checked

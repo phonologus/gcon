@@ -133,6 +133,57 @@ static VetLinkKind frontlink(void *ctx, SemaInfo *from, Token *name) {
 	return VetLinkOther;
 }
 
+/* A program's files' links, transitively, for vet's check of globals
+ * declared in two files. */
+typedef struct Related {
+	Front *fe;
+	bool *reach; /* reach[i * n + j]: file i links file j, transitively */
+} Related;
+
+static size_t fileindex(Front *fe, SemaFile *f) {
+	for (size_t i = 0; i < fe->n; i++)
+		if (fe->files[i].info->file == f)
+			return i;
+	return fe->n;
+}
+
+/* related: one file links the other, or the two declarations are one
+ * file's, which both include */
+static bool related(void *ctx, SemaFile *a, Token *ta, SemaFile *b, Token *tb) {
+	Related *r = ctx;
+	size_t n = r->fe->n, i = fileindex(r->fe, a), j = fileindex(r->fe, b);
+	if (i == n || j == n || r->reach[i * n + j] || r->reach[j * n + i])
+		return true;
+	const char *fa, *fb;
+	long la, lb;
+	ipp_locate(r->fe->files[i].map, ta->offset, &fa, &la);
+	ipp_locate(r->fe->files[j].map, tb->offset, &fb, &lb);
+	(void)la, (void)lb;
+	return !strcmp(fa, fb); /* one source file: both from its $include */
+}
+
+static Related relations(Front *fe) {
+	size_t n = fe->n;
+	Related r = {fe, xcalloc(n * n + 1, 1)};
+	for (size_t i = 0; i < n; i++) {
+		/* from i, depth first */
+		size_t *stk = xcalloc(n + 1, sizeof *stk), sp = 0;
+		stk[sp++] = i;
+		while (sp) {
+			size_t x = stk[--sp];
+			for (size_t k = 0; k < fe->nlinkedges; k++) {
+				size_t y = fe->linkto[k];
+				if (fe->linkfrom[k] == x && !r.reach[i * n + y]) {
+					r.reach[i * n + y] = true;
+					stk[sp++] = y;
+				}
+			}
+		}
+		free(stk);
+	}
+	return r;
+}
+
 /* inlib reports whether path is in the root's library. */
 static bool inlib(const char *path) {
 	if (!root.dir)
@@ -193,11 +244,13 @@ static int vet(int argc, char **argv) {
 			status = 2;
 			continue;
 		}
+		Related rel = relations(fe);
 		for (size_t j = 0; j < fe->n; j++) {
 			if (inlib(fe->paths[j]))
 				continue;
 			VetFindings out = {0};
 			opts.link = frontlink, opts.linkctx = fe;
+			opts.related = related, opts.relatedctx = &rel;
 			opts.libdir = c.root ? pathjoin(c.root, "lib/gcon") : NULL;
 			vet_file(fe->prog, fe->files[j].info, frontinfo, fe, opts, &out);
 			for (size_t m = 0; m < out.n; m++) {

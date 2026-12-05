@@ -11,6 +11,8 @@
  *   - string invocation ("name"(...)) of a procedure or record the
  *     linker discards, not being reached from main or declared
  *     invocable (106);
+ *   - a global declared in two files of a program, neither linking the
+ *     other: one variable, as in Icon, perhaps by accident;
  *   - a link declaration whose file is the program's own main file, so
  *     that nothing is linked.
  *
@@ -51,6 +53,12 @@ typedef struct VetOptions {
 	/* the root's lib/gcon, whose modules' public procedures are names only
 	 * where linked: an undeclared call of one is reported; NULL if none */
 	const char *libdir;
+	/* whether two declarations of a global name in different files are
+	 * meant as one variable: one file links the other (transitively), or
+	 * both are one declaration from a file both include. NULL: the
+	 * check of globals declared in two files is not made. */
+	bool (*related)(void *ctx, SemaFile *a, Token *ta, SemaFile *b, Token *tb);
+	void *relatedctx;
 } VetOptions;
 
 /* VetResolver returns the resolution of a file of the program; vet

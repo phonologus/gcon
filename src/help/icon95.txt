@@ -15,18 +15,19 @@ Unicode support:
 	uclass, the Unicode character classes
 
 A 9.5 program is almost always a Gcon program as it is, named .gcn:
-the exceptions are "with", and an undeclared local named as one of
-Gcon's built-ins, which is the built-in. Strings and csets are 9.5's,
+the exceptions are "with", a name beginning _ that files share, and
+an undeclared local named as one of Gcon's built-ins, which is the
+built-in ("gcon cvt" changes all three). Strings and csets are 9.5's,
 their literals and images included: "\u00e9" is the letters u00e9,
 'a..z' the members ., a and z, and image("café") is "caf\xc3\xa9", as
 under iconx. "gcon vet -icon95" reports every use of Gcon's additions,
 for code that must also run under Arizona Icon or icon95.
 
-A procedure or global whose name begins with _ is private to its file,
-and a global is declared in one file only: a file sees the globals of
-the files linked with it without declaring them again, so a name
-declared in two files, a global among them, is an error. Records are
-never private.
+A procedure or global whose name begins with _ is private to its file.
+Records are never private. As in Icon 9.5, a global declared in two
+files is one variable, which they share ("gcon vet" warns where
+neither file links the other: perhaps by accident). "gcon cvt"
+converts Icon 9.5 source to Gcon.
 
 The other differences:
 
@@ -41,4 +42,5 @@ The other differences:
 	other memory variables have no effect
 	&version is "Icon Version 9.5 (Gcon)"
 
-See also: gcon help unicode, gcon help graphics, gcon doc icon95.
+See also: gcon help cvt, gcon help unicode, gcon help graphics, gcon doc
+icon95.

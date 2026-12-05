@@ -15,6 +15,9 @@ the files it links (but not the library in Gcon's root), as
 	discards, being neither reached from main nor invocable (106)
 	a cset and a uset mixed (128), or compared with === or ~===
 	a link declaration naming the program's own file
+	a global declared in two files of a program, neither linking
+	the other: one variable, which they share, perhaps by accident
+	(a declaration both have from a file they $include is meant)
 	\u or \U in a string or cset, which, as in Icon 9.5, is the
 	letter u or U: a code point is written \[hex], in $"..." or $'...'
 

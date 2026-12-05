@@ -44,19 +44,18 @@ must also run under Arizona Icon or icon95.
 ## Names across files
 
 Icon 9.5 has one namespace: every procedure, record and global of
-every file of a program is a name in every other. Gcon keeps that,
-with two differences:
+every file of a program is a name in every other, and `global x` in
+two files is one variable `x`, which they share. Gcon keeps that,
+with one difference:
 
 - **A name beginning with `_` is private to its file.** A procedure
   or global named `_helper` is a name only in the file that declares
   it; another file may have its own `_helper`, and neither sees the
   other's (nor does `proc("_helper")`). Records are never private:
   a record's name is its values' type.
-- **A global is declared in one file.** Every file sees the globals
-  of the files linked with it without declaring them again, so a name
-  declared in two files, a `global` among them, is an error at both.
-  In Icon 9.5 `global x` in two files is how they share `x`; in Gcon
-  one of them declares it.
+
+Two files that declare the same global, neither linking the other,
+may share it by accident; `gcon vet` warns of that.
 
 ## Graphics
 

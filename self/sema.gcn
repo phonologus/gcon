@@ -31,5 +31,5 @@ procedure main(args)
    r := resolve(fs)
    every write(!sort(r[1]))
    every write(!sort(r[2]))
-   if *r[1] > 0 | find("inconsistent" | "declared in two files", !r[2]) then exit(1) # as the C
+   if *r[1] > 0 | find("inconsistent", !r[2]) then exit(1) # as the C
 end

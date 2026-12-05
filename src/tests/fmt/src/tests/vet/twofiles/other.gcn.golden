@@ -1,0 +1,8 @@
+# Declares count for itself, not knowing twofiles/lib.gcn's.
+
+global count
+
+procedure other()
+   /count := 0
+end
+status 0

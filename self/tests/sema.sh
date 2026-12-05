@@ -67,10 +67,9 @@ semaone() { # dir, files...: one program
 	done
 	if [ -z "$ms" ]; then
 		(cd "$d" && $M $args) >"$tmp/m0" 2>/dev/null; ms=$?
-		# Gcon's own rule, which Icon 9.5 lacks: a global declared in two
-		# files; and Gcon's built-in functions are names, which icont finds
-		# undeclared (as src/tests/oracle.sh)
-		grep -v ": declared in two files, also in " "$tmp/m0" >"$tmp/m"
+		# Gcon's built-in functions are names, which icont finds undeclared
+		# (as src/tests/oracle.sh)
+		cp "$tmp/m0" "$tmp/m"
 		grep -v -f "$tmp/gconbuiltins" "$tmp/in" >"$tmp/in2"; mv "$tmp/in2" "$tmp/in"
 	fi
 	if [ $cs = 3 ] || [ $ms = 3 ]; then

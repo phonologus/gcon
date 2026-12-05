@@ -367,6 +367,8 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 	VPUSH(units, load(path, path, src, n, &incpath, npredef(c)));
 	StrMap seen = {0};
 	VEC(LinkRes) lres = {0};
+	/* the links between the files, each from and to a unit's index */
+	VEC(size_t) lfrom = {0}, lto = {0};
 	/* gcon's own library, to tell its files (a trailing / so as to match
 	 * only files inside it) */
 	char *gconlib = NULL;
@@ -386,7 +388,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 		if (cands.n && readfile(cands.v[0], &b)) {
 			char *ag = pathabs(cands.v[0]);
 			if (!strmap_get(&seen, ag, strlen(ag))) {
-				strmap_put(&seen, ag, strlen(ag), (void *)1);
+				strmap_put(&seen, ag, strlen(ag), (void *)(units.n + 1));
 				VPUSH(units, load(cands.v[0], "gcon.gcn", b.b, b.n, &incpath, npredef(c)));
 			}
 		}
@@ -431,7 +433,10 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 				bool already = false;
 				for (size_t m = 0; m < cands.n; m++) {
 					char *ac = pathabs(cands.v[m]);
-					if (strmap_get(&seen, ac, strlen(ac))) {
+					void *had = strmap_get(&seen, ac, strlen(ac));
+					if (had) {
+						VPUSH(lfrom, i);
+						VPUSH(lto, (size_t)had - 1);
 						already = true; /* already part of the program */
 						if (!strcmp(ac, ap)) /* the program's own main file */
 							VPUSH(lres, ((LinkRes){t, 1}));
@@ -460,7 +465,9 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					char *af = pathabs(found->path);
 					if (gconlib && !strncmp(af, gconlib, strlen(gconlib)))
 						VPUSH(lres, ((LinkRes){t, 2}));
-					strmap_put(&seen, af, strlen(af), (void *)1);
+					strmap_put(&seen, af, strlen(af), (void *)(units.n + 1));
+					VPUSH(lfrom, i);
+					VPUSH(lto, units.n);
 					VPUSH(units, found);
 				}
 			}
@@ -500,6 +507,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 	for (size_t i = 0; i < units.n; i++)
 		f->paths[i] = units.v[i]->path;
 	f->links = lres.v, f->nlinks = lres.n;
+	f->linkfrom = lfrom.v, f->linkto = lto.v, f->nlinkedges = lfrom.n;
 	return f;
 }
 

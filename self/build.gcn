@@ -111,7 +111,7 @@ procedure main(args)
       every put(berrs, !r[1])
       # icont's linker reports procedures of a name in two files; gcon's
       # resolver, an error
-      every put(berrs, (find("inconsistent" | "declared in two files", sym := !r[2]), sym))
+      every put(berrs, (find("inconsistent", sym := !r[2]), sym))
    }
    if *berrs = 0 then {
       p := compile(fs)

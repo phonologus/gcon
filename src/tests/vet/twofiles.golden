@@ -1,3 +1,3 @@
-File twofiles.gcn; Line 7 # "total": declared in two files, also in lib.gcn: .gcn files share their globals without declaring them again
-File twofiles/lib.gcn; Line 3 # "total": declared in two files, also in twofiles.gcn: .gcn files share their globals without declaring them again
-status 2
+twofiles/lib.gcn:3: global count is also a global of other.gcn, and neither file links the other: one variable, shared
+twofiles/other.gcn:3: global count is also a global of lib.gcn, and neither file links the other: one variable, shared
+status 1

@@ -231,13 +231,12 @@ static Symbol *usedby(Resolver *r, Token *t) { return r->info->uses[tokindex(r->
 
 /* globaldeclname records the symbol declared by t and reports
  * inconsistent redeclarations: two procedures or records of the same
- * name, in any files of the program, as icont does. In Icon 9.5 a
- * global declaration may share its name with anything (it is the
- * procedure's or record's global); in a .gcn program a name declared in
- * two files, a global among them, is an error, at each of them (so
- * that an editor shows it in either file): every file sees the others'
- * globals without declaring them again. A private name (one of a
- * module or a .gcn file's own, sema_scope) meets only its scope's. */
+ * name, in any files of the program, as icont does. A global
+ * declaration may share its name with anything, in any files (it is
+ * the procedure's or record's global, or the same global again), as in
+ * Icon 9.5 (Sean, 2026-12-05; gcon vet warns of two files declaring a
+ * name, neither linking the other). A private name (one of a module
+ * or a .gcn file's own, sema_scope) meets only its scope's. */
 static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 	if (!t || t->kind != T_IDENT)
 		return;
@@ -257,18 +256,8 @@ static void globaldeclname(Resolver *r, Token *t, SymKind k) {
 		Symbol *s = syms->v[i];
 		if (s == mine || (mine->module && strcmp(s->module, mine->module)))
 			continue;
-		if (s->kind == S_GLOBAL || k == S_GLOBAL) {
-			if (!mine->module && s->file != mine->file) {
-				/* the other file by its base name (the place is related) */
-				const char *other = strrchr(s->file->path, '/');
-				other = other ? other + 1 : s->file->path;
-				Buf b = {0};
-				bufprintf(&b, "declared in two files, also in %s: .gcn files share their globals without declaring them again", other);
-				diag(r, t, SEV_ERROR, b.b)->related = s;
-				return;
-			}
+		if (s->kind == S_GLOBAL || k == S_GLOBAL)
 			continue;
-		}
 		if (before(r->p, s, mine)) {
 			diag(r, t, SEV_ERROR, "inconsistent redeclaration")->related = s;
 			return;

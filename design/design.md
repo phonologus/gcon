@@ -3828,7 +3828,9 @@ them again". It caught `self/`'s `vmfunctions`, declared in both
 `builtins.gcn` and `compiler.gcn`. `.icn` keeps Icon 9.5's rules.
 `self/` mirrors both (its resolver now also checks `global`
 declarations, as the C does); `gcon doc` hides any `.gcn` file's
-private names, as it did a module's.
+private names, as it did a module's. (The error for a name declared
+in two files was undone on 2026-12-05: "Decision (Sean, 2026-12-05): a
+global declared in two files is Icon's", below.)
 
 **Framing (Sean, 2026-12-04).** Gcon is a dialect of Icon 9.5: if you
 know Icon 9.5 you will feel right at home, but Gcon adds a few things
@@ -3966,14 +3968,16 @@ so that `ipl/procs` comes before a package's copy; a tie reported),
 then the library path. Changed: `with` renamed `with_`; an undeclared
 identifier named as one of Gcon's built-ins (Icon's local) declared
 `local` in its procedure; a procedure or global named `_x` that files
-of one program share renamed `x` (in their comments too); a global
-declared in a file and in one it links removed from the linking file;
+of one program share renamed `x` (in their comments too);
+(a global declared in a file and in one it links was removed from the
+linking file until the decision below);
 `.icn` in `$include` and in comments naming a file converted or of the
 library (`File:`, `Includes:`, `See also:`). Reported, not changed:
 links and includes to nothing converted or in the library (convert it
-too); a global declared in two files a program links, neither linking
-the other; a file declaring names `$include`d by two files of a
-program; a declaration replacing a built-in (as in Icon); and
+too); (until the decision below, a global declared in two files a
+program links, neither linking the other, and a file declaring names
+`$include`d by two files of a program); a declaration replacing a
+built-in (as in Icon); and
 `_X_WINDOW_SYSTEM`, never defined in Gcon: the IPL's port kept it where
 it chooses X's font names (`viface`) and changed `keysyms` by hand, so
 mapping it to `_GCON_GRAPHICS` would be a guess. A file that does not
@@ -3997,9 +4001,27 @@ Arizona's iconx, the weaving package, `yahtz`, ...). Sean's phwbi
 change its `$include "keysyms.icn"`; the hand port in `../gcn` agrees,
 but for edits that are not conversion.
 
-Open (Sean, 2026-12-05): the IPL's drawtree has each `draw_*.icn`
-`$include "info.icn"`, its globals, so each file declares them again:
-Icon merges them, Gcon's rule (a global declared in one file only,
-"Built (2026-12-04): names across `.gcn` files") rejects the program.
-Whether to keep Icon's semantics for repeated `global` declarations, as
-`link` stays transitive.
+**Decision (Sean, 2026-12-05): a global declared in two files is
+Icon's.** The IPL's drawtree has each `draw_*.icn` `$include
+"info.icn"`, its globals, so each file declares them again; Icon makes
+them one variable, and the rule of "Built (2026-12-04): names across
+`.gcn` files" (a global declared in one file only, an error otherwise)
+rejected the program. As `link` stays transitive, Gcon keeps Icon's
+semantics: a `global` may share its name with anything, in any files
+(`globaldeclname` in `src/sema.c` and `self/resolve.gcn`), and the
+error is gone. What the rule caught that was worth catching, two files
+sharing a global without knowing of each other, is `gcon vet`'s: a
+global a file declares that another file of the program declares too
+(global, procedure or record), neither file linking the other
+(transitively), is reported at each, unless the two are one
+declaration of a file both `$include` (the preprocessor's map gives
+the same source file). The driver keeps the program's link edges for
+it (`Front`'s `linkfrom`/`linkto`). The language server does not make
+the check: a document's program is what it links, so its own
+declaration always reaches the other. In the IPL it finds what was
+accidental: `drawlab`, `fstars` and `rstars` each with its own `size`
+(`fstarlab`, `rstarlab`), and `navitrix`'s global `directory`, which
+in `seqdraft` overwrites `io`'s procedure `directory`; drawtree builds
+and is quiet. `gcon cvt` no longer removes declarations or reports
+them. The underscore rule stays: `_x` is private to its file.
+`igrep`, kept out by the rule, is recorded again (its run iconx's).

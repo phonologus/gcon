@@ -17,19 +17,19 @@ The changes:
 	a procedure or global whose name begins with _ and that files
 	of one program share, private to each file in Gcon: renamed
 	without the _
-	a global declared both in a file and in a file it links (Gcon
-	has one declaration in a program): the linking file's removed
-	$include of a .icn file: the .gcn file
-	_X_WINDOW_SYSTEM in a directive: _GCON_GRAPHICS (Gcon's display
-	servers behave as Icon's X11 graphics)
-	a header's "File: name.icn": name.gcn
+	$include of a .icn file: the .gcn file; and in comments, a
+	name.icn naming a file converted or of Gcon's library (a
+	header's "File:", "See also:"): name.gcn
 
 Each change is reported as "file:line: message". So is what cvt
 cannot decide, which it leaves as it is: a link to a file that is
 neither among the files converted nor in Gcon's library (convert it
 too, from the Icon Program Library if it is the IPL's), an $include
-the same, and a global declared in two files that a program links,
-neither linking the other.
+the same; _X_WINDOW_SYSTEM, never defined in Gcon (its display
+servers report keys as X does, but X's font names are its X11
+server's alone); and a file that does not parse whole (an include
+fragment, or $ifdef branches that are not Icon read together), which
+is converted by its tokens alone.
 
 The flags are:
 

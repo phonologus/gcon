@@ -49,8 +49,7 @@ Beyond Icon 9.5, Gcon has:
   `uwidth`, `ufull`, and the steps by hand, `unext`, `uprev`, `gnext`
   and `gprev` ([the reference](ref/unicode.md));
 - **private names:** a procedure or global whose name begins with `_`
-  is its own file's, and a global is declared in one file, the others
-  seeing it without declaring it again
+  is its own file's
   ([Differences from Icon 9.5](icon95.md#names-across-files)).
 
 `link unicode` adds what needs the Unicode

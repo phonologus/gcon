@@ -171,9 +171,8 @@ semaone() { # dir, files...: one program
 	(cd "$tmp/mirror$d" && "$icont" -s -u -o "$tmp/x" "$@") >"$tmp/i" 2>&1
 	$C semanorm <"$tmp/i" >"$tmp/in"
 	(cd "$d" && LPATH=$CLPATH $C sema "$@" "$defined") >"$tmp/c0" 2>&1; cs=$?
-	# Gcon's own rule, which Icon 9.5 lacks: a global declared in two files
-	grep -v ": declared in two files, also in " "$tmp/c0" >"$tmp/c"
-	# and Gcon's built-in functions are names, which icont finds undeclared
+	cp "$tmp/c0" "$tmp/c"
+	# Gcon's built-in functions are names, which icont finds undeclared
 	grep -v -f "$tmp/gconbuiltins" "$tmp/in" >"$tmp/in2"; mv "$tmp/in2" "$tmp/in"
 	[ $cs = 3 ] && { nsskip=$((nsskip + 1)); return; }
 	if cmp -s "$tmp/in" "$tmp/c"; then

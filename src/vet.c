@@ -544,6 +544,44 @@ static const char *libmodule(const char *libdir, const char *name) {
 	return strmap_get(&mods, name, strlen(name));
 }
 
+/* twofiles reports a global this file declares that another file of
+ * the program declares too, as a global, procedure or record, where
+ * neither file links the other: Icon and Gcon make them one variable,
+ * which two files that do not know of each other may share by
+ * accident (the IPL's drawlab.icn and fstars.icn, each with its own
+ * size). */
+static void twofiles(Vet *v) {
+	if (!v->opts.related)
+		return;
+	SemaFile *f = v->info->file;
+	for (size_t i = 0; i < v->syn->decls.n; i++) {
+		Node *d = v->syn->decls.v[i];
+		if (d->kind != N_GLOBAL)
+			continue;
+		for (size_t k = 0; k < d->global.names.elems.n; k++) {
+			Token *t = d->global.names.elems.v[k];
+			if (!t || t->kind != T_IDENT || sema_scope(f, ttext(v, t)))
+				continue;
+			char *name = xstrndup(ttext(v, t), t->len);
+			SymVec *syms = strmap_get(&v->p->globals, name, t->len);
+			for (size_t j = 0; syms && j < syms->n; j++) {
+				Symbol *s = syms->v[j];
+				if (!s->file || s->file == f || !s->decl ||
+				    v->opts.related(v->opts.relatedctx, f, t, s->file, s->decl))
+					continue;
+				const char *other = strrchr(s->file->path, '/');
+				other = other ? other + 1 : s->file->path;
+				Buf b = {0};
+				bufprintf(&b, "global %s is also a %s of %s, and neither file links the other: one variable, shared",
+				          name, s->kind == S_PROCEDURE ? "procedure" : s->kind == S_RECORD ? "record" : "global", other);
+				report(v, t, b.b);
+				break;
+			}
+			free(name);
+		}
+	}
+}
+
 void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOptions opts, VetFindings *out) {
 	Vet v = {0};
 	v.p = p, v.info = info, v.syn = info->file->syn, v.opts = opts, v.resolve = resolve, v.ctx = ctx;
@@ -615,6 +653,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			report(&v, t, b.b);
 		}
 	}
+	twofiles(&v);
 	docwarnings(&v);
 	uescapes(&v);
 	if (opts.icon95)

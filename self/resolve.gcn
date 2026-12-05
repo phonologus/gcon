@@ -151,26 +151,17 @@ procedure before(a, b)
 end
 
 # globaldeclname reports a procedure or record t that clashes with an
-# earlier one; in a .gcn program, a name declared in two files, a
-# global among them, at each (sema.c's globaldeclname). A private name meets
-# only its scope's.
+# earlier one; a global may share its name with anything, in any files,
+# as in Icon 9.5 (sema.c's globaldeclname). A private name meets only
+# its scope's.
 procedure globaldeclname(t, kind)
-   local mine, s, g, other
+   local mine, s, g
    g := if kind ~== "record" & scope(files[cur], t.text) then modglobals else globals
    every s := !g[t.text] do
       if s.tok === t then mine := s
    every s := !g[t.text] do {
       if s === mine | (\mine.module & s.module ~== mine.module) then next
-      if s.kind == "global" | kind == "global" then {
-         if /mine.module & s.file ~= mine.file then {
-            # the other file by its base name (the place is related)
-            other := files[s.file].name
-            while other ?:= (tab(find("/")) & move(1) & tab(0))
-            return diag(t, "declared in two files, also in " || other ||
-               ": .gcn files share their globals without declaring them again", s)
-         }
-         next
-      }
+      if s.kind == "global" | kind == "global" then next
       if before(s, mine) then return diag(t, "inconsistent redeclaration", s)
    }
 end

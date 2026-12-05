@@ -995,7 +995,10 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		/* gcon vet's findings, as warnings */
 		VetFindings vf = {0};
 		VetLinkCtx lc = {&s->ws, &order};
-		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL};
+		/* no check of globals declared in two files (related NULL): a
+		 * document's program is what it links, so its own declaration
+		 * always reaches the other; gcon vet makes it over the program */
+		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL};
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {
 			if (!first)
