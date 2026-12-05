@@ -235,12 +235,8 @@ static Value var_get(Var *v) {
 		return *v->p;
 	case VGraphics:
 		return gfx_kwget((int)v->k.w.i);
-	case VTableElem: {
-		Value x;
-		if (omap_get(&v->t->m, v->k, &x))
-			return x;
-		return v->t->dflt;
-	}
+	case VTableElem:
+		return telem_get(v);
 	}
 	return NULLV;
 }
@@ -286,7 +282,7 @@ static bool var_set(Var *v, Value x) {
 	case VGraphics:
 		return gfx_kwset((int)v->k.w.i, x);
 	case VTableElem:
-		omap_put(&v->t->m, v->k, x);
+		telem_set(v, x);
 		return true;
 	}
 	return false;

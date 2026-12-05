@@ -214,8 +214,8 @@ static inline bool elin(String s, Bounds bd, int64_t e, const Cset *c, const Use
 
 /* ---- Keywords and operators ---- */
 
-static Var subjectvar = {VSubject, 0, 0, {0, {0}}};
-static Var posvar = {VPos, 0, 0, {0, {0}}};
+static Var subjectvar = {VSubject, 0, 0, {0, {0}}, 0};
+static Var posvar = {VPos, 0, 0, {0, {0}}, 0};
 
 FN(k_subject) { (void)b; (void)a; (void)n; *out = ptrval(KVar, &subjectvar); return true; }
 FN(k_pos) { (void)b; (void)a; (void)n; *out = ptrval(KVar, &posvar); return true; }

@@ -497,7 +497,7 @@ FN(o_random) {
 	return true;
 }
 
-static Var randomvar = {VRandom, 0, 0, {0, {0}}};
+static Var randomvar = {VRandom, 0, 0, {0, {0}}, 0};
 FN(k_random) { (void)b; (void)a; (void)n; *out = ptrval(KVar, &randomvar); return true; }
 
 /* ---- Operators for string invocation ---- */

@@ -178,12 +178,12 @@ static void growentries(OMap *m) {
 	m->keys = k, m->vals = v, m->cap = cap; /* a traversal keeps the old ones alive */
 }
 
-void omap_put(OMap *m, Value k, Value v) {
+int64_t omap_put(OMap *m, Value k, Value v) {
 	uint64_t h = hashval(k);
 	int64_t slot, e = find(m, k, h, &slot);
 	if (e >= 0) {
 		m->vals[e] = v;
-		return;
+		return e;
 	}
 	/* Grow with the entries; and rebuild the index at its size when
 	 * deletions have left it no more than half empty, or a search for
@@ -201,6 +201,7 @@ void omap_put(OMap *m, Value k, Value v) {
 	m->index[slot] = (int32_t)(m->n + 1);
 	m->n++;
 	m->live++;
+	return m->n - 1;
 }
 
 static void compact(OMap *m) {
@@ -270,7 +271,42 @@ Value tableelem(Table *t, Value k) {
 	v->kind = VTableElem;
 	v->t = t;
 	v->k = k;
+	v->e = -1;
 	return ptrval(KVar, v);
+}
+
+/* A table element's variable keeps the entry where it last found its
+ * key, with the table's own copy of the key, so that t[k] +:= 1
+ * searches once, not three times. The entry is used only while it
+ * still holds that key, bit for bit: a deletion leaves NONE there
+ * and compaction moves entries, and either sends it to search again;
+ * a key bitwise the same is the same key, and a table has each once. */
+static bool telem_cached(Var *v) {
+	OMap *m = &v->t->m;
+	int64_t e = v->e;
+	return e >= 0 && e < m->n && m->keys[e].h == v->k.h && m->keys[e].w.i == v->k.w.i;
+}
+
+Value telem_get(Var *v) {
+	OMap *m = &v->t->m;
+	if (!telem_cached(v)) {
+		int64_t slot, e = find(m, v->k, hashval(v->k), &slot);
+		if (e < 0)
+			return v->t->dflt;
+		v->e = e;
+		v->k = m->keys[e];
+	}
+	return m->vals[v->e];
+}
+
+void telem_set(Var *v, Value x) {
+	OMap *m = &v->t->m;
+	if (telem_cached(v)) {
+		m->vals[v->e] = x;
+		return;
+	}
+	v->e = omap_put(m, v->k, x);
+	v->k = m->keys[v->e];
 }
 
 static uint64_t rngstate;

@@ -1422,3 +1422,45 @@ and stage 1b, a tail-calling loop (gcon-jit's `jit/design.md`; commits
   With `GCONVMQUICK=off` the generic paths are 2 to 19% behind trunk's:
   the larger loop's cost, which quickening repays where it applies.
   Profiles do not locate the string programs' 1 to 3%.
+
+### Where the time goes now (2026-12-05)
+
+gcon-jit's stage 0 profile, rerun on trunk with quickening and the
+tail-calling loop, and a count of what the generic handlers do (a
+scratch build tallying each generic oper by operator and operand
+kinds, each call by callee, each `derefvar` by kind):
+
+- **`derefvar` of a field or list element**: the largest single item
+  in every loop-bound program (fannkuchredux 170 million calls, phwbi
+  108 million, nbody 69 million). `QIndexLI` and `QField` make
+  variables, and whatever uses them reads them through it, out of
+  line. `deref` now reads a field and a list element inline (as the
+  native spike's `nderef`).
+- **Table elements**: `t[k] +:= 1` made a variable, then searched for
+  k to read it and again to store (knucleotide 35 million, rsg 13
+  million `derefvar`s of a table element). The variable now keeps the
+  entry where it found k, with the table's own copy of the key, and
+  uses it while that entry still holds that key bit for bit (a
+  deletion leaves NONE there; compaction moves entries; either sends
+  it to search again; a key bitwise the same is the same key). Test
+  `programs/telem` (iconx's output): variables kept across a deletion,
+  growth and compaction, a re-insertion, a default, an equal key not
+  the same string.
+- Calls (`OpCall`'s direct paths for procedures and plain builtins)
+  show nothing cheap left; string `==`, `===` and `||` (ipxref, rsg,
+  concord, 11 to 17 million each) are the next generic operations.
+
+Measured against trunk (`vmbench.sh`; spectralnorm rechecked, best of
+three repeated): rsg 0.90, knucleotide 0.92, binarytrees 0.95, nbody
+0.95, spectralnorm 0.95, phwbi 1.06 times faster, ipxref 0.96, queens
+0.98, fannkuchredux 0.98, the rest 0.99 to 1.01, deal 1.03 (as
+before). vmbuilds.sh 28 of 28.
+
+Next, by the same counts (Sean's call; design notes before code): a
+value, not a variable, where the compiler sees `a[i]` or `r.f` only
+read; generator fusion (`every i := 1 to n` as a counted loop: `...`
+6 million calls in fannkuchredux, 4 million in fasta; phwbi's
+`every !q := mp`); superinstructions for the commonest pairs. Static
+type inference is not worth it for the interpreter (quickening has
+its types; values are already unboxed): it is the multiplier for
+native code, if that is ever unparked.

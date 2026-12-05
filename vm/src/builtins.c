@@ -464,11 +464,11 @@ FN(f_name) {
 	return true;
 }
 
-static Var errorvar = {VError, 0, 0, {0, {0}}};
-static Var tracevar = {VTrace, 0, 0, {0, {0}}};
-static Var subjvar = {VSubject, 0, 0, {0, {0}}};
-static Var posv = {VPos, 0, 0, {0, {0}}};
-static Var randv = {VRandom, 0, 0, {0, {0}}};
+static Var errorvar = {VError, 0, 0, {0, {0}}, 0};
+static Var tracevar = {VTrace, 0, 0, {0, {0}}, 0};
+static Var subjvar = {VSubject, 0, 0, {0, {0}}, 0};
+static Var posv = {VPos, 0, 0, {0, {0}}, 0};
+static Var randv = {VRandom, 0, 0, {0, {0}}, 0};
 
 FN(f_variable) {
 	(void)b;
@@ -778,11 +778,11 @@ FN(k_host) {
 
 FN(k_version) { (void)b; (void)a; (void)n; *out = strval(textc("Icon Version 9.5 (Gcon)")); return true; }
 
-static Var prognamevar = {VProgname, 0, 0, {0, {0}}};
-static Var dumpvar = {VDump, 0, 0, {0, {0}}};
-static Var eventcodevar = {VValue, &vm.eventcode, 0, {0, {0}}};
-static Var eventsourcevar = {VValue, &vm.eventsource, 0, {0, {0}}};
-static Var eventvaluevar = {VValue, &vm.eventvalue, 0, {0, {0}}};
+static Var prognamevar = {VProgname, 0, 0, {0, {0}}, 0};
+static Var dumpvar = {VDump, 0, 0, {0, {0}}, 0};
+static Var eventcodevar = {VValue, &vm.eventcode, 0, {0, {0}}, 0};
+static Var eventsourcevar = {VValue, &vm.eventsource, 0, {0, {0}}, 0};
+static Var eventvaluevar = {VValue, &vm.eventvalue, 0, {0, {0}}, 0};
 
 FN(k_progname) { (void)b; (void)a; (void)n; *out = ptrval(KVar, &prognamevar); return true; }
 FN(k_dump) { (void)b; (void)a; (void)n; *out = ptrval(KVar, &dumpvar); return true; }

@@ -119,6 +119,7 @@ typedef struct Var {
 	Value *p;      /* VValue */
 	Table *t;      /* VTableElem */
 	Value k;
+	int64_t e;     /* VTableElem: k's entry when last found, or -1 (struct.c, telem_get) */
 } Var;
 
 typedef struct ScanEnv { /* a scan's saved environment, or a `with`'s saved step (steponly) */
@@ -355,12 +356,21 @@ void link_program(Program *p);
 
 Value derefvar(Value v);
 /* deref: the value of v if it is a variable, else v itself (the usual
- * case, kept inline; a local's KRef too). */
+ * case, kept inline; a local's KRef, a record's field and a list's
+ * element too: what QField and QIndexLI make, read by what uses them). */
 static inline Value deref(Value v) {
 	if (!isvar(v))
 		return v;
-	if (VKIND(v) == KRef)
+	switch (VKIND(v)) {
+	case KRef:
 		return *(Value *)v.w.p;
+	case KField:
+		return ((Record *)v.w.p)->f[VN(v)];
+	case KListElem: {
+		List *l = v.w.p;
+		return (int64_t)VN(v) < l->n ? l->e[l->off + (int64_t)VN(v)] : NULLV;
+	}
+	}
 	return derefvar(v);
 }
 bool assignvar(Value dst, Value x, bool *isvar_);
@@ -511,10 +521,12 @@ Table *newtable(Value dflt);
 Set *newset(void);
 void omap_init(OMap *m);
 bool omap_get(OMap *m, Value k, Value *out);
-void omap_put(OMap *m, Value k, Value v);
+int64_t omap_put(OMap *m, Value k, Value v);
 void omap_del(OMap *m, Value k);
 void omap_copy(OMap *dst, const OMap *src);
 Value tableelem(Table *t, Value k);
+Value telem_get(Var *v);
+void telem_set(Var *v, Value x);
 Gen *omapgen(OMap *m, Table *t, int mode);
 Value varval(int kind);
 int anycmp(Value x, Value y);
