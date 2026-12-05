@@ -2802,7 +2802,10 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     dependency and no other: closer to the metal means what C gives.
     LLVM IR (considered: icnc, Icon's ucode to LLVM IR, stackless, its
     runtime mostly in typed Icon) is out of scope. Generated C stays
-    architecture agnostic, as the interpreter is.
+    architecture agnostic, as the interpreter is. Built from VM code,
+    stackless (a C function per procedure, frames on the heap, a driver
+    loop), the generator in Gcon (`self/`) alone: "Decision (Sean,
+    2026-12-05): a native back end through C", with its spike.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
@@ -4027,3 +4030,91 @@ in `seqdraft` overwrites `io`'s procedure `directory`; drawtree builds
 and is quiet. `gcon cvt` no longer removes declarations or reports
 them. The underscore rule stays: `_x` is private to its file.
 `igrep`, kept out by the rule, is recorded again (its run iconx's).
+
+**Decision (Sean, 2026-12-05): a native back end through C.** C is the
+red line ("Next (Sean, 2026-12-05)", above): the display servers need a
+C compiler already, so a native Gcon program is C that the system's
+compiler builds, linked with gcon-vm's runtime. LLVM IR is out of scope.
+Three choices, all Sean's:
+
+1. **From gcon's VM code, not the syntax tree.** The C is generated
+   from what the compiler already makes (as icnc works from icont's
+   ucode), so every program runs both ways and gcon-vm is the oracle:
+   `programs.sh`, `conformance.sh`, `expected.sh`, `bmark.sh` and
+   `shootout.sh` become differential tests at no cost. Optimisation
+   over the tree (iconc's type inference) can come later, on the same
+   generator, if it is ever worth it.
+2. **Stackless: a C function per procedure, frames on the heap.** As
+   gcon-vm and icnc are: a procedure's frame is gcon-vm's `Frame`, its
+   `pc` where it resumes, and the procedure a C function that runs from
+   there until it calls, returns, suspends or fails, giving the frame to
+   run next to a driver loop (`while (f) f = f->proc->native(f)`). The C
+   stack never grows with Icon's, so co-expressions stay a switch of
+   frame chains, the collector precise (no roots on the C stack), and
+   recursion bounded by memory alone. Not iconc's way (suspension as C
+   calls, co-expressions on stacks switched by per-platform assembly:
+   over the red line), and not one C function for the whole program
+   (fastest, but compilers handle tens of thousands of labels in one
+   function badly). Guaranteed tail calls (clang's `musttail`, GCC 15's)
+   would beat the driver loop but are not standard C: the loop is the
+   portable form, a tail call a possible refinement where the compiler
+   has one.
+3. **The generator is Gcon, in `self/`, with no C twin.** The first
+   part of the toolchain written in Gcon alone: its check is running
+   what it makes, not a C reference.
+
+`gcon build -native`, when it exists, runs `$CC`; the default stays the
+built program for gcon-vm, so building never needs a compiler. A
+native program is one executable file.
+
+What it can buy is measured already: gcon-jit's copy and patch (gcon-vm's
+handlers laid end to end, no dispatch) made loop- and call-bound
+programs about twice trunk's speed (phwbi 2.13, binarytrees 1.98, fib
+2.26, spectralnorm 1.93), and left programs bound by strings, tables,
+large integers and I/O where they were (concord, deal, knucleotide,
+revcomp, pidigits 0.98-1.03): their time is the runtime's. C should do
+a little better than stencils (the compiler allocates registers within
+a procedure and folds constants), and the census's monomorphism (100%
+of executions at one-signature sites in 14 of 16 programs) allows typed
+fast paths later. Expect about twice and more on half the programs,
+nothing on the rest.
+
+**The spike (planned).** A measured experiment, on a branch `native`
+of gcon, not merged until Sean decides from its figures.
+
+- *The runtime as a library.* `vm/src` but `main.c`, built as
+  `libgcon-vm.a` by a script of the branch (not `build.sh` yet), with a
+  header for generated code: the loop's handlers as functions (or
+  `static inline` where small: moves, gotos, the integer fast paths), so
+  that a generated procedure does what `loop` does for each instruction
+  and nothing else. The interpreter itself stays as it is.
+- *The program's data stays gcon-vm's.* The native executable embeds
+  the encoded program (the bytes `gcon build` writes) and loads it
+  with `load.c` as gcon-vm does: constants, records, globals, builtins,
+  the line tables, tracing and `&file`/`&line` all as now. Only each
+  procedure's code is replaced, by its C function, attached by index
+  after linking. Generated code stores `f->pc` before anything that can
+  fail with an error, call or suspend, so run-time errors, tracebacks
+  and `&line` are gcon-vm's.
+- *The code.* Each of the 20 instructions as C, its labels (`l1`, `l2`)
+  as C labels; `OpIGoto` and resumption as a `switch` on `f->pc` over
+  the labels that can be resumed or jumped to indirectly; a call of a
+  procedure returns its new frame to the driver; builtins are called
+  as gcon-vm calls them. Run-time errors still `longjmp` to the driver,
+  which converts or reports them as `run` does.
+- *The generator.* `self/cgen.gcn`: the compiled program (from
+  `compiler.gcn`, as `build.gcn` has it) to C; a main `self/native.gcn`,
+  `build.gcn`'s front end then cgen, writing the C, which a script
+  compiles with `$CC -O2` against the library.
+- *Correctness first.* `programs.sh` and `expected.sh` run native
+  against their recordings, and the benchmarks' outputs against their
+  sums, before any timing; under ASan and UBSan too.
+- *Measured.* fib, binarytrees, nbody, spectralnorm, queens and phwbi
+  (loop- and call-bound), with concord and knucleotide as controls
+  (expected unchanged); gcon-vm against native, best of several runs,
+  beside gcon-jit's figures. If native does not clearly beat 1.5 times
+  on the loop-bound programs, the spike stops and the reason is
+  recorded here, as gcon-jit's was.
+- Not in the spike: co-expressions beyond what the tests need,
+  `loadfunc`, graphics (they link the same runtime, so they should
+  work, but are not measured), and `gcon build -native` itself.
