@@ -1,0 +1,14 @@
+"ab" fail "ab" "abc" "cab"
+"ab" fail "ab" "abc" "cab"
+"ab" fail "ab" "abc" "cab"
+"ab" fail "ab" "abc" "cab"
+"ab" fail "ab" "abc" "cab"
+fail "ab" fail "12c" "c12"
+fail "ab" fail "1.5c" "c1.5"
+"ab" fail fail "abc" "cab"
+"ab" fail "ab" "abc" "cab"
+fail "ab" fail "xc" "cx"
+h-e-l-l-o-
+20 h-h-h-
+"ab" "" ""
+"abc" "abd"

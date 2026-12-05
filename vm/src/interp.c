@@ -706,6 +706,7 @@ enum {
 	QAddII = NumOps, QSubII, QMulII, QLtII, QLeII, QGtII, QGeII, QEqII, QNeII,
 	QAddRR, QSubRR, QMulRR, QDivRR, QLtRR, QLeRR, QGtRR, QGeRR,
 	QIndexLI, QField, QAssignL, QAssignG, QAssignLE, QAssignF,
+	QSEqSS, QSNeSS, QIdSS, QCatSS, /* strings: ==, ~==, ===, || */
 	QOperInit, QAssignInit, /* not yet quickened: quicken, then the generic handler */
 	NumQOps
 };
@@ -717,6 +718,20 @@ enum { QMaxMiss = 4 };
 #define QREC(in) (*(uint32_t *)&(in)->h)
 static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Builtin *b) {
 	int op = b->intop, q = -1;
+	/* The string operations, on two strings (strings only: a number
+	 * converted is the generic handler's). */
+	if (!in->step.kind && in->nargs == 2 && b->key && (b->intop == IntNone || b->intop == OpIdent)) {
+		int s = !strcmp(b->key, "==") ? QSEqSS : !strcmp(b->key, "~==") ? QSNeSS :
+			!strcmp(b->key, "===") ? QIdSS : !strcmp(b->key, "||") ? QCatSS : -1;
+		if (s >= 0 && VKIND(deref(get(f, in->args[0]))) == KString && VKIND(deref(get(f, in->args[1]))) == KString) {
+			in->qop = (uint8_t)s;
+			return;
+		}
+		if (s >= 0 && b->intop == IntNone) {
+			in->qmiss++;
+			return;
+		}
+	}
 	if (op == IntNone || in->step.kind || in->nargs < 1 || in->nargs > 2) { /* under a step, as operint, never */
 		in->qmiss = QMaxMiss;
 		return;
@@ -824,6 +839,7 @@ static __attribute__((noinline, cold)) void unquicken(Instr *in) {
 	X(QEqII) X(QNeII)                                                         \
 	X(QAddRR) X(QSubRR) X(QMulRR) X(QDivRR) X(QLtRR) X(QLeRR) X(QGtRR) X(QGeRR) \
 	X(QIndexLI) X(QField) X(QAssignL) X(QAssignG) X(QAssignLE) X(QAssignF)    \
+	X(QSEqSS) X(QSNeSS) X(QIdSS) X(QCatSS)                                    \
 	X(QOperInit) X(QAssignInit)
 
 /* The handlers below (CASE ... NEXT) are written once and run one of
@@ -1432,6 +1448,21 @@ static void loop(Frame *f) {
 				f->pc = in->l1;
 			} else
 				f->pc = in->l2;
+			NEXT;
+		}
+		/* Two strings: compared or joined as strcompare (num.c) and
+		 * o_concat do, without the scratch arguments, the indirect
+		 * call and muststr's conversions. Success gives y, as there. */
+#define QSS if (!QGUARD(VKIND(qx) == KString && VKIND(qy) == KString)) QMISS
+#define QSAME (VN(qx) == VN(qy) && (qx.w.s == qy.w.s || memcmp(qx.w.s, qy.w.s, (size_t)VN(qx)) == 0))
+		QCMP(QSEqSS, QSAME, QSS)
+		QCMP(QSNeSS, !QSAME, QSS)
+		QCMP(QIdSS, QSAME, QSS)
+		CASE(QCatSS) {
+			QOPS;
+			QSS;
+			f->temps[in->dst.index] = strval(concat(vstr(qx), vstr(qy)));
+			f->pc = in->l1;
 			NEXT;
 		}
 		CASE(QField) {

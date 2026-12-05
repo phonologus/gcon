@@ -1582,3 +1582,23 @@ at 1.5 ns): measured gains here run at a third to a half of what the
 counts suggest. Step 2 is not worth a format change. With this, the
 loop is at its happy place: what remains is architecture (fewer,
 larger instructions; native code).
+
+## Quickened string operations (Sean, 2026-12-05)
+
+Measured rather than guessed (the estimate above said a few percent
+at best). `==`, `~==`, `===` and `||` on two strings quicken to
+`QSEqSS`, `QSNeSS`, `QIdSS` and `QCatSS`: the comparison (length,
+then the same pointer or `memcmp`) and `concat` called directly,
+without the scratch arguments, the indirect call and `muststr`'s
+conversions (`===` went by `operint`). A number or cset meeting the
+site misses, and the generic handler converts it as before. Test
+`programs/strops` (iconx's output): sites that see strings, then
+numbers and csets, then strings. `vmbuilds.sh` 28 of 28.
+
+Against f830fc2: ipxref 0.86, concord 0.90, rsg 0.91, fasta 0.96;
+the words step (`stepbench.sh`, a user step in Gcon, much of it string
+comparison) segments in 1,462 ms, from about 1,650; the rest 0.98 to
+1.00. The generic string path was costlier than its share of
+dispatches suggested: three conversions and an indirect call per
+operation, not one dispatch. String-heavy Gcon (a macro processor,
+say) is where this shows.
