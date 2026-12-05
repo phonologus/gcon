@@ -4270,3 +4270,17 @@ eleven languages instead.
   never ran the collector, though the reference says it collects; it
   now collects at the next safe point, and `&collections` counts every
   collection (Sean, 2026-12-05; "Implementation", the keywords).
+
+**Parked (Sean, 2026-12-05): a self-contained binary from `gcon
+build`.** The shell-script header works and nothing is broken. Found
+before parking: gcon-vm (558 KB) with a program appended runs, on
+macOS too, but fails the signature's strict validation (any change to
+a signed Mach-O does, a reserved section filled in later as well);
+`codesign -s -` (part of macOS) re-signs it, or gcon could write the
+ad-hoc signature itself, as Go's linker does (`cmd/internal/codesign`:
+SHA-256 of each 4 KB page and a header; SHA-256 is not libc's), with
+`codesign -v` as its test. Ad hoc satisfies the local check, not
+Gatekeeper's for a downloaded copy (a Developer ID and notarization,
+as for gcon-vm itself). Open then: graphics (the display server is an
+executable of its own: found from an installation, or carried and
+unpacked), and whether the script form stays.
