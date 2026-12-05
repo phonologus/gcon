@@ -1,0 +1,113 @@
+# The step benchmark (tests/stepbench.sh): string kernels on texts of
+# many scripts, each under &bytes, &codepoints, &graphemes and the word
+# step of tests/words.gcn, timed. Each text is repeated to about SIZE
+# bytes. Arguments: SIZE, then the text files; the last, emoji.txt, is
+# emoji-test.txt's sequences. Vietnamese is also run decomposed (NFD:
+# its marks as combining characters).
+#
+# Output, for each kernel and step, the milliseconds over all texts,
+# and its time over &bytes's; then each text's total by step.
+
+link unicode
+link words
+
+global steps, stepnames
+
+procedure main(a)
+   local size, texts, names, f, s, t, k, st, ms, kernels, totals, bykernel, line, n, row
+   size := integer(get(a)) | 262144
+   steps := [&null, &codepoints, &graphemes, words]
+   stepnames := ["bytes", "codepoints", "graphemes", "words"]
+   texts := []
+   names := []
+   every f := !a do {
+      s := ""
+      f := open(f) | stop("stepbench: cannot open ", f)
+      while s ||:= read(f) || "\n"
+      close(f)
+      put(texts, repl(s, size / *s + 1))
+      put(names, basename(image(f)))
+      if names[-1] == "vi" then {
+         put(texts, repl(unormal(s, "NFD"), size / *s + 1))
+         put(names, "vi-nfd")
+      }
+   }
+   kernels := ["segment", "size", "bang", "subscript", "section", "move", "find", "tokens", "reverse"]
+   totals := table(0)
+   # each text in turn, every kernel under every step, so that a text's
+   # boundaries are found once (by segment, which makes a fresh string)
+   # and the other kernels read them cached
+   bykernel := table(0)
+   every n := 1 to *texts do
+      every k := !kernels & st := 1 to *steps do {
+         t := time(k, texts[n], steps[st])
+         bykernel[k || " " || st] +:= t
+         totals[names[n] || " " || st] +:= t
+      }
+   write(left("kernel", 10), right("bytes ms", 10), right("codepoints", 15), right("graphemes", 15), right("words", 15))
+   every k := !kernels do {
+      line := left(k, 10)
+      every st := 1 to *steps do {
+         ms := bykernel[k || " " || st]
+         line ||:= if st = 1 then right(ms, 10) else right(ms || " " || ratio(ms, bykernel[k || " 1"]), 15)
+      }
+      write(line)
+   }
+   write()
+   write(left("text", 10), right("bytes ms", 10), right("codepoints", 15), right("graphemes", 15), right("words", 15))
+   every n := 1 to *texts do {
+      row := left(names[n], 10)
+      every st := 1 to *steps do {
+         t := totals[names[n] || " " || st]
+         row ||:= if st = 1 then right(t, 10) else right(t || " " || ratio(t, totals[names[n] || " 1"]), 15)
+      }
+      write(row)
+   }
+end
+
+procedure ratio(ms, base)
+   return "(" || (if base = 0 then "-" else (ms * 10 / base) / 10.0) || ")"
+end
+
+# basename is a file's name without its directory and .txt, from its
+# image, file(...).
+procedure basename(f)
+   f ? {
+      tab(find("(") + 1)
+      while tab(upto('/') + 1)
+      return tab(find(".txt") | find(")"))
+   }
+end
+
+# time is the milliseconds of kernel k on s under step p, its result
+# kept so that it is not idle.
+procedure time(k, s, p)
+   local t
+   t := &time
+   kernel(k, s, p)
+   return &time - t
+end
+
+# kernel runs k once on s under the step p (&null: bytes); the `with`
+# is here, since a step is lexical: what a called procedure does is
+# under its own.
+procedure kernel(k, s, p)
+   local n, i, x, ks
+   n := 0
+   with p do case k of {
+      # a fresh string each time: its elements found anew
+      "segment": every 1 to 4 do n +:= *(s || "")
+      "size": every 1 to 1000 do n +:= *s
+      "bang": every !s do n +:= 1
+      "subscript": every i := 1 to *s by 3 do x := s[i]
+      "section": every i := 1 to *s - 8 by 5 do x := s[i:i + 8]
+      "move": s ? while move(1) do n +:= 1
+      "find": every find("\n", s) do n +:= 1
+      "tokens": {
+         ks := kset([" ", "\n"])
+         s ? while tab(upto(ks)) do { move(1); n +:= 1 }
+      }
+      "reverse": x := reverse(s)
+   }
+   return n
+end

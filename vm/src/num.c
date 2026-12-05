@@ -185,9 +185,13 @@ FN(o_ne) { (void)b; (void)n; return numcompare(CNE, a, out); }
 
 static bool strcompare(int op, Value *a, Value *out) {
 	String x = muststr(a[0]), y = muststr(a[1]);
+	*out = strval(y);
+	if (op >= CEQ) { /* == and ~==: lengths first, then the same bytes, then memcmp */
+		bool eq = x.n == y.n && (x.s == y.s || memcmp(x.s, y.s, (size_t)x.n) == 0);
+		return eq == (op == CEQ);
+	}
 	int c = memcmp(x.s, y.s, (size_t)(x.n < y.n ? x.n : y.n));
 	c = c ? (c < 0 ? -1 : 1) : (x.n > y.n) - (x.n < y.n);
-	*out = strval(y);
 	return cmpok(op, c);
 }
 

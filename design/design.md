@@ -4176,3 +4176,48 @@ spike's second round, to make testing and benchmarking easier.
   included file; the errors' order; Gcon's library) and checks that
   nothing is written beside them. The skipped programs that still do
   not build link `cfunc`, gone by decision.
+
+**Measured (2026-12-05): the steps under stress.** Sean: Gcon's usual
+work is strings, and with `&graphemes` and user steps they should be
+stress-tested and made fast where they can be. Unicode publishes
+conformance tests, not stress tests; three more are used
+(`deps/update.sh unicode` fetches them): `emoji-test.txt` (every
+emoji sequence one grapheme, alone and all together:
+`vm/tests/graphemes.sh`), and `WordBreakProperty.txt` with
+`WordBreakTest.txt`, for a word step written in Gcon as a user's step
+(`vm/tests/words.gcn`, UAX #29's rules WB1 to WB999; all 1944 lines at
+once). A corpus of real text in many scripts (Unicode's UDHR project)
+has no stated licence for its translations, and Unicode no longer
+hosts it: `vm/tests/stepbench` holds a passage written for gcon in
+eleven languages instead.
+
+- `vm/tests/steps.sh`: the word step against `WordBreakTest.txt`; 65
+  checks at the edges (a base with 10,000 marks, a 2,000-link ZWJ
+  chain, runs of flags, a long mixed subject, steps nested 30 deep and
+  suspended across generators, error 157 for sets of letters under
+  segmenting steps, ksets and prefixes of a thousand words), linear in
+  their size; seven user steps that are not segmentations, each its
+  run-time error (205; 301 for a step that segments under itself).
+  All passed as written, under ASan and UBSan too.
+- `vm/tests/stepbench.sh`: nine kernels under `&bytes`, `&codepoints`,
+  `&graphemes` and the word step on 13 texts. Finding a string's
+  elements runs at about 640 MB/s for graphemes; with them found, the
+  kernels cost what bytes do or less (fewer elements), but for
+  `move(1)`, which measures each element afresh (1.6 to 1.8 times
+  bytes' total). The word step fills at about 8 MB/s: Gcon code, three
+  quarters of it the interpreter's loop.
+- Found and fixed: a collection forgot every boundary array, so a long
+  subject was re-segmented after each one (nine tenths of a grapheme
+  subscripting loop that allocated); the cache now holds its strings
+  weakly (`gc_survives`), as the collector moves nothing. `==` and
+  `~==` compare lengths, then addresses, before bytes, as `===` now
+  also does.
+- The byte paths were already ahead of iconx's (`strbench.sh`: every
+  kernel faster but `detab`, even), and the runtime-bound programs'
+  profiles (concord, ipxref, rsg) are flat: the interpreter's loop
+  first, then the scanning functions. Nothing cheap is left there:
+  the happy place.
+- Open: `collect()` counts (`&collections`, as iconx's would) but
+  never runs the collector, though the reference says it collects;
+  setting `gc_pending` would make it collect at the next safe point.
+  Sean's call.

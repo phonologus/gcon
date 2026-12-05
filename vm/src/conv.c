@@ -639,7 +639,7 @@ bool identical(Value x, Value y) {
 		if (VKIND(y) != KString)
 			return false;
 		String a = vstr(x), b = vstr(y);
-		return a.n == b.n && memcmp(a.s, b.s, (size_t)a.n) == 0;
+		return a.n == b.n && (a.s == b.s || memcmp(a.s, b.s, (size_t)a.n) == 0);
 	}
 	case KCset:
 		return VKIND(y) == KCset && cset_equal(x.w.p, y.w.p);
