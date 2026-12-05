@@ -1,0 +1,10 @@
+# fib(n), doubly recursive: calls and returns, small-integer arithmetic
+# and comparison (gcon-jit's fib).
+procedure fib(n)
+   if n < 2 then return n
+   return fib(n - 1) + fib(n - 2)
+end
+
+procedure main(args)
+   write(fib(integer(args[1]) | 32))
+end

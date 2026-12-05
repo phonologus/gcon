@@ -136,6 +136,7 @@ typedef struct Proc {
 	int ncode;
 	int entry; /* where a call starts: 0, past the gotos (link_program) */
 	Instr *code;
+	void *native; /* its C function, in a native program (native.h), or NULL */
 } Proc;
 
 typedef struct RecordType {

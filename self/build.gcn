@@ -4,21 +4,22 @@
 # compiled and encoded, then written behind the shell header that runs
 # it. The oracle self/tests/build.sh compares the two byte for byte.
 #
-#   build [-root DIR] [-gcon PATH] [-vm PATH] [-info KEY=VALUE]... -o OUT FILE
+#   build [-root DIR] [-gcon PATH] [-vm PATH] [-info KEY=VALUE]... [-c OUT.c] -o OUT FILE
 #
 # -root is the gcon root whose library is searched (else $GCONROOT);
 # -gcon and -vm the gcon and gcon-vm the header names; -info the build's
 # information (gcon build's: gcon, its version; predefined, the symbols
 # it predefines, "_V9=1 _UNIX=1 ...", which are predefined here too).
+# -c writes the program as C too, for a native program (cgen.gcn).
 # $IPATH and $LPATH are searched first, as gcon's. Exit status 1, with the errors
 # on standard error, if the program has any.
-link encoder, preproc
+link encoder, preproc, cgen
 
 global libpath, incpath, predef, berrs # berrs: errs is resolve.gcn's
 
 procedure main(args)
    local a, info, out, gconpath, vmpath, root, path, k, v, enc, units, seen, u, d, t, name
-   local cands, c, cu, found, already, gconlib, fs, r, p, f, sym, ext
+   local cands, c, cu, found, already, gconlib, fs, r, p, f, sym, ext, cout
    info := table()
    gconpath := vmpath := ""
    root := getenv("GCONROOT")
@@ -28,6 +29,7 @@ procedure main(args)
          "-gcon": gconpath := get(args)
          "-vm":   vmpath := get(args)
          "-o":    out := get(args)
+         "-c":    cout := get(args)
          "-info": get(args) ? (k := tab(upto('=')) & move(1) & v := tab(0) & info[k] := v)
          default: path := a
       }
@@ -121,6 +123,11 @@ procedure main(args)
    if *berrs > 0 then {
       every write(&errout, !berrs)
       exit(1)
+   }
+   if \cout then { # native: the program as C (cgen.gcn)
+      f := open(cout, "w") | stop("build: cannot create ", image(cout))
+      cgen(f, enc)
+      close(f)
    }
    f := open(out, "w") | stop("build: cannot create ", image(out))
    writes(f, header(gconpath, vmpath), enc)

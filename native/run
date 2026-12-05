@@ -1,0 +1,4 @@
+#!/bin/sh
+# native/run: runs a native program as the tests run one on gcon-vm
+# (VM=native/run, with GCON=native/gcon).
+exec "$@"

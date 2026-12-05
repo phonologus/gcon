@@ -44,6 +44,7 @@ _Noreturn static void lost(const char *why) {
  * has no other way to find the running program (Haiku, the BSDs without
  * /proc), its path, or a search of PATH, still does. */
 const char *vm_argv0;
+bool nographics; /* the program was built without graphics (main.c, native.c) */
 
 /* selfexe gives gcon-vm's own executable's path (PATH_MAX bytes). */
 bool selfexe(char *self) {

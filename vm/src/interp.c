@@ -1147,11 +1147,334 @@ static Frame *unfill(Frame *f, Value v) {
 	return c;
 }
 
+/* ---- Native code (design/design.md, "a native back end through C") ----
+ *
+ * A native program's procedures are C functions (native.h), generated
+ * from their instructions by self/cgen.gcn: each runs its frame from
+ * f->pc until control leaves it, returning the frame to run next (NULL
+ * when the program ends) to nloop, the driver. What an instruction does
+ * that the generated code does not do inline is done here, as loop does
+ * it: each function is its handler, with NEXT a return of the frame to
+ * go on with. The spike duplicates the handlers; if native code stays,
+ * they are shared with loop. */
+
+bool native_mode;
+
+Frame *nat_oper(Frame *f, Instr *in) {
+	Builtin *b = in->fnp;
+	if (b->intop != IntNone && !in->step.kind && operint(f, in, b))
+		return f;
+	SETSTEP(f, in);
+	Value *args = scratchargs(f, in->args, in->nargs, 0);
+	if (b->reffirst)
+		args[0] = ref(f, in->args[0]);
+	Value v;
+	if (b->fn(b, args, in->nargs, &v)) {
+		f->temps[in->dst.index] = v;
+		f->pc = in->l1;
+	} else
+		f->pc = in->l2;
+	return f;
+}
+
+Frame *nat_assign(Frame *f, Instr *in) {
+	Builtin *ab = in->fnp;
+	if (ab && ab->swap) {
+		if (!isvarop(f, in->dst))
+			runerrv(111, deref(get(f, in->dst)));
+		if (!isvarop(f, in->x))
+			runerrv(111, deref(get(f, in->x)));
+	}
+	if (in->nargs == 1) {
+		Value dv = ref(f, in->dst), ov = ref(f, in->args[0]);
+		if (VKIND(dv) == KSubstr && VKIND(ov) == KSubstr &&
+		    ((Substr *)dv.w.p)->v.h == ((Substr *)ov.w.p)->v.h &&
+		    ((Substr *)dv.w.p)->v.w.p == ((Substr *)ov.w.p)->v.w.p) {
+			Substr *d = dv.w.p, *o = ov.w.p;
+			int64_t k = d->n;
+			if (!assignop(f, in->dst, deref(get(f, in->x)))) {
+				f->pc = in->l2;
+				return f;
+			}
+			if (o->pos > d->pos)
+				o->pos += d->n - k;
+			f->pc = in->l1;
+			return f;
+		}
+	}
+	if (assignop(f, in->dst, deref(get(f, in->x))))
+		f->pc = in->l1;
+	else
+		f->pc = in->l2;
+	return f;
+}
+
+void nat_scanenter(Frame *f, Instr *in) {
+	scanenter(deref(get(f, in->x)), &f->temps[in->dst.index],
+		  in->step.kind ? f->locals[in->step.index] : NULLV);
+}
+
+void nat_scanswap(Frame *f, Instr *in) { scanswap(&f->temps[in->x.index]); }
+
+static Frame *callproc(Frame *f, Proc *p, Frame *nf) {
+	deepen(nf, f);
+	if (tracing())
+		tracecall(f, f->pc, p, nf->locals, p->nparams);
+	vm.level++;
+	nf->caller = f;
+	vm.cur = nf;
+	return nf;
+}
+
+Frame *nat_call(Frame *f, Instr *in) {
+	SETSTEP(f, in);
+	Value fv = deref(get(f, in->x));
+	int n = in->nargs;
+	if (VKIND(fv) == KProc && !((Proc *)fv.w.p)->variadic && in->fnp != &applyop) {
+		Proc *p = fv.w.p;
+		Frame *nf = allocframe(p);
+		Value *const base[] = {[TempOp] = f->temps, [LocalOp] = f->locals,
+			[GlobalOp] = vm.globals, [ConstOp] = vm.prog->consts};
+		int k = p->nparams;
+		for (int i = 0; i < n; i++) {
+			Value v = deref(base[in->args[i].kind][in->args[i].index]);
+			if (i < k)
+				nf->locals[i] = v;
+		}
+		return callproc(f, p, nf);
+	}
+	if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->plain && in->fnp != &applyop) {
+		Builtin *b = fv.w.p;
+		if (b->intop >= FnAnd && n == 2 && bitcall(f, in, b))
+			return f;
+		Value *args = scratchargs(f, in->args, n, 0);
+		if (in->x.kind != ConstOp)
+			n = adjust(b, args, n);
+		f->temps[in->h] = NONE;
+		Value v;
+		if (b->fn(b, args, n, &v)) {
+			f->temps[in->dst.index] = v;
+			f->pc = in->l1;
+		} else
+			f->pc = in->l2;
+		return f;
+	}
+	if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->plaingen && in->fnp != &applyop) {
+		Builtin *b = fv.w.p;
+		Value *args = scratchargs(f, in->args, n, 0);
+		if (in->x.kind != ConstOp)
+			n = adjust(b, args, n);
+		Value old = f->temps[in->h];
+		vm.spare = VKIND(old) == KGen ? old.w.p : NULL;
+		Gen *g = b->gen(b, args, n);
+		vm.spare = NULL;
+		next(f, in, ptrval(KGen, g));
+		return f;
+	}
+	Value *args = scratchargs(f, in->args, n, 0);
+	bool apply = in->fnp == &applyop;
+	if (apply)
+		args = applyargs(args[0], &n);
+	switch (VKIND(fv)) {
+	case KProc: case KBuiltin: case KRecordType: case KInt:
+		break;
+	default:
+		fv = callable(fv, n);
+		if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->noderef)
+			for (int i = 0; i < in->nargs; i++)
+				args[i] = ref(f, in->args[i]);
+	}
+	switch (VKIND(fv)) {
+	case KProc: {
+		Proc *p = fv.w.p;
+		return callproc(f, p, newframe(p, args, n));
+	}
+	case KBuiltin: {
+		Builtin *b = fv.w.p;
+		if (b->reffirst && n > 0 && !apply)
+			args[0] = ref(f, in->args[0]);
+		if (in->x.kind != ConstOp)
+			n = adjust(b, args, n);
+		if (b->restore) {
+			Value v;
+			int64_t old;
+			if (b->restore(b, args, n, &v, &old)) {
+				f->temps[in->dst.index] = v;
+				f->temps[in->h] = idxval(KGen, NULL, old);
+				f->pc = in->l1;
+			} else {
+				f->temps[in->h] = NONE;
+				f->pc = in->l2;
+			}
+		} else if (b->gen) {
+			Value old = f->temps[in->h];
+			vm.spare = VKIND(old) == KGen ? old.w.p : NULL;
+			Gen *g = b->gen(b, args, n);
+			vm.spare = NULL;
+			next(f, in, ptrval(KGen, g));
+		} else {
+			f->temps[in->h] = NONE;
+			Value v;
+			if (b->fn(b, args, n, &v)) {
+				f->temps[in->dst.index] = v;
+				f->pc = in->l1;
+			} else
+				f->pc = in->l2;
+		}
+		return f;
+	}
+	case KRecordType:
+		f->temps[in->h] = NONE;
+		f->temps[in->dst.index] = ptrval(KRecord, construct(fv.w.p, args, n));
+		f->pc = in->l1;
+		return f;
+	case KInt: {
+		f->temps[in->h] = NONE;
+		int64_t i = fv.w.i;
+		if (i >= 1 && i <= n) {
+			f->temps[in->dst.index] = args[i - 1];
+			f->pc = in->l1;
+		} else if (i < 0 && -i <= n) {
+			f->temps[in->dst.index] = args[n + i];
+			f->pc = in->l1;
+		} else
+			f->pc = in->l2;
+		return f;
+	}
+	default:
+		runerrv(106, fv);
+	}
+}
+
+Frame *nat_resume(Frame *f, Instr *in) {
+	Value hv = f->temps[in->h];
+	switch (VKIND(hv)) {
+	case KNone:
+		f->pc = in->l2;
+		return f;
+	case KFrame: {
+		Frame *h = hv.w.p;
+		deepen(h, f);
+		if (tracing()) {
+			Buf b = {0};
+			bufstr(&b, h->proc->name);
+			bufputs(&b, " resumed");
+			traceat(f, f->pc, b.b, b.n);
+			free(b.b);
+		}
+		vm.level++;
+		h->caller = f;
+		vm.cur = h;
+		return h;
+	}
+	case KGen:
+		next(f, in, hv);
+		return f;
+	default:
+		abort();
+	}
+}
+
+/* leave: the end of f's activation, by return, failure or suspension;
+ * the frame to go on with, or NULL where main's ends the program. */
+static Frame *leave(Frame *f, const char *what, Value v, bool hasv) {
+	vm.level--;
+	if (tracing()) {
+		Buf b = {0};
+		bufstr(&b, f->proc->name);
+		bufputs(&b, what);
+		if (hasv)
+			outimage(&b, v, 0);
+		traceat(f, f->pc, b.b, b.n);
+		free(b.b);
+	}
+	return f->caller;
+}
+
+Frame *nat_return(Frame *f, Instr *in) {
+	Value v = retderef(f, ref(f, in->x));
+	if (__builtin_expect(f->proc == vm.fillproc, 0))
+		return unfill(f, v);
+	Frame *c = leave(f, " returned ", v, true);
+	if (!c)
+		return vm.co != vm.main ? cofail() : NULL;
+	Instr *ci = &c->proc->code[c->pc];
+	c->temps[ci->dst.index] = v;
+	c->temps[ci->h] = NONE;
+	c->pc = ci->l1;
+	recycle(f, v);
+	vm.cur = c;
+	return c;
+}
+
+Frame *nat_fail(Frame *f) {
+	if (__builtin_expect(f->proc == vm.fillproc, 0))
+		return unfill(f, NONE);
+	Frame *c = leave(f, " failed", NONE, false);
+	if (!c)
+		return vm.co != vm.main ? cofail() : NULL;
+	Instr *ci = &c->proc->code[c->pc];
+	c->temps[ci->h] = NONE;
+	c->pc = ci->l2;
+	recycle(f, NONE);
+	vm.cur = c;
+	return c;
+}
+
+Frame *nat_suspend(Frame *f, Instr *in) {
+	Value v = retderef(f, ref(f, in->x));
+	Frame *c = leave(f, " suspended ", v, true);
+	f->pc = in->l1;
+	f->suspended = 1;
+	if (!c)
+		return vm.co != vm.main ? cofail() : NULL;
+	Instr *ci = &c->proc->code[c->pc];
+	c->temps[ci->dst.index] = v;
+	c->temps[ci->h] = ptrval(KFrame, f);
+	c->pc = ci->l1;
+	f->caller = NULL;
+	vm.cur = c;
+	return c;
+}
+
+void nat_create(Frame *f, Instr *in) {
+	Value *init = gcnew((size_t)(f->proc->nlocals + 1) * sizeof(Value), T_VALUES);
+	memcpy(init, f->locals, (size_t)f->proc->nlocals * sizeof(Value));
+	Coexp *c = newcoexp(f->proc, in->l1, init);
+	c->from = fromstr(f);
+	f->temps[in->dst.index] = ptrval(KCoexp, c);
+}
+
+Frame *nat_activate(Frame *f, Instr *in) {
+	Value v = in->nargs > 0 ? deref(get(f, in->args[0])) : NULLV;
+	return activate(f, in, deref(get(f, in->x)), v);
+}
+
+Frame *nat_coret(Frame *f, Instr *in) { return coret(f, deref(get(f, in->x)), in->l1); }
+
+Frame *nat_cofail(void) { return cofail(); }
+
+/* nloop is loop for a native program: each frame's procedure runs as C
+ * until it gives the frame to go on with; a collection runs between. */
+static void nloop(Frame *f) {
+	for (;;) {
+		vm.cur = f;
+		if (gc_pending)
+			gc_collect();
+		f = ((Frame *(*)(Frame *))f->proc->native)(f);
+		if (!f)
+			return;
+	}
+}
+
 static void run(Frame *f) {
 	for (;;) {
 		int why = setjmp(vm.jmp);
 		if (why == 0) {
-			loop(f);
+			if (native_mode)
+				nloop(f);
+			else
+				loop(f);
 			return;
 		}
 		if (why == 2) { /* boundaries to fill, in Gcon */

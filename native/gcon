@@ -1,0 +1,13 @@
+#!/bin/sh
+# native/gcon: gcon, but "gcon build -o OUT FILE" builds a native
+# program (native.sh), so that the tests that build with $GCON
+# (vm/tests/programs.sh, expected.sh, bmark.sh, shootout.sh) run native
+# programs: GCON=native/gcon. $GCONREAL is the gcon for the rest
+# (default bin/gcon); $NATIVEFLAGS are native.sh's flags (-san).
+here=$(cd "$(dirname "$0")/.." && pwd)
+real=${GCONREAL:-$here/bin/gcon}
+if [ "${1:-}" = build ] && [ "${2:-}" = -o ] && [ $# = 4 ]; then
+	# shellcheck disable=SC2086
+	GCON=$real exec sh "$here/native/native.sh" ${NATIVEFLAGS:-} "$4" "$3"
+fi
+exec "$real" "$@"

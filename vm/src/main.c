@@ -65,7 +65,6 @@ static Program *load(const char *path) {
 	return p; /* data stays: the program's strings point into it */
 }
 
-bool nographics;
 
 /* withgraphics reports whether p was built with graphics: whether the
  * preprocessor symbols its build information records include

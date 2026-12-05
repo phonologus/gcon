@@ -4118,3 +4118,34 @@ of gcon, not merged until Sean decides from its figures.
 - Not in the spike: co-expressions beyond what the tests need,
   `loadfunc`, graphics (they link the same runtime, so they should
   work, but are not measured), and `gcon build -native` itself.
+
+**The spike, first cut (2026-12-05, branch `native`).** Built as
+planned: `vm/src/native.h` and `native.c` (the entry point; the built
+program embedded and loaded by `decode`, each procedure's `native` its
+C function), interp.c's `nat_` functions (the loop's handlers, NEXT a
+return; duplicated for the spike) and `nloop`, the driver;
+`self/cgen.gcn` (every instruction a C label, a `switch` on `f->pc`
+over all of them at entry; moves, gotos, labels, `isnull`, `once`,
+assignment to a local or global, small-integer `+ - *` and comparisons,
+and `i to j` resumed done inline; the rest by `nat_`; a backward jump
+a safe point), `self/build.gcn -c OUT.c`; `native/native.sh` (the
+runtime as `libgcon-vm.a`, `-O2 -flto`; `-fast`, `-san`),
+`native/gcon` and `native/run` (GCON and VM for the tests),
+`native/bench.sh`.
+
+Correct at once: `programs.sh` 133 of 133 and `expected.sh` 318 of 318
+native, at `-O1` and under ASan and UBSan (`allocator_may_return_null=1`
+as development.md has it), the benchmarks' outputs their sums, phwbi's
+gcon-vm's.
+
+Not fast (Apple M5, best of three, gcon-vm's time over native's):
+fannkuchredux 1.59, queens 1.37, spectralnorm 1.29, fib(35) 1.15,
+binarytrees 1.16, knucleotide 1.15, phwbi 1.06, ipxref 1.07, concord
+1.05; the rest 0.97-1.03; nbody 0.81, slower. Below the 1.5 the plan
+asks. Where it goes: every operator but small-integer arithmetic (reals,
+fields, subscripts: phwbi's mix is a third subscripts and a quarter
+fields), and every call and return, through a `nat_` function and the
+driver, with `f->pc` stored and `C[k].l1` reloaded around each; gcon-jit
+reached twice trunk only after fast calls and its inline field and
+subscript paths. Next, if Sean wants it: a profile of nbody and phwbi
+native, then those paths inline, before the stop rule is applied.
