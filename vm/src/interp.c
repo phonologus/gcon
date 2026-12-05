@@ -685,6 +685,130 @@ static char *fromstr(Frame *f) {
 /* Dispatch: computed goto where the compiler has it (GCC, Clang), each
  * handler jumping straight to the next; else a switch. NEXT is the safe
  * point: a collection runs there, when one is due. */
+/* ---- Quickening (gcon-jit, stage 1: jit/design.md) ----
+ *
+ * The loop dispatches on an instruction's qop, which starts as its op,
+ * or for an oper or assign QOperInit or QAssignInit.
+ * The first time an oper or assign runs, its Init handler looks at
+ * the operands' types and may rewrite qop to a form specialised for
+ * them, which checks only that they still hold (its guard) and does the
+ * work without deciding again what the operation is. A guard that fails
+ * is a miss: qop goes back to Init, which may quicken
+ * again (to another form) until QMaxMiss misses, when the site stays
+ * generic. A form meeting what only the generic handler does (overflow,
+ * division by zero, an infinite real, a run-time error) takes the
+ * generic path for that execution alone: qslow, not a miss. op itself
+ * never changes, so the rest of gcon-vm (error conversion, tracing, the
+ * disassembler) sees the instruction as gcon wrote it. GCONVMQUICK=off
+ * turns quickening off; built with -DGCON_QUICKFAIL every guard misses,
+ * which exercises the fallbacks (tests). */
+enum {
+	QAddII = NumOps, QSubII, QMulII, QLtII, QLeII, QGtII, QGeII, QEqII, QNeII,
+	QAddRR, QSubRR, QMulRR, QDivRR, QLtRR, QLeRR, QGtRR, QGeRR,
+	QIndexLI, QField, QAssignL, QAssignG, QAssignLE, QAssignF,
+	QOperInit, QAssignInit, /* not yet quickened: quicken, then the generic handler */
+	NumQOps
+};
+enum { QMaxMiss = 4 };
+
+static __attribute__((noinline, cold)) void quicken_oper(Frame *f, Instr *in, Builtin *b) {
+	int op = b->intop, q = -1;
+	if (op == IntNone || in->step.kind || in->nargs < 1 || in->nargs > 2) { /* under a step, as operint, never */
+		in->qmiss = QMaxMiss;
+		return;
+	}
+	Value x = deref(get(f, in->args[0]));
+	Value y = in->nargs > 1 ? deref(get(f, in->args[1])) : NONE;
+	int kx = VKIND(x), ky = VKIND(y);
+	switch (op) {
+	case IntAdd: case IntSub: case IntMul:
+	case IntLT: case IntLE: case IntGT: case IntGE: case IntEQ: case IntNE:
+		if (kx == KInt && ky == KInt)
+			q = QAddII + (op - IntAdd);
+		else if (kx == KReal && ky == KReal && op != IntEQ && op != IntNE)
+			q = op <= IntMul ? QAddRR + (op - IntAdd) : QLtRR + (op - IntLT);
+		break;
+	case IntDiv:
+		if (kx == KReal && ky == KReal)
+			q = QDivRR;
+		break;
+	case OpIdent: /* on two integers, = (the result is y) */
+		if (kx == KInt && ky == KInt)
+			q = QEqII;
+		break;
+	case OpNotIdent:
+		if (kx == KInt && ky == KInt)
+			q = QNeII;
+		break;
+	case OpIndex:
+		if (kx == KList && ky == KInt)
+			q = QIndexLI;
+		break;
+	case OpField:
+		if (kx == KRecord) {
+			RecordType *t = ((Record *)x.w.p)->t;
+			int i = recfield(t, b->field); /* not fieldindex: one caller keeps it inline in operint */
+			if (i >= 0 && i < 256) { /* qfield is a byte */
+				/* Every record type is in vm.prog->records,
+				 * one array, so its address's low 32 bits
+				 * identify it. */
+				in->qrec = (uint32_t)(uintptr_t)t;
+				in->qfield = (uint8_t)i;
+				q = QField;
+			}
+		}
+		break;
+	default: /* no specialised form */
+		in->qmiss = QMaxMiss;
+		return;
+	}
+	if (q < 0)
+		in->qmiss++;
+	else
+		in->qop = (uint8_t)q;
+}
+
+static __attribute__((noinline, cold)) void quicken_assign(Frame *f, Instr *in) {
+	Builtin *ab = in->fnp;
+	if ((ab && ab->swap) || in->nargs == 1) {
+		in->qmiss = QMaxMiss;
+		return;
+	}
+	switch (in->dst.kind) {
+	case LocalOp:
+		in->qop = QAssignL;
+		return;
+	case GlobalOp:
+		in->qop = QAssignG;
+		return;
+	case TempOp:
+		switch (VKIND(f->temps[in->dst.index])) {
+		case KListElem: in->qop = QAssignLE; return;
+		case KField: in->qop = QAssignF; return;
+		}
+		in->qmiss++;
+		return;
+	}
+	in->qmiss = QMaxMiss;
+}
+
+/* unquicken: a guard missed. The site is quickened again when next
+ * run, unless it has missed QMaxMiss times: then it stays generic. */
+static __attribute__((noinline, cold)) void unquicken(Instr *in) {
+	if (in->qmiss < QMaxMiss)
+		in->qmiss++;
+	if (in->qmiss >= QMaxMiss)
+		in->qop = in->op;
+	else
+		in->qop = in->op == OpOper ? QOperInit : QAssignInit;
+}
+
+#ifdef GCON_QUICKFAIL
+#define QGUARD(c) (0)
+#else
+#define QGUARD(c) __builtin_expect(!!(c), 1)
+#endif
+
 #if defined(__GNUC__) && !defined(GCONVM_SWITCH)
 #define CASE(op) L_##op:
 #define DEFAULT L_bad: __attribute__((unused));
@@ -695,12 +819,29 @@ static char *fromstr(Frame *f) {
 			gc_collect();                \
 		}                                    \
 		in = &f->proc->code[f->pc];          \
-		goto *labels[in->op];                \
+		goto *labels[in->qop];               \
+	} while (0)
+#define QSLOW goto *labels[in->op]
+#define QMISS                                \
+	do {                                 \
+		unquicken(in);               \
+		goto *labels[in->op];        \
 	} while (0)
 #else
 #define CASE(op) case op:
 #define DEFAULT default:
 #define NEXT continue
+/* braces, not do-while: continue must reach the loop */
+#define QSLOW                                \
+	{                                    \
+		generic = 1;                 \
+		continue;                    \
+	}
+#define QMISS                                \
+	{                                    \
+		unquicken(in);               \
+		continue;                    \
+	}
 #endif
 
 static Frame *unfill(Frame *f, Value v);
@@ -709,23 +850,31 @@ static void loop(Frame *f) {
 	vm.cur = f;
 	Instr *in;
 #if defined(__GNUC__) && !defined(GCONVM_SWITCH)
-	static void *const labels[NumOps] = {
+	static void *const labels[] = {
 		&&L_OpGoto, &&L_OpIGoto, &&L_OpSetLabel, &&L_OpMove, &&L_OpMoveVar,
 		&&L_OpAssign, &&L_OpOper, &&L_OpCall, &&L_OpResume, &&L_OpReturn,
 		&&L_OpFail, &&L_OpSuspend, &&L_OpOnce, &&L_OpIsNull, &&L_OpCreate,
 		&&L_OpActivate, &&L_OpCoRet, &&L_OpCoFail, &&L_OpScanEnter, &&L_OpScanSwap,
+		&&L_QAddII, &&L_QSubII, &&L_QMulII, &&L_QLtII, &&L_QLeII, &&L_QGtII,
+		&&L_QGeII, &&L_QEqII, &&L_QNeII,
+		&&L_QAddRR, &&L_QSubRR, &&L_QMulRR, &&L_QDivRR, &&L_QLtRR, &&L_QLeRR,
+		&&L_QGtRR, &&L_QGeRR,
+		&&L_QIndexLI, &&L_QField, &&L_QAssignL, &&L_QAssignG, &&L_QAssignLE, &&L_QAssignF,
+		&&L_QOperInit, &&L_QAssignInit,
 	};
+	_Static_assert(sizeof labels / sizeof labels[0] == NumQOps, "labels");
 	NEXT;
 	{
 		{
 #else
+	int generic = 0; /* QSLOW: this once, the generic handler */
 	for (;;) {
 		if (gc_pending) {
 			vm.cur = f;
 			gc_collect();
 		}
 		in = &f->proc->code[f->pc];
-		switch (in->op) {
+		switch (generic ? (generic = 0, in->op) : in->qop) {
 #endif
 		CASE(OpGoto)
 			f->pc = in->l1;
@@ -1112,6 +1261,141 @@ static void loop(Frame *f) {
 		CASE(OpCoFail)
 			f = cofail();
 			NEXT;
+		/* A site not yet quickened: quicken it if its operands
+		 * have a form, then run the generic handler this once. */
+		CASE(QOperInit)
+			quicken_oper(f, in, in->fnp);
+			if (in->qop == QOperInit && in->qmiss >= QMaxMiss)
+				in->qop = OpOper;
+			QSLOW;
+		CASE(QAssignInit)
+			quicken_assign(f, in);
+			if (in->qop == QAssignInit && in->qmiss >= QMaxMiss)
+				in->qop = OpAssign;
+			QSLOW;
+		/* The quickened forms (above, "Quickening"): each guards
+		 * the types it was made for, then does what the generic
+		 * handler's fast path would. */
+#define QOPS Value qx = deref(get(f, in->args[0])), qy = deref(get(f, in->args[1]))
+#define QII if (!QGUARD(VKIND(qx) == KInt && VKIND(qy) == KInt)) QMISS
+#define QRR if (!QGUARD(VKIND(qx) == KReal && VKIND(qy) == KReal)) QMISS
+#define QARITH(name, fn)                                     \
+		CASE(name) {                                 \
+			QOPS;                                \
+			QII;                                 \
+			int64_t r;                           \
+			if (__builtin_expect(!fn(qx.w.i, qy.w.i, &r), 0)) \
+				QSLOW;                       \
+			f->temps[in->dst.index] = intval(r); \
+			f->pc = in->l1;                      \
+			NEXT;                                \
+		}
+#define QCMP(name, cmp, guard)                               \
+		CASE(name) {                                 \
+			QOPS;                                \
+			guard;                               \
+			if (cmp) {                           \
+				f->temps[in->dst.index] = qy; \
+				f->pc = in->l1;              \
+			} else                               \
+				f->pc = in->l2;              \
+			NEXT;                                \
+		}
+#define QREAL(name, expr)                                    \
+		CASE(name) {                                 \
+			QOPS;                                \
+			QRR;                                 \
+			double r = (expr);                   \
+			if (__builtin_expect(isinf(r) || isnan(r), 0)) \
+				QSLOW;                       \
+			f->temps[in->dst.index] = realval(r); \
+			f->pc = in->l1;                      \
+			NEXT;                                \
+		}
+		QARITH(QAddII, addint)
+		QARITH(QSubII, subint)
+		QARITH(QMulII, mulint)
+		QCMP(QLtII, qx.w.i < qy.w.i, QII)
+		QCMP(QLeII, qx.w.i <= qy.w.i, QII)
+		QCMP(QGtII, qx.w.i > qy.w.i, QII)
+		QCMP(QGeII, qx.w.i >= qy.w.i, QII)
+		QCMP(QEqII, qx.w.i == qy.w.i, QII)
+		QCMP(QNeII, qx.w.i != qy.w.i, QII)
+		QREAL(QAddRR, qx.w.r + qy.w.r)
+		QREAL(QSubRR, qx.w.r - qy.w.r)
+		QREAL(QMulRR, qx.w.r * qy.w.r)
+		CASE(QDivRR) {
+			QOPS;
+			QRR;
+			if (qy.w.r == 0)
+				QSLOW;
+			double r = qx.w.r / qy.w.r;
+			if (isinf(r) || isnan(r))
+				QSLOW;
+			f->temps[in->dst.index] = realval(r);
+			f->pc = in->l1;
+			NEXT;
+		}
+		QCMP(QLtRR, qx.w.r < qy.w.r, QRR)
+		QCMP(QLeRR, qx.w.r <= qy.w.r, QRR)
+		QCMP(QGtRR, qx.w.r > qy.w.r, QRR)
+		QCMP(QGeRR, qx.w.r >= qy.w.r, QRR)
+		CASE(QIndexLI) {
+			QOPS;
+			if (!QGUARD(VKIND(qx) == KList && VKIND(qy) == KInt))
+				QMISS;
+			List *l = qx.w.p;
+			int64_t i = qy.w.i;
+			if (i <= 0)
+				i += l->n + 1;
+			if (i >= 1 && i <= l->n) {
+				f->temps[in->dst.index] = idxval(KListElem, l, i - 1);
+				f->pc = in->l1;
+			} else
+				f->pc = in->l2;
+			NEXT;
+		}
+		CASE(QField) {
+			Value qx = deref(get(f, in->args[0]));
+			if (!QGUARD(VKIND(qx) == KRecord && (uint32_t)(uintptr_t)((Record *)qx.w.p)->t == in->qrec))
+				QMISS;
+			f->temps[in->dst.index] = idxval(KField, qx.w.p, in->qfield);
+			f->pc = in->l1;
+			NEXT;
+		}
+		CASE(QAssignL)
+			f->locals[in->dst.index] = deref(get(f, in->x));
+			f->pc = in->l1;
+			NEXT;
+		CASE(QAssignG)
+			vm.globals[in->dst.index] = deref(get(f, in->x));
+			f->pc = in->l1;
+			NEXT;
+		CASE(QAssignLE) {
+			Value d = f->temps[in->dst.index];
+			if (!QGUARD(VKIND(d) == KListElem))
+				QMISS;
+			Value v = deref(get(f, in->x));
+			List *l = d.w.p;
+			if ((int64_t)VN(d) < l->n)
+				*list_at(l, (int64_t)VN(d)) = v;
+			f->pc = in->l1;
+			NEXT;
+		}
+		CASE(QAssignF) {
+			Value d = f->temps[in->dst.index];
+			if (!QGUARD(VKIND(d) == KField))
+				QMISS;
+			((Record *)d.w.p)->f[VN(d)] = deref(get(f, in->x));
+			f->pc = in->l1;
+			NEXT;
+		}
+#undef QOPS
+#undef QII
+#undef QRR
+#undef QARITH
+#undef QCMP
+#undef QREAL
 		DEFAULT
 			abort();
 		}
@@ -1247,6 +1531,8 @@ static void threadjumps(Proc *pr) {
 }
 
 void link_program(Program *p) {
+	const char *qenv = getenv("GCONVMQUICK");
+	bool quickoff = qenv && strcmp(qenv, "off") == 0;
 	vm.prog = p;
 	vm.builtins = xmalloc((size_t)(p->nbuiltins + 1) * sizeof(Builtin *));
 	for (int i = 0; i < p->nbuiltins; i++)
@@ -1256,6 +1542,15 @@ void link_program(Program *p) {
 		for (int k = 0; k < pr->ncode; k++)
 			pr->code[k].fnp = pr->code[k].fn >= 0 ? vm.builtins[pr->code[k].fn] : NULL;
 		threadjumps(pr);
+		for (int k = 0; k < pr->ncode; k++) {
+			Instr *in = &pr->code[k];
+			in->qop = in->op;
+			in->qmiss = 0;
+			if (!quickoff && in->op == OpOper)
+				in->qop = QOperInit;
+			else if (!quickoff && in->op == OpAssign)
+				in->qop = QAssignInit;
+		}
 	}
 	for (int i = 0; i < p->nconsts; i++)
 		linkvalue(&p->consts[i]);

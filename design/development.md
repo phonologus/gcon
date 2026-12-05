@@ -253,6 +253,7 @@ Not in `gcon help environment`, which is for users:
 |---|---|---|
 | `GCONVMSTRESS=n` | gcon-vm (`vm/src/gc.c`) | collect every n allocations, poisoning freed blocks (`&collections` counts these collections too: `programs/keywords` then differs) |
 | `GCONVMDEBUG=gc` | gcon-vm (`vm/src/gc.c`) | a line on standard error for each collection; freed blocks poisoned |
+| `GCONVMQUICK=off` | gcon-vm (`vm/src/interp.c`) | no quickening: every instruction by its generic handler (for measuring and comparing) |
 | `ICONSDL_TEST_DUMP=dir` | the display servers (`graphics/raster/rcanvas.c`, `graphics/x11/xcanvas.c`, `graphics/cocoa/ccanvas.c`) | write each canvas to dir as a PPM when it is freed and at exit, for comparing runs |
 | `ICONSDL_TEST_EVENTS=script` | gcon-graphics (`graphics/src/plat.c`, `graphics/x11/xplat.c`, `graphics/cocoa/cplat.m`, `graphics/wayland/wplat.c`) | scripted keys, clicks and a close for the first window, for `vm/tests/window.sh` |
 | `GRAPHICSSTD`, `REFTOLERANCE` | `vm/tests/graphics.sh`, `ref.sh` | other expected output and tolerances (`vm/tests/x11.sh` and `cocoa.sh` give their servers') |
