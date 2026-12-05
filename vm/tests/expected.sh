@@ -27,6 +27,9 @@
 # "Macintosh" in &features) is marked NAME.macos with the reason, and
 # skipped elsewhere.
 #
+# With CVT set, each directory is converted by gcon cvt instead, with
+# the IPL's procs and incl it links (src/tests/cvt.sh).
+#
 # Needs gcon ($GCON, or built from $GCONSRC, default this checkout).
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -86,7 +89,14 @@ while read -r f; do
 	suite=$(basename "$(dirname "$d")")-$(basename "$d")
 	# the directory presented as Gcon, once
 	g=$tmp/src/$suite
-	[ -d "$g" ] || sh "$src/tools/asgcn.sh" "$d" "$g"
+	if [ ! -d "$g" ]; then
+		sh "$src/tools/asgcn.sh" "$d" "$g"
+		# CVT: converted by gcon cvt, with the IPL it links, in place
+		if [ "${CVT:-}" ]; then
+			"$GCON" cvt -f "$tmp/ipl/procs" "$tmp/ipl/incl" "$g" >>"$tmp/cvt.notes" 2>&1
+			[ $? -le 1 ] || echo "gcon cvt failed on $d" >&2
+		fi
+	fi
 	d=$g
 	e=$exp/$suite/$name
 	case $mode in

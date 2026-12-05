@@ -1,0 +1,17 @@
+./with.icn:2: with renamed with__: a reserved word in Gcon
+status 0
+
+==> with.gcn <==
+# with is an identifier in Icon 9.5
+record pair(with__, without)
+
+procedure main()
+   local with__
+   with__ := pair(1, 2)
+   write(with__.with__, " ", with__.without)
+   write(with_(3))
+end
+
+procedure with_(x)    # with_ is taken: the new name is with__
+   return x
+end

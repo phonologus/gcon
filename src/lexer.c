@@ -25,6 +25,7 @@ typedef struct Lexer {
 	bool atLineStart; /* only whitespace seen since the last newline */
 	bool sawNewline;  /* a newline occurred since the last significant token */
 	bool lastEnder;   /* the last significant token was an Ender */
+	bool icon;        /* Icon 9.5: with is an identifier (lex_tokenize_icon) */
 } Lexer;
 
 static void errorf(Lexer *l, size_t off, const char *msg) {
@@ -280,7 +281,7 @@ static TokKind scan(Lexer *l) {
 			return T_USETLIT;
 		}
 		TokKind k = tok_lookup(l->src + start, l->pos - start);
-		if (k == T_IDENT && l->pos - start == 4 && !memcmp(l->src + start, "with", 4))
+		if (k == T_IDENT && !l->icon && l->pos - start == 4 && !memcmp(l->src + start, "with", 4))
 			return T_WITH;
 		return k;
 	}
@@ -305,17 +306,19 @@ static size_t triviaLen(const Trivia *ts, size_t n) {
 	return k;
 }
 
-static Tokens tokenize(const char *src, size_t n);
+static Tokens tokenize(const char *src, size_t n, bool icon);
 
-Tokens lex_tokenize(const char *src, size_t n) { return tokenize(src, n); }
+Tokens lex_tokenize(const char *src, size_t n) { return tokenize(src, n, false); }
+
+Tokens lex_tokenize_icon(const char *src, size_t n) { return tokenize(src, n, true); }
 
 bool lex_gconfile(const char *path) {
 	size_t n = path ? strlen(path) : 0;
 	return n > 4 && !strcmp(path + n - 4, ".gcn");
 }
 
-static Tokens tokenize(const char *src, size_t n) {
-	Lexer l = {.src = src, .n = n, .atLineStart = true};
+static Tokens tokenize(const char *src, size_t n, bool icon) {
+	Lexer l = {.src = src, .n = n, .atLineStart = true, .icon = icon};
 	for (;;) {
 		size_t nlead;
 		Trivia *lead = trivia(&l, &nlead);

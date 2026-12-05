@@ -1,0 +1,25 @@
+./lib1.icn:1: global twice: lib2.icn declares it too, and main.icn links both: Gcon has one declaration in a program
+./lib2.icn:1: global twice: lib1.icn declares it too, and main.icn links both: Gcon has one declaration in a program
+./main.icn:3: global shared removed: lib1.icn, which this file links, declares it
+./main.icn:4: global shared2 removed: lib1.icn, which this file links, declares it
+status 1
+
+==> lib1.gcn <==
+global shared, shared2, twice
+
+==> lib2.gcn <==
+global twice   # lib1.gcn declares it too; neither links the other
+
+procedure lib2()
+end
+
+==> main.gcn <==
+link lib1, lib2
+
+global a, b
+global onlyhere
+
+procedure main()
+   shared := 1; shared2 := 2; a := b := onlyhere := 0
+   write(shared + shared2, twice)
+end

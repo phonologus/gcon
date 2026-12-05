@@ -1,0 +1,33 @@
+$ gcon cvt 
+usage: gcon cvt [-n] [-f] [-o dir] path ...
+Run 'gcon help cvt' for details.
+status 2
+$ gcon cvt -x
+flag provided but not defined: -x
+usage: gcon cvt [-n] [-f] [-o dir] path ...
+Run 'gcon help cvt' for details.
+status 2
+$ gcon cvt -o
+flag needs an argument: -o
+usage: gcon cvt [-n] [-f] [-o dir] path ...
+Run 'gcon help cvt' for details.
+status 2
+$ gcon cvt ../directives.golden
+gcon cvt: ../directives.golden: not an Icon file: gcon cvt reads Icon 9.5 source, .icn files
+status 2
+$ gcon cvt nosuch.icn
+gcon cvt: stat nosuch.icn: No such file or directory
+status 2
+$ gcon cvt -n with.icn
+with.icn:2: with renamed with__: a reserved word in Gcon
+status 0
+$ gcon cvt -o TMP/o with.icn
+with.icn:2: with renamed with__: a reserved word in Gcon
+status 0
+$ gcon cvt -o TMP/o with.icn
+gcon cvt: TMP/o/with.gcn: exists (gcon cvt -f overwrites)
+with.icn:2: with renamed with__: a reserved word in Gcon
+status 2
+$ gcon cvt -f -o TMP/o with.icn
+with.icn:2: with renamed with__: a reserved word in Gcon
+status 0

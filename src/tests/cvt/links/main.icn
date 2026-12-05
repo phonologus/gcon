@@ -1,0 +1,6 @@
+link strings, nowhere, "sub/helper"
+
+procedure main()
+   write(replace("abc", "b", "x"))
+   prefix := 1   # the program is incomplete: reported, not declared
+end

@@ -7,6 +7,7 @@ Usage:
 The commands are:
 
 	build        build a program into an executable file
+	cvt          convert Icon 9.5 source to Gcon
 	dis          list the VM code of a program
 	doc          show the documentation
 	env          print Gcon's root and search paths

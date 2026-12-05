@@ -1,0 +1,21 @@
+link other
+
+procedure main()
+   prefix := "a"   # undeclared: Icon's local, Gcon's built-in
+   write(prefix, f(), g())
+   uset := 1; kset := 2; write(uset + kset)
+end
+
+procedure f()
+   local prefix   # declared: unchanged
+   prefix := "b"
+   return prefix
+end
+
+procedure g(); uchar := "c"; return uchar; end
+
+procedure h()
+   # a comment before the body
+   uord := 5
+   return uord
+end

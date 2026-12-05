@@ -153,6 +153,10 @@ typedef struct File {
  * whole source; problems are reported in errs, the lexer's first. */
 File *syn_parse(const char *src, size_t n);
 
+/* syn_parse_icon parses Icon 9.5 source, in which with is an
+ * identifier (lex_tokenize_icon): gcon cvt's input. */
+File *syn_parse_icon(const char *src, size_t n);
+
 /* syn_children calls f for each child of n, a token or a node (the
  * other NULL), in source order; absent children are skipped.
  * syn_file_children does the same for the file's declarations and

@@ -1,0 +1,45 @@
+./main.icn:4: prefix declared local: Icon's implicit local, but Gcon's built-in function undeclared
+./main.icn:6: uset declared local: Icon's implicit local, but Gcon's built-in function undeclared
+./main.icn:6: kset declared local: Icon's implicit local, but Gcon's built-in function undeclared
+./main.icn:15: uchar declared local: Icon's implicit local, but Gcon's built-in function undeclared
+./main.icn:19: uord declared local: Icon's implicit local, but Gcon's built-in function undeclared
+./other.icn:1: global uvalid replaces Gcon's built-in function uvalid, as in Icon
+./other.icn:8: procedure umember replaces Gcon's built-in function umember, as in Icon
+status 0
+
+==> main.gcn <==
+link other
+
+procedure main()
+   local prefix, uset, kset
+   prefix := "a"   # undeclared: Icon's local, Gcon's built-in
+   write(prefix, f(), g())
+   uset := 1; kset := 2; write(uset + kset)
+end
+
+procedure f()
+   local prefix   # declared: unchanged
+   prefix := "b"
+   return prefix
+end
+
+procedure g(); local uchar; uchar := "c"; return uchar; end
+
+procedure h()
+   # a comment before the body
+   local uord
+   uord := 5
+   return uord
+end
+
+==> other.gcn <==
+global uvalid   # declared global: replaces the built-in, as in Icon
+
+procedure kset_user(x)
+   uvalid := x
+   return uvalid
+end
+
+procedure umember(a)   # a procedure replacing a built-in
+   return a
+end

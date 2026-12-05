@@ -1,0 +1,18 @@
+############################################################################
+#
+#	File:     main.icn
+#
+#	See also:  defs.icn, other.icn, strings.icn
+#
+############################################################################
+$include "defs.icn"
+$include "missing.icn"
+$ifdef _X_WINDOW_SYSTEM
+$define FONT "fixed"
+$else
+$define FONT "mono"
+$endif
+
+procedure main()
+   write(TWO, FONT)
+end

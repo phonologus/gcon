@@ -1,0 +1,26 @@
+./one.icn:1: globals.icn declares global n and is included by one.icn and two.icn, which main.icn links both: Gcon declares a name once in a program: declare them in a file that the others link
+status 1
+
+==> globals.gcn <==
+global n
+
+==> main.gcn <==
+link one, two
+
+procedure main()
+   one(); two()
+end
+
+==> one.gcn <==
+$include "globals.gcn"
+
+procedure one()
+   n := 1
+end
+
+==> two.gcn <==
+$include "globals.gcn"
+
+procedure two()
+   write(n)
+end

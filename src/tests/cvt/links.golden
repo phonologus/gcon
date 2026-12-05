@@ -1,0 +1,12 @@
+./main.icn:1: link nowhere: not in Gcon's library: convert Icon's nowhere.icn too
+./main.icn:1: link sub/helper: not in Gcon's library: convert Icon's helper.icn too
+./main.icn:5: prefix: Gcon's built-in function, unless a file not converted declares it; in Icon a local if none does
+status 1
+
+==> main.gcn <==
+link strings, nowhere, "sub/helper"
+
+procedure main()
+   write(replace("abc", "b", "x"))
+   prefix := 1   # the program is incomplete: reported, not declared
+end

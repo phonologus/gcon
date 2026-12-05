@@ -2791,15 +2791,11 @@ Next, after v0.1.0 (Sean, 2026-11-26):
     the non-transitivity would fill files with `link` noise.
   - `gcon cvt`, near the top of the list: a mechanical first pass
     from Icon 9.5's `.icn` to `.gcn`, the friction of the IPL port and
-    the benchmarks made a tool. Token-level with comments kept, as
-    `gcon fmt`, and like `go fix`: `.icn` names in `$include`;
-    `\[` (Icon's unknown escape, the character itself) to `[`;
-    underscore names used across files renamed; a global declared in
-    several files declared once; procedures named as Gcon's built-ins
-    renamed or reported; `_X_WINDOW_SYSTEM` to `_GCON_GRAPHICS`; links
-    to IPL files not ported reported. What it cannot decide it notes,
-    never guesses. Checked by the corpus through `cvt` giving iconx's
-    results, which would retire `tools/asgcn.sh`.
+    the benchmarks made a tool, like `go fix`: what it cannot decide it
+    notes, never guesses. Built: "Built (2026-12-05): `gcon cvt`" below
+    (the plan's `\[` and `_X_WINDOW_SYSTEM` rewrites were wrong: `\[` is
+    9.5's in Gcon's `"..."`, and the symbol is reported). `tools/asgcn.sh`
+    stays, for the oracle tests, which need the source unchanged.
   - A native back end, the whole toolchain in Gcon (Sean): under
     discussion; LLVM IR as the target rather than C considered. Prior
     art in the workspace: icnc (0BSD), Icon's ucode to LLVM IR,
@@ -3954,3 +3950,56 @@ no longer hides them (`hidden` in `builtins.c` is gone), and a built
 program's information no longer carries the marker `gcon: 1` it was
 for. The key `gcon` now holds Gcon's version, as `buildinfo` always
 gave it and `encode` used to overwrite. `gcon vet -icon95` stays.
+
+**Built (2026-12-05): `gcon cvt`.** As planned above (Sean: near the
+top of the list), `src/cvt.c`: Icon 9.5 source to Gcon, as edits to
+the original text, everything else kept byte for byte. The files named
+(and the `.icn` files of directories named) are read as one set, as
+Icon 9.5 (`syn_parse_icon`, `lex_tokenize_icon`: `with` an identifier,
+the only lexical difference, since Gcon's `"..."` and `'...'` decode as
+9.5's, `\[` included), with the `.gcn` files of Gcon's library they
+link; a file of the set is one program with what it links,
+transitively, and a name in a file is judged by every program the file
+is in. A link resolves as Gcon will resolve it once converted: the
+file's own directory, then a file of the set by name (the least deep,
+so that `ipl/procs` comes before a package's copy; a tie reported),
+then the library path. Changed: `with` renamed `with_`; an undeclared
+identifier named as one of Gcon's built-ins (Icon's local) declared
+`local` in its procedure; a procedure or global named `_x` that files
+of one program share renamed `x` (in their comments too); a global
+declared in a file and in one it links removed from the linking file;
+`.icn` in `$include` and in comments naming a file converted or of the
+library (`File:`, `Includes:`, `See also:`). Reported, not changed:
+links and includes to nothing converted or in the library (convert it
+too); a global declared in two files a program links, neither linking
+the other; a file declaring names `$include`d by two files of a
+program; a declaration replacing a built-in (as in Icon); and
+`_X_WINDOW_SYSTEM`, never defined in Gcon: the IPL's port kept it where
+it chooses X's font names (`viface`) and changed `keysyms` by hand, so
+mapping it to `_GCON_GRAPHICS` would be a guess. A file that does not
+parse whole (an include fragment, or `$ifdef` branches read together)
+is converted by its tokens only, and reported. New names avoid every
+identifier of the programs a renaming touches (`x`, else `x_`, ...).
+Exit status 1 if anything was reported for a person, 2 on errors;
+`-n` writes nothing, `-o dir` writes elsewhere, `-f` overwrites.
+
+Checked by `src/tests/cvt.sh`: golden cases (`src/tests/cvt/NAME/`,
+each a set; `-update`), the command line, the whole IPL converted
+under the sanitizers, the 42 files `lib/gcon` ported by hand coming out
+as the port has them (but its provenance blocks and the keysyms
+decision), and `CVT=1 vm/tests/expected.sh`: Icon's tests and the IPL's
+programs converted by cvt, against their recordings: 317 pass, as
+presented by `asgcn.sh`. Of the IPL's programs 535 build converted,
+522 presented as before, none lost: the 13 gained are programs a
+global declared twice kept out (`igrep`, whose converted runs match
+Arizona's iconx, the weaving package, `yahtz`, ...). Sean's phwbi
+(`../icn`, two programs and their libraries): nothing reported, the one
+change its `$include "keysyms.icn"`; the hand port in `../gcn` agrees,
+but for edits that are not conversion.
+
+Open (Sean, 2026-12-05): the IPL's drawtree has each `draw_*.icn`
+`$include "info.icn"`, its globals, so each file declares them again:
+Icon merges them, Gcon's rule (a global declared in one file only,
+"Built (2026-12-04): names across `.gcn` files") rejects the program.
+Whether to keep Icon's semantics for repeated `global` declarations, as
+`link` stays transitive.

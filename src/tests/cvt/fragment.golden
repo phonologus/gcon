@@ -1,0 +1,9 @@
+./frag.icn:2: not parsed whole (expected declaration, found identifier prefix): a fragment, or $ifdef branches read together? converted by its tokens only
+./frag.icn:3: with renamed with_: a reserved word in Gcon
+status 1
+
+==> frag.gcn <==
+# a fragment: the body of a procedure another file includes
+   prefix := "x"
+   write(with_)
+end

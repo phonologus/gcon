@@ -1,0 +1,4 @@
+global twice   # lib1.icn declares it too; neither links the other
+
+procedure lib2()
+end

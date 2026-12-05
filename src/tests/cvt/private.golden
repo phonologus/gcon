@@ -1,0 +1,31 @@
+./a.icn:3: _count renamed count_: also used in b.icn, and a name beginning _ is private to its file in Gcon
+./b.icn:4: _bump renamed bump: also used in a.icn, and a name beginning _ is private to its file in Gcon
+status 0
+
+==> a.gcn <==
+link b
+
+global count_   # shared with b.gcn: renamed
+
+procedure main()
+   count_ := 1
+   bump()       # bump is b.gcn's
+   write(count_, " ", _own())
+end
+
+# _own is a.gcn's alone: kept
+procedure _own()
+   return "own"
+end
+
+==> b.gcn <==
+global count   # taken: the new name for a.gcn's global has a trailing _
+
+# bump() increments count_.
+procedure bump()
+   count_ +:= 1
+end
+
+procedure _mine()   # b.gcn's alone: kept, private to it
+   return "b"
+end

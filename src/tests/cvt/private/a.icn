@@ -1,0 +1,14 @@
+link b
+
+global _count   # shared with b.icn: renamed
+
+procedure main()
+   _count := 1
+   _bump()       # _bump is b.icn's
+   write(_count, " ", _own())
+end
+
+# _own is a.icn's alone: kept
+procedure _own()
+   return "own"
+end

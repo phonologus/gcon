@@ -54,6 +54,10 @@ typedef struct Tokens {
  * the problems in errs. */
 Tokens lex_tokenize(const char *src, size_t n);
 
+/* lex_tokenize_icon splits src as Icon 9.5 does: as lex_tokenize, but
+ * with is an identifier. Only gcon cvt reads Icon 9.5 (cvt.c). */
+Tokens lex_tokenize_icon(const char *src, size_t n);
+
 /* lex_gconfile reports whether path is named as Gcon source, a .gcn
  * file: the only files gcon reads (Icon 9.5's, .icn, are icon95's;
  * design/design.md, "Decision (Sean, 2026-12-04): Gcon links no .icn at all"). */

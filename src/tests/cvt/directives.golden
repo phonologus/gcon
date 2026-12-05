@@ -1,0 +1,27 @@
+./main.icn:9: $include missing.icn: neither among the files converted nor in Gcon's library: convert it too
+./main.icn:10: _X_WINDOW_SYSTEM is never defined in Gcon: its display servers report keys as X does (_GCON_GRAPHICS), but X's font names are its X11 server's alone
+status 1
+
+==> defs.gcn <==
+# File: defs.gcn
+$define TWO 2
+
+==> main.gcn <==
+############################################################################
+#
+#	File:     main.gcn
+#
+#	See also:  defs.gcn, other.icn, strings.gcn
+#
+############################################################################
+$include "defs.gcn"
+$include "missing.gcn"
+$ifdef _X_WINDOW_SYSTEM
+$define FONT "fixed"
+$else
+$define FONT "mono"
+$endif
+
+procedure main()
+   write(TWO, FONT)
+end
