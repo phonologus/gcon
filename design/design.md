@@ -2783,6 +2783,28 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   and cfuncs gone, the shipped programs ported (vib writes `.gcn`);
   the editors Gcon's; `doc/intro.md`; the self-hosted front end in
   `self/` (not shipped); built programs record Gcon's version.
+- Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
+  but kept as close to Icon as it can be:
+  - `link` stays as it is: transitive, one namespace. Go's discipline
+    (every name a file uses declared in it or in a file it links
+    itself, links not passing names on) was considered and set aside:
+    the non-transitivity would fill files with `link` noise.
+  - `gcon cvt`, near the top of the list: a mechanical first pass
+    from Icon 9.5's `.icn` to `.gcn`, the friction of the IPL port and
+    the benchmarks made a tool. Token-level with comments kept, as
+    `gcon fmt`, and like `go fix`: `.icn` names in `$include`;
+    `\[` (Icon's unknown escape, the character itself) to `[`;
+    underscore names used across files renamed; a global declared in
+    several files declared once; procedures named as Gcon's built-ins
+    renamed or reported; `_X_WINDOW_SYSTEM` to `_GCON_GRAPHICS`; links
+    to IPL files not ported reported. What it cannot decide it notes,
+    never guesses. Checked by the corpus through `cvt` giving iconx's
+    results, which would retire `tools/asgcn.sh`.
+  - A native back end, the whole toolchain in Gcon (Sean): under
+    discussion; LLVM IR as the target rather than C considered. Prior
+    art in the workspace: icnc (0BSD), Icon's ucode to LLVM IR,
+    stackless (heap frames, guaranteed tail calls, precise collector),
+    its runtime mostly in typed Icon.
 - Side quest, parked (Sean, 2026-11-27): a display server that draws
   on a terminal, so graphics programs approximate where there is no
   framebuffer. The protocol reference (doc/internals) is what it needs.
