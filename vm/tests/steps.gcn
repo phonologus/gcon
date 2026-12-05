@@ -1,0 +1,197 @@
+# Stress tests of the steps (tests/steps.sh): inputs at the edges of
+# UAX #29 and of the boundary arrays, each checked for its exact
+# result, under &codepoints, &graphemes and the word step of
+# tests/words.gcn. A failure is written; the count ends the output.
+
+link words
+
+global bad, checks
+
+procedure main(a)
+   local n
+   n := integer(a[1]) | 1
+   bad := checks := 0
+   marks(10000 * n)
+   zwjchain(2000 * n)
+   flags(2000 * n + 1)
+   huge(500000 * n)
+   nested()
+   generators()
+   categories()
+   ksetscan(1000, 200000 * n)
+   write("steps: ", checks, " checks, ", bad, " failures")
+   if bad > 0 then exit(1)
+end
+
+procedure expect(what, got, want)
+   checks +:= 1
+   if got === want then return
+   write(what, ": got ", image(got), ", want ", image(want))
+   bad +:= 1
+end
+
+# A base with m combining marks: one grapheme, one word, m + 1 code
+# points, every way.
+procedure marks(m)
+   local s, t
+   s := "e" || repl($"\[301]", m)
+   with &graphemes do {
+      expect("marks *s", *s, 1)
+      expect("marks s[1]", s[1], s)
+      expect("marks s[-1]", s[-1], s)
+      expect("marks reverse", reverse(s), s)
+   }
+   s ? { tab(0); expect("marks gprev", gprev(), 1) }
+   s ? expect("marks gnext", gnext(), *s + 1)
+   with &codepoints do expect("marks *s codepoints", *s, m + 1)
+   with words do expect("marks *s words", *s, 1)
+   # after a newline, the marks are no longer one with what precedes
+   t := "a\n" || s[2:0]
+   with &graphemes do expect("marks after newline", *t, 3)
+end
+
+# A chain of m+1 women joined by ZWJ: one grapheme (GB11), one word
+# (WB3c), 2m + 1 code points.
+procedure zwjchain(m)
+   local w, s
+   w := $"\[1f469]"
+   s := repl(w || $"\[200d]", m) || w
+   with &graphemes do {
+      expect("zwj *s", *s, 1)
+      expect("zwj !s", !s, s)
+   }
+   with &codepoints do expect("zwj *s codepoints", *s, 2 * m + 1)
+   with words do expect("zwj *s words", *s, 1)
+end
+
+# m Regional Indicators, m odd: pairs, one left over (GB12, GB13;
+# WB15, WB16).
+procedure flags(m)
+   local s, e, k
+   s := repl($"\[1f1fa]", m)
+   with &graphemes do {
+      expect("flags *s", *s, (m + 1) / 2)
+      expect("flags s[-1]", s[-1], $"\[1f1fa]")
+      k := 0
+      every e := !s do if e == $"\[1f1fa]\[1f1fa]" then k +:= 1
+      expect("flags pairs", k, m / 2)
+   }
+   with words do expect("flags *s words", *s, (m + 1) / 2)
+end
+
+# A long subject of mixed text: sizes agree with a count made by hand,
+# reversal twice is the identity, and the last element is right.
+procedure huge(m)
+   local unit, s, k
+   unit := $"na\[ef]ve caf\[e9] \[1f469]\[200d]\[1f4bb] \[1f1ef]\[1f1f5]\r\n"
+   # by hand: graphemes n a ï v e ␠ c a f é ␠ 👩‍💻 ␠ 🇯🇵 CRLF = 15;
+   # code points 15 + 2 (the ZWJ sequence's) + 1 (the flag's) + 1 (CR LF);
+   # words: naïve, ␠, café, ␠, 👩‍💻, ␠, 🇯🇵, CRLF = 8
+   k := m / *unit
+   s := repl(unit, k)
+   with &graphemes do {
+      expect("huge *s", *s, 15 * k)
+      expect("huge s[-1]", s[-1], "\r\n")
+      expect("huge s[-4]", s[-4], $"\[1f469]\[200d]\[1f4bb]")
+      expect("huge reverse twice", reverse(reverse(s)) == s, s)
+   }
+   with &codepoints do expect("huge *s codepoints", *s, 19 * k)
+   with words do {
+      expect("huge *s words", *s, 8 * k)
+      expect("huge s[1]", s[1], $"na\[ef]ve")
+   }
+end
+
+# Steps nested: the innermost `with` decides, and each outer one is
+# back when an inner one ends, through recursion.
+procedure nested()
+   local s
+   s := $"caf\[e9] \[1f469]\[200d]\[1f4bb]"
+   expect("nested", deep(s, 30), "")
+end
+
+procedure deep(s, d)
+   local want, got, k
+   if d = 0 then return ""
+   k := d % 3
+   case k of {
+      0: with &graphemes do { want := 6; got := *s; deep(s, d - 1); got := got || "/" || *s }
+      1: with &codepoints do { want := 8; got := *s; deep(s, d - 1); got := got || "/" || *s }
+      2: with words do { want := 3; got := *s; deep(s, d - 1); got := got || "/" || *s }
+   }
+   expect("nested depth " || d, got, want || "/" || want)
+   return ""
+end
+
+# A generator suspending from inside a `with`: the caller's step is
+# its own between resumptions, the generator's back on each.
+procedure generators()
+   local s, t, e, sizes
+   s := $"\[1f469]\[200d]\[1f4bb]\[1f1ef]\[1f1f5]"
+   t := $"caf\[e9]"
+   sizes := ""
+   with &bytes do every e := elems(s) do sizes ||:= *e || ":" || *t || " "
+   expect("generators", sizes, "11:5 8:5 ")
+   sizes := ""
+   with &codepoints do every e := elems(s) do sizes ||:= *e || ":" || *t || " "
+   expect("generators codepoints", sizes, "3:4 2:4 ")
+end
+
+procedure elems(s)
+   suspend with &graphemes do !s
+end
+
+# Sets of letters do not test segments (error 157); ksets do.
+procedure categories()
+   local s
+   s := $"caf\[e9] \[1f469]\[200d]\[1f4bb]"
+   &error := 1
+   with &graphemes do s ? tab(many(&letters))
+   expect("cset under graphemes", &errornumber, 157)
+   &error := 1
+   with words do s ? tab(upto($'\[e9]'))
+   expect("uset under words", &errornumber, 157)
+   with &graphemes do expect("kset under graphemes",
+      s ? tab(many(kset(["c", "a", "f", $"\[e9]"]))), $"caf\[e9]")
+   with words do expect("kset under words",
+      s ? (tab(upto(kset([$"\[1f469]\[200d]\[1f4bb]"]))) & tab(0)), $"\[1f469]\[200d]\[1f4bb]")
+end
+
+# k random words of 8 letters, a subject of about m bytes of them
+# separated by spaces, under the word step: the kset of the words (and
+# a space) takes the subject whole, every element is a member, and so
+# for the infinite kset of the words' 3-letter prefixes.
+procedure ksetscan(k, m)
+   local L, w, s, n, ks, ps, e, c
+   &random := 1
+   L := []
+   every 1 to k do {
+      w := ""
+      every 1 to 8 do w ||:= ?"abcdefghij"
+      put(L, w)
+   }
+   s := ""
+   n := 0
+   while *s < m do {
+      s ||:= ?L || " "
+      n +:= 1
+   }
+   ks := kset(L) ++ kset([" "])
+   ps := prefix(maps(L)) ++ kset([" "])
+   with words do {
+      expect("kset many", s ? (tab(many(ks)) & pos(0) & "all"), "all")
+      expect("prefix many", s ? (tab(many(ps)) & pos(0) & "all"), "all")
+      c := 0
+      every e := !s do if member(ks, e) ~== " " then c +:= 1
+      expect("kset members", c, n)
+      expect("kset *s", *s, 2 * n)
+   }
+end
+
+# maps is the 3-letter prefixes of L's strings.
+procedure maps(L)
+   local P
+   P := []
+   every put(P, (!L)[1+:3])
+   return P
+end

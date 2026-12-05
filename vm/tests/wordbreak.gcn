@@ -1,0 +1,56 @@
+# Runs Unicode's WordBreakTest.txt (standard input) against the word
+# step of tests/words.gcn, a user's step: words called directly, and
+# !s, *s and s[i] under `with words do`, each against the test's
+# boundaries.
+
+link words
+
+procedure main()
+   local line, s, want, got, n, bad, t, e, i
+   n := bad := 0
+   while line := read() do {
+      line ? { line := tab(upto('#') | 0) }
+      if not upto(&digits ++ 'ABCDEF', line) then next
+      s := ""
+      want := []
+      line ? {
+         while tab(many(' \t')) | (="\xc3\xb7", put(want, *s + 1)) | ="\xc3\x97" do
+            if t := tab(many(&digits ++ 'ABCDEF')) then s ||:= uchar(integer("16r" || t))
+      }
+      n +:= 1
+      got := [1]
+      i := 1
+      while i <= *s do put(got, i := words(s, i))
+      bad +:= check("words", line, got, want)
+      got := [1]
+      with words do every e := !s do put(got, got[-1] + bytes(e))
+      bad +:= check("!s", line, got, want)
+      got := [1]
+      with words do {
+         if *s ~= *want - 1 then got := ["*s=" || *s]
+         else every e := s[1 to *s] do put(got, got[-1] + bytes(e))
+      }
+      bad +:= check("s[i]", line, got, want)
+   }
+   write(n, " lines, ", bad, " failures")
+   if bad > 0 then exit(1)
+end
+
+# check is 0 if got and want are the same boundaries, else 1, shown.
+procedure check(what, line, got, want)
+   if show(got) == show(want) then return 0
+   write(what, ": ", line, "\n  got ", show(got), " want ", show(want))
+   return 1
+end
+
+procedure show(L)
+   local s
+   s := ""
+   every s ||:= !L || " "
+   return s
+end
+
+# bytes is the length of s in bytes: outside any `with`, *s is.
+procedure bytes(s)
+   return *s
+end
