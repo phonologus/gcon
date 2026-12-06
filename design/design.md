@@ -2823,6 +2823,11 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   quickened, the steps' boundary cache cheaper (loop programs 0.64 to
   0.81 of v0.10.0's time); `self/` frozen as a workload; gcon-vm clean
   under GCC and glibc's sanitizers too.
+  v0.11.1 (2026-12-06), a patch (Sean): `icall.h`'s `ArgExternal`
+  compiles (`vm/tests/loadfunc.sh`); gcon-vm clean under GCC 15's
+  `-Wmaybe-musttail-local-addr` (reported by Carl);
+  `tools/gccbuild.sh` builds the tree with `-Werror` under the newest
+  GCC and cc.
 - Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
   but kept as close to Icon as it can be:
   - `link` stays as it is: transitive, one namespace. Go's discipline

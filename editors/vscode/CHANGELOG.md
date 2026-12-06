@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1
+
+No change to the extensions. With Gcon v0.11.1, a patch of fixes:
+`icall.h`'s `ArgExternal` compiles, and gcon-vm builds without warnings
+under GCC 15 and later.
+
 ## 0.11.0
 
 With Gcon v0.11.0: the language server shows `gcon vet`'s new findings
