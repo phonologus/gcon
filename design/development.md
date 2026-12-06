@@ -134,6 +134,27 @@ Things Linux showed that macOS does not:
   "Macintosh" in `&features`) are marked `NAME.macos` in
   `vm/tests/expected` and skipped elsewhere.
 
+## Warnings
+
+Each new GCC brings warnings of its own, and users build with
+whatever compiler their system has: GCC 15's
+`-Wmaybe-musttail-local-addr` showed in a user's build (Carl,
+2026-12-06) before ours, which ran Apple's clang and Debian's GCC 14.
+Before pushing a change to the C,
+
+```sh
+tools/gccbuild.sh
+```
+
+builds the working tree (copied to a scratch directory; the checkout
+is not touched) with `-Werror` under the newest GCC found (`$GCC`,
+else the highest `gcc-N` on `PATH`, as Homebrew installs it) and under
+`cc`, then compiles gcon-vm's sources under the interpreter's other
+builds (`GCONVM_GOTO`, `GCONVM_SWITCH`, `GCON_QUICKFAIL`); about a
+minute. GCC builds the X11 and Wayland servers where found, not
+Cocoa (it cannot read Apple's headers): on macOS it needs XQuartz.
+Keep Homebrew's GCC current, so that its new warnings reach us first.
+
 ## On other systems
 
 gcon is plain C and POSIX, so a new system mostly works, but these are
