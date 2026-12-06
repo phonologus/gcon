@@ -1051,12 +1051,14 @@ static void loop(Frame *f) {
 			Value *args = scratchargs(f, in->args, in->nargs, 0);
 			if (b->reffirst)
 				args[0] = ref(f, in->args[0]);
-			Value v;
-			if (b->fn(b, args, in->nargs, &v)) {
-				f->temps[in->dst.index] = v;
-				f->pc = in->l1;
-			} else
-				f->pc = in->l2;
+			{ /* v's scope ends before NEXT: GCC's -Wmaybe-musttail-local-addr */
+				Value v;
+				if (b->fn(b, args, in->nargs, &v)) {
+					f->temps[in->dst.index] = v;
+					f->pc = in->l1;
+				} else
+					f->pc = in->l2;
+			}
 			NEXT;
 		}
 		CASE(OpCall) {
@@ -1073,12 +1075,14 @@ static void loop(Frame *f) {
 				if (in->x.kind != ConstOp)
 					n = adjust(b, args, n);
 				f->temps[in->h] = NONE;
-				Value v;
-				if (b->fn(b, args, n, &v)) {
-					f->temps[in->dst.index] = v;
-					f->pc = in->l1;
-				} else
-					f->pc = in->l2;
+				{
+					Value v;
+					if (b->fn(b, args, n, &v)) {
+						f->temps[in->dst.index] = v;
+						f->pc = in->l1;
+					} else
+						f->pc = in->l2;
+				}
 				NEXT;
 			}
 			/* And of a generating builtin (upto, find, ...): as below. */
@@ -1382,10 +1386,15 @@ static void loop(Frame *f) {
 		CASE(name) {                                 \
 			QOPS;                                \
 			QII;                                 \
-			int64_t r;                           \
-			if (__builtin_expect(!fn(qx.w.i, qy.w.i, &r), 0)) \
+			bool ok;                             \
+			{ /* as OpOper's v */                \
+				int64_t r;                   \
+				ok = fn(qx.w.i, qy.w.i, &r); \
+				if (ok)                      \
+					f->temps[in->dst.index] = intval(r); \
+			}                                    \
+			if (__builtin_expect(!ok, 0))        \
 				QSLOW;                       \
-			f->temps[in->dst.index] = intval(r); \
 			f->pc = in->l1;                      \
 			NEXT;                                \
 		}
