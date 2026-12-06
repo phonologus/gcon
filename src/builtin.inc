@@ -218,6 +218,7 @@ static const Keyword keywords[] = {
 	{"output", "the standard output file.", false},
 	{"phi", "the golden ratio", false},
 	{"pi", "the ratio of circumference to diameter", false},
+	{"pid", "the process id of the running program", true},
 	{"pos", "a variable containing the current focus in string scanning.", false},
 	{"progname", "a variable containing the program name.", false},
 	{"random", "a variable containing the current seed for random operations.", false},

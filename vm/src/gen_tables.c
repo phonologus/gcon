@@ -34,6 +34,7 @@ const char *const gen_ops[] = {
 	"&main",
 	"&meta",
 	"&output",
+	"&pid",
 	"&pos",
 	"&progname",
 	"&random",
@@ -98,7 +99,7 @@ const char *const gen_ops[] = {
 	"~==",
 	"~===",
 };
-const int gen_nops = 92;
+const int gen_nops = 93;
 
 const char *const gen_functions[] = {
 	"abs",

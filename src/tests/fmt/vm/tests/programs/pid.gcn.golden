@@ -1,0 +1,13 @@
+# &pid (Gcon's; design/design.md, "Decision (Sean, 2026-12-06): &pid"):
+# an integer, constant for the run, and the parent of a shell the
+# program starts.
+procedure main()
+   local f, p
+   write(type(&pid), " ", if &pid > 0 then "positive" else "not positive")
+   write(if &pid = &pid then "constant" else "changes")
+   f := open("echo $PPID", "p") | stop("no pipe")
+   p := integer(read(f))
+   close(f)
+   write(if p = &pid then "the shell's parent" else "not the shell's parent: " || p || " " || &pid)
+end
+status 0

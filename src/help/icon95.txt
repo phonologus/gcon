@@ -30,6 +30,9 @@ files is one variable, which they share ("gcon vet" warns where
 neither file links the other: perhaps by accident). "gcon cvt"
 converts Icon 9.5 source to Gcon.
 
+The keyword &pid is the process id of the running program, an
+integer, constant through the run; Icon 9.5 has no way to know it.
+
 The other differences:
 
 	graphics run in a display server (Cocoa on macOS, Wayland or X11

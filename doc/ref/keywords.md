@@ -875,6 +875,30 @@ Output:
 3.141592654 -1.0
 ```
 
+## &pid
+
+```
+&pid : i                                process id
+```
+
+&pid is the process id of the running program, an integer, the same
+throughout the run: for names of temporary files, or for a child
+process to find its parent. A Gcon addition, not in Icon 9.5.
+
+```gcon
+procedure main()
+   write(type(&pid), " ", if &pid > 0 then "positive")
+end
+```
+
+Output:
+
+```
+integer positive
+```
+
+**See also:** [system](system.md#system).
+
 ## &pos
 
 ```

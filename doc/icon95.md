@@ -74,6 +74,12 @@ with one difference:
 Two files that declare the same global, neither linking the other,
 may share it by accident; `gcon vet` warns of that.
 
+## The process
+
+- **The keyword `&pid`**, the process id of the running program, an
+  integer, constant through the run ([&pid](ref/keywords.md#pid)).
+  Icon 9.5 has no way to know it.
+
 ## Graphics
 
 Icon's graphics are drawn by a separate display server, native to the

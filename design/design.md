@@ -4368,3 +4368,14 @@ gave the underscore rule and two of vet's checks).
   must change; it never follows the language otherwise.
 - If self-hosting comes back as a goal, it is with a second engine
   (the native back end) that closes most of the 17 times.
+
+**Decision (Sean, 2026-12-06): `&pid`, the process id.** Icon 9.5
+has no way to know its own process id (Unicon adds only `getppid()`).
+troff in Gcon needs it for `\n($$`, which documents use for names of
+temporary files (V10's grap paper: `.sy grap ... >junk.\n($$`); it had
+asked a shell for its `$PPID`. `&pid` is a keyword, not a function:
+the value is the run's, constant, as `&host` and `&version` are.
+gcon-vm's `k_pid` is POSIX `getpid()`; the keyword is Gcon's (the
+keyword table's flag: hover, `gcon doc`, `vet -icon95`), so icon95
+leaves it out. Test: `vm/tests/programs/pid.gcn` (an integer, constant,
+the parent of a shell the program starts).

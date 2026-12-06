@@ -778,6 +778,9 @@ FN(k_host) {
 
 FN(k_version) { (void)b; (void)a; (void)n; *out = strval(textc("Icon Version 9.5 (Gcon)")); return true; }
 
+/* &pid, Gcon's: the process id (Icon 9.5 has none) */
+FN(k_pid) { (void)b; (void)a; (void)n; *out = intval((int64_t)getpid()); return true; }
+
 static Var prognamevar = {VProgname, 0, 0, {0, {0}}, 0};
 static Var dumpvar = {VDump, 0, 0, {0, {0}}, 0};
 static Var eventcodevar = {VValue, &vm.eventcode, 0, {0, {0}}, 0};
@@ -806,6 +809,7 @@ static Builtin ops[] = {
 	{.name = "&time", .key = "&time", .fn = k_time},
 	{.name = "&host", .key = "&host", .fn = k_host},
 	{.name = "&version", .key = "&version", .fn = k_version},
+	{.name = "&pid", .key = "&pid", .fn = k_pid},
 	{.name = "&progname", .key = "&progname", .fn = k_progname},
 	{.name = "&dump", .key = "&dump", .fn = k_dump},
 	{.name = "&eventcode", .key = "&eventcode", .fn = k_eventcode},
