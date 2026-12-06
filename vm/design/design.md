@@ -585,6 +585,16 @@ function.
   `link cfunc`s needs both made (as `tests/cfuncs.sh` does) and `$FPATH`
   set.
 
+Fixed (2026-12-06): `icall.h`'s `ArgExternal` compares the block's
+`funcs` field. Icon 9.5's read `funclist`, which no block has, so no C
+function using the macro compiled, in Arizona's distribution too (none
+of the IPL's does; found answering Carl Sturtivant on the Icon list).
+The header is otherwise 9.5's, and says so. With `cfuncs.sh` gone
+(step 4), `tests/loadfunc.sh` tests `loadfunc`: `tests/argext.c`, our
+own, built against the header and called by `tests/loadfunc.gcn`, plain
+Icon 9.5, so iconx runs the same program on the same library and gives
+the same output. icon95 has the same fix (its b9aab43).
+
 ## Graphics, first part (2026-11-26)
 
 Gcon's design puts graphics in a separate display server (Gcon's

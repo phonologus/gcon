@@ -17,6 +17,9 @@
 #
 #   Contributors: Kostas Oikonomou, Carl Sturtivant
 #
+#   Gcon: ArgExternal compares the block's funcs field (Icon 9.5's
+#   read funclist, which no block has, so no function using it compiled).
+#
 ############################################################################
 #
 #   These definitions assist in writing external C functions for use with
@@ -209,7 +212,7 @@ if (IconType(argv[i]) != 'L') ArgError(i,108); } while(0)
 #define ArgExternal(i,f) \
 do {if (argc < (i)) Error(131); \
 if (IconType(argv[i]) != 'E') ArgError(i,131); \
-if (ExternalBlock(argv[i])->funclist != (f)) ArgError(i,132); \
+if (ExternalBlock(argv[i])->funcs != (f)) ArgError(i,132); \
 } while(0)
 
 

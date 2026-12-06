@@ -67,6 +67,13 @@ checks every truncation and every changed byte of a built program:
 gcon-vm, built with the address and undefined-behaviour sanitizers,
 must report each exactly as the root's gcon-vm does.
 
+    tests/loadfunc.sh
+
+builds `tests/argext.c` against `include/icall.h` into a library, loads
+and calls its functions through `loadfunc` and compares with
+`tests/loadfunc.std`, and with iconx's run of the same program and
+library where iconx is found.
+
     tests/graphics.sh
 
 draws on a hidden canvas through the display server and compares with

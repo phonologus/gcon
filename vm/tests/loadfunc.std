@@ -1,0 +1,10 @@
+function argextcheck -1
+type tagged other
+check 1
+len 5 5
+error 132 other
+error 131 "s"
+error 131
+error 103 list
+error 216
+done

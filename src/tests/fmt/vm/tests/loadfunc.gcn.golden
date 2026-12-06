@@ -1,0 +1,29 @@
+# loadfunc: C functions of tests/argext.c, built against gcon-vm's
+# include/icall.h into a library named by the first argument, loaded
+# and called (tests/loadfunc.sh). Plain Icon 9.5, so iconx runs it too.
+
+procedure main(av)
+   local lib, new, other, check, len, x
+
+   lib := av[1]
+   new := loadfunc(lib, "argextnew")
+   other := loadfunc(lib, "argextother")
+   check := loadfunc(lib, "argextcheck")
+   len := loadfunc(lib, "argextlen")
+   write(image(check), " ", args(check))
+
+   x := new()
+   write("type ", type(x), " ", type(other()))
+   write("check ", check(x))
+   write("len ", len("hello"), " ", len(12345))
+
+   &error := -1
+   check(other()) | write("error ", &errornumber, " ", type(&errorvalue))
+   check("s") | write("error ", &errornumber, " ", image(&errorvalue))
+   check() | write("error ", &errornumber)
+   len([]) | write("error ", &errornumber, " ", type(&errorvalue))
+   loadfunc(lib, "nosuchfn") | write("error ", &errornumber)
+   &error := 0
+   write("done")
+end
+status 0
