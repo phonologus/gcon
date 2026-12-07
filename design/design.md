@@ -4392,7 +4392,7 @@ the parent of a shell the program starts).
 
 **Decision (Sean, 2026-12-07): `sha256`, in gcon-vm.** troff in Gcon
 pins a job's fonts by their SHA-256 (its design.md, "The type case":
-a case file's `sha256 HEX` line after its `file PATH`, checked whenever the case is
+the case directory's `LOCK`, a hash per font file, checked whenever the case is
 mounted), so hashing is on every job's path, a dozen or more fonts of
 a megabyte or so each. Sean: a piece that crucial is onboarded, in C.
 `sha256(s)` is the digest of the bytes of `s` as 64 lower-case hex
