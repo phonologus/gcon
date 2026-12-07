@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1
+
+No change to the extensions. With Gcon v0.12.1, a patch of fixes:
+memory a program gives up is freed (closed windows, with their
+clones, contexts and canvases; closed files' buffers), and the
+library's bevelled drawing keeps no clones of every window.
+
 ## 0.12.0
 
 No change to the extensions. With Gcon v0.12.0: the keyword `&pid`,

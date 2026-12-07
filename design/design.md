@@ -2831,6 +2831,13 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   v0.12.0 (2026-12-06), a minor version (Sean): the keyword `&pid`, the
   process id (troff in Gcon needs it for `\n($$`); a program that uses
   it needs v0.12.0's gcon-vm.
+  v0.12.1 (2026-12-07), a patch (Sean): memory freed (Jason's report:
+  a dialog opened and cancelled, again and again): a closed window's
+  canvas, whatever clones remain; window bindings, contexts and
+  states once their values are garbage; contexts' gcs (`FREEGC`,
+  protocol 7); a closed file's buffers and directory entries;
+  `bevel.gcn` keeps no clones (`vm/design/design.md`, "Graphics:
+  closed windows freed"; `vm/tests/leak.gcn`).
 - Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
   but kept as close to Icon as it can be:
   - `link` stays as it is: transitive, one namespace. Go's discipline
