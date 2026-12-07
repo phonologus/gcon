@@ -509,6 +509,7 @@ static bool openfile(String name, String mode, File **out) {
 		f->dir[0] = ".";
 		f->dir[1] = "..";
 		memcpy(f->dir + 2, names, (size_t)k * sizeof(char *));
+		free(names);
 		f->ndir = k + 2;
 		f->isdir = true;
 		f->r = (void *)newbuf(-1, 16);

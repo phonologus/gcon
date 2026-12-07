@@ -1738,4 +1738,5 @@ bug-for-bug faithful to Arizona"):
   on a closed file (before, they used the closed descriptor's number,
   perhaps reused by another file). `leak.gcn` writes, reads and closes
   a file and reads the directory in each round: 68 MB a 2000 rounds
-  before.
+  before. Then macOS's `leaks` found the last: `open` of a directory
+  never freed its list of names once copied (640 bytes here).
