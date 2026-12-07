@@ -7,10 +7,13 @@
 # gets to them) grows in one. Before 2026-12-07 a closed window's
 # canvas stayed in the server while a clone held it (160 KB a window
 # here), and no binding, context or window state was ever freed (1.6 KB).
+# Each round also writes, reads and closes a file and reads the
+# directory: before 2026-12-07 a closed file kept its buffers (64 KB
+# each) and its place in the list of files written, for ever.
 global keep
 
 procedure main()
-   local w, s, i, vm, srv
+   local w, s, i, vm, srv, f, d
    keep := []
    s := []
    every i := 1 to 5000 do {
@@ -19,14 +22,24 @@ procedure main()
       DrawRectangle(Clone(w, "linewidth=3"), 1, 1, 50, 50)
       close(w)
       if *keep > 100 then keep := []
+      f := open("leak.tmp", "w") | stop("no leak.tmp")
+      write(f, "round ", i)
+      close(f)
+      f := open("leak.tmp") | stop("no leak.tmp")
+      read(f) == "round " || i | stop("leak.tmp: wrong")
+      close(f)
+      d := open(".") | stop("no .")
+      every !d
+      close(d)
       if i % 200 = 0 then collect()
       if i = (1000 | 3000 | 5000) then put(s, sizes())
    }
    # the smaller growth of the two intervals
    vm := min(s[2][1] - s[1][1], s[3][1] - s[2][1])
    srv := min(s[2][2] - s[1][2], s[3][2] - s[2][2])
-   if vm > 1024 then write("gcon-vm grew ", vm, " KB a 2000 windows")
-   if srv > 4096 then write("the server grew ", srv, " KB a 2000 windows")
+   if vm > 1024 then write("gcon-vm grew ", vm, " KB a 2000 rounds")
+   if srv > 4096 then write("the server grew ", srv, " KB a 2000 rounds")
+   remove("leak.tmp")
    write("leak: done")
 end
 

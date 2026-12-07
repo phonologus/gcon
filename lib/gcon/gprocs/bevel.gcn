@@ -12,6 +12,7 @@
 #
 #   Gcon's port (2026-12-04) of the Icon Program Library's
 #   gprocs/bevel.icn, from Icon 9.5; the IPL is in the public domain.
+#   Changed (2026-12-07): no cache of clones (BevelReset).
 #
 ############################################################################
 #
@@ -52,12 +53,11 @@
 #  These procedures allow the drawing of buttons and other objects
 #  with a three-dimensional appearance.  They are intended to be
 #  used like other graphics primitives (DrawRectangle() etc.).
-#  However, this abstraction fails if the background color changes
-#  or if clipping is set, due to the use of cached graphics contexts.
+#  Each call draws with clones of the window made for it (Gcon: the
+#  IPL cached them, and failed when the background or clipping changed).
 #
 #  BevelReset(win) -- set/reset colors for beveling
-#	This procedure is called automatically by the others.
-#	It can be called explicitly if the background color is changed.
+#	Gcon: does nothing; the colors follow the background at each call.
 #
 #  BevelCircle(win, x, y, r, bw) -- draw beveled circle
 #  BevelDiamond(win, x, y, r, bw) -- draw beveled diamond
@@ -111,27 +111,31 @@ $include "vdefns.gcn"
 link graphics
 
 
-global bev_table
 record bev_record(shadow, hilite)
 
 
 #  BevelReset(win) -- set/reset colors for beveling
 #
-#  Called automatically the first time a beveling procedure is called;
-#  must also be called explicitly if the background color is changed.
-#  (Pale, weak background colors work best with beveling.)
+#  Gcon: the shading colours follow the window's background, and the
+#  clones take its clipping and origin, at every call, so there is
+#  nothing to reset; kept for the programs that call it. (The IPL's
+#  kept two clones of every window drawn on, in a table, for ever:
+#  a closed window's among them.) (Pale, weak background colors work
+#  best with beveling.)
 
 procedure BevelReset(win)	#: set colors for beveled drawing
-   local b, h, l, s, hilite, shadow, lhilite, lshadow
-
    /win := &window
-   /bev_table := table()
+   return win
+end
 
-   if b := \bev_table[win] then {
-      Uncouple(b.hilite)
-      Uncouple(b.shadow)
-      b := &null
-      }
+
+#  bev_lookup(win) -- make the bev_record of clones for drawing on win,
+#  which bev_done releases.
+#
+#  (Internal procedure)
+
+procedure bev_lookup(win)
+   local h, l, s, hilite, shadow, lhilite, lshadow
 
    if WAttrib(win, "depth") >= 4 then {
 
@@ -156,32 +160,25 @@ procedure BevelReset(win)	#: set colors for beveled drawing
          "linewidth=1", "linestyle=solid", "fillstyle=solid", "drawop=copy")
       hilite := Clone(shadow,
          "fg=" || HLSValue(h || ":" || lhilite || ":" || s))
-      b := bev_record(\shadow, \hilite)
+      if \shadow & \hilite then
+         return bev_record(shadow, hilite)
+      Uncouple(\shadow)		# hilite failed
       }
 
-   if /b then {
-      shadow := Clone(win,
-         "linewidth=1", "linestyle=solid", "fillstyle=solid", "drawop=copy")
-      hilite := Clone(shadow, "fillstyle=textured", "pattern=gray")
-      b := bev_record(shadow, hilite)
-      }
-
-   bev_table[win] := bev_record(shadow, hilite)
-   return win
+   shadow := Clone(win,
+      "linewidth=1", "linestyle=solid", "fillstyle=solid", "drawop=copy")
+   hilite := Clone(shadow, "fillstyle=textured", "pattern=gray")
+   return bev_record(shadow, hilite)
 end
 
 
-#  bev_lookup(win) -- look up and return bev_record for a window.
+#  bev_done(b) -- release the clones bev_lookup made.
 #
 #  (Internal procedure)
 
-procedure bev_lookup(win)
-   local b, dx, dy
-   b := \(\bev_table)[win] | bev_table[BevelReset(win)]
-   dx := "dx=" || WAttrib(win, "dx")
-   dy := "dy=" || WAttrib(win, "dy")
-   every WAttrib(b.shadow | b.hilite, dx, dy)
-   return b
+procedure bev_done(b)
+   Uncouple(b.hilite)
+   Uncouple(b.shadow)
 end
 
 
@@ -215,6 +212,7 @@ procedure BevelCircle(win, x, y, r, bw)		#: draw beveled circle
       DrawCircle(upper, x, y, r, a + &pi, &pi)
       r -:= 1
       }
+   bev_done(b)
    return win
 end
 
@@ -248,6 +246,7 @@ procedure BevelDiamond(win, x, y, r, bw)	#: draw beveled diamond
       DrawLine(upper, x - r, y, x, y - r, x + r, y)
       r -:= 1
       }
+   bev_done(b)
    return win
 end
 
@@ -297,6 +296,7 @@ procedure BevelTriangle(win, x, y, r, o, bw)
          }
       r -:= 1
       }
+   bev_done(b)
    return win
 end
 
@@ -409,6 +409,7 @@ procedure BevelRectangle(win, x, y, w, h, bw)	#: draw beveled rectangle
       y +:= 1
       }
 
+   bev_done(b)
    return win
 end
 
@@ -485,6 +486,7 @@ procedure DrawGroove(win, x1, y1, x2, y2, w)	#: draw grooved line
       DrawLine(lower, x1, y1, x2, y2)
       }
 
+   bev_done(\b)
    Fg(win, \fg)				# restore foreground if changed
    return win
 end

@@ -112,6 +112,37 @@ static void addfile(File *f) {
 	vm.files[vm.nfiles++] = f;
 }
 
+/* release frees what a closed file holds: its buffers, its directory's
+ * entries, its place in vm.files (the files written, flushed at exit,
+ * which keep their values alive). Its descriptor is closed already, and
+ * forgotten: seek and where then fail, as iconx's on a closed file. */
+static void release(File *f) {
+	IOBuf *r = RB(f), *w = WB(f);
+	if (r) {
+		free(r->b);
+		free(r);
+	}
+	if (w && w != r) {
+		free(w->b);
+		free(w);
+	}
+	f->r = f->w = NULL;
+	f->fd = -1;
+	if (f->dir) {
+		for (int i = 2; i < f->ndir; i++) /* 0 and 1: "." and "..", constants */
+			free(f->dir[i]);
+		free(f->dir);
+		f->dir = NULL;
+		f->ndir = f->idir = 0;
+	}
+	for (int i = 0; i < vm.nfiles; i++)
+		if (vm.files[i] == f) {
+			memmove(vm.files + i, vm.files + i + 1, (size_t)(vm.nfiles - i - 1) * sizeof(File *));
+			vm.nfiles--;
+			break;
+		}
+}
+
 void files_init(void) {
 	vm.input = newfile("&input", true);
 	vm.input->r = (void *)newbuf(0, 65536);
@@ -176,7 +207,7 @@ static bool nextentry(File *f, int64_t n, String *out) {
 	int64_t k = (int64_t)strlen(e);
 	if (n >= 0 && k > n)
 		k = n;
-	*out = mkstr(e, k);
+	*out = strcopy(e, k); /* close frees the entries */
 	return true;
 }
 
@@ -545,10 +576,12 @@ FN(f_close) {
 		int st = pclose(p->popen);
 		int code = WIFEXITED(st) ? WEXITSTATUS(st) : 0;
 		*out = intval(code & 0xff);
+		release(f);
 		return true;
 	}
 	if (f->fd >= 0)
 		close(f->fd);
+	release(f);
 	return true;
 }
 

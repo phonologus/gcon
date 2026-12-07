@@ -1686,7 +1686,7 @@ still has bindings. Arizona's iconx keeps the window's pixmap then
 hold it): Xvfb grew 313 KB a dialog under iconx, as under gcon's X11
 server. gcon hid the window instead (`STATE` hidden) and kept it whole:
 the SDL server grew 15 MB a dialog, Cocoa's 4.7 MB. `bevel.icn` is
-kept as it is (Sean).
+kept as it is in icon95; Gcon's port changed it (below).
 
 - **A closed canvas is freed** (`close_canvas`): `close` of a window
   closes it for every binding (error 142 on any, as iconx's), so
@@ -1715,3 +1715,27 @@ kept as it is (Sean).
 After: a dialog opened and cancelled 300 times leaves the server and
 gcon-vm as they were (`vm/tests/graphics.sh` runs `tests/leak.gcn`: 5000
 windows closed while clones hold them, measured as resident sizes).
+
+Then (Sean, the same day: "Gcon is ours, with no contract to be
+bug-for-bug faithful to Arizona"):
+
+- **`bevel.gcn` caches nothing.** Each Bevel procedure clones the
+  window for its shadow and highlight, draws, and uncouples the clones
+  (`bev_lookup`, `bev_done`); `BevelReset` does nothing. The IPL's own
+  notes admitted the cache's fault ("this abstraction fails if the
+  background color changes or if clipping is set"); fresh clones take
+  the background, clipping and origin of the moment. The cost, two
+  clones and a colour conversion a call, does not show: 300 dialogs
+  opened and cancelled took 7.2 to 7.3 s, 7.4 to 7.8 s before, and
+  gcon-vm stays flat (it grew 1.6 KB a dialog). Uncoupling keeps the
+  window's open count true, so that `Uncouple` of its last binding closes it, as Icon says (the IPL's
+  cached clones held every window open). icon95 keeps the IPL's file.
+- **A closed file's buffers are freed** (`release`, file.c): its read
+  and write buffers (64 KB each), a directory's entries (now copied
+  into each string read), and its place in `vm.files` (the files
+  written, flushed at exit, whose marking kept every one alive). Its
+  descriptor is forgotten, so `seek` and `where` fail, as iconx's do
+  on a closed file (before, they used the closed descriptor's number,
+  perhaps reused by another file). `leak.gcn` writes, reads and closes
+  a file and reads the directory in each round: 68 MB a 2000 rounds
+  before.
