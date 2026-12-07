@@ -334,7 +334,8 @@ bool markptr(const void *p) {
 /* gc_survives reports whether the object p points into survives the
  * collection in progress: marked, or not in the heap at all (a
  * constant's string). Between marking and sweeping only: for the caches
- * that hold pointers weakly (step.c's boundary arrays). */
+ * that hold pointers weakly (step.c's boundary arrays, graphics.c's
+ * window bindings). */
 bool gc_survives(const void *p) {
 	Chunk *c = lookup(p);
 	if (!c || (const char *)p < c->data)
