@@ -58,10 +58,11 @@ sh "$here/tests/graphics.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
 
-# A window closed while a Clone still binds it is hidden, not
-# destroyed (gcon-vm's close, as iconx's): the server must withdraw it
-# (the IPL's dialogs, whose vidgets clone their window). xwininfo,
-# where it is found, says whether it still shows.
+# A window closed while a Clone still binds it goes, window and canvas
+# (gcon-vm frees the canvas, which no binding may use after; iconx
+# destroys the window, keeping the pixmap): the IPL's dialogs, whose
+# BevelRectangle clones their window. xwininfo, where it is found, says
+# whether it still shows, or is there at all.
 W=$(command -v xwininfo || true)
 [ -z "$W" ] && [ -x /opt/X11/bin/xwininfo ] && W=/opt/X11/bin/xwininfo
 if [ -n "$W" ]; then
@@ -93,7 +94,7 @@ EOF
 		st="$st $step:$("$W" -name gcondlg 2>/dev/null | sed -n 's/.*Map State: //p')"
 	done
 	wait $p
-	if [ "$st" = " open:IsViewable closed:IsUnMapped" ]; then
+	if [ "$st" = " open:IsViewable closed:" ]; then
 		echo "x11: hide: ok"
 	else
 		echo "x11: hide: FAIL:$st"

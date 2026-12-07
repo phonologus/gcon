@@ -11,7 +11,7 @@ Another display server can take gcon-graphics's place: it speaks this
 protocol on the socket it is given, and `GCONGRAPHICS` names it (`gcon
 help environment`).
 
-Version 6. Everything here is implemented unless marked *(later)*.
+Version 7. Everything here is implemented unless marked *(later)*.
 
 ## Transport and framing
 
@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 6 (version 5 lacked `found` in `FONT`'s
+canvases work. This is version 7 (version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -98,8 +98,7 @@ and those with replies answer as for a window that cannot.
 resized separately (`RESIZE`).
 
 `STATE` (24): `u32 id, i32 state` (as `CANVAS`). Hidden withdraws the
-window, keeping it for a later state (gcon-vm sends it for `canvas=hidden`,
-and for the `close` of a window that another binding, a `Clone`, keeps);
+window, keeping it for a later state (gcon-vm sends it for `canvas=hidden`);
 every server must take it down.
 
 `MAP` (25) **reply**: `u32 id, i32 x, i32 y, i32 state, u8 resizable,
@@ -141,6 +140,9 @@ pattern are smoothed where the server can (gcon's `antialias`
 attribute); the other drawops and patterns keep X's covered-or-not
 pixels, and a server that cannot (X11's) ignores it. clipw < 0: no
 clipping. Pattern cells nonzero where set; patw 0: none.
+
+`FREEGC` (39): `u32 id`. Frees gc id, defined by `GC`: gcon-vm sends it
+when it frees the context, once no window value holds it.
 
 ### Drawing
 

@@ -23,7 +23,6 @@ enum { Succeeded, Failed, Error };
 #define Pi 3.14159265358979323846
 
 static WState *wstates;
-static WContext *wcntxts;
 static WFont *fonts;
 static int canvas_serial, context_serial;
 static uint32_t lastcanvas, lastgc, lastfont;
@@ -642,8 +641,6 @@ static WContext *alc_context(WBinding *w) {
 	wc->linewidth = 1;
 	wc->fillstyle = FS_SOLID;
 	wc->antialias = antialias_default();
-	wc->next = wcntxts;
-	wcntxts = wc;
 	return wc;
 }
 
@@ -696,9 +693,12 @@ static void unmap(WState *ws) {
 	}
 }
 
-static void free_window(WState *ws) {
-	if (--ws->refcount > 0)
-		return;
+/* close_canvas closes ws for every binding, as Icon's close of a window
+ * does (no binding may use it after, error 142, as iconx's): the server
+ * frees the canvas and its window, though other bindings (a Clone's)
+ * still point at ws. iconx keeps the pixmap of a window closed while
+ * other bindings hold it, which nothing can read: gcon frees it. */
+static void close_canvas(WState *ws) {
 	free(ws->initpx);
 	free(ws->initop);
 	free(ws->iconpx);
@@ -717,6 +717,16 @@ static void free_window(WState *ws) {
 			*p = ws->next;
 			break;
 		}
+	ws->listp = NULL; /* no longer marked (gfx_mark) */
+	ws->filep = NULL;
+}
+
+/* free_window gives up a binding's hold on ws (Uncouple): the canvas
+ * closes with the last. */
+static void free_window(WState *ws) {
+	if (--ws->refcount > 0)
+		return;
+	close_canvas(ws);
 }
 
 /* ---- Drawing through the protocol (rsdlwin.ri) ---- */
@@ -2418,12 +2428,84 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 	return Succeeded;
 }
 
-/* ---- Window values ---- */
+/* ---- Window values ----
+ *
+ * A binding lives as long as its window value, a File: the bindings with
+ * values are listed (bindings), and after marking gfx_forget frees those
+ * whose values are garbage, and with them a context or window state
+ * that no other binding points at. iconx frees none (its files are
+ * never finalized): a dialog's window, closed, kept its state for ever.
+ * A window state is in wstates while open, and its first value
+ * (filep) marked: only a closed one's bindings can all go. */
+
+static WBinding *bindings;
 
 static WBinding *bindingof(WState *ws) { return ws->filep ? ws->filep->gfx : NULL; }
 
+/* bindfile makes w's window value. */
+static File *bindfile(WBinding *w, String name) {
+	File *f = file_window(name, w);
+	w->file = f;
+	w->next = bindings;
+	bindings = w;
+	w->window->nbind++;
+	return f;
+}
+
 static Value winval(WBinding *w, String name) {
-	return ptrval(KFile, file_window(name, w));
+	return ptrval(KFile, bindfile(w, name));
+}
+
+/* free_context frees wc, its gc in the server and the copy kept of it. */
+static void free_context(WContext *wc) {
+	for (SentGc **p = &sentgcs; *p; p = &(*p)->next)
+		if ((*p)->id == wc->gc) {
+			SentGc *s = *p;
+			*p = s->next;
+			free(s->pat);
+			free(s);
+			gp_begin(P_FREEGC);
+			gp_u32(wc->gc);
+			gp_end();
+			break;
+		}
+	free(wc->patternname);
+	free(wc->pat);
+	free(wc);
+}
+
+/* free_winstate frees ws, closed and pointed at by no binding. */
+static void free_winstate(WState *ws) {
+	if (!(ws->bits & 1)) /* not reached: an open state's first value is marked */
+		close_canvas(ws);
+	free(ws->windowlabel);
+	free(ws->iconlabel);
+	free(ws->iconimage);
+	free(ws->cursorname);
+	free(ws);
+}
+
+/* drop_binding frees w, which no value holds (bindings no longer lists
+ * it), and its context and window state if no other binding has them. */
+static void drop_binding(WBinding *w) {
+	if (--w->window->nbind <= 0)
+		free_winstate(w->window);
+	if (--w->context->refcount <= 0)
+		free_context(w->context);
+	free(w);
+}
+
+void gfx_forget(void) {
+	for (WBinding **p = &bindings; *p;) {
+		WBinding *w = *p;
+		if (gc_survives(w->file)) {
+			p = &w->next;
+			continue;
+		}
+		*p = w->next;
+		drop_binding(w);
+	}
+	gp_flush();
 }
 
 /* optwindow: the window argument a[0] if there is one (*warg 1), else
@@ -2511,6 +2593,16 @@ static int multiple(int argc, int warg, int k) {
 
 /* ---- Hooks ---- */
 
+/* discard frees w, a binding gfx_open made and could not finish: its
+ * window state is no one else's, and it has no value yet. */
+static void discard(WBinding *w) {
+	close_canvas(w->window);
+	free_winstate(w->window);
+	if (w->context)
+		free_context(w->context);
+	free(w);
+}
+
 File *gfx_open(String name, Value *attrs, int n) {
 	for (int j = 0; j < n; j++) {
 		if (VKIND(attrs[j]) == KNull)
@@ -2526,7 +2618,7 @@ File *gfx_open(String name, Value *attrs, int n) {
 	ws->listp = newlist(0);
 	w->context = alc_context(w);
 	if (!w->context) {
-		free_window(ws);
+		discard(w);
 		return NULL;
 	}
 	ws->height = FHEIGHT(w) * 12;
@@ -2538,37 +2630,26 @@ File *gfx_open(String name, Value *attrs, int n) {
 		Value ans;
 		switch (wattrib(w, s.s, (size_t)s.n, &ans)) {
 		case Error:
+			discard(w);
 			runerrv(145, attrs[i]);
 		case Failed:
-			free_window(ws);
+			discard(w);
 			return NULL;
 		}
 	}
 	if (!ws->windowlabel)
 		ws->windowlabel = cstr(name) ? strdup(cstr(name)) : salloc("");
 	if (wmap(w) != Succeeded) {
-		free_window(ws);
+		discard(w);
 		return NULL;
 	}
-	File *f = file_window(name, w);
+	File *f = bindfile(w, name);
 	opened(f);
 	return f;
 }
 
 void gfx_close(File *f) {
-	WBinding *w = f->gfx;
-	WState *ws = w->window;
-	ws->bits |= 1;
-	if (ws->win && ws->refcount > 1) {
-		/* other bindings keep the canvas; the window goes */
-		gp_begin(P_STATE);
-		gp_u32(ws->id);
-		gp_i32(PL_HIDDEN);
-		gp_end();
-		unmap(ws);
-		ws->refcount--;
-	} else
-		free_window(ws);
+	close_canvas(((WBinding *)f->gfx)->window);
 	gp_flush();
 }
 
@@ -3091,22 +3172,25 @@ GENFN(f_QueryPointer) {
 FN(f_Clone) {
 	(void)b;
 	int warg;
-	WBinding *w = optwindow(a, n, &warg);
-	WBinding *w2 = xcalloc(1, sizeof *w2);
-	w2->window = w->window;
-	w2->window->refcount++;
+	WBinding *w = optwindow(a, n, &warg), *src = w;
 	if (n > warg && VKIND(a[warg]) == KFile) {
 		File *f = a[warg].w.p;
 		if (!f->gfx)
 			runerrv(140, a[warg]);
 		if (f->closed || ISCLOSED((WBinding *)f->gfx))
 			runerrv(142, a[warg]);
-		w2->context = clone_context(f->gfx);
+		src = f->gfx;
 		warg++;
-	} else
-		w2->context = clone_context(w);
-	if (!w2->context)
+	}
+	WContext *wc = clone_context(src);
+	if (!wc)
 		runerr(305);
+	WBinding *w2 = xcalloc(1, sizeof *w2);
+	w2->window = w->window;
+	w2->context = wc;
+	/* the value first: on failure or error, the collector frees w2;
+	 * and only a clone made holds the canvas open */
+	Value v = winval(w2, textc(""));
 	for (int i = warg; i < n; i++) {
 		if (VKIND(a[i]) == KNull)
 			continue;
@@ -3117,7 +3201,8 @@ FN(f_Clone) {
 		case Error: runerr(errnum); /* iconx: runerr(0, ...), no value */
 		}
 	}
-	*out = winval(w2, textc(""));
+	w2->window->refcount++;
+	*out = v;
 	return true;
 }
 
@@ -3207,6 +3292,8 @@ static bool wattribnext(Gen *gg, Value *out) {
 static void wattribmark(Gen *gg) {
 	WAttribGen *g = (WAttribGen *)gg;
 	markptr(g->args);
+	if (g->w)
+		markptr(g->w->file); /* the binding it reads, perhaps &window's once */
 }
 
 GENFN(f_WAttrib) {
@@ -3310,7 +3397,12 @@ static bool pixelnext(Gen *gg, Value *out) {
 	return true;
 }
 
-static void pixelmark(Gen *gg) { markvalue(((PixelGen *)gg)->last); }
+static void pixelmark(Gen *gg) {
+	PixelGen *g = (PixelGen *)gg;
+	markvalue(g->last);
+	if (g->w)
+		markptr(g->w->file); /* its binding, perhaps &window's once */
+}
 
 GENFN(f_Pixel) {
 	(void)b;

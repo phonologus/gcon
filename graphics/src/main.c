@@ -17,7 +17,7 @@
 #include <unistd.h>
 #include "sdlgfx.h"
 
-enum { VERSION = 6 };
+enum { VERSION = 7 };
 
 enum {
    HELLO, CANVAS, FREE, RESIZE, GC, POINTS, LINES, FILLPOLY, SEGMENTS,
@@ -25,7 +25,7 @@ enum {
    FONT, TEXT, WIDTH, TITLE, GEOMETRY, STATE, MAP, RESIZABLE, POSITION,
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
-   ICON, NOPS
+   ICON, FREEGC, NOPS
 };
 
 static int fd = -1;
@@ -334,6 +334,21 @@ static void do_free(void)
          return;
       }
    fatal("unknown canvas");
+}
+
+/* FREEGC: the client has freed the context whose gc this was */
+static void do_freegc(void)
+{
+   uint32_t id = u32();
+   for (Gc **p = &gcs; *p; p = &(*p)->next)
+      if ((*p)->id == id) {
+         Gc *g = *p;
+         *p = g->next;
+         free(g->pat);
+         free(g);
+         return;
+      }
+   fatal("unknown gc");
 }
 
 static void do_resize(void)
@@ -791,6 +806,7 @@ static int serve(int argc, char **argv)
          break;
       case MAP: do_map(); break;
       case ICON: do_icon(); break;
+      case FREEGC: do_freegc(); break;
       case BEEP: pl_beep(i32()); break;
       case GLOBALMOUSE: {
          int x = 0, y = 0, ok = pl_global_mouse(&x, &y);

@@ -1,0 +1,54 @@
+# leak: windows opened and closed, each with clones that outlive it (as
+# the IPL's BevelRectangle keeps), on hidden canvases; the memory of
+# gcon-vm and of the display server, its child, measured after 1000,
+# 3000 and 5000 windows, must not grow by more than a little in both
+# intervals (tests/graphics.sh): a leak grows in each, while a one-off
+# jump (Linux's transparent huge pages, collapsed when khugepaged
+# gets to them) grows in one. Before 2026-12-07 a closed window's
+# canvas stayed in the server while a clone held it (160 KB a window
+# here), and no binding, context or window state was ever freed (1.6 KB).
+global keep
+
+procedure main()
+   local w, s, i, vm, srv
+   keep := []
+   s := []
+   every i := 1 to 5000 do {
+      w := open("leak", "g", "canvas=hidden", "size=200,200") | stop("open failed")
+      put(keep, Clone(w, "fg=red"))
+      DrawRectangle(Clone(w, "linewidth=3"), 1, 1, 50, 50)
+      close(w)
+      if *keep > 100 then keep := []
+      if i % 200 = 0 then collect()
+      if i = (1000 | 3000 | 5000) then put(s, sizes())
+   }
+   # the smaller growth of the two intervals
+   vm := min(s[2][1] - s[1][1], s[3][1] - s[2][1])
+   srv := min(s[2][2] - s[1][2], s[3][2] - s[2][2])
+   if vm > 1024 then write("gcon-vm grew ", vm, " KB a 2000 windows")
+   if srv > 4096 then write("the server grew ", srv, " KB a 2000 windows")
+   write("leak: done")
+end
+
+procedure min(a, b)
+   return a > b | a
+end
+
+# sizes is the resident sizes in KB of gcon-vm and of its child the
+# server (named ...graphics...; its other child is the shell running ps).
+procedure sizes()
+   local p, r, vm, srv, pid, ppid, rss
+   p := open("ps -A -o pid= -o ppid= -o rss= -o comm=", "p") | stop("no ps")
+   while r := read(p) do r ? {
+      tab(many(' '))
+      pid := integer(tab(many(&digits)))
+      tab(many(' '))
+      ppid := integer(tab(many(&digits)))
+      tab(many(' '))
+      rss := integer(tab(many(&digits)))
+      if pid = &pid then vm := rss
+      if ppid = &pid & find("graphics") then srv := rss
+   }
+   close(p)
+   return [\vm, \srv] | stop("ps: no sizes")
+end

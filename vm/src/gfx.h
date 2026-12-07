@@ -19,7 +19,7 @@ enum {
 	P_STATE, P_MAP, P_RESIZABLE, P_POSITION, P_RAISE, P_LOWER, P_CURSOR,
 	P_WARP, P_BEEP, P_DISPLAYSIZE, P_GLOBALMOUSE, P_OVERLAY,
 	P_RESERVED36, P_RESERVED37, /* version 2's ENCODE and DECODE: image files are gcon-vm's */
-	P_ICON,
+	P_ICON, P_FREEGC,
 };
 
 #define NOPOS INT32_MIN
@@ -101,12 +101,12 @@ typedef struct WContext {
 	int antialias;      /* blend by coverage (gcon's antialias attribute) */
 	int patw, path;
 	unsigned char *pat;
-	struct WContext *next;
 } WContext;
 
 /* A canvas, and the window showing it (iconx's wstate). */
 typedef struct WState {
-	int refcount, serial;
+	int refcount, serial; /* refcount: the bindings open on it (Uncouple, close) */
+	int nbind;          /* the bindings pointing at it, open or not */
 	uint32_t id;        /* its canvas in the server; 0 until made */
 	bool win;           /* it has a window (not hidden) */
 	int pixheight, pixwidth;
@@ -135,6 +135,8 @@ typedef struct WState {
 typedef struct WBinding {
 	WState *window;
 	WContext *context;
+	File *file;               /* its window value: once garbage, the binding is freed */
+	struct WBinding *next;    /* the bindings with a value (gfx_forget) */
 } WBinding;
 
 #define MaxInt INT32_MAX
@@ -163,6 +165,7 @@ File *gfx_open(String name, Value *attrs, int n); /* open(s, "g", ...); NULL: fa
 void gfx_close(File *f);
 void gfx_image(Buf *b, File *f);
 void gfx_mark(void);
+void gfx_forget(void); /* after marking: free the bindings whose values are garbage */
 void gfx_exit(void);
 void gfx_write(File *f, const char *s, size_t n); /* write() to a window */
 bool gfx_read(File *f, int64_t k, String *out); /* read() (k < 0), reads(): with echo */

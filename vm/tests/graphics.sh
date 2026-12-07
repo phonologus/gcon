@@ -8,7 +8,8 @@
 # the headless server's misc-fixed, tests/graphics-headless.std, and
 # fontconfig's (DejaVu Sans for sans: Debian's fonts-dejavu-core) for the
 # SDL server off macOS and the Wayland server, tests/graphics-fontconfig.std;
-# GRAPHICSSTD names other expected output.
+# GRAPHICSSTD names other expected output. Then tests/leak.gcn: closed
+# windows, clones and all, freed in gcon-vm and the server.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 vm=${VM:-$here/bin/gcon-vm}
@@ -43,9 +44,20 @@ esac
 cp "$here/tests/graphics.gcn" "$tmp"
 (cd "$tmp" && "$GCON" build -o graphics graphics.gcn)
 (cd "$tmp" && "$vm" ./graphics >out 2>&1) || true
+# leak.gcn: windows closed while clones hold them, freed (2026-12-07)
+cp "$here/tests/leak.gcn" "$tmp"
+(cd "$tmp" && "$GCON" build -o leak leak.gcn)
+(cd "$tmp" && "$vm" ./leak >leak.out 2>&1) || true
+fail=0
+if [ "$(cat "$tmp/leak.out")" != "leak: done" ]; then
+	echo "graphics: leak: FAIL"
+	cat "$tmp/leak.out"
+	fail=1
+fi
 if diff "${GRAPHICSSTD:-$here/tests/graphics.std}" "$tmp/out"; then
-	echo "graphics: pass"
+	[ $fail = 0 ] && echo "graphics: pass"
 else
 	echo "graphics: FAIL"
 	exit 1
 fi
+exit $fail

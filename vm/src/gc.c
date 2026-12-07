@@ -574,6 +574,7 @@ void gc_collect(void) {
 	while (nstack > 0)
 		trace(stack[--nstack]);
 	step_forget(); /* boundary arrays whose strings are garbage */
+	gfx_forget();  /* window bindings whose values are garbage */
 	sweep();
 	ncollections++;
 	vm.collections[0]++; /* &collections: every collection, as iconx counts */

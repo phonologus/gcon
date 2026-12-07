@@ -1674,3 +1674,44 @@ in seconds, then codepoints over bytes):
 What UTF-8 costs a macro expander now, over bytes: about a fifth, in
 finding each fresh line's element boundaries once, and in `step_member`
 decoding each code point a cset test reads.
+
+## Graphics: closed windows freed (2026-12-07)
+
+Reported by Jason (icon95 under X11 and SDL, `gpxtest`: Dialog, then
+Cancel, again and again; memory only grows). The cause is the IPL's:
+`BevelRectangle` (`bevel.icn`) keeps two clones of every window it
+draws on in a global table, for ever, so the dialog's window, closed,
+still has bindings. Arizona's iconx keeps the window's pixmap then
+(`wclose`: the window goes, the canvas stays while other bindings
+hold it): Xvfb grew 313 KB a dialog under iconx, as under gcon's X11
+server. gcon hid the window instead (`STATE` hidden) and kept it whole:
+the SDL server grew 15 MB a dialog, Cocoa's 4.7 MB. `bevel.icn` is
+kept as it is (Sean).
+
+- **A closed canvas is freed** (`close_canvas`): `close` of a window
+  closes it for every binding (error 142 on any, as iconx's), so
+  nothing can read the canvas the other bindings hold: the server frees
+  it and its window (`FREE`) whatever the bindings. gcon keeps less
+  than iconx here, unobservably.
+- **Bindings are freed with their values.** iconx never frees a window
+  value's binding (files are not finalized), nor a closed window's
+  state or contexts: about 1.6 KB a window opened and closed. Now each
+  binding records its `File`, the bindings with values are listed, and
+  after marking `gfx_forget` frees those whose values are garbage (as
+  `step_forget`'s weak cache, by `gc_survives`), and with them the
+  context (counted by `refcount`, the bindings sharing it) and the
+  window state (counted by `nbind`; `refcount` stays Icon's count of
+  the bindings open on it, for `Uncouple`). An open state's first
+  value is marked (`filep`), so only a closed state can lose all its
+  bindings. Generators that keep a binding across suspension
+  (`WAttrib`'s, `Pixel`'s) mark its value. `Clone` makes its value
+  before the attributes, so that a failure leaves the binding to the
+  collector, and raises the open count only once made; `open`'s
+  failures free what they made.
+- **Contexts' gcs are freed**: `FREEGC` (protocol 7). The server kept
+  every gc ever sent, in a list searched on each drawing request, and
+  so did gcon-vm (`sentgcs`).
+
+After: a dialog opened and cancelled 300 times leaves the server and
+gcon-vm as they were (`vm/tests/graphics.sh` runs `tests/leak.gcn`: 5000
+windows closed while clones hold them, measured as resident sizes).
