@@ -1,0 +1,14 @@
+# sha256 (Gcon's; vm/src/sha256.c): FIPS 180-4's vectors and lengths
+# about the padding's edges (55, 56, 63, 64 bytes), against shasum -a
+# 256 (sha256.std). A digest is 64 lower-case hex digits.
+procedure main()
+   write(sha256(""))
+   write(sha256("abc"))
+   write(sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
+   every n := 55 | 56 | 63 | 64 | 65 | 119 | 120 | 1000 do
+      write(n, " ", sha256(repl("a", n)))
+   write(sha256(repl("a", 1000000)))
+   write(sha256("café"), " ", sha256($"caf\[e9]") == sha256("caf\xc3\xa9"))
+   write(sha256(1234))
+   write(*sha256(&cset))
+end

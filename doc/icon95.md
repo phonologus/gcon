@@ -80,6 +80,12 @@ may share it by accident; `gcon vet` warns of that.
   integer, constant through the run ([&pid](ref/keywords.md#pid)).
   Icon 9.5 has no way to know it.
 
+## Digests
+
+- **The function `sha256(s)`**, the SHA-256 digest of the bytes of `s`
+  as 64 lower-case hex digits ([sha256](ref/strings.md#sha256)): to
+  check that a file is the one expected.
+
 ## Graphics
 
 Icon's graphics are drawn by a separate display server, native to the

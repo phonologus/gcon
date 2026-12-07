@@ -3,6 +3,7 @@
  * (uvalid, uchar) read or write UTF-8 where asked.
  */
 #include "vm.h"
+#include "sha256.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -584,6 +585,17 @@ FN(f_uimage) {
 	return true;
 }
 
+/* sha256(s) is the SHA-256 digest of s's bytes, as 64 lower-case hex
+ * digits (sha256.c), as shasum -a 256 writes it. */
+FN(f_sha256) {
+	(void)b;
+	String s = muststr(ARG(0));
+	char hex[65];
+	sha256_hex(s.s, (size_t)s.n, hex);
+	*out = strval(strcopy(hex, 64));
+	return true;
+}
+
 static Builtin fns[] = {
 	{.name = "left", .fn = f_left}, {.name = "right", .fn = f_right},
 	{.name = "center", .fn = f_center}, {.name = "repl", .fn = f_repl},
@@ -592,7 +604,7 @@ static Builtin fns[] = {
 	{.name = "entab", .fn = f_entab},
 	{.name = "uvalid", .fn = f_uvalid}, {.name = "uchar", .fn = f_uchar},
 	{.name = "char", .fn = f_char}, {.name = "ord", .fn = f_ord}, {.name = "uord", .fn = f_uord},
-	{.name = "uimage", .fn = f_uimage},
+	{.name = "uimage", .fn = f_uimage}, {.name = "sha256", .fn = f_sha256},
 };
 
 void strfn_init(void) {

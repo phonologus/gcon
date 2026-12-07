@@ -754,6 +754,12 @@ procedure Set(a1)
    suspend __fnc_set(a1)
 end
 
+procedure Sha256(a1)
+   static __fnc_sha256
+   initial __fnc_sha256 := proc("sha256", 0)
+   suspend __fnc_sha256(a1)
+end
+
 procedure Sin(a1)
    static __fnc_sin
    initial __fnc_sin := proc("sin", 0)

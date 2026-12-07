@@ -330,6 +330,37 @@ Output:
 
 **See also:** [center()](#center) and [left()](#left)
 
+## sha256
+
+```
+sha256(s1) : s2                         SHA-256 digest
+```
+
+sha256(s1) produces the SHA-256 digest (FIPS 180-4) of the bytes of
+s1, as 64 lower-case hexadecimal digits, as `shasum -a 256` writes
+it: to check that a file is the one expected, or to name a thing by
+its content. A Gcon addition, not in Icon 9.5.
+
+| Error | |
+|---|---|
+| 103 | s1 not string |
+
+```gcon
+procedure main()
+   write(sha256("abc"))
+   write(*sha256(""))
+end
+```
+
+Output:
+
+```
+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+64
+```
+
+**See also:** [reads()](files.md#reads)
+
 ## trim
 
 ```

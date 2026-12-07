@@ -140,6 +140,7 @@ static const BuiltinFunc functions[] = {
 	{"seq", 2, "seq(i,j)", "generate i, i+j, i+2*j, ... .", false, false},
 	{"serial", 1, "serial(x)", "return serial number of structure.", false, false},
 	{"set", 1, "set(L)", "create a set with members in list L. The members are linked into hash chains which are arranged in increasing order by hash number.", false, false},
+	{"sha256", 1, "sha256(s)", "produce the SHA-256 digest of the bytes of s, as 64 lower-case hex digits", false, true},
 	{"sin", 1, "sin(r)", "sine of r, r in radians.", false, false},
 	{"sort", 2, "sort(x,i)", "sort structure x by method i (for tables)", false, false},
 	{"sortf", 2, "sortf(x,i)", "sort list or set x on field i of each member", false, false},

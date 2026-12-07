@@ -179,6 +179,7 @@ const char *const gen_functions[] = {
 	"seq",
 	"serial",
 	"set",
+	"sha256",
 	"sin",
 	"sort",
 	"sortf",
@@ -207,4 +208,4 @@ const char *const gen_functions[] = {
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 104;
+const int gen_nfunctions = 105;

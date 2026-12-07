@@ -6,7 +6,7 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
 ## The pages
 
 - [Strings](strings.md): `center`, `char`, `detab`, `entab`, `left`, `map`,
-  `ord`, `repl`, `reverse`, `right`, `trim`
+  `ord`, `repl`, `reverse`, `right`, `trim`; `sha256` (Gcon's)
 - [String scanning](scanning.md): `any`, `bal`, `find`, `many`, `match`,
   `move`, `pos`, `tab`, `upto`
 - [Unicode](unicode.md): `gnext`, `gprev`, `uchar`, `ufull`, `uimage`, `umember`,

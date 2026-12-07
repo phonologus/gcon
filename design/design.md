@@ -4389,3 +4389,18 @@ gcon-vm's `k_pid` is POSIX `getpid()`; the keyword is Gcon's (the
 keyword table's flag: hover, `gcon doc`, `vet -icon95`), so icon95
 leaves it out. Test: `vm/tests/programs/pid.gcn` (an integer, constant,
 the parent of a shell the program starts).
+
+**Decision (Sean, 2026-12-07): `sha256`, in gcon-vm.** troff in Gcon
+pins a job's fonts by their SHA-256 (its design.md, "The type case":
+a case file's `file PATH sha256 HEX`, checked whenever the case is
+mounted), so hashing is on every job's path, a dozen or more fonts of
+a megabyte or so each. Sean: a piece that crucial is onboarded, in C.
+`sha256(s)` is the digest of the bytes of `s` as 64 lower-case hex
+digits, as `shasum -a 256` writes it (a string, not raw bytes: what a
+file records and a person compares). `vm/src/sha256.c` and `sha256.h`
+are FIPS 180-4 in plain C11 and libc, nothing of gcon's, made to be
+copied, as `wcwidth.c`; about 3 ms for a megabyte. The function is
+Gcon's (the catalogue's flag: hover, `gcon doc`, `vet -icon95`), so
+icon95 leaves it out. Test: `vm/tests/programs/sha256.gcn` (FIPS
+180-4's vectors, lengths about the padding's edges, a million bytes,
+against `shasum`).
