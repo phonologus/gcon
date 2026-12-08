@@ -234,7 +234,19 @@ static int vet(int argc, char **argv) {
 	   each program that reaches its file finds it again */
 	StrMap seen = {0};
 	Buf line = {0};
-	for (; i < argc; i++) {
+	/* first every program's files, by absolute path: a file named is a root
+	   unless another file named has it in its program, and it has not
+	   that file in its own (a module named beside its program is vetted
+	   in the program, not as one: a name declared by a file it does not
+	   link is no mistake) */
+	int nargs = argc - i;
+	Front **fes = xmalloc(sizeof *fes * (size_t)(nargs ? nargs : 1));
+	StrMap *files = xmalloc(sizeof *files * (size_t)(nargs ? nargs : 1));
+	char **absp = xmalloc(sizeof *absp * (size_t)(nargs ? nargs : 1));
+	for (int a = 0; a < nargs; a++, i++) {
+		fes[a] = NULL;
+		files[a] = (StrMap){0};
+		absp[a] = pathabs(argv[i]);
 		const char *path = argv[i];
 		size_t pl = strlen(path);
 		if (pl > 4 && !strcmp(path + pl - 4, ".icn")) { /* Gcon builds 9.5 but does not vet it */
@@ -261,6 +273,24 @@ static int vet(int argc, char **argv) {
 			status = 2;
 			continue;
 		}
+		fes[a] = fe;
+		for (size_t j = 0; j < fe->n; j++) {
+			char *p = pathabs(fe->paths[j]);
+			strmap_put(&files[a], p, strlen(p), fe);
+			free(p);
+		}
+	}
+	for (int a = 0; a < nargs; a++) {
+		Front *fe = fes[a];
+		if (!fe)
+			continue;
+		bool root = true;
+		for (int b = 0; b < nargs && root; b++)
+			if (b != a && fes[b] && strmap_get(&files[b], absp[a], strlen(absp[a])) &&
+			    !strmap_get(&files[a], absp[b], strlen(absp[b])))
+				root = false;
+		if (!root)
+			continue;
 		Related rel = relations(fe);
 		for (size_t j = 0; j < fe->n; j++) {
 			if (inlib(fe->paths[j]))

@@ -87,6 +87,24 @@ if [ "$got" != "c.gcn:2: numeric comparison with \"one\", which is not a number:
 	fail=$((fail + 1))
 	echo "SHARED: not once: $got"
 fi
+# A module named beside its program is vetted in it, not as a program: m
+# calls max, which p declares (m does not link p); alone, m is a program
+# in which max is an undeclared local (the library's, unlinked).
+mkdir "$tmp/roots"
+printf 'link m\nprocedure main()\n   g()\nend\nprocedure max(a, b)\n   return if a > b then a else b\nend\n' >"$tmp/roots/p.gcn"
+printf 'procedure g()\n   write(max(1, 2))\nend\n' >"$tmp/roots/m.gcn"
+for args in "p.gcn m.gcn" "m.gcn p.gcn"; do
+	got=$(cd "$tmp/roots" && "$tmp/gcon" vet $args 2>&1; echo "status $?")
+	if [ "$got" != "status 0" ]; then
+		fail=$((fail + 1))
+		echo "ROOTS $args: $got"
+	fi
+done
+got=$(cd "$tmp/roots" && "$tmp/gcon" vet m.gcn 2>&1)
+case $got in
+"m.gcn:2: call of \"max\", here an undeclared local"*) ;;
+*) fail=$((fail + 1)); echo "ROOTS m.gcn alone: $got" ;;
+esac
 
 # The programs vet was tuned on.
 # Icon's, presented as Gcon
