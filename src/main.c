@@ -230,6 +230,10 @@ static int vet(int argc, char **argv) {
 	Config c = config();
 	int status = 0;
 	bool found = false;
+	/* the files named share what they link: a finding is printed once, though
+	   each program that reaches its file finds it again */
+	StrMap seen = {0};
+	Buf line = {0};
 	for (; i < argc; i++) {
 		const char *path = argv[i];
 		size_t pl = strlen(path);
@@ -268,13 +272,20 @@ static int vet(int argc, char **argv) {
 			vet_file(fe->prog, fe->files[j].info, frontinfo, fe, opts, &out);
 			for (size_t m = 0; m < out.n; m++) {
 				const char *file;
-				long line;
-				ipp_locate(fe->files[j].map, out.v[m].offset, &file, &line);
-				printf("%s:%ld: %s\n", file, line, out.v[m].msg);
+				long ln;
+				ipp_locate(fe->files[j].map, out.v[m].offset, &file, &ln);
+				line.n = 0;
+				bufprintf(&line, "%s:%ld: %s\n", file, ln, out.v[m].msg);
+				if (!strmap_get(&seen, line.b, line.n)) {
+					strmap_put(&seen, line.b, line.n, &seen);
+					fputs(line.b, stdout);
+				}
 				found = found || !out.v[m].doc; /* a doc comment's warning: not a mistake */
 			}
 		}
 	}
+	strmap_free(&seen);
+	free(line.b);
 	if (status)
 		return status;
 	return found ? 1 : 0;

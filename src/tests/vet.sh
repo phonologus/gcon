@@ -76,6 +76,18 @@ for f in "$probes"/*.gcn; do
 done
 echo "vet: $n probes"
 
+# Files named together share what they link: a finding in a shared file,
+# found by each program, is printed once.
+mkdir "$tmp/shared"
+printf 'link c\nprocedure main()\n   x(1)\nend\n' >"$tmp/shared/a.gcn"
+printf 'link c\nprocedure main()\n   x(2)\nend\n' >"$tmp/shared/b.gcn"
+printf 'procedure x(n)\n   if n < "one" then write(n)\nend\n' >"$tmp/shared/c.gcn"
+got=$(cd "$tmp/shared" && "$tmp/gcon" vet a.gcn b.gcn c.gcn 2>&1)
+if [ "$got" != "c.gcn:2: numeric comparison with \"one\", which is not a number: run-time error 102" ]; then
+	fail=$((fail + 1))
+	echo "SHARED: not once: $got"
+fi
+
 # The programs vet was tuned on.
 # Icon's, presented as Gcon
 [ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
