@@ -1,0 +1,58 @@
+diff --git a/native/native.sh b/native/native.sh
+index 63e0f26..f71c283 100755
+--- a/native/native.sh
++++ b/native/native.sh
+@@ -67,6 +67,7 @@ info=$("$gcon" dis "$tmp/ref" | sed -n 's/^info \(predefined\): /\1=/p')
+ ver=$("$gcon" dis "$tmp/ref" | sed -n 's/^info gcon: /gcon=/p')
+ (cd "$d" && "$b/builder" -root "$here" -info "$ver" -info "$info" -c "$tmp/prog.c" -o "$tmp/prog" "$f")
+ [ -z "${KEEPC:-}" ] || cp "$tmp/prog.c" "$KEEPC"
++[ -z "${USEC:-}" ] || cp "$USEC" "$tmp/prog.c" # the infer experiment: C edited by hand
+ # compiled, then linked: one step with -g leaves a .dSYM beside OUT (macOS)
+ # shellcheck disable=SC2086
+ $cc -std=gnu11 $opt -ffp-contract=off -Wall -Wextra -Wno-unused-label -I"$here/vm/src" \
+diff --git a/vm/src/gc.c b/vm/src/gc.c
+index 9b6d839..f006e60 100644
+--- a/vm/src/gc.c
++++ b/vm/src/gc.c
+@@ -515,6 +515,12 @@ static void sweep(void) {
+ 
+ void frames_forget(void);
+ 
++#include "native.h"
++Value nat_roots[NATROOTS];
++int nat_nroots;
++NatShadow nat_shadow[NATROOTS];
++int nat_nshadow;
++
+ void gc_collect(void) {
+ 	size_t before = allocated;
+ 	frames_forget(); /* recycled frames are garbage: let the sweep have them */
+@@ -551,6 +557,7 @@ void gc_collect(void) {
+ 		markptr(vm.files[i]);
+ 	for (int i = 0; i < nroots; i++)
+ 		markptr(*roots[i]);
++	markvalues(nat_roots, (size_t)nat_nroots);
+ 	while (nstack > 0)
+ 		trace(stack[--nstack]);
+ 	sweep();
+diff --git a/vm/src/native.h b/vm/src/native.h
+index 6c27d96..033f04e 100644
+--- a/vm/src/native.h
++++ b/vm/src/native.h
+@@ -50,6 +50,16 @@ void nat_scanswap(Frame *f, Instr *in);
+ 
+ /* native_main runs the encoded program prog (n bytes), whose procedures,
+  * in its order, are fns; argv[0] is the program's name. */
++/* For C calls (the infer experiment): values C code holds, marked by
++ * the collector, and a shadow record per C call (procedure, line) for
++ * &level and tracebacks. */
++enum { NATROOTS = 1 << 20 };
++extern Value nat_roots[NATROOTS];
++extern int nat_nroots;
++typedef struct { int proc, line; } NatShadow;
++extern NatShadow nat_shadow[NATROOTS];
++extern int nat_nshadow;
++
+ int native_main(const unsigned char *prog, size_t n, NativeFn *fns, int nfns, int argc, char **argv);
+ 
+ #endif

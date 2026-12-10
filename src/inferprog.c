@@ -1221,13 +1221,15 @@ static void step(Types *t, int k, size_t i) {
 static bool infallible(const Types *t, const Instr *in) {
 	static const char *const ops[] = {"+", "-", "*", "/", "%", "^", "u-", "u+", "u*", "u.", "u^", "u~", "||",
 		"|||", "++", "--", "**", "[...]", NULL};
-	/* functions that succeed or stop with an error: never fail */
+	/* record constructors, and functions that succeed or stop with an
+	 * error: never fail */
 	static const char *const fns[] = {"list", "table", "set", "copy", "sort", "sortf", "put", "push", "insert",
 		"delete", "image", "type", "write", "writes", "left", "right", "center", "repl", "reverse", "trim", "map",
-		"detab", "entab", "char", "ord", NULL};
+		"detab", "entab", "char", "ord", "sqrt", "exp", "log", "sin", "cos", "tan", "asin", "acos", "atan", "dtor",
+		"rtod", "abs", NULL};
 	if (in->op == OpCall && !(in->fn && in->fn->kind == BuiltinApply)) {
 		Callee ce = callee(t->calls, in, false);
-		return ce.kind == CK_FUNC && ce.name && named(fns, ce.name);
+		return ce.kind == CK_RECORD || (ce.kind == CK_FUNC && ce.name && named(fns, ce.name));
 	}
 	if (in->op == OpAssign)
 		return !in->fn && (in->dst.kind == LocalOp || in->dst.kind == GlobalOp);
@@ -1243,7 +1245,8 @@ static bool infallible(const Types *t, const Instr *in) {
  * program's start. A global once assigned stays so, whatever runs
  * between: so a procedure starts with what every call that may reach it
  * had (main with none), a call of a known procedure goes on with what
- * that procedure has at every return and suspend, and an initial
+ * that procedure has at every return and suspend (failing, at every
+ * fail, where errors are not failures), and an initial
  * block's skip goes on with what the block assigns, unless it may call
  * a procedure (gcon-vm sets the flag first: a call back into the
  * procedure skips a block not yet run). */
@@ -1317,7 +1320,7 @@ static bool oncecalls(const Types *t, int k, size_t o) {
 /* definite1: procedure k's analysis, from entry (globals, by tracked
  * index), with skip[o] what each once's skip adds (NULL: its skip not
  * taken), and sum the known procedures' summaries */
-static void definite1(Types *t, int k, const uint64_t *entry, uint64_t **skip, uint64_t **sum) {
+static void definite1(Types *t, int k, const uint64_t *entry, uint64_t **skip, uint64_t **sum, uint64_t **fsum) {
 	const Proc *p = t->calls->procs[k];
 	PTypes *pt = &t->p[k];
 	size_t n = p->code.n;
@@ -1377,7 +1380,10 @@ static void definite1(Types *t, int k, const uint64_t *entry, uint64_t **skip, u
 						for (int g = 0; g < t->ntrk; g++)
 							if (bitof(sum[ce.proc], g))
 								setbit(out, nl + g);
-				}
+				} else if (s == 1 && in->op == OpCall && ce.kind == CK_PROC && t->noerrconv)
+					for (int g = 0; g < t->ntrk; g++) /* its failure: the callee's at every fail */
+						if (bitof(fsum[ce.proc], g))
+							setbit(out, nl + g);
 				size_t d = succs[s];
 				if (!pt->da[d]) {
 					pt->da[d] = xmalloc((size_t)w * sizeof **pt->da);
@@ -1426,12 +1432,15 @@ static void definite(Types *t) {
 	size_t np = c->nprocs;
 	int gw = (t->ntrk + 63) / 64 + 1;
 	uint64_t **entry = xcalloc(np + 1, sizeof *entry), **sum = xcalloc(np + 1, sizeof *sum);
+	uint64_t **fsum = xcalloc(np + 1, sizeof *fsum); /* at every fail */
 	uint64_t ***skip = xcalloc(np + 1, sizeof *skip);
 	bool *reached = xcalloc(np + 1, 1); /* by unknown calls: escaped, or invocable by string */
 	int mainq = -1;
 	for (size_t k = 0; k < np; k++) {
 		entry[k] = xmalloc((size_t)gw * sizeof **entry), sum[k] = xmalloc((size_t)gw * sizeof **sum);
 		memset(entry[k], 0xff, (size_t)gw * sizeof **entry), memset(sum[k], 0xff, (size_t)gw * sizeof **sum);
+		fsum[k] = xmalloc((size_t)gw * sizeof **fsum);
+		memset(fsum[k], 0xff, (size_t)gw * sizeof **fsum);
 		skip[k] = xcalloc(c->procs[k]->code.n + 1, sizeof **skip);
 	}
 	for (size_t g = 0; g < t->prog->globals.n; g++) {
@@ -1460,7 +1469,7 @@ static void definite(Types *t) {
 				any |= p->code.v[i].op == OpOnce;
 			}
 			if (any) {
-				definite1(t, (int)k, entry[k], skip[k], sum);
+				definite1(t, (int)k, entry[k], skip[k], sum, fsum);
 				for (size_t i = 0; i < p->code.n; i++) {
 					if (p->code.v[i].op != OpOnce)
 						continue;
@@ -1472,7 +1481,7 @@ static void definite(Types *t) {
 								setbit(skip[k][i], g);
 				}
 			}
-			definite1(t, (int)k, entry[k], skip[k], sum);
+			definite1(t, (int)k, entry[k], skip[k], sum, fsum);
 		}
 		/* summaries: at every return and suspend */
 		for (size_t k = 0; k < np; k++) {
@@ -1481,6 +1490,8 @@ static void definite(Types *t) {
 				int op = p->code.v[i].op;
 				if ((op == OpReturn || op == OpSuspend) && t->p[k].da[i])
 					changed |= andglobals(t, (int)k, sum[k], t->p[k].da[i]);
+				if (op == OpFail && t->p[k].da[i])
+					changed |= andglobals(t, (int)k, fsum[k], t->p[k].da[i]);
 			}
 		}
 		/* entries: what every call that may reach a procedure had */
@@ -1510,9 +1521,9 @@ static void definite(Types *t) {
 	for (size_t k = 0; k < np; k++) {
 		for (size_t i = 0; i < c->procs[k]->code.n; i++)
 			free(skip[k][i]);
-		free(skip[k]), free(entry[k]), free(sum[k]);
+		free(skip[k]), free(entry[k]), free(sum[k]), free(fsum[k]);
 	}
-	free(skip), free(entry), free(sum), free(reached), free(ne);
+	free(skip), free(entry), free(sum), free(fsum), free(reached), free(ne);
 }
 
 /* escapes: the procedures, functions and record constructors whose

@@ -4863,17 +4863,18 @@ greatest fixed point:
   every path from the program's start: a procedure starts with what
   every call that may reach it had (main with nothing; an unknown call
   reaches every escaped or invocable procedure), a known call goes on
-  with what its callee had at every return and suspend, and an initial
+  with what its callee had at every return and suspend (on its
+  failure, at every fail), and an initial
   block's skip goes on with what the block assigns, unless the block
   may call a procedure (gcon-vm sets the flag first, so a recursive
   call skips a block not yet run). queens' statics, set in
   `initial`, read as lists, not lists or null.
 - *Infallible instructions.* Where the program never names `&error`,
   an operator that only produces a value or raises an error, a field,
-  a plain assignment to a variable, and a call of a function that only
-  succeeds or raises (`list`, `put`, `table`, `write`, ...) have no
-  failure edge, which otherwise reaches past the assignment that
-  follows.
+  a plain assignment to a variable, and a call of a record constructor
+  or of a function that only succeeds or raises (`list`, `put`,
+  `write`, `sqrt`, ...) have no failure edge, which otherwise reaches
+  past the assignment that follows.
 
 The report adds to each oper, call and assign the operands' types
 (` :: `), `mono` or `poly`, the result's type (` => `), and two other
@@ -4893,16 +4894,16 @@ static type lacks: none do, in all 17) and weighs them:
 | fannkuchredux | 7.3 | 77.4% | 100.0% | 100.0% |
 | fasta | 3.6 | 77.3% | 95.6% | 100.0% |
 | deal | 1.6 | 67.3% | 98.7% | 100.0% |
-| nbody | 14.5 | 63.8% | 100.0% | 100.0% |
+| nbody | 14.5 | 75.1% | 100.0% | 100.0% |
 | binarytrees | 5.4 | 62.7% | 100.0% | 100.0% |
 | geddump | 2.5 | 40.7% | 88.2% | 96.1% |
-| tgrlink | 3.5 | 35.5% | 56.6% | 98.8% |
+| tgrlink | 3.5 | 43.6% | 56.6% | 98.8% |
 | queens | 2.5 | 33.8% | 35.3% | 100.0% |
-| rsg | 1.1 | 33.1% | 60.1% | 76.8% |
+| rsg | 1.1 | 50.0% | 60.1% | 76.8% |
 | ipxref | 0.7 | 22.8% | 95.5% | 100.0% |
-| phwbi | 282.5 | 17.6% | 31.4% | 100.0% |
-| all 17 | 359.4 | 30.5% | 44.9% | 99.9% |
-| without phwbi | 76.9 | 77.9% | 94.7% | 99.5% |
+| phwbi | 282.5 | 18.9% | 31.4% | 100.0% |
+| all 17 | 359.4 | 32.1% | 44.9% | 99.9% |
+| without phwbi | 76.9 | 80.7% | 94.7% | 99.5% |
 
 Statically, over the IPL's 273 programs (sites, not executions): every
 operand one kind at 55.7% of opers, 64.1% of calls, 78.9% of assigns.
@@ -4927,7 +4928,7 @@ The `iconc:` reading changes nothing in any of the 17.
   pool and field ends any type. Positions in lists (or calls through
   `!` followed by length) would be needed: beyond iconc.
 - *Measured against the stop rule* (static mono% under 80% where the
-  dynamic is 100): as written, 30.5% over all, and 77.9% without
+  dynamic is 100): as written, 32.1% over all, and 80.7% without
   phwbi. Allowing a null check, 94.7% without phwbi, but phwbi still
   31.4%. The benchmarks pass, as kernels; the application program does
   not, and that is where the time is.
@@ -4944,3 +4945,92 @@ beyond measure 2), generational collection (a runtime change, worth
 having either way: "What further gains would take",
 `vm/design/design.md`), rewrite rules for idioms (GHC's `RULES`,
 `tab(upto(c))` as one operation: the interpreter's to gain from too).
+
+**What a native generator brings (2026-12-10).** Sean: "let's see
+what a native generator brings to the party." Measured before built,
+as the spike was: the spike's generated C (branch `native`, 14e1c15,
+built in a scratch clone), its hot procedures replaced by hand with
+what a generator reading the verdicts could emit, and nothing more.
+Every obligation the interpreter meets is kept, at its cost: integer
+overflow and Icon's real errors (a non-finite result, division by
+zero) branch to a slow path (not built: it aborts, and no run takes
+it); a value of one kind or null is tested for null; a C call polls
+the collector at entry and at back edges, with the pointers it holds
+across a call on a root stack the collector marks (ten lines in
+`gc.c`); `&trace` is tested; and each C call pushes a shadow record
+(procedure, line) for `&level` and tracebacks. Outputs are identical
+to gcon-vm's; binarytrees passes under ASan and UBSan with a
+collection forced every 1, 7 and 100 allocations, and without the
+root stack it does not (a subtree collected mid-construction, its
+blocks reused by its sibling's: `a == b`), so the root stack is
+load-bearing and its cost is in the figures. Apple M5, best of three,
+gcon-vm's time over each:
+
+| program | the spike | with the verdicts | what the verdicts license |
+|---|---|---|---|
+| fib(35) | 1.10x | 10.2x | known C-callable calls; integers |
+| binarytrees 16 | 1.31x | 4.6x | known C-callable calls; records, a null check |
+| nbody 1,000,000 | 2.17x | 36.3x | reals in C doubles, fields at fixed places, a direct call |
+
+- *Calls* (fib, binarytrees): a C call with no heap frame and no
+  driver round trip, the spike's missing win, is worth about 8x on a
+  call-bound kernel and 3.5x on one that allocates (the allocator and
+  collector stay).
+- *Types* (nbody): with every value's kind known, no tag is tested and
+  no real is boxed; the loop is plain C arithmetic with finiteness
+  checks, near what C itself does. Most of the 17x over the spike is
+  there, not in dispatch.
+
+*For whole programs* the gain applies only to code all of whose sites
+are one kind or null, in procedures that are C-callable (or main):
+call it clean. Weighted by instructions executed (the census), clean
+code is all of binarytrees, fannkuchredux, knucleotide, mandelbrot,
+nbody, pidigits, revcomp and spectralnorm, 77% of deal, about a
+quarter of fasta, ipxref and geddump, and none of concord, queens,
+rsg, tgrlink or phwbi. An estimate per program, from gcon-jit's stage 0
+profile (the share of time in the interpreter's loop, which native
+code can touch; the collector and the runtime's strings, tables and
+large integers it cannot): time = (1 - loop x clean) / spike + loop x
+clean / 10, the spike's measured factor outside clean code and fib's
+10x (the least of the three) inside it. binarytrees checks it (5.0x
+estimated, 4.6x measured); nbody's estimate is conservative (6.7x
+against 36x: typed code also removes the variable access the profile
+counts outside the loop).
+
+| program | loop | clean | the spike | estimate |
+|---|---|---|---|---|
+| mandelbrot | 100% | 100% | 2.13x | 10.0x |
+| spectralnorm | 98% | 100% | 1.96x | 9.1x |
+| fannkuchredux | 88% | 100% | 2.08x | 6.8x |
+| nbody | 86% | 100% | 2.16x | 6.7x (36x measured) |
+| binarytrees | 84% | 100% | 1.33x | 5.0x (4.6x measured) |
+| queens | 93% | 0% | 1.97x | 2.0x |
+| fasta | 75% | 25% | 1.38x | 1.6x |
+| knucleotide | 34% | 100% | 1.00x | 1.4x |
+| deal | 29% | 77% | 1.00x | 1.3x |
+| ipxref | 54% | 25% | 1.00x | 1.1x |
+| revcomp | 7% | 100% | 1.00x | 1.1x |
+| concord, rsg, pidigits | | | 1.00x | 1.0x |
+| phwbi | | 0% | 1.82x | 1.8x |
+
+So the party splits three ways. Numeric and structure code that the
+analysis types whole gets 5 to 10 times (and up to 36), against the
+spike's 2: the GHC effect is real for Icon's kernels. String, table
+and large-integer programs get nothing new: their time is the
+runtime's, as Carl and Sean concluded. And code built on generators,
+options tables and callbacks (queens, rsg, tgrlink, and phwbi, the one
+real application, where the time is) gets the spike's 1 to 2 and no
+more, because the analysis cannot type it (3c).
+
+*What building it would take*, beyond the spike's stock-take (a second
+engine, a C toolchain at every build, build time, size): the verdicts
+read by the generator (the report's form, or `inferprog.c` linked into
+it); slow paths that are real, the hard part: an integer overflow or a
+null inside typed C must go on as Icon goes on (large integers, the
+error), which means either a generic copy of each typed procedure or
+leaving C mid-procedure for the frame code with its state, as JITs
+deoptimise; the root and shadow stacks unwound by run-time errors'
+`longjmp`; tracebacks and `&level` from the shadow records; and
+`gcon build -native` itself. The hand-written C, and the patch to the
+`native` branch it needs, are in `design/infer` (its README says how
+to reproduce the figures).

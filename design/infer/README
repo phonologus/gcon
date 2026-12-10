@@ -1,0 +1,14 @@
+The infer branch's native estimate (design/design.md, "What a native
+generator brings"): the hot procedures of fib, binarytrees and nbody
+written by hand as a generator reading infer's verdicts could emit
+them, to replace the same procedures in the C the native branch's
+generator writes. Not built by build.sh.
+
+To reproduce: clone the branch native (14e1c15), apply native.patch
+(a root stack and shadow records in gc.c and native.h; USEC=FILE in
+native/native.sh, to compile an edited C file in place of the
+generated one), ./build.sh, then for each program write its C with
+KEEPC=FILE native/native.sh PROGRAM OUT, splice in the procedure
+(fibc.c for fib's n0; btc.c for check's n0 and tree's n3; nbc.c for
+advance's n0, and main's call at L20 as c_advance(K[4].w.r)), and
+build it with USEC=FILE native/native.sh PROGRAM OUT.
