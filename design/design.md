@@ -5034,3 +5034,14 @@ deoptimise; the root and shadow stacks unwound by run-time errors'
 `gcon build -native` itself. The hand-written C, and the patch to the
 `native` branch it needs, are in `design/infer` (its README says how
 to reproduce the figures).
+
+**Decision (Sean, 2026-12-10): `infer` is parked.** With these
+figures, as `native` was: the branch stays, unmerged, with its
+analysis (`src/infer.c`, `src/inferprog.c`, `gcon build -infer`), the
+census and the estimate. Sean's reading: a lot of hard work, but it
+confirms the irreducible complexity where Gcon's main use lies.
+Static analysis types Icon's numeric and structure kernels whole, and
+there native code would pay 5 to 10 times; Gcon's real programs live
+in strings, tables, generators and callbacks, where the time is the
+runtime's or the analysis cannot see, and there it adds nothing to the
+spike's 1 to 2.
