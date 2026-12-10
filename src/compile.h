@@ -22,4 +22,9 @@ typedef struct CompileFile {
  * to errs; the program is returned even if there are some. */
 Prog *compile_program(Program *p, CompileFile *files, size_t n, StrVec *errs);
 
+/* compile_optimise is the compiler's last pass over a procedure's linked
+ * code (unreachable code and dead labels dropped, values substituted),
+ * for infer.c to run again on code it has changed. */
+void compile_optimise(InstrVec *code);
+
 #endif

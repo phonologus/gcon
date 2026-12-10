@@ -4668,10 +4668,11 @@ the nearest frame below it that has one; a procedure's own code (the
 jumps between statements, `once`, the final `fail`) is the
 procedure's; nodes the compiler makes itself (`synth`: `p{...}`'s
 list, creates and call, `{}(...)`'s parentheses) are the enclosing
-expression's. `infer.c` maps nodes to its verdicts (the outermost
-where several share a node, as `x[i][j]`; an alternation's inner bars
-to the whole), and `infer_report` writes each instruction with its
-expression's kind and seven properties, and a summary of the calls.
+expression's. `infer_report` (now in `inferprog.c`) maps nodes to
+step 1's verdicts (the outermost where several share a node, as
+`x[i][j]`; an alternation's inner bars to the whole), and writes each
+instruction with its expression's kind and seven properties, and a
+summary of the calls.
 `gcon build -infer` (hidden, this branch's) writes it as
 `PROGRAM.infer` beside the program, from the very program built
 (`Config.infer`; `buildfile` keeps the front end for it).
@@ -4685,6 +4686,100 @@ generator keyword: 53,263 from calls, 4,422 from `!x`, 2,699 from
 29.7% are bounded by the tree alone. The suites pass as before
 (programs, expected, conformance, the oracle, help, lsp, vet, header,
 doc, fmt).
+
+**Step 3 in three parts.** Known calls and the interprocedural upgrade
+of `results` go together (the upgrade needs the callee), and need
+nothing but the code: 3a. The census's weights, so that the measures
+count executions rather than instructions: 3b. Types, measure 1, the
+largest: 3c.
+
+**Step 3a built (2026-12-10): calls.** `src/inferprog.c` (steps 2 and
+3, over the built program; `infer.c` keeps step 1, over the tree, so
+the oracle's `inferdump` needs no compiler), `calls_new`, over the VM
+code of the whole program after `optimise`:
+
+- *Which globals may change while the program runs:* the destination
+  of an `assign` (and a swap's or reversible assignment's operands); a
+  `movevar` of one (a variable that may be assigned through); one
+  returned, suspended or transmitted by `coret` (a variable, which the
+  caller may assign); one named to `variable` by a constant string.
+  `variable(s)` with `s` not a constant is the hole: it may assign any
+  global string invocation can find (`Prog.invocable`, icont's rule).
+  A subscript or section of a global (`g[1] := ...`) changes it only
+  if it is a string, so a global holding a procedure stays one.
+- *A call's callee is known* when it is a constant (an operator or
+  keyword generator), a global that never changes holding a procedure,
+  function or record constructor, or a constant string naming such a
+  global that string invocation finds. Unknown otherwise (a local, a
+  temporary, a global assigned, `x ! L`); "hole" where only the hole
+  stands in the way.
+- *What resuming it can do:* produce another result (a procedure with
+  a `suspend`; the generator built-ins, gcon-vm's `.gen`: `find`,
+  `upto`, `bal`, `key`, `seq`, `function`, `to`, `!x`, `<-`, `<->`,
+  `&features` and the other generator keywords, `Pixel`,
+  `QueryPointer`, `WAttrib`); restore `&pos` and fail (`.restore`:
+  `tab`, `move`, `=s`); or only fail (every other known callee).
+- *Procedures:* suspends; reaches a co-expression switch (an
+  `activate`, in it or anything it calls, transitively over the known
+  calls, to a fixed point); reaches a callee not known (or a `with`
+  step, which may call a procedure). C-callable: none of the three, so
+  a call of it could run as a C call on the C stack.
+
+The report gives each call its callee and verdict, each procedure its
+flags, and a summary, twice: as Icon allows, and as if `variable(s)`
+had no hole. A simulation measures what the upgrade buys the code as
+it is: each `resume` of a call that can only fail made a jump to its
+failure, and the code optimised again. `inferbuild.sh` checks the
+verdicts on two small programs, each kind of callee in one, the hole
+in the other.
+
+Over the IPL's 273 programs (static counts; the library counted in
+each program that links it):
+
+| calls (60,796) | |
+|---|---|
+| callee known | 97.0% (functions 70.1, operators and keywords 12.2, procedures 14.1, records 0.7) |
+| unknown only through `variable(s)`'s hole | 0.5% |
+| unknown | 2.5% |
+| by a constant string | none |
+
+| the 42,675 calls the code may resume (70.2%) | |
+|---|---|
+| resuming only fails | 55.7% |
+| resuming restores `&pos` and fails | 16.7% |
+| resuming may produce another result | 25.1% |
+| callee not known | 2.5% |
+
+| procedures (11,745) | |
+|---|---|
+| suspend | 13.2% |
+| reach a co-expression switch | 1.4% |
+| reach a callee not known | 11.1% |
+| C-callable | 76.4%; 67.9% of the 8,546 calls of procedures |
+
+- *The share resumed is the tree's.* 70.2% of calls keep a `resume`;
+  `ast_sem` found 29.7% of call instructions bounded (step 2): the
+  compiler's reachability and the tree's boundedness agree.
+- *The sighting's 71% holds.* Of the resumed calls, 72.4% are only
+  failing (55.7) or restoring and failing (16.7): the first sighting's
+  estimate, 71.2%, now from gcon's own code with callees resolved.
+- *What it removes, and what it does not.* The simulation: `resume`s
+  42,675 to 18,910 (down 55.7%), and the `igoto`s (8,008) and
+  `setlabel`s (29,809) not at all. They belong to alternations,
+  `if`s, `case`s and loops, which really are resumed; a call's
+  upgrade cuts the call's resumption and nothing around it. So Jcon's
+  TODO (no join for a branch of at most one result) gains little from
+  calls; its gain is in the tree's own constructs, already measured
+  (66.2% of nodes unbounded but at most one).
+- *Calls are known; most procedures could be C calls.* Three in four
+  procedures neither suspend, nor switch co-expressions, nor reach an
+  unknown callee; two calls of procedures in three are of those. This
+  is the spike's missing win in principle: such a call needs no frame
+  on the heap and no driver round trip. What it is worth depends on
+  how often they run: 3b.
+- *The holes are small.* `variable(s)` moves 306 calls (0.5%); string
+  invocation by a constant does not occur in the IPL's programs, and
+  string invocation by a variable is among the 2.5% unknown.
 
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together

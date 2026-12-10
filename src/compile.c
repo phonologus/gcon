@@ -773,6 +773,8 @@ static void optimise(InstrVec *code) {
 	free(to);
 }
 
+void compile_optimise(InstrVec *code) { optimise(code); }
+
 /* link resolves labels to code indices. */
 static InstrVec link(PComp *p) {
 	InstrVec code = {0};
