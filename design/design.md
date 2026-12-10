@@ -4404,3 +4404,108 @@ Gcon's (the catalogue's flag: hover, `gcon doc`, `vet -icon95`), so
 icon95 leaves it out. Test: `vm/tests/programs/sha256.gcn` (FIPS
 180-4's vectors, lengths about the padding's edges, a million bytes,
 against `shasum`).
+
+## Proposed (Sean, 2026-12-10): `infer`, analysis before native code
+
+**Why again.** Talking with Carl Sturtivant, Sean came back to native
+code. Their conclusion was that Icon's semantics are irreducibly
+complex, in the runtime model we have: where Icon is at its best
+(scanning, tables, strings) the time is the runtime's, and compiling
+cannot touch it. The native spike agrees (its stock-take, above). The
+question here is a different one, prompted by the Glasgow Haskell
+Compiler: GHC got its speed from analysis over Core, its typed
+intermediate language, rather than from its code generators (its LLVM
+back end helped numeric loops and little else). Laziness costs a lot
+in general; GHC proves that most program points are not the general
+case (strictness analysis, unboxing, inlining, specialisation of known
+calls). Icon's equivalents are type inference (Walker's iconc, his
+1991 Arizona dissertation), boundedness (an expression that cannot be
+resumed needs no generator machinery: Proebsting's failure
+continuations within a procedure are GHC's join points, jumps not
+frames) and known calls. The branch `infer` (from trunk at 939bf68)
+measures how much of a program those analyses can prove, before any
+code generator is written.
+
+**What is known already.**
+
+- *Dynamically, programs are monomorphic.* gcon-jit's stage 0 census
+  (`../gcon-jit/jit/design.md`): weighted by executions, 100% of
+  typed instructions sit at one-signature sites in 12 of 16 programs;
+  the rest are type tests, stores of mixed values and the integer
+  boundary (pidigits).
+- *Values are unboxed already* (a `Value` is a tagged struct: "Decision
+  (2026-11-25): values as tagged structs"), so GHC's largest single
+  win, unboxing, is not on offer; and quickening gives the interpreter
+  its types at run time. Static types are not worth it for the
+  interpreter ("Where the time goes now", `vm/design/design.md`): they
+  are the multiplier for native code.
+- *What native code alone buys.* The spike: about 2x on loop-bound
+  programs, nothing on strings, tables and large integers, little on
+  calls (the stackless driver's round trip), at the cost of a second
+  engine.
+
+So `infer` asks what static analysis adds to the spike's 2x, and
+whether it reaches what the spike could not: calls.
+
+**Three measures.** Each a per-site verdict from the analysis, weighted
+by the census's execution counts, over the census's 16 programs plus
+phwbi, `self/` (the frozen workload) and the IPL's programs:
+
+1. *Types.* At each oper, call and assign, is each operand's inferred
+   type a single kind (integer, real, string, cset, list, record type
+   R, table, ...)? Static mono% beside the census's dynamic mono%: the
+   gap is what the analysis loses (a global assigned two kinds, a
+   list's elements merged, the integer boundary, which a native
+   compiler would guard anyway). Small integers and large ones counted
+   as one kind, integer, with the guard assumed.
+2. *Resumption.* Of the call executions, how many are of a procedure
+   that can never suspend (it has no `suspend`), or at a bounded site,
+   where nothing resumes it? And of those, how many reach no
+   co-expression switch (an `@`) in anything they call, transitively?
+   A call of that last kind could run on the C stack as a C call, with
+   no frame on the heap and no driver round trip: the spike's missing
+   win, if the share is large. Within a procedure the compiler's
+   `optimise` removes much already (dead `setlabel`s); what is left is
+   counted: reachable `igoto`s per procedure.
+3. *Known calls.* Of the call executions, how many have a callee
+   known before running: a global naming a procedure, record
+   constructor or built-in that is never assigned. Gcon builds whole
+   programs, so the program is known, but for its holes: `variable(s)`
+   with `s` not a constant can assign any global, and string
+   invocation (`"p"(x)`, `proc(s)`) can reach any procedure. Counted
+   twice: as Icon allows (any such call poisons every global it could
+   reach), and as iconc's `invocable` declarations would allow, to see
+   what the hole costs.
+
+**Where it runs (to decide, Sean's).** Two choices:
+
+- *Over the compiled VM code*, after `link` and `optimise`, whole
+  program: the native spike's first choice ("from gcon's VM code, not
+  the syntax tree"), so a generator reading the result reads what
+  gcon-vm runs, and gcon-vm stays the oracle. The code is already a
+  flow graph over temporaries; types flow along it, and procedures'
+  return types and globals' types are iterated to a fixed point
+  (iconc's way, flow-insensitive for globals and structures).
+- *Over the tree*, as iconc did: closer to the source (a list's element
+  type by its constructor, `every` and `to` as written), but a second
+  representation to keep.
+
+The first is the recommendation. Either way it is C in `src/` (an
+`infer.c`, beside `compile.c`), reached by a hidden flag (`gcon build
+-infer`, writing the per-site verdicts beside the program), not a
+command: it is a measurement, not a feature. The census (`census.c`)
+comes from gcon-jit into the branch to give the weights, rebuilt as
+there (`-DGCON_CENSUS`, the ordinary build unchanged).
+
+**Stop rule.** If measure 1 is far below the census (static mono%
+under 80% where the dynamic is 100), or measures 2 and 3 together
+leave most call executions needing the driver, the branch stops and
+the figures are recorded here, as `native`'s were. Otherwise a second
+note: what a native generator does with the verdicts, and the spike's
+2x against its new estimate. Nothing here generates code.
+
+Not in `infer`: escape analysis (frames that could live on the stack
+beyond measure 2), generational collection (a runtime change, worth
+having either way: "What further gains would take",
+`vm/design/design.md`), rewrite rules for idioms (GHC's `RULES`,
+`tab(upto(c))` as one operation: the interpreter's to gain from too).
