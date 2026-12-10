@@ -4836,6 +4836,102 @@ so both are given):
 - *What is left:* measure 1, types (3c): whether those C calls' operands
   could be unboxed too, as the spike's loops were.
 
+**Step 3c built (2026-12-10): types.** `src/inferprog.c` infers, over
+the VM code of the whole program, a type for every temporary, local,
+global, procedure result and structure pool: a set of the 17 kinds
+(the census's letters, `nirscuklt$RpfTCFx`), record types told apart
+(up to 255, then one for the rest), and lists, tables and sets told
+apart by the instruction that makes them (their site, iconc's way: up
+to 511, then one), each site with its own pools (a list's elements, a
+table's keys and values, a set's members), and each record type's
+fields their own. Flow-insensitive for globals, fields and pools;
+locals are `&null` until definitely assigned. Iterated to a fixed
+point with the calls of 3a: a known callee's parameters take the
+arguments' types and the call its result; one not known calls every
+escaped procedure, function or record constructor its type allows (a
+global read as a value, or named by `proc`), and a string invokes
+anything (its result any type). Built-in functions and operators have
+their result types written down (`func`, `oper`); an error gives no
+result (`member(S)`, `runerr`, `stop`).
+
+Two analyses make the types usable, each a must-analysis to a
+greatest fixed point:
+
+- *Definite assignment, of globals too.* "Assigned at least once by
+  now" only grows while the program runs, whatever runs between. So a
+  global (or static) that starts null is known assigned where it is on
+  every path from the program's start: a procedure starts with what
+  every call that may reach it had (main with nothing; an unknown call
+  reaches every escaped or invocable procedure), a known call goes on
+  with what its callee had at every return and suspend, and an initial
+  block's skip goes on with what the block assigns, unless the block
+  may call a procedure (gcon-vm sets the flag first, so a recursive
+  call skips a block not yet run). queens' statics, set in
+  `initial`, read as lists, not lists or null.
+- *Infallible instructions.* Where the program never names `&error`,
+  an operator that only produces a value or raises an error, a field,
+  a plain assignment to a variable, and a call of a function that only
+  succeeds or raises (`list`, `put`, `table`, `write`, ...) have no
+  failure edge, which otherwise reaches past the assignment that
+  follows.
+
+The report adds to each oper, call and assign the operands' types
+(` :: `), `mono` or `poly`, the result's type (` => `), and two other
+readings: `iconc:` (string invocation reaching only what is declared
+`invocable`, as iconc has it) and `null:` (each operand one kind, or
+one kind or null: a check, not a dispatch). `census.sh` checks the
+types against the runs (it fails if a run has an operand of a kind its
+static type lacks: none do, in all 17) and weighs them:
+
+| program | typed (millions) | static mono | one kind or null | dynamic mono |
+|---|---|---|---|---|
+| mandelbrot | 16.5 | 100.0% | 100.0% | 100.0% |
+| knucleotide | 10.5 | 100.0% | 100.0% | 100.0% |
+| spectralnorm | 6.0 | 100.0% | 100.0% | 100.0% |
+| revcomp, pidigits | 0.2 | 100.0% | 100.0% | 100.0% |
+| concord | 1.1 | 87.0% | 98.7% | 100.0% |
+| fannkuchredux | 7.3 | 77.4% | 100.0% | 100.0% |
+| fasta | 3.6 | 77.3% | 95.6% | 100.0% |
+| deal | 1.6 | 67.3% | 98.7% | 100.0% |
+| nbody | 14.5 | 63.8% | 100.0% | 100.0% |
+| binarytrees | 5.4 | 62.7% | 100.0% | 100.0% |
+| geddump | 2.5 | 40.7% | 88.2% | 96.1% |
+| tgrlink | 3.5 | 35.5% | 56.6% | 98.8% |
+| queens | 2.5 | 33.8% | 35.3% | 100.0% |
+| rsg | 1.1 | 33.1% | 60.1% | 76.8% |
+| ipxref | 0.7 | 22.8% | 95.5% | 100.0% |
+| phwbi | 282.5 | 17.6% | 31.4% | 100.0% |
+| all 17 | 359.4 | 30.5% | 44.9% | 99.9% |
+| without phwbi | 76.9 | 77.9% | 94.7% | 99.5% |
+
+Statically, over the IPL's 273 programs (sites, not executions): every
+operand one kind at 55.7% of opers, 64.1% of calls, 78.9% of assigns.
+The `iconc:` reading changes nothing in any of the 17.
+
+- *Null is most of the gap.* A record's field before it is set, a list
+  of `list(n)`, a tree's leaves (binarytrees' `/t.left`), a global
+  read where it may not yet be assigned: `n|R:node`, `n|l`. Without
+  phwbi, one kind or null is 94.7%: a native generator would test for
+  null and go on unboxed.
+- *What iconc's way cannot see.* queens' `n` comes from the options
+  table (`n := \opts["n"] | 6`), whose values are strings, integers
+  and reals together; `1 to n` makes `r` integer or real, and the
+  whole board's subscripts with it. tgrlink and rsg the same, and rsg
+  is not monomorphic when run either (76.8%).
+- *phwbi, the one real application, defeats it.* Vidgets hold their
+  callbacks in fields, and the IPL calls them through `p ! L` on
+  variadic lists (`Vmake_slider ! params`): applying a list gives
+  every parameter the union of every position, so a callee that is a
+  procedure in practice is statically also a string, and string
+  invocation returns anything, which flows back into the fields. Every
+  pool and field ends any type. Positions in lists (or calls through
+  `!` followed by length) would be needed: beyond iconc.
+- *Measured against the stop rule* (static mono% under 80% where the
+  dynamic is 100): as written, 30.5% over all, and 77.9% without
+  phwbi. Allowing a null check, 94.7% without phwbi, but phwbi still
+  31.4%. The benchmarks pass, as kernels; the application program does
+  not, and that is where the time is.
+
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
 leave most call executions needing the driver, the branch stops and

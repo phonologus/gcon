@@ -774,6 +774,8 @@ static void optimise(InstrVec *code) {
 }
 
 void compile_optimise(InstrVec *code) { optimise(code); }
+int compile_jumps(const Instr *in, int32_t t[2]) { return in->op == OpSetLabel ? 0 : njumps(in, t); }
+bool compile_falls(const Instr *in) { return falls(in); }
 
 /* link resolves labels to code indices. */
 static InstrVec link(PComp *p) {
@@ -2832,6 +2834,7 @@ typedef struct ProcInfo {
  * through the procedures it refers to, unless they are declared
  * invocable (lglob.c, scanrefs); "invocable all" keeps them all. */
 static void invocable(Compiler *c) {
+	c->prog->invocnames = c->invoc;
 	if (c->invocall)
 		return;
 	size_t n = c->prog->globals.n;

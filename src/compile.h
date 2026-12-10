@@ -27,4 +27,11 @@ Prog *compile_program(Program *p, CompileFile *files, size_t n, StrVec *errs);
  * for infer.c to run again on code it has changed. */
 void compile_optimise(InstrVec *code);
 
+/* compile_jumps gives the labels instruction in may jump to (a setlabel's
+ * none: its label is reached by an igoto of its temporary), and
+ * compile_falls whether control may go on to the next: the rules
+ * optimise's reachability follows, for inferprog.c's flow analysis. */
+int compile_jumps(const Instr *in, int32_t t[2]);
+bool compile_falls(const Instr *in);
+
 #endif

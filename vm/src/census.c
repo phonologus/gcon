@@ -37,7 +37,7 @@ static const char *const kindnames[] = {
 	"none", "null", "int", "real", "big", "string", "cset", "list", "table", "set",
 	"record", "proc", "builtin", "rectype", "coexp", "file",
 	"ref", "listelem", "field", "substr", "var",
-	"frame", "gen", "scanenv", "scanenvbox", "external", "uset",
+	"frame", "gen", "scanenv", "scanenvbox", "external", "uset", "kset",
 };
 
 static const char *kname(int k) {

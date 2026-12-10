@@ -87,7 +87,7 @@ if [ -f "$here/../icn/phwbi.icn" ]; then
 fi
 awk '{ v[$1, $2] = $3; S[$2] += $3; P[$1] = 1 }
 END {
-	n = split("calls calls.proc calls.proc.ccall calls.func calls.op calls.record calls.hole calls.unknown resumes resumes.at_most_one resumes.restore resumes.any_number resumes.unknown dispatches", m, " ")
+	n = split("calls calls.proc calls.proc.ccall calls.func calls.op calls.record calls.hole calls.unknown resumes resumes.at_most_one resumes.restore resumes.any_number resumes.unknown typed typed.static typed.static.iconc typed.static.null typed.dynamic typed.both typed.unchecked dispatches", m, " ")
 	printf "%-14s", "program"
 	for (i = 1; i <= n; i++) printf " %s", m[i]
 	printf "\n"

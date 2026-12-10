@@ -103,6 +103,7 @@ typedef struct Prog {
 	VEC(Value) consts;
 	int64_t main;    /* global index of main, or -1 */
 	bool *invocable; /* by global; NULL: all (invocable all) */
+	StrVec invocnames; /* the names declared invocable (not all): inferprog.c's iconc reading */
 } Prog;
 
 /* Csets. */

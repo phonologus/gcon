@@ -28,7 +28,7 @@ fail=0 n=0 skip=0
 # any global string invocation can find. Each program must run, and
 # its procedures' and calls' verdicts be these.
 norm='/^proc / { keep = $3 !~ /^gcon\.gcn$/; if (keep) print; next }
-keep && / call :/ { sub(/^ *[0-9]+ call :/, ""); n = split($0, a, " [|] "); split(a[1], b, " "); print b[1], a[n] }'
+keep && / call :/ { sub(/^ *[0-9]+ call :/, ""); n = split($0, a, " [|] "); split(a[1], b, " "); sub(/ :: .*/, "", a[n]); print b[1], a[n] }'
 cat >"$tmp/fx.gcn" <<'END'
 global g, h, k, c
 record r(a)
