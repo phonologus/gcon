@@ -13,6 +13,7 @@
 
 #include "compile.h"
 #include "cvt.h"
+#include "infer.h"
 #include "ipp.h"
 #include "lit.h"
 #include "sema.h"
@@ -663,7 +664,15 @@ bool buildfile(const char *path, const char *out, const char *self, const Config
 		VPUSH(*errs, m.b);
 		return false;
 	}
-	Prog *prog = translate(path, src.b, src.n, c, errs);
+	Front *fr = NULL;
+	Prog *prog;
+	if (c->infer) { /* the front end kept, for the report */
+		fr = front_end(path, src.b, src.n, c, errs);
+		prog = fr ? compile_program(fr->prog, fr->files, fr->n, errs) : NULL;
+		if (errs->n)
+			prog = NULL;
+	} else
+		prog = translate(path, src.b, src.n, c, errs);
 	if (!prog)
 		return false;
 	const char **k, **v;
@@ -692,6 +701,17 @@ bool buildfile(const char *path, const char *out, const char *self, const Config
 		mode_t m = st.st_mode & 0777;
 		if (!(m & 0111))
 			chmod(out, m | (m & 0444) >> 2);
+	}
+	if (fr) {
+		Buf r = {0};
+		infer_report(fr, prog, &r);
+		FILE *f = fopen(c->infer, "w");
+		if (!f || fwrite(r.b, 1, r.n, f) != r.n || fclose(f) != 0) {
+			Buf m = {0};
+			bufprintf(&m, "open %s: %s", c->infer, errtext(errno));
+			VPUSH(*errs, m.b);
+			return false;
+		}
 	}
 	return true;
 }

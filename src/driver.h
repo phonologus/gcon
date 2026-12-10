@@ -37,6 +37,9 @@ bool root_is(const char *dir); /* dir holds the library */
 typedef struct Config {
 	const char *root; /* gcon's root, or NULL */
 	bool nographics;  /* -nographics: as Icon built without graphics */
+	/* gcon build -infer (the branch infer): where to write infer.c's
+	 * report on the built program, or NULL */
+	const char *infer;
 } Config;
 
 /* The directories link and $include search after the current

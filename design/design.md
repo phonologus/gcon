@@ -4658,6 +4658,34 @@ does (none, `&fail` for `{}()`, a `Mutual` for `{}(...)`), and the
 oracle is clean: the IPL's 843 files and 319,559 expressions all the
 same.
 
+**Step 2 built (2026-12-10).** Each instruction knows the expression
+it was compiled from: `Instr.src` (`src/prog.h`), the syntax node, not
+encoded, so the built program and its format are unchanged. The
+compiler's machine tracks it (`step` around `step1`, `src/compile.c`):
+an expression frame starting on `e` is `e`'s; a frame that becomes
+another (`*f = ...`) keeps its expression; any other frame emits for
+the nearest frame below it that has one; a procedure's own code (the
+jumps between statements, `once`, the final `fail`) is the
+procedure's; nodes the compiler makes itself (`synth`: `p{...}`'s
+list, creates and call, `{}(...)`'s parentheses) are the enclosing
+expression's. `infer.c` maps nodes to its verdicts (the outermost
+where several share a node, as `x[i][j]`; an alternation's inner bars
+to the whole), and `infer_report` writes each instruction with its
+expression's kind and seven properties, and a summary of the calls.
+`gcon build -infer` (hidden, this branch's) writes it as
+`PROGRAM.infer` beside the program, from the very program built
+(`Config.infer`; `buildfile` keeps the front end for it).
+
+`src/tests/inferbuild.sh` checks it over the IPL's programs: 273
+built, each the same byte for byte with and without `-infer`; all
+389,037 instructions with an expression; every call instruction's
+expression a call or what gcon compiles as one (`!x`, `x ! y`, `to`, a
+generator keyword: 53,263 from calls, 4,422 from `!x`, 2,699 from
+`to`, 235 keywords, 177 binary `!`). Of the 60,796 call instructions,
+29.7% are bounded by the tree alone. The suites pass as before
+(programs, expected, conformance, the oracle, help, lsp, vet, header,
+doc, fmt).
+
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
 leave most call executions needing the driver, the branch stops and

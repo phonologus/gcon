@@ -275,6 +275,7 @@ typedef struct PComp {
 	int32_t line;
 	VEC(struct Frame) stk; /* the machine's */
 	Res ret;               /* the result of the frame that last returned */
+	const Node *src;       /* the expression the code being emitted is from (Instr.src) */
 } PComp;
 
 static void locate(PComp *p, size_t off, const char **file, long *line) {
@@ -355,6 +356,7 @@ static Operand *ops2(Operand a, Operand b) {
 
 static void emit(PComp *p, Instr in) {
 	in.line = p->line;
+	in.src = p->src;
 	/* Inside a `with`, an operator or a call (of a built-in, if it is
 	 * one) takes the `with`'s step, and a scan starts with it (rule 3):
 	 * lexically, so generators and co-expressions need nothing more (gcon-vm, vm.step). */
@@ -1221,6 +1223,9 @@ typedef struct Frame {
 	LoopNode *savedloops;
 	ScanNode *savedscans;
 	Node *x, *y; /* F_ACTIVATE, F_SCAN, F_LIMIT */
+	/* the expression whose code this frame emits (kept when the frame
+	 * becomes another, step); NULL: its caller's */
+	Node *src;
 } Frame;
 
 static Frame frame(int fn) {
@@ -1342,9 +1347,14 @@ static int compound(const char *op, TokKind *seq) {
 	return 0;
 }
 
+/* synths: the nodes synth made, which no source has: code compiled from
+ * them is the enclosing expression's (Instr.src) */
+static StrMap synths;
+
 static Node *synth(NodeKind k) {
 	Node *n = xcalloc(1, sizeof *n);
 	n->kind = k;
+	strmap_put(&synths, (const char *)&n, sizeof n, n);
 	return n;
 }
 
@@ -1377,7 +1387,7 @@ static void restoreloopsscans(PComp *p, Frame *f) {
 	p->scans = f->savedscans;
 }
 
-static void step(PComp *p) {
+static void step1(PComp *p) {
 	Frame *f = top(p);
 	Res r = p->ret;
 	Instr in;
@@ -2647,6 +2657,29 @@ static void step(PComp *p) {
 	}
 }
 
+
+/* step runs one step of the machine (step1), keeping track of the
+ * expression whose code is being emitted, for Instr.src: an F_EXPR
+ * frame starting on e is e's, a frame that becomes another (*f = ...)
+ * keeps its expression, and any other frame emits for the nearest
+ * frame below it that has one. */
+static void step(PComp *p) {
+	size_t d = p->stk.n - 1;
+	Frame *f = top(p);
+	if (f->fn == F_EXPR && f->st == 0 && !strmap_get(&synths, (const char *)&f->e, sizeof f->e))
+		f->src = f->e;
+	Node *src = f->src;
+	p->src = NULL;
+	for (size_t k = p->stk.n; k-- > 0;)
+		if (p->stk.v[k].src) {
+			p->src = p->stk.v[k].src;
+			break;
+		}
+	step1(p);
+	if (src && d < p->stk.n && !p->stk.v[d].src)
+		p->stk.v[d].src = src;
+}
+
 /* run runs the machine from frame start to its result. */
 static Res run(PComp *p, Frame start) {
 	p->stk.n = 0;
@@ -2743,6 +2776,7 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 	p->pfail = newlabel(p);
 	Label entry = newlabel(p);
 	place(p, entry);
+	p->src = d; /* the procedure's own code: its statements' jumps, once, fail */
 	if (d->proc.initial) {
 		/* initial: run once, on the first call. */
 		int flag = global(c, catname(p->gname, "initial"), nullv());
@@ -2750,13 +2784,17 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 		Instr in = instr(OpOnce);
 		in.x.kind = GlobalOp, in.x.index = flag, in.l1 = after;
 		emit(p, in);
-		run(p, fstmt(d->proc.initial->initial.x, after));
+		Frame init = fstmt(d->proc.initial->initial.x, after);
+		init.src = d;
+		run(p, init);
 		place(p, after);
 	}
 	Frame body = frame(F_STMTS);
 	body.es = d->proc.body.elems.v, body.nes = (int)d->proc.body.elems.n, body.succ = p->pfail;
+	body.src = d;
 	run(p, body);
 	place(p, p->pfail);
+	p->src = d;
 	setline(p, d->proc.end); /* falling off the end fails at "end", for &trace */
 	emit(p, instr(OpFail));
 

@@ -38,6 +38,9 @@ typedef struct Instr {
 	int32_t line;
 	int32_t file; /* 0: the procedure's file; k: its files[k-1] */
 	Operand step; /* where the step is (a `with`'s hidden local), or none: bytes */
+	/* the expression it was compiled from (the front end only: not
+	 * encoded; infer.c's verdicts are looked up by it) */
+	const struct Node *src;
 } Instr;
 
 typedef VEC(Instr) InstrVec;

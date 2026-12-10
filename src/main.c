@@ -38,7 +38,7 @@
 static Root root;
 
 static Config config(void) {
-	Config c = {root.dir, false};
+	Config c = {.root = root.dir};
 	return c;
 }
 
@@ -59,6 +59,7 @@ static const char *vm(void) {
 static int build(int argc, char **argv) {
 	const char *out = NULL;
 	bool nographics = false;
+	bool infer = false;
 	int i = 0;
 	for (; i < argc; i++) {
 		char *a = argv[i];
@@ -75,6 +76,10 @@ static int build(int argc, char **argv) {
 			help_page("build");
 		if (nl == 10 && !strncmp(name, "nographics", 10) && !eq) {
 			nographics = true;
+			continue;
+		}
+		if (nl == 5 && !strncmp(name, "infer", 5) && !eq) { /* hidden: the branch infer's report */
+			infer = true;
 			continue;
 		}
 		if (nl != 1 || name[0] != 'o') {
@@ -105,6 +110,11 @@ static int build(int argc, char **argv) {
 	}
 	Config c = config();
 	c.nographics = nographics;
+	if (infer) {
+		Buf b = {0};
+		bufprintf(&b, "%s.infer", out);
+		c.infer = b.b;
+	}
 	StrVec errs = {0};
 	if (!buildfile(src, out, executable(), &c, &errs)) {
 		report(&errs, &c);

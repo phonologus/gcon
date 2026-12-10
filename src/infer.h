@@ -65,10 +65,18 @@ typedef struct INode {
 	bool nc;        /* never completes */
 } INode;
 
+typedef struct IAlias {
+	const Node *n;
+	int i;
+} IAlias;
+
 typedef struct IProc {
 	Node *proc;
 	INode *v;
 	int n;
+	/* syntax nodes with no INode of their own, and the INode they are
+	 * part of: the inner bars of a | b | c */
+	VEC(IAlias) alias;
 	int escapes; /* of the whole procedure: fail, return, suspend */
 } IProc;
 
@@ -78,5 +86,12 @@ IProc *infer_proc(Node *proc, const char *src);
 
 /* infer_results_name gives ast_sem's name of a results value. */
 const char *infer_results_name(int r);
+
+/* infer_report writes, for every procedure of a built program, each
+ * instruction with the verdicts of the expression it was compiled from
+ * (Instr.src), and a summary: gcon build -infer. */
+struct Front;
+struct Prog;
+void infer_report(const struct Front *fr, const struct Prog *prog, Buf *out);
 
 #endif
