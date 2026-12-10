@@ -2838,6 +2838,14 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   protocol 7); a closed file's buffers and directory entries;
   `bevel.gcn` keeps no clones (`vm/design/design.md`, "Graphics:
   closed windows freed"; `vm/tests/leak.gcn`).
+  v0.13.0 (2026-12-10), a minor version (Sean): the function `sha256`,
+  the SHA-256 digest of a string as hex (troff in Gcon pins a case's
+  fonts by it; a program that uses it needs v0.13.0's gcon-vm); `{}`
+  and `()` vanish where icont takes them for an omitted expression
+  (`else {}`, `[{}]`, `f({})`, `{}(...)`: `design/syntax.md`; found by
+  Jcon's `ast_sem`, on the branch `infer`); `gcon vet` of several
+  files vets a module named beside its program in it, and prints a
+  finding in a shared file once.
 - Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
   but kept as close to Icon as it can be:
   - `link` stays as it is: transitive, one namespace. Go's discipline

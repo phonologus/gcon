@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+
+No change to the extensions. With Gcon v0.13.0, a minor version: the
+function `sha256`, the SHA-256 digest of a string, which the language
+server knows as Gcon's (hover, completion); and fixes: `{}` and `()`
+vanish where icont takes them for an omitted expression, and `gcon vet`
+of several files vets each module once, in its program.
+
 ## 0.12.1
 
 No change to the extensions. With Gcon v0.12.1, a patch of fixes:
