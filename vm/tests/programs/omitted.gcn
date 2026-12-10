@@ -1,0 +1,24 @@
+# {} and () where icont takes them for an omitted expression: else {}
+# is no else clause; [{}] is []; f({}) passes no argument; {}(e1, ...,
+# en) is (e1, ..., en), and {}() fails. Elsewhere they are &null.
+# Recorded from iconx.
+procedure main()
+   write(image(if 1 = 2 then "a" else {})) | write("else {}: failed")
+   write(image(if 1 = 2 then "a" else ())) | write("else (): failed")
+   write(image(if 1 = 2 then "a" else ({}))) | write("else ({}): failed")
+   write(image(if 1 = 2 then "a" else {;})) | write("else {;}: failed")
+   write(image(if 1 = 1 then {} else 2))
+   write(*[{}], " ", *[()], " ", *[({})], " ", *[{}, {}], " ", *[&null])
+   write(f({}), " ", f(()), " ", f(), " ", f({}, {}), " ", f(&null))
+   write(image({}(1,2))) | write("{}(1,2): failed")
+   write(image({}(1))) | write("{}(1): failed")
+   write(image(()(3))) | write("()(3): failed")
+   write(image({}())) | write("{}(): failed")
+   write(image({}({}))) | write("{}({}): failed")
+   every write({}(1 to 3, "x"))
+   write(image(x := {}))
+   write(image(()))
+end
+procedure f(x[])
+   return *x
+end

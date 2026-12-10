@@ -128,6 +128,17 @@ stream, following `grammar.h`.
   `{ 1: a; }` is an error too.
 - **Empty lists**: `f()`, `f{}`, `[]`, `{}` have no elements in the tree;
   `f(a,,b)` has a nil middle element.
+- **`{}` and `()` that vanish.** icont cannot tell `{}` and `()` (or one
+  of them in parentheses or braces) from an omitted expression, so in
+  four places they mean nothing at all: `if e1 then e2 else {}` has no
+  else clause, and fails if `e1` fails; `[{}]` is `[]`; `f({})` passes
+  no argument; `{}(e1, ..., en)` is `(e1, ..., en)`, and `{}()` fails.
+  Elsewhere they are `&null`. The tree keeps them (fmt and lsp need
+  them); the compiler applies the rule (`omitted`, `src/compile.c`;
+  test `vm/tests/programs/omitted.gcn`, recorded from iconx). gcon took
+  them for `&null` everywhere until 2026-12-10, when Jcon's `ast_sem`,
+  which marks the four "dubious" and follows icont, showed it
+  (the branch `infer`'s design.md, "Step 1 built").
 - **Not checked by the parser** (icont reports these from its symbol
   table): redeclared identifiers, inconsistent redeclaration of globals,
   unknown `&keywords`. These belong in a later semantic pass.

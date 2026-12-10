@@ -1348,6 +1348,25 @@ static Node *synth(NodeKind k) {
 	return n;
 }
 
+/* omitted says whether e is what icont takes for an omitted expression:
+ * none, or () or {}, or one of those in parentheses or braces. icont
+ * cannot tell them apart, so in four places {} and () vanish: if e1
+ * then e2 else {} has no else clause (and fails if e1 fails); [{}] is
+ * []; f({}) passes no argument; {}(e1, ..., en) is (e1, ..., en), and
+ * {}() fails. Elsewhere {} and () are &null. (Jcon's parser marks the
+ * four "dubious", and follows icont too.) */
+static bool omitted(const Node *e) {
+	while (e && (e->kind == N_PAREN || e->kind == N_BLOCK) && e->group.list.elems.n <= 1)
+		e = e->group.list.elems.n ? e->group.list.elems.v[0] : NULL;
+	return !e;
+}
+
+/* nargs is the number of arguments of a call or list e, none if its one
+ * argument is omitted (icont: f({}) and [{}]) */
+static size_t nargs(const NodeList *l) {
+	return l->elems.n == 1 && omitted(l->elems.v[0]) ? 0 : l->elems.n;
+}
+
 static void saveloopsscans(PComp *p, Frame *f) {
 	f->savedloops = p->loops;
 	f->savedscans = p->scans;
@@ -1430,7 +1449,7 @@ static void step(PComp *p) {
 				*f = fgenop(op_builtin("to"), nodes2(e->toby.x, e->toby.y), 2, fail, succ);
 			return;
 		case N_LISTLIT:
-			*f = foper(op_builtin("[...]"), e->group.list.elems.v, (int)e->group.list.elems.n, fail, succ);
+			*f = foper(op_builtin("[...]"), e->group.list.elems.v, (int)nargs(&e->group.list), fail, succ);
 			return;
 		case N_INDEX: {
 			Frame x = frame(F_INDEX);
@@ -1449,6 +1468,21 @@ static void step(PComp *p) {
 			*f = s;
 			return;
 		case N_CALL: {
+			if (omitted(e->call.fun)) {
+				/* icont: {}(e1, ..., en) is (e1, ..., en); {}() fails */
+				size_t n = nargs(&e->call.args);
+				if (n == 0) {
+					done(p, res3(fail, fail, null(p)));
+					return;
+				}
+				Node *g = synth(N_PAREN);
+				g->group.open = e->call.open;
+				g->group.close = e->call.close;
+				for (size_t i = 0; i < n; i++)
+					VPUSH(g->group.list.elems, e->call.args.elems.v[i]);
+				f->e = g; /* expr again */
+				return;
+			}
 			Frame x = frame(F_CALLX);
 			x.e = e, x.fail = fail, x.succ = succ;
 			*f = x;
@@ -2009,7 +2043,7 @@ static void step(PComp *p) {
 			f->O[0] = temp(p), f->O[1] = temp(p);
 			f->L[0] = newlabel(p);
 			f->L[1] = f->fail;
-			if (e->if_.alt)
+			if (!omitted(e->if_.alt)) /* icont: else {} is no else */
 				f->L[1] = newlabel(p);
 			call(p, 1, fexpr(e->if_.cond, f->L[1], f->L[0]));
 			return;
@@ -2021,7 +2055,7 @@ static void step(PComp *p) {
 		case 2:
 			bind(p, f->L[0], r.start);
 			produce(p, f->L[2], f->O[1], r.resume, f->O[0], r.v, f->succ);
-			if (e->if_.alt) {
+			if (!omitted(e->if_.alt)) {
 				f->L[3] = newlabel(p);
 				call(p, 3, fexpr(e->if_.alt, f->fail, f->L[3]));
 				return;
@@ -2600,8 +2634,8 @@ static void step(PComp *p) {
 		Node *e = f->e;
 		if (f->st == 0) {
 			f->L[0] = newlabel(p);
-			call(p, 1, fseq(prepend(e->call.fun, e->call.args.elems.v, e->call.args.elems.n),
-					   (int)e->call.args.elems.n + 1, f->fail, f->L[0]));
+			call(p, 1, fseq(prepend(e->call.fun, e->call.args.elems.v, nargs(&e->call.args)),
+					   (int)nargs(&e->call.args) + 1, f->fail, f->L[0]));
 			return;
 		}
 		place(p, f->L[0]);
