@@ -1,6 +1,6 @@
 id = "gcon"
 name = "Gcon"
-version = "0.12.1"
+version = "0.13.0"
 schema_version = 1
 authors = ["Sean Jensen"]
 description = "Gcon, a dialect of Icon 9.5 (.gcn files): highlighting (with Gcon's \\[hex] escapes, uset ranges and built-ins), outline, and Gcon's language server (diagnostics and vet warnings, hover, go to definition, references, completion, signature help, rename, formatting)."
@@ -11,7 +11,7 @@ repository = "https://github.com/phonologus/gcon"
 # grammar is the current one).
 [grammars.gcon]
 repository = "https://github.com/phonologus/gcon"
-rev = "0f11b0ab934304c80b80824e702d81db247157e2"
+rev = "85d7b11ad80b7b71c9d7bf6f5214fb1b7add4a77"
 path = "editors/tree-sitter-gcon"
 
 [language_servers.gcon]
