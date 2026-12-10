@@ -4557,11 +4557,9 @@ unchanged).
 is, its translator built with icont in a scratch copy (as
 `tools/icontok/build.sh` builds icont). A test (`src/tests/infer.sh`)
 runs Jcon's front end to JSON and gcon's step 1 over the same `.icn`
-files (the IPL and Icon's tests: Icon 9.5, which gcon reads through
-`cvt`, lines kept) and compares the seven properties node by node,
-keyed by line, kind and order within the line. Reading Jcon's JSON is a job
-for a real program, so in Gcon (`src/tests/jconsem.gcn`), not awk.
-Where they differ, icont and iconx decide what Icon does; where
+files (the IPL and Icon's tests, parsed as Icon 9.5, preprocessed as
+icont does) and compares the seven properties node by node, keyed by
+Jcon's coordinate (as built: "Step 1 built", below). Where they differ, icont and iconx decide what Icon does; where
 `ast_sem` is conservative and gcon is not, the difference is recorded,
 as iconx's bugs are.
 
@@ -4603,6 +4601,51 @@ list by hand (`bal`, `find`, `function`, `key`, `seq`, `upto`,
 `WAttrib`, and `move` and `tab`, which restore `&pos` when resumed);
 nothing weighted by the census. Measure 2 proper is weighted, and over
 gcon's own verdicts.
+
+**Step 1 built (2026-12-10).** `src/infer.c` (`infer.h`): `ast_sem`'s
+seven properties over gcon's syntax tree, by its rules, per procedure.
+The tree is laid out as Jcon's has it (`x[i, j]` as `x[i][j]`, `a | b |
+c` one alternation at its first bar, `++x` as `+(+x)` and `||x` one
+repeated alternation, `case`'s clauses as label and body pairs, `{}` a
+compound of one omitted expression), in preorder, so each of the five
+passes is a loop over an array: decoration (used_as, boundedness,
+needs, each loop's breaks) and reachability top down, ascending;
+escapes by walking up from each `break`, `next`, `fail`, `return` and
+`suspend`; results, yields and "never completes" bottom up,
+descending. Reachability splits Jcon's one recursive pass in two:
+whether an expression never completes does not depend on whether it is
+reached. Nothing recurses. Not yet part of `build.sh`, nor of `gcon`:
+`src/tests/inferdump.c` prints the properties of a file, one line per
+expression at Jcon's coordinate (line, and column as Jcon counts it:
+from 1, tabs to multiples of 8).
+
+`src/tests/infer.sh` is the oracle: Jcon's translator built in a copy
+with Arizona's icont (`$ICONBIN`, else `tools/iconx/build.sh`; Jcon
+from `$JCON`, else `../jcon`), the symbols `jtran -icon` predefines
+taken from that iconx's `&features`, each file run through `jtran
+preproc F -icon : yylex : parse : ast_sem : ast_json -pretty` and read
+by `src/tests/jconsem.awk` (the pretty form has one member per line,
+so awk suffices, not a program in Gcon), and the two sorted and
+compared. Over the IPL (`procs`, `progs`, `gprocs`, `gprogs`): 843
+files, 319,559 expressions, 842 files the same, first time; over
+Icon's tests (`tests/*/*.icn`): 102 files, 42,047 expressions, all the
+same (8 not compared: the preprocessor's own tests, malformed on
+purpose or needing a data file). Clean under ASan and UBSan, and with
+`-Werror` under GCC 16 and cc.
+
+The one difference is not `infer`'s: it is a bug in gcon's compiler,
+found by the oracle. icont cannot tell `{}` and `()` from an omitted
+expression, so in four places they vanish (Jcon's parser marks them
+"dubious", and follows icont): `if e1 then e2 else {}` has no else
+clause, and fails if `e1` fails; `[{}]` is the empty list; `f({})`
+passes no argument; `{}(e1, ..., en)` is `(e1, ..., en)`, and `{}()`
+fails. gcon takes each `{}` for `&null`: `if 1 = 2 then "a" else {}`
+gives `&null` (iconx fails), `*[{}]` 1 (iconx 0), `f({})` one argument
+(iconx none), `{}(1, 2)` error 106 (iconx 2). The IPL has one: getmail's
+`} else { # comments }`, line 264. `infer.c` follows what gcon compiles,
+so it differs from Jcon there. To decide (Sean): mend the compiler to
+icont's rule (and icon95's, if it has the bug; a bug fix there), after
+which `infer.c` drops such a `{}` as Jcon does and the oracle is clean.
 
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
