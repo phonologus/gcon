@@ -519,6 +519,8 @@ in step (a shared conformance suite over the protocol).
 Jcon translates Icon to the JVM using the translation in Proebsting's
 "Simple Translation of Goal-Directed Evaluation" (PLDI 1997). It
 implemented co-expressions with Java threads.
+Its 2026 work (Proebsting: a decorated syntax tree, an interpreter of
+it, joins in its IR) is in "Proposed (Sean, 2026-12-10): `infer`".
 
 ### Goaldi (Proebsting and Townsend)
 
@@ -4477,25 +4479,91 @@ phwbi, `self/` (the frozen workload) and the IPL's programs:
    reach), and as iconc's `invocable` declarations would allow, to see
    what the hole costs.
 
-**Where it runs (to decide, Sean's).** Two choices:
+**Prior art: Jcon's `ast_sem` (Proebsting, December 2026).** Todd
+Proebsting brought this to the Icon mailing list: an interpreter that
+walks Jcon's syntax tree directly (`interp/ieval.icn`, in Icon, "a
+proof of concept", tens of times slower than icont), run on a tree a
+new phase, `tran/ast_sem.icn`, decorates (github.com/proebsting/jcon,
+read at fb3acde, 2026-12-09). Every expression node gets seven
+properties, each defined with care in the phase's header:
 
-- *Over the compiled VM code*, after `link` and `optimise`, whole
-  program: the native spike's first choice ("from gcon's VM code, not
-  the syntax tree"), so a generator reading the result reads what
-  gcon-vm runs, and gcon-vm stays the oracle. The code is already a
-  flow graph over temporaries; types flow along it, and procedures'
-  return types and globals' types are iterated to a fixed point
-  (iconc's way, flow-insensitive for globals and structures).
-- *Over the tree*, as iconc did: closer to the source (a list's element
-  type by its constructor, `every` and `to` as written), but a second
-  representation to keep.
+- `used_as`: whether the context may want a variable, or only a value;
+- `boundedness`: whether anything can resume it;
+- `needs`: how much of its outcome the context uses (nothing, success
+  alone, its value);
+- `results`: how many results it can produce (none, one, at most one,
+  any number);
+- `yields`: whether a result can be a variable;
+- `reachable`: whether it can ever be evaluated;
+- `escapes`: the ways control can leave it (`break`, `fail`, `next`,
+  `return`, `suspend`).
 
-The first is the recommendation. Either way it is C in `src/` (an
-`infer.c`, beside `compile.c`), reached by a hidden flag (`gcon build
--infer`, writing the per-site verdicts beside the program), not a
-command: it is a measurement, not a feature. The census (`census.c`)
-comes from gcon-jit into the branch to give the weights, rebuilt as
-there (`-DGCON_CENSUS`, the ordinary build unchanged).
+All are syntactic, per file and within a procedure: no types, and
+every call is "any number". The interpreter's fast path is `escapes`:
+a node with none cannot send a `break` or `return` out, and is run by
+plain Icon that looks for none (most nodes evaluated). Jcon writes the
+decorated tree as JSON, under a schema (`ast_json`,
+`jcon-ast.schema.json`).
+
+In the same week Jcon's IR changed (5bbf7dd): the resumption of an
+alternation, `if`, `case` or a loop left by `break` was a label stored
+in a temporary and an indirect jump, as gcon's `setlabel` and `igoto`
+are; it is now a join (`ir_Deliver` to it, `ir_ResumeJoin` back, a call
+and a return), a flag for `|e`, and `ir_Cut`, which names the joins and
+suspended calls that will not be resumed where control leaves them (a
+bounded expression's success, `break`, `next`, a chosen case clause, a
+limitation's limit). Its README: a join's code can be treated as a
+nested function. That is GHC's join point, in Icon. Its TODO is
+`optimise`'s next step: a branch whose `results` is one, at most one or
+none needs no resume label, and a construct all of whose branches are
+so needs no join.
+
+What it gives `infer`: the intraprocedural half of measure 2, already
+specified, and an oracle for it; nothing for measures 1 and 3. What
+`infer` adds to it is the step it leaves out, across procedures: a
+call of a procedure that has no `suspend` is at most one result, not
+any number, which turns most of its "any number" verdicts bounded.
+Jcon's licence (Arizona Board of Regents, permissive, its notice kept
+with copies) does not arise: its rules are used as a specification and
+its output as an oracle; none of its code is copied.
+
+**Where it runs: split (Sean, 2026-12-10).** Each analysis where it is
+natural:
+
+1. *On the tree, in the C front end:* `ast_sem`'s seven properties,
+   by its rules, after name resolution (`sema.c`), for each expression
+   node. Syntactic properties are the tree's: the tree is what they are
+   defined over, and what Jcon's oracle labels.
+2. *Carried onto the VM code:* the compiler, translating a node, records
+   its verdicts against the instructions it makes (a side table by
+   instruction, for `-infer` only; the built program and its format
+   unchanged).
+3. *Over the VM code, whole program, after `link` and `optimise`:*
+   types (measure 1), the interprocedural upgrade of `results` (measure
+   2) and known calls (measure 3), iterated to a fixed point: procedures'
+   return types, globals' types and procedure-valued globals (iconc's
+   way, flow-insensitive for globals and structures). This is what a
+   native generator would read ("from gcon's VM code, not the syntax
+   tree", the spike's first choice), and gcon-vm stays the oracle.
+
+All of it C in `src/` (`infer.c`, beside `compile.c`), reached by a
+hidden flag (`gcon build -infer`, writing the per-site verdicts beside
+the program), not a command: it is a measurement, not a feature. The
+census (`census.c`) comes from gcon-jit into the branch to give the
+weights, rebuilt as there (`-DGCON_CENSUS`, the ordinary build
+unchanged).
+
+**The oracle for step 1.** Jcon cloned beside `icon/`, read-only as it
+is, its translator built with icont in a scratch copy (as
+`tools/icontok/build.sh` builds icont). A test (`src/tests/infer.sh`)
+runs Jcon's front end to JSON and gcon's step 1 over the same `.icn`
+files (the IPL and Icon's tests: Icon 9.5, which gcon reads through
+`cvt`, lines kept) and compares the seven properties node by node,
+keyed by line, kind and order within the line. Reading Jcon's JSON is a job
+for a real program, so in Gcon (`src/tests/jconsem.gcn`), not awk.
+Where they differ, icont and iconx decide what Icon does; where
+`ast_sem` is conservative and gcon is not, the difference is recorded,
+as iconx's bugs are.
 
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
