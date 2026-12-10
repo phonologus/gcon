@@ -4781,6 +4781,61 @@ each program that links it):
   invocation by a constant does not occur in the IPL's programs, and
   string invocation by a variable is among the 2.5% unknown.
 
+**Step 3b built (2026-12-10): the census's weights.** gcon-jit's
+census comes into the branch (`vm/src/census.c`, built only with
+`-DGCON_CENSUS`; the hooks in `interp.c`'s three loops compile to
+nothing otherwise), its sites now keyed by procedure, the procedure's
+file and the instruction's index, and a resume's outcome recorded
+too. The report notes each `resume` with its call's verdict.
+`src/tests/census.sh` builds the census's gcon-vm, builds the census's
+programs (Jcon's bmark and the shootout at stage 0's sizes, and
+phwbi, stopped before its window) with `gcon build -infer`, runs each
+under it, and joins report and census (`src/tests/censusjoin.awk`).
+It is also a check of step 3a against the runs: it fails if a census
+site has no instruction in the report, if a call whose callee is known
+called another, if a resume judged "only fails" (or "restores and
+fails") succeeded, or if a program's output differs from the ordinary
+gcon-vm's. All 17 pass. The census's gcon-vm is clean under ASan and
+UBSan (queens, binarytrees).
+
+Weighted by executions (phwbi alone is three quarters of the calls,
+so both are given):
+
+| | all 17 | without phwbi |
+|---|---|---|
+| call executions | 28.2 million | 6.4 million |
+| callee known | 99.25% | 96.7% |
+| of the calls of procedures, to C-callable ones | 99.0% | 92.2% |
+| resume executions | 31.1 million | 4.6 million |
+| resuming only fails | 3.0% | 1.3% |
+| resuming restores `&pos` and fails | 0.0% | 0.0% |
+| resuming may produce another result | 96.8% | 97.8% |
+| callee not known | 0.1% | 0.9% |
+| calls, resumes per instruction dispatched | 6.3%, 7.0% | 7.1%, 5.1% |
+
+- *Resumption, statically common, dynamically spent on generators.*
+  Statically 55.7% of the resumes the code keeps are of calls that can
+  only fail (3a); executed, 1 to 3%. The resumes that run are
+  generators driving loops (`every i := 1 to n`, `!x`, `find`), which
+  are resumed because they produce. Turning the others into jumps
+  removes code, not time: measure 2's first half is closed, and small.
+- *Known calls, nearly all.* 99.25% of call executions have a callee
+  known before running. The unknown are bmark's harness: post.icn
+  turns output off with `write := writes := 1` and on again, so
+  `write`, assigned, is unknown everywhere (deal, rsg, queens,
+  tgrlink); a flow-insensitive analysis cannot see that it holds one
+  function throughout the timed part. `variable(s)`'s hole: none.
+- *C calls: the spike's missing win is there to take.* Of the calls of
+  procedures executed, 92% (99% with phwbi) are of procedures that never
+  suspend, switch co-expressions, or reach a callee not known: each
+  could run on the C stack, with no frame on the heap and no driver
+  round trip. By program: binarytrees, nbody, fasta, spectralnorm,
+  ipxref and phwbi all, concord 91%, deal 95%, tgrlink 81%; geddump
+  24%; queens and rsg none (they recurse through generators). Measure
+  2's second half: large, and the one to build on.
+- *What is left:* measure 1, types (3c): whether those C calls' operands
+  could be unboxed too, as the spike's loops were.
+
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
 leave most call executions needing the driver, the branch stops and

@@ -349,7 +349,19 @@ static void simulate(const Calls *c, const Proc *p, long n[8]) {
 	free(code.v);
 }
 
-static void calls_note(const Calls *c, const Instr *in, Buf *out) {
+/* calls_note notes a call's callee and verdict, and a resume's: its
+ * call's, the nearest call before it with its handle. */
+static void calls_note(const Calls *c, const InstrVec *code, size_t k, Buf *out) {
+	const Instr *in = &code->v[k];
+	if (in->op == OpResume) {
+		size_t j = k;
+		while (j-- > 0 && !(code->v[j].op == OpCall && code->v[j].h == in->h))
+			;
+		if (j == (size_t)-1)
+			return;
+		in = &code->v[j];
+	} else if (in->op != OpCall)
+		return;
 	Callee ce = callee(c, in, false);
 	bufprintf(out, " | %s%s%s%s %s", ckname[ce.kind], ce.name ? ":" : "", ce.name ? ce.name : "",
 		ce.bystring ? " bystring" : "", crname[ce.results]);
@@ -456,8 +468,7 @@ void infer_report(const Front *fr, const Prog *prog, Buf *out) {
 				ncall++;
 			if (!w) {
 				bufputc(out, '-');
-				if (in->op == OpCall)
-					calls_note(calls, in, out);
+				calls_note(calls, &pr->code, k, out);
 				bufputc(out, '\n');
 				continue;
 			}
@@ -473,8 +484,7 @@ void infer_report(const Front *fr, const Prog *prog, Buf *out) {
 				infer_results_name(x->results), x->yields ? "variable" : "value",
 				x->reachable ? "yes" : "no");
 			escnames(out, x->escapes);
-			if (in->op == OpCall)
-				calls_note(calls, in, out);
+			calls_note(calls, &pr->code, k, out);
 			bufputc(out, '\n');
 			if (in->op == OpCall) {
 				ncallsrc++;

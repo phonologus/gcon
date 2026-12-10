@@ -902,6 +902,7 @@ _Static_assert(sizeof handlers / sizeof handlers[0] == NumQOps, "handlers");
 			gc_collect();                \
 		}                                    \
 		in = &f->proc->code[f->pc];          \
+		CENSUS;                              \
 		DISPATCH(in->qop);                   \
 	} while (0)
 #define QSLOW DISPATCH(in->op)
@@ -920,6 +921,7 @@ _Static_assert(sizeof handlers / sizeof handlers[0] == NumQOps, "handlers");
 			gc_collect();                \
 		}                                    \
 		in = &f->proc->code[f->pc];          \
+		CENSUS;                              \
 		goto *labels[in->qop];               \
 	} while (0)
 #define QSLOW goto *labels[in->op]
@@ -943,6 +945,13 @@ _Static_assert(sizeof handlers / sizeof handlers[0] == NumQOps, "handlers");
 		unquicken(in);               \
 		continue;                    \
 	}
+#endif
+
+#ifdef GCON_CENSUS /* the census (census.c): every instruction dispatched */
+void census(Frame *f, Instr *in);
+#define CENSUS census(f, in)
+#else
+#define CENSUS ((void)0)
 #endif
 
 static Frame *unfill(Frame *f, Value v);
@@ -972,6 +981,8 @@ static void loop(Frame *f) {
 			gc_collect();
 		}
 		in = &f->proc->code[f->pc];
+		if (!generic)
+			CENSUS;
 		switch (generic ? (generic = 0, in->op) : in->qop) {
 #endif
 #endif
@@ -1529,6 +1540,7 @@ static void loop(Frame *f) {
 	if (gc_pending)
 		gc_collect();
 	Instr *in = &f->proc->code[f->pc];
+	CENSUS;
 	handlers[in->qop](f, in);
 }
 #else
