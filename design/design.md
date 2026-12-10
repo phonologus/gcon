@@ -4565,6 +4565,45 @@ Where they differ, icont and iconx decide what Icon does; where
 `ast_sem` is conservative and gcon is not, the difference is recorded,
 as iconx's bugs are.
 
+**First sighting (2026-12-10): `ast_sem` over the IPL.** Jcon's
+translator, built in a scratch copy with Arizona's icont (`make
+ICONT=...`), run as `jtran preproc F.icn -icon : yylex : parse :
+ast_sem : ast_json -pretty`, over the 843 files of `procs`, `progs`,
+`gprocs` and `gprogs` (the graphics ones with `incl` and `gincl`
+beside them), all decorated, a fraction of a second each; tallied by a
+throwaway awk script. Static counts of expression nodes (314,488), not
+executions:
+
+| | nodes |
+|---|---|
+| no `escapes` (the interpreter's fast path) | 95.4% |
+| `results` one / at most one / none / any number | 65.2 / 8.8 / 4.3 / 21.7% |
+| bounded (nothing resumes it) | 22.7% |
+| unbounded and any number: resumption needed | 11.1% |
+| unbounded but at most one: resuming it only fails | 66.2% |
+| unreachable | 61 nodes |
+
+- *Resumption is rare.* One node in nine needs it. Two thirds can be
+  resumed by their context but have nothing to resume: no join, no
+  resume label (Jcon's TODO; `optimise`'s next step).
+- *Calls are where measure 2's interprocedural step pays.* Of 33,657
+  calls, 43.8% are bounded already. Of the 18,923 unbounded, all "any
+  number" to `ast_sem`, 71.2% become at most one by knowing the callee:
+  8,117 call a built-in that is not a generator, 5,363 an IPL procedure
+  with no `suspend`; against 3,677 generator built-ins and 564 procedures
+  that may suspend (128 call no plain name; 1,074 name neither a
+  procedure of the IPL nor a built-in, record constructors mostly,
+  which would upgrade too and are not counted). The upgrade propagates
+  (an operation with a call operand inherits its results), so 71% is a
+  floor.
+
+Rough, as a sighting: callees matched by name across the whole IPL
+(two files declaring one name merged); the generator built-ins a short
+list by hand (`bal`, `find`, `function`, `key`, `seq`, `upto`,
+`WAttrib`, and `move` and `tab`, which restore `&pos` when resumed);
+nothing weighted by the census. Measure 2 proper is weighted, and over
+gcon's own verdicts.
+
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
 leave most call executions needing the driver, the branch stops and
