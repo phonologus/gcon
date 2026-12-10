@@ -89,6 +89,19 @@ static bool multiunary(TokKind k) {
 	}
 }
 
+/* omitted and nargs: as the compiler's (src/compile.c): where icont
+ * takes {} and () for an omitted expression, they vanish (else {},
+ * [{}], f({}), {}(...)), as in Jcon's tree */
+static bool omitted(const Node *e) {
+	while (e && (e->kind == N_PAREN || e->kind == N_BLOCK) && e->group.list.elems.n <= 1)
+		e = e->group.list.elems.n ? e->group.list.elems.v[0] : NULL;
+	return !e;
+}
+
+static int nargs(const NodeList *l) {
+	return l->elems.n == 1 && omitted(l->elems.v[0]) ? 0 : (int)l->elems.n;
+}
+
 static void layout(Build *b, Node *e, int parent, int slot) {
 	int i;
 	switch (e->kind) {
@@ -175,7 +188,7 @@ static void layout(Build *b, Node *e, int parent, int slot) {
 	case N_BLOCK:
 	case N_LISTLIT: {
 		IKind ik = e->kind == N_PAREN ? IK_MUTUAL : e->kind == N_BLOCK ? IK_COMPOUND : IK_LISTCONSTRUCTOR;
-		int n = (int)e->group.list.elems.n;
+		int n = ik == IK_LISTCONSTRUCTOR ? nargs(&e->group.list) : (int)e->group.list.elems.n;
 		/* {} is a compound of one omitted expression, as Jcon's */
 		if (ik == IK_COMPOUND && n == 0) {
 			newi(b, ik, NULL, e->group.open, e, parent, slot, 1);
@@ -212,7 +225,18 @@ static void layout(Build *b, Node *e, int parent, int slot) {
 	}
 	case N_CALL:
 	case N_PDCO: {
-		int n = (int)e->call.args.elems.n;
+		int n = e->kind == N_CALL ? nargs(&e->call.args) : (int)e->call.args.elems.n;
+		if (e->kind == N_CALL && omitted(e->call.fun)) {
+			/* {}(e1, ..., en) is (e1, ..., en); {}() is &fail */
+			if (n == 0) {
+				newi(b, IK_KEY, "fail", e->call.open, e, parent, slot, 0);
+				return;
+			}
+			i = newi(b, IK_MUTUAL, NULL, e->call.open, e, parent, slot, n);
+			for (int j = n; j-- > 0;)
+				push(b, e->call.args.elems.v[j], i, j);
+			return;
+		}
 		i = newi(b, IK_CALL, NULL, e->call.open, e, parent, slot, 1 + n);
 		b->v.v[i].pdco = e->kind == N_PDCO;
 		for (int j = n; j-- > 0;)
@@ -230,7 +254,8 @@ static void layout(Build *b, Node *e, int parent, int slot) {
 		return;
 	case N_IF:
 		i = newi(b, IK_IF, NULL, e->if_.if_, e, parent, slot, 3);
-		push(b, e->if_.alt, i, 2);
+		if (!omitted(e->if_.alt)) /* else {} is no else */
+			push(b, e->if_.alt, i, 2);
 		push(b, e->if_.body, i, 1);
 		push(b, e->if_.cond, i, 0);
 		return;

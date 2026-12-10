@@ -4639,13 +4639,16 @@ expression, so in four places they vanish (Jcon's parser marks them
 "dubious", and follows icont): `if e1 then e2 else {}` has no else
 clause, and fails if `e1` fails; `[{}]` is the empty list; `f({})`
 passes no argument; `{}(e1, ..., en)` is `(e1, ..., en)`, and `{}()`
-fails. gcon takes each `{}` for `&null`: `if 1 = 2 then "a" else {}`
-gives `&null` (iconx fails), `*[{}]` 1 (iconx 0), `f({})` one argument
+fails. gcon took each `{}` for `&null`: `if 1 = 2 then "a" else {}`
+gave `&null` (iconx fails), `*[{}]` 1 (iconx 0), `f({})` one argument
 (iconx none), `{}(1, 2)` error 106 (iconx 2). The IPL has one: getmail's
-`} else { # comments }`, line 264. `infer.c` follows what gcon compiles,
-so it differs from Jcon there. To decide (Sean): mend the compiler to
-icont's rule (and icon95's, if it has the bug; a bug fix there), after
-which `infer.c` drops such a `{}` as Jcon does and the oracle is clean.
+`} else { # comments }`, line 264. Fixed (Sean, 2026-12-10): the
+compiler applies icont's rule (`omitted`, `src/compile.c`, on trunk at
+45b3b6c; `design/syntax.md`; test `vm/tests/programs/omitted.gcn`),
+and icon95's too (v1.0.6); `infer.c` lays such a `{}` out as Jcon
+does (none, `&fail` for `{}()`, a `Mutual` for `{}(...)`), and the
+oracle is clean: the IPL's 843 files and 319,559 expressions all the
+same.
 
 **Stop rule.** If measure 1 is far below the census (static mono%
 under 80% where the dynamic is 100), or measures 2 and 3 together
