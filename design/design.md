@@ -788,6 +788,17 @@ run` hands programs to it when it is installed (`internal/run`,
   gcon-vm (it is skipped otherwise): its test binary re-runs itself as
   a child that calls `ExecVM`, since `exec` replaces the process.
 
+### Declined (Sean, 2026-12-11): suffixless names
+
+icont takes `icont foo` as `foo.icn`. Proposed: `gcon build`/`run foo`
+as `foo.gcn`, then `foo.icn` (icon95: `foo.icn`). Declined: `gcon run
+foo` already means the built program `foo` (a built program's header
+runs itself as `gcon run "$0"` when its own gcon-vm has gone), so a
+suffixless name would have to choose between source and program, by
+an order to learn or a flag in new headers. Sean: such conveniences
+end up more trouble than they are worth; as things are, a name means
+the file it names, with no second guessing.
+
 ## Strings and Unicode
 
 Icon 9.5 strings are bytes, and a cset is a set of 256 byte values. Gcon
