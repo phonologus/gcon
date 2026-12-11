@@ -997,10 +997,11 @@ int pl_global_mouse(int *x, int *y)
 
 /* Whether there is a display, without starting SDL (which would make the
  * process an application with a Dock icon on macOS, for hidden canvases
- * too): macOS always has one; elsewhere SDL needs X or Wayland. */
+ * too): macOS and Haiku always have one (SDL draws their own windows);
+ * elsewhere SDL needs X or Wayland. */
 int pl_display(void)
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__HAIKU__)
    return 1;
 #else
    const char *x = getenv("DISPLAY"), *w = getenv("WAYLAND_DISPLAY");

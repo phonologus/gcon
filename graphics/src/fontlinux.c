@@ -27,6 +27,29 @@ static const char *generic(const char *f)
    return NULL;
 }
 
+/* classic gives the portable family standing in for a family of X's
+ * core fonts or the Mac's, which programs written for Arizona's Icon
+ * name (the IPL: helvetica, times, lucidasanstypewriter), where the
+ * system has no such font (Haiku has none of them; Sean, 2026-12-11) */
+static const char *classic(const char *f)
+{
+   static const char *const map[][2] = {
+      {"helvetica", "sans"}, {"arial", "sans"}, {"geneva", "sans"},
+      {"lucida", "sans"}, {"lucidasans", "sans"}, {"lucida sans", "sans"},
+      {"times", "serif"}, {"times new roman", "serif"},
+      {"new century schoolbook", "serif"}, {"newcenturyschlbk", "serif"},
+      {"palatino", "serif"}, {"charter", "serif"}, {"utopia", "serif"},
+      {"lucidabright", "serif"}, {"lucida bright", "serif"},
+      {"courier", "typewriter"}, {"courier new", "typewriter"},
+      {"lucidatypewriter", "typewriter"}, {"lucidasanstypewriter", "typewriter"},
+      {"lucida sans typewriter", "typewriter"}, {"monaco", "typewriter"},
+   };
+   for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
+      if (FcStrCmpIgnoreCase((const FcChar8 *)f, (const FcChar8 *)map[i][0]) == 0)
+         return map[i][1];
+   return NULL;
+}
+
 static int named(FcPattern *m, const char *object, const char *want)
 {
    FcChar8 *s;
@@ -103,13 +126,17 @@ static int lookup(const char *family, const char *style, int bold, int italic,
 /* font_lookup finds a font by a portable family, a family, a full
  * name, or a family and style as font pickers show them ("Unifont
  * Regular", "DejaVu Sans Mono Bold"), whose full name fontconfig may
- * not have (Debian's Unifont's is "Unifont"). */
+ * not have (Debian's Unifont's is "Unifont"); a classic family the
+ * system lacks (Helvetica) by its portable stand-in (sans). */
 int font_lookup(const char *family, int bold, int italic,
    char *path, int pathlen, char *psname, int pslen, char *name, int namelen)
 {
    char buf[256];
+   const char *c;
    if (lookup(family, NULL, bold, italic, path, pathlen, psname, pslen, name, namelen))
       return 1;
+   if ((c = classic(family)) != NULL)
+      return lookup(c, NULL, bold, italic, path, pathlen, psname, pslen, name, namelen);
    if (generic(family) || strlen(family) >= sizeof buf)
       return 0;
    strcpy(buf, family);

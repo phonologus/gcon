@@ -121,7 +121,10 @@ uses libdecor where it was found when built.
   (DejaVu Sans, say), `serif` and `mono` likewise. Any other font is
   named by its family (`Unifont`), its full name, or its family and
   style as font pickers show them (`Unifont Regular`, `DejaVu Sans
-  Mono Bold`); a font not found fails, as in X, and `Font` produces the
+  Mono Bold`); a font not found fails, as in X, but for the classic
+  families of X and the Mac (Helvetica, Times, Courier, the Lucidas),
+  which fall back to `sans`, `serif` and `typewriter` where the system
+  lacks them (Haiku has none); and `Font` produces the
   font found (`GCONFONTS=log` reports each). Only outline fonts are
   used: a font installed only as bitmaps (PCF: Fedora's `unifont-fonts`)
   is not found, its TrueType or OpenType files are (`unifont-ttf-fonts`).
@@ -140,7 +143,8 @@ uses libdecor where it was found when built.
 
 ## The SDL display server
 
-`gcon-graphics-sdl`, built by `./build.sh --withSDL`, opens its windows
+`gcon-graphics-sdl`, built by `./build.sh --withSDL` (and on Haiku by
+`./build.sh` alone: its windows are Haiku's own), opens its windows
 with the system's SDL3, and draws with Gcon's own rasterizer and fonts,
 as the headless server does: it needs SDL3's development files (and
 fontconfig's off macOS), and nothing else. It is not an X11 client. It
@@ -153,11 +157,12 @@ a fork of Icon 9.5 whose iconx drew with SDL3 and Blend2D.
   drawops follow X's rules: Arizona Icon's X11 pictures but for a few
   pixels at the edges of circles and arcs.
 - **Fonts are the system's own,** found through CoreText on macOS and
-  fontconfig on Linux, their TrueType and CFF outlines drawn by
+  fontconfig elsewhere (Linux, Haiku), their TrueType and CFF outlines drawn by
   stb_truetype, kerned. The portable families map to them: on macOS,
   `mono` is Menlo, `sans` Helvetica, `serif` Times and `typewriter`
   Courier. Metrics are close to X's but not identical. A font name that
-  isn't found fails, as under X; X's misc-fixed fonts (`6x13`, `7x13B`)
+  isn't found fails, as under X, but for the classic families, as the
+  Wayland server's; X's misc-fixed fonts (`6x13`, `7x13B`)
   are there by their own names.
 - **Keys:** on macOS, Option is `&meta`; `ICONSDL_META=command` makes it
   the Command key. Keypad keys report the characters they type, not
