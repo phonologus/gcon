@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1
+
+No change to the extensions. With Gcon v0.13.1, a patch of fixes for
+Haiku: the Wayland display server needs no `memfd_create`, `gcon run`
+of source needs no `/dev/fd`, and the X11 and Wayland servers link
+libnetwork there.
+
 ## 0.13.0
 
 No change to the extensions. With Gcon v0.13.0, a minor version: the

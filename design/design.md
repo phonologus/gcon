@@ -2848,6 +2848,11 @@ Next, after v0.1.0 (Sean, 2026-11-26):
   Jcon's `ast_sem`, on the branch `infer`); `gcon vet` of several
   files vets a module named beside its program in it, and prints a
   finding in a shared file once.
+  v0.13.1 (2026-12-11), a patch (Sean): Haiku, from the mailing list:
+  the Wayland server's buffers by `shm_open` where there is no
+  `memfd_create`; `gcon run` hands gcon-vm the descriptor, `-fd N`, not
+  `/dev/fd/N`; the X11 and Wayland servers link `-lnetwork` there
+  (`design/development.md`, "On other systems").
 - Next (Sean, 2026-12-05), Gcon being his own rather than Arizona's,
   but kept as close to Icon as it can be:
   - `link` stays as it is: transitive, one namespace. Go's discipline
