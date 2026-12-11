@@ -14,14 +14,16 @@
 static void usage(void) {
 	fputs("usage: gcon-vm [-progname name] program [argument ...]\n"
 	      "       gcon-vm -dis program\n"
-	      "       gcon-vm -version\n",
+	      "       gcon-vm -version\n"
+	      "a program is a file, or -fd N: an open descriptor\n",
 	      stderr);
 	exit(2);
 }
 
-/* readfile returns the contents of path, or NULL with errno set. */
-static uint8_t *readfile(const char *path, size_t *np) {
-	FILE *f = fopen(path, "rb");
+/* readfile returns the contents of path, or, where fd >= 0, of the open
+ * descriptor fd from its offset; or NULL with errno set. */
+static uint8_t *readfile(const char *path, int fd, size_t *np) {
+	FILE *f = fd >= 0 ? fdopen(fd, "rb") : fopen(path, "rb");
 	if (f == NULL)
 		return NULL;
 	Buf b = {0};
@@ -40,11 +42,12 @@ static uint8_t *readfile(const char *path, size_t *np) {
 	return b.b ? (uint8_t *)b.b : xmalloc(1);
 }
 
-/* load returns the program in the file path, a built program or an
- * encoded one, or reports why not and exits. */
-static Program *load(const char *path) {
+/* load returns the program in the file path (or the descriptor fd, where
+ * fd >= 0, path naming it), a built program or an encoded one, or reports
+ * why not and exits. */
+static Program *load(const char *path, int fd) {
 	size_t n, len;
-	uint8_t *data = readfile(path, &n);
+	uint8_t *data = readfile(path, fd, &n);
 	if (data == NULL) {
 		fprintf(stderr, "gcon-vm: %s: %s\n", path, strerror(errno));
 		exit(1);
@@ -63,6 +66,32 @@ static Program *load(const char *path) {
 		exit(1);
 	}
 	return p; /* data stays: the program's strings point into it */
+}
+
+/* loadarg loads the program argv[*i] names, a path or -fd N, and steps
+ * *i past it; NULL if there is none. gcon run passes a translated program
+ * as -fd N, a temporary file deleted at once and inherited across the
+ * exec: no path needed, so no /dev/fd (Haiku has none). */
+static Program *loadarg(int argc, char **argv, int *i, const char **name) {
+	if (*i >= argc)
+		return NULL;
+	if (strcmp(argv[*i], "-fd") == 0) {
+		if (*i + 1 >= argc)
+			return NULL;
+		char *end;
+		errno = 0;
+		long fd = strtol(argv[*i + 1], &end, 10);
+		if (errno || end == argv[*i + 1] || *end || fd < 0 || fd > INT_MAX)
+			return NULL;
+		*name = argv[*i + 1];
+		*i += 2;
+		return load(*name, (int)fd);
+	}
+	if (argv[*i][0] == '-')
+		return NULL;
+	*name = argv[*i];
+	*i += 1;
+	return load(*name, -1);
 }
 
 bool nographics;
@@ -93,8 +122,12 @@ int main(int argc, char **argv) {
 		printf("gcon-vm %s\n", GCONVM_VERSION);
 		return 0;
 	}
-	if (argc == 3 && strcmp(argv[1], "-dis") == 0) {
-		Program *p = load(argv[2]);
+	if (argc >= 3 && strcmp(argv[1], "-dis") == 0) {
+		int i = 2;
+		const char *name;
+		Program *p = loadarg(argc, argv, &i, &name);
+		if (p == NULL || i != argc)
+			usage();
 		Buf b = {0};
 		disasm(&b, p);
 		fwrite(b.b, 1, b.n, stdout);
@@ -102,20 +135,19 @@ int main(int argc, char **argv) {
 	}
 	/* Run the program with its arguments. &progname is its name as
 	 * given, as iconx's is the icode file's, unless -progname gives
-	 * another: gcon run passes a translated program as /dev/fd/N, with
-	 * the name the source would have when built. */
-	const char *progname = NULL;
+	 * another: gcon run passes a translated program as -fd N, with the
+	 * name the source would have when built. */
+	const char *progname = NULL, *name;
 	int i = 1;
 	if (argc >= 3 && strcmp(argv[1], "-progname") == 0) {
 		progname = argv[2];
 		i = 3;
 	}
-	if (i < argc && argv[i][0] != '-') {
-		Program *p = load(argv[i]);
-		nographics = !withgraphics(p);
-		builtins_init();
-		link_program(p);
-		return run_program(p, progname ? progname : argv[i], argc - i - 1, argv + i + 1);
-	}
-	usage();
+	Program *p = loadarg(argc, argv, &i, &name);
+	if (p == NULL)
+		usage();
+	nographics = !withgraphics(p);
+	builtins_init();
+	link_program(p);
+	return run_program(p, progname ? progname : name, argc - i, argv + i);
 }

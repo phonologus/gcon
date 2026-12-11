@@ -168,6 +168,8 @@ gcon-vm -dis program
 gcon-vm -version
 ```
 
+A program is a file, or `-fd N`: a descriptor open on one.
+
 `gcon run` translates a source file, writes the encoding to a temporary
-file it deletes at once, and runs `gcon-vm -progname NAME /dev/fd/N`, so
+file it deletes at once, and runs `gcon-vm -progname NAME -fd N`, so
 that `&progname` is what the built program would be called.

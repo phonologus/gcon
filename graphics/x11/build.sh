@@ -13,6 +13,8 @@
 set -eu
 cd "$(dirname "$0")"
 CC=${CC:-cc}
+netlibs=	# Haiku's sockets are libnetwork's
+case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -39,6 +41,6 @@ libs=${xlib#*|}
 mkdir -p ../bin
 # shellcheck disable=SC2086 # the flags are lists
 $CC -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -I../src $cflags \
-	-o ../bin/gcon-graphics-x11.new ../src/main.c ../src/xcolors.c xplat.c xcanvas.c xfont.c $libs -lm
+	-o ../bin/gcon-graphics-x11.new ../src/main.c ../src/xcolors.c xplat.c xcanvas.c xfont.c $libs -lm $netlibs
 mv ../bin/gcon-graphics-x11.new ../bin/gcon-graphics-x11
 echo "x11/build.sh: built bin/gcon-graphics-x11"

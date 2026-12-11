@@ -169,8 +169,20 @@ the places that know about systems by name:
   on ELF systems, `vm/build.sh`); Haiku keeps the sockets in libnetwork
   (`-lnetwork`: gcon, gcon-vm, the servers).
 
+Not by name, but found there: the Wayland server's buffers are
+`memfd_create`'s where `<sys/mman.h>` defines `MFD_CLOEXEC`, else
+`shm_open`'s, unlinked at once (Haiku, OpenBSD, NetBSD; `CFLAGS=-DGCON_NOMEMFD`
+builds that path anywhere, to test it); and `gcon run` hands gcon-vm a
+translated program as an open descriptor, `-fd N`, not `/dev/fd/N`,
+which Haiku lacks.
+
 Reported on Haiku (nightly, 2026-11) by Jason Martin, who also found
-SDL3 there needed its library directory given (`LDFLAGS`, `CFLAGS`).
+SDL3 there needed its library directory given (`LDFLAGS`, `CFLAGS`);
+the `memfd_create`, `/dev/fd` and the X11 and Wayland servers'
+`-lnetwork` on Haiku in 2026-12. On Haiku the SDL server
+(`--withSDL`) gives Haiku's own windows, tab and borders; the Wayland
+one draws none where the compositor offers no xdg-decoration and
+libdecor is not found.
 
 ## Editor support
 

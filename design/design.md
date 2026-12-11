@@ -778,7 +778,9 @@ run` hands programs to it when it is installed (`internal/run`,
   `exec`, rewound first since opening `/dev/fd/N` shares the offset on
   macOS), and run with `-progname` set to the name the program has from
   source (`vm.ProgName`). Translation errors are reported by Gcon as
-  before. Nothing is left on disk.
+  before. Nothing is left on disk. (Since 2026-12-11 gcon-vm is given
+  the descriptor itself, `-fd N`, and reads it from offset 0: Haiku has
+  no `/dev/fd`.)
 - **Unix only.** gcon-vm is POSIX C; elsewhere Gcon uses this VM.
 - **This VM stays**, in-process: the tests run it (it is the reference),
   and `gcon run` falls back to it. `TestExecVM` runs every program test

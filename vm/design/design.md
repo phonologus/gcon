@@ -391,7 +391,8 @@ the generator, which a later pass can take on.
 "Decision: gcon run uses gcon-vm"): a built program by `exec`ing
 `gcon-vm program args...`; source by translating it, writing the
 encoded program to a file deleted at once, and `exec`ing `gcon-vm
--progname name /dev/fd/N args...`, so that `&progname` is what the Go
+-progname name -fd N args...`, the descriptor itself, so no `/dev/fd`
+(Haiku has none; 2026-12-11), so that `&progname` is what the Go
 VM gives the source. Gcon finds gcon-vm through `$GCONVM`, or in its
 root's `libexec`, where `tools/install.sh` puts it; with neither, or
 `GCONVM=go`, the Go Gcon used its Go VM (both gone with the Go). The loader accepts either a built file

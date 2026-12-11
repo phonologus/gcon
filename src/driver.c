@@ -731,7 +731,8 @@ static char *progname(const char *path) {
 }
 
 /* tempprogram writes enc to a file deleted at once, returning a
- * descriptor of it that an exec'd process inherits, at offset 0. */
+ * descriptor of it that an exec'd process inherits, at offset 0
+ * (gcon-vm reads it from there: -fd N). */
 static int tempprogram(const char *enc, size_t n) {
 	const char *dir = getenv("TMPDIR");
 	Buf t = {0};
@@ -788,9 +789,11 @@ int execvm(const char *vm, const char *path, char **args, int nargs, bool dis, c
 			VPUSH(argv, "-progname");
 			VPUSH(argv, progname(path));
 		}
-		Buf fdpath = {0};
-		bufprintf(&fdpath, "/dev/fd/%d", fd);
-		VPUSH(argv, fdpath.b);
+		/* the descriptor itself, not /dev/fd/N: Haiku has no /dev/fd */
+		Buf fdnum = {0};
+		bufprintf(&fdnum, "%d", fd);
+		VPUSH(argv, "-fd");
+		VPUSH(argv, fdnum.b);
 	}
 	for (int i = 0; i < nargs; i++)
 		VPUSH(argv, args[i]);

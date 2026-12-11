@@ -199,11 +199,38 @@ static void buf_free(Buf *b)
    memset(b, 0, sizeof *b);
 }
 
+/* a file of shared memory with no name, for wl_shm: memfd_create where
+ * <sys/mman.h> has it, else (Haiku, OpenBSD, NetBSD) shm_open with a
+ * fresh name, unlinked at once. -DGCON_NOMEMFD builds the second where
+ * the first exists, to test it. */
+static int anonfile(void)
+{
+#if defined(MFD_CLOEXEC) && !defined(GCON_NOMEMFD)
+   return memfd_create("gcon-graphics", MFD_CLOEXEC);
+#else
+   static unsigned seq;
+   char name[64];
+   for (int i = 0; i < 100; i++) {
+      int fd;
+      snprintf(name, sizeof name, "/gcon-graphics-%ld-%u", (long)getpid(), seq++);
+      /* shm_open sets FD_CLOEXEC itself (POSIX) */
+      fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+      if (fd >= 0) {
+         shm_unlink(name);
+         return fd;
+      }
+      if (errno != EEXIST)
+         return -1;
+   }
+   return -1;
+#endif
+}
+
 /* a buffer of w x h device pixels, as XRGB8888 (the canvas's 0xFFRRGGBB) */
 static int buf_new(Win *win, Buf *b, int w, int h)
 {
    size_t size = (size_t)w * (size_t)h * 4;
-   int fd = memfd_create("gcon-graphics", MFD_CLOEXEC);
+   int fd = anonfile();
    struct wl_shm_pool *pool;
    if (fd < 0)
       return 0;

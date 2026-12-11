@@ -15,6 +15,8 @@
 set -eu
 cd "$(dirname "$0")"
 CC=${CC:-cc}
+netlibs=	# Haiku's sockets are libnetwork's
+case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 deps=../../deps
 want="wayland-client wayland-cursor xkbcommon fontconfig"
 found() {
@@ -52,6 +54,6 @@ $CC -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -DRFONT_LOOKUP ${decor:+-DWITH_LIBDEC
 	-o ../bin/gcon-graphics-wayland.new ../src/main.c ../src/xcolors.c wplat.c \
 	../raster/raster.c ../raster/rcanvas.c ../raster/rfont.c ../src/fontlinux.c \
 	"$tmp/xdg-shell-protocol.c" "$tmp/xdg-decoration-unstable-v1-protocol.c" \
-	$(pkg-config --libs $want $decor) -lm
+	$(pkg-config --libs $want $decor) -lm $netlibs
 mv ../bin/gcon-graphics-wayland.new ../bin/gcon-graphics-wayland
 echo "wayland/build.sh: built bin/gcon-graphics-wayland${decor:+ (with libdecor)}"
