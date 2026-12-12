@@ -1,4 +1,5 @@
-// Generates syntaxes/icon.tmLanguage.json, taking the names of the
+// Generates syntaxes/gcon.tmLanguage.json (Gcon, .gcn) and
+// syntaxes/icon.tmLanguage.json (Icon 9.5, .icn), taking the names of the
 // built-in functions from gcon's catalogue (src/builtin.inc), as
 // editors/gen.sh does for the tree-sitter queries.
 "use strict";
@@ -43,11 +44,11 @@ const literal = (quote, scope, extra = [], esc = escapes) => ({
   patterns: [esc, ...extra],
 });
 
-const grammar = {
+const gcon = {
   $schema: "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   name: "Gcon",
-  scopeName: "source.icon",
-  fileTypes: ["icn"],
+  scopeName: "source.gcon",
+  fileTypes: ["gcn"],
   patterns: [
     { include: "#comment" },
     { include: "#preprocessor" },
@@ -129,7 +130,16 @@ const grammar = {
   },
 };
 
-fs.writeFileSync(
-  path.join(__dirname, "..", "syntaxes", "icon.tmLanguage.json"),
-  JSON.stringify(grammar, null, 2) + "\n",
-);
+// Icon 9.5's: Gcon's, but for its literals $"..." and $'...' (in Icon
+// a $ before a literal is no part of it).
+const icon = JSON.parse(JSON.stringify(gcon));
+icon.name = "Icon";
+icon.scopeName = "source.icon";
+icon.fileTypes = ["icn"];
+icon.repository.expression.patterns = icon.repository.expression.patterns.filter(
+  (p) => !(p.begin && p.begin.startsWith("\\$")));
+if (icon.repository.expression.patterns.length !== gcon.repository.expression.patterns.length - 2)
+  throw new Error("Gcon's two literals not found in the grammar");
+
+for (const [file, g] of [["gcon.tmLanguage.json", gcon], ["icon.tmLanguage.json", icon]])
+  fs.writeFileSync(path.join(__dirname, "..", "syntaxes", file), JSON.stringify(g, null, 2) + "\n");

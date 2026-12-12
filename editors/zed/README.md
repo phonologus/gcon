@@ -1,6 +1,7 @@
 # Gcon for Zed
 
-Support for Gcon, a dialect of Icon 9.5 (`.gcn` files), in
+Support for Gcon, a dialect of Icon 9.5 (`.gcn` files), and Icon 9.5
+(`.icn` files), in
 [Zed](https://zed.dev):
 syntax highlighting (with Gcon's `$'...'` and `$"..."` literals, their `\[hex]`
 escapes and ranges, and built-ins), outline and bracket matching, from
@@ -9,8 +10,9 @@ diagnostics and `gcon vet` warnings, hover with documentation, go to
 definition, find references, completion, signature help, rename and
 formatting with `gcon fmt`.
 
-It is a fork of icontools' Icon extension. It claims only `.gcn` files;
-for Icon 9.5's `.icn` files, use [icon95](https://github.com/phonologus/icon95)'s.
+It has two languages, Gcon (`.gcn`) and Icon (`.icn`), on one grammar;
+`gcon lsp` reads a `.icn` file as Icon 9.5 exactly, offering none of
+Gcon's names. It is a fork of icontools' Icon extension.
 
 ## Setup
 

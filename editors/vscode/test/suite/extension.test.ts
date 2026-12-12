@@ -85,3 +85,34 @@ suite("Gcon extension", () => {
     assert.strictEqual(cfg.get("tabSize"), 3);
   });
 });
+
+suite("Icon files", () => {
+  const plain = vscode.Uri.joinPath(root, "plain.icn");
+  let doc: vscode.TextDocument;
+
+  suiteSetup(async () => {
+    doc = await vscode.workspace.openTextDocument(plain);
+    await vscode.window.showTextDocument(doc);
+  });
+
+  test(".icn files are the icon language", () => {
+    assert.strictEqual(doc.languageId, "icon");
+  });
+
+  test("gcon lsp reads them as Icon 9.5: with and uchar are names", async () => {
+    const diags = await until(() => {
+      const d = vscode.languages.getDiagnostics(plain);
+      return d.length >= 2 ? d : undefined;
+    }, "diagnostics");
+    const messages = diags.map((d) => d.message).sort().join("\n");
+    assert.strictEqual(diags.length, 2, messages);
+    assert.match(messages, /"uchar": undeclared identifier/);
+    assert.match(messages, /numeric comparison with "abc", which is not a number: run-time error 102/);
+  });
+
+  test("format on save and tab size are on for Icon by default", () => {
+    const cfg = vscode.workspace.getConfiguration("editor", { languageId: "icon" });
+    assert.strictEqual(cfg.get("formatOnSave"), true);
+    assert.strictEqual(cfg.get("tabSize"), 3);
+  });
+});

@@ -1,4 +1,4 @@
-// Tokenizes Icon with the TextMate grammar, using the same engine as
+// Tokenizes Gcon and Icon with the TextMate grammars, using the same engine as
 // VS Code (vscode-textmate with the Oniguruma regex library).
 import * as assert from "assert";
 import * as fs from "fs";
@@ -8,7 +8,8 @@ import * as tm from "vscode-textmate";
 
 const ext = path.resolve(__dirname, "..", "..", "..");
 
-async function loadGrammar(): Promise<tm.IGrammar> {
+// loadGrammar loads the grammar of lang, gcon (.gcn) or icon (.icn).
+async function loadGrammar(lang = "gcon"): Promise<tm.IGrammar> {
   const wasm = fs.readFileSync(require.resolve("vscode-oniguruma/release/onig.wasm"));
   await oniguruma.loadWASM(wasm);
   const registry = new tm.Registry({
@@ -17,9 +18,9 @@ async function loadGrammar(): Promise<tm.IGrammar> {
       createOnigString: (s: string) => new oniguruma.OnigString(s),
     }),
     loadGrammar: async () =>
-      tm.parseRawGrammar(fs.readFileSync(path.join(ext, "syntaxes", "icon.tmLanguage.json"), "utf8"), "icon.json"),
+      tm.parseRawGrammar(fs.readFileSync(path.join(ext, "syntaxes", `${lang}.tmLanguage.json`), "utf8"), `${lang}.json`),
   });
-  return (await registry.loadGrammar("source.icon"))!;
+  return (await registry.loadGrammar(`source.${lang}`))!;
 }
 
 // scopes returns, for each line, the innermost scope of each token text.
@@ -38,8 +39,9 @@ function scopes(grammar: tm.IGrammar, src: string): Map<string, string> {
 }
 
 suite("TextMate grammar", () => {
-  test("token scopes", async () => {
-    const g = await loadGrammar();
+  for (const lang of ["gcon", "icon"])
+  test(`token scopes (${lang})`, async () => {
+    const g = await loadGrammar(lang);
     const s = scopes(g, [
       "$define WIDTH 80",
       "link strings",
@@ -119,6 +121,17 @@ suite("TextMate grammar", () => {
     const g = await loadGrammar();
     const s = scopes(g, `   c := 'a..z'`);
     assert.strictEqual(s.get(".."), undefined);
+  });
+
+  test("Icon's: no $'...' or $\"...\": the $ is no part of the literal, and \\[ is the character [", async () => {
+    const g = await loadGrammar("icon");
+    const bs = "\\";
+    const s = scopes(g, `   x := $'a..z' || $"caf${bs}[e9]"`);
+    assert.strictEqual(s.get("$'"), undefined);
+    assert.strictEqual(s.get("'"), "string.quoted.single.cset.icon");
+    assert.strictEqual(s.get(".."), undefined);
+    assert.strictEqual(s.get(bs + "["), "constant.character.escape.icon");
+    assert.strictEqual(s.get(bs + "[e9]"), undefined);
   });
 
   test("a string continued with _ spans lines; otherwise it ends at the line end", async () => {

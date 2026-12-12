@@ -1,7 +1,7 @@
 {
   "name": "gcon",
   "displayName": "Gcon",
-  "description": "Gcon, a dialect of Icon 9.5 (.gcn files): highlighting, diagnostics and vet warnings, hover documentation, go to definition, references, completion, rename and formatting (gcon lsp).",
+  "description": "Gcon, a dialect of Icon 9.5 (.gcn files), and Icon 9.5 (.icn files): highlighting, diagnostics and vet warnings, hover documentation, go to definition, references, completion, rename and formatting (gcon lsp).",
   "version": "0.13.3",
   "publisher": "phonologus",
   "author": "Sean Jensen",
@@ -39,11 +39,26 @@
           ".gcn"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "icon",
+        "aliases": [
+          "Icon"
+        ],
+        "extensions": [
+          ".icn"
+        ],
+        "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
         "language": "gcon",
+        "scopeName": "source.gcon",
+        "path": "./syntaxes/gcon.tmLanguage.json"
+      },
+      {
+        "language": "icon",
         "scopeName": "source.icon",
         "path": "./syntaxes/icon.tmLanguage.json"
       }
@@ -82,7 +97,7 @@
       }
     },
     "configurationDefaults": {
-      "[gcon]": {
+      "[gcon][icon]": {
         "editor.formatOnSave": true,
         "editor.tabSize": 3,
         "editor.insertSpaces": true,

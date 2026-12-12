@@ -1,4 +1,4 @@
-// VS Code extension for Gcon (and Icon 9.5): starts gcon's language
+// VS Code extension for Gcon (.gcn) and Icon 9.5 (.icn): starts gcon's language
 // server, `gcon lsp`.
 import * as vscode from "vscode";
 import {
@@ -69,6 +69,9 @@ async function start(): Promise<void> {
     documentSelector: [
       { scheme: "file", language: "gcon" },
       { scheme: "untitled", language: "gcon" },
+      // an Icon file by its .icn name (the server chooses the language
+      // by suffix: an untitled document would be read as Gcon)
+      { scheme: "file", language: "icon" },
     ],
     initializationOptions: { ipath, icon95 },
   };

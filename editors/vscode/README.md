@@ -2,7 +2,7 @@
 
 Support for [Gcon](https://github.com/phonologus/gcon), a dialect of the
 [Icon programming language](https://www.cs.arizona.edu/icon/) version 9.5
-(`.gcn` files):
+(`.gcn` files), and for Icon 9.5 itself (`.icn` files):
 
 - syntax highlighting, with Gcon's uset literals (their `\u` escapes and
   ranges) and built-in functions;
@@ -18,9 +18,10 @@ Support for [Gcon](https://github.com/phonologus/gcon), a dialect of the
 - formatting with `gcon fmt`, on save by default.
 
 The language features come from Gcon's language server, `gcon lsp`. The
-extension is a fork of icontools' Icon extension. It claims only `.gcn`
-files; for Icon 9.5's `.icn` files, use
-[icon95](https://github.com/phonologus/icon95)'s extension.
+extension has two languages, Gcon (`.gcn`) and Icon (`.icn`, without
+Gcon's literals); `gcon lsp` reads a `.icn` file as Icon 9.5 exactly,
+offering none of Gcon's names. It is a fork of icontools' Icon
+extension.
 
 ## Requirements
 
@@ -49,7 +50,8 @@ code --install-extension gcon-0.13.3.vsix
 | `gcon.trace.server` | Trace the protocol in the Output panel. |
 
 Format on save, 3-space indentation and spaces are on by default for
-Gcon files; change them under `"[gcon]"` in your settings.
+Gcon and Icon files; change them under `"[gcon]"` or `"[icon]"` in your
+settings.
 
 ## Development
 

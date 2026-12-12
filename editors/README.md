@@ -1,6 +1,7 @@
 # Editor support
 
-Editor support for Gcon, a dialect of Icon 9.5 (`.gcn` files), around
+Editor support for Gcon, a dialect of Icon 9.5 (`.gcn` files), and for
+Icon 9.5 itself (`.icn` files), around
 Gcon's language server,
 `gcon lsp`:
 
@@ -14,9 +15,10 @@ Gcon's language server,
 
 All three are forks: of [tree-sitter-icon](https://github.com/phonologus/tree-sitter-icon)
 and of [icontools](https://github.com/phonologus/icontools)' extensions,
-which served Arizona Icon with icontools' `iconls`. They claim only
-`.gcn` files; for Icon 9.5's `.icn` files, use
-[icon95](https://github.com/phonologus/icon95)'s.
+which served Arizona Icon with icontools' `iconls`. Each extension
+has two languages, Gcon for `.gcn` files and Icon for `.icn` files,
+on the one grammar (it reads both: in Icon `with` is a name) and the
+one server, which reads a `.icn` file as Icon 9.5 exactly.
 
 None of this is needed to build or use Gcon, and `../build.sh` does not
 build it: the extensions are written in their editors' languages (Rust

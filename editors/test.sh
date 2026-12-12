@@ -39,7 +39,7 @@ bad() { echo "FAIL $*"; fail=$((fail + 1)); }
 skip() { echo "skip $*"; }
 
 # gen.sh's output is current.
-queries="tree-sitter-gcon/queries/highlights.scm zed/languages/icon/highlights.scm"
+queries="tree-sitter-gcon/queries/highlights.scm zed/languages/gcon/highlights.scm zed/languages/icon/highlights.scm"
 for q in $queries; do mkdir -p "$tmp/q/$(dirname "$q")"; cp "$here/$q" "$tmp/q/$q"; done
 "$here/gen.sh"
 for q in $queries; do
@@ -47,6 +47,13 @@ for q in $queries; do
 		cp "$tmp/q/$q" "$here/$q"
 		bad "$q: built-in functions out of date: run editors/gen.sh"
 	fi
+done
+
+# Zed's two languages, Gcon (.gcn) and Icon (.icn), share the grammar and
+# its queries: Icon's are Gcon's, file for file.
+for q in "$here"/zed/languages/gcon/*.scm; do
+	cmp -s "$q" "$here/zed/languages/icon/${q##*/}" ||
+		bad "zed: languages/icon/${q##*/} is not languages/gcon's (copy it)"
 done
 
 # The grammar.
@@ -70,7 +77,7 @@ else
 	fi
 	(cd "$g" && "$ts" test >"$tmp/test.out" 2>&1) || { bad "grammar: corpus tests"; sed 's/\x1b\[[0-9;]*m//g' "$tmp/test.out" | grep -E "✗|^Total"; }
 	sample=$root/vm/tests/programs/lib/linka.gcn
-	for q in "$g"/queries/*.scm "$here"/zed/languages/icon/*.scm; do
+	for q in "$g"/queries/*.scm "$here"/zed/languages/gcon/*.scm "$here"/zed/languages/icon/*.scm; do
 		tsq query -q -p "$g" "$q" "$sample" >/dev/null 2>"$tmp/q.err" || { bad "query ${q#"$here"/} does not compile:"; grep -i error "$tmp/q.err"; }
 	done
 	# Every Icon file: those that fail to parse, as prefix:path.

@@ -4822,3 +4822,36 @@ scope and none of Gcon's 15 functions or 6 keywords.
   grammar cannot see the suffix, and `with` is a name in Icon). The one
   documentation tree's page markers are the `--icon` build's (stage 5):
   until then every page serves both languages, as now.
+
+**Built (2026-12-12): stage 4b, one extension, two languages (Sean).**
+Each editor extension keeps its name, Gcon, and serves two languages
+on one grammar and one server: Gcon for `.gcn` and Icon for `.icn`.
+tree-sitter-gcon already reads Icon (`with` is aliased to an identifier
+where it is one), so no second grammar.
+
+- *Zed:* `languages/gcon` (renamed from `languages/icon`, which was
+  Gcon's) and `languages/icon` (name "Icon", `icn`), whose queries are
+  Gcon's, file for file (`test.sh` checks it; `gen.sh` writes both);
+  the server serves both, `language_ids` `gcon` and `icon`.
+- *VS Code:* languages `gcon` (`.gcn`) and `icon` (`.icn`), each its
+  TextMate grammar from `gen-grammar.js`: `source.gcon`, and
+  `source.icon`, Gcon's without `$"..."` and `$'...'`; format on save and
+  3-space tabs for both; the client serves `icon` documents only as
+  files (the server picks the language by suffix: an untitled document
+  would be read as Gcon). Tests: the grammar's token scopes under both,
+  and Icon's literals; an integration suite on `plain.icn` (`with` and
+  `uchar` names, vet's 102 still found).
+- `tree-sitter-gcon/failing.txt` gains `lib/ipl`'s three files that
+  fail as their originals in Arizona's tree do (stage 3), and loses
+  `literals.gcn` (`u'...'`, stage 2).
+
+*Sean's condition, for stage 5:* the `--icon` root's server must be
+Icon only. So, in the `GCON_ICON` build: `gicon lsp` (and fmt, vet)
+take `.icn` only, a `.gcn` document diagnosed "not a source file" and
+otherwise left alone (no Gcon features, no formatting); semantic tokens
+and hover never mark or document Gcon's built-ins (a `.icn` program
+already names none); the `icon95` option is refused or ignored. And the
+extensions find the server as `gcon`, else `gicon` (Zed's
+`worktree.which`; VS Code's `gcon.path` default), the Icon language
+then the only one working. Stage 5's test run includes an lsp session
+of the `--icon` root on a `.icn` and a `.gcn` file.

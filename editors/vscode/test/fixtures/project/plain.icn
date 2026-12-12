@@ -1,0 +1,5 @@
+procedure main()
+  local with
+  with := uchar(65)
+  if with = "abc" then write(with)
+end

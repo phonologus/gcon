@@ -14,7 +14,7 @@ names=$(awk '/^static const BuiltinFunc functions\[\] = \{/ { on = 1; next }
 	on && /^\};/ { exit }
 	on && !/, true\},( |$)/ { split($0, f, "\""); printf "%s\"%s\"", (n++ ? " " : ""), f[2] }' "$here/../src/builtin.inc")
 [ -n "$names" ] || { echo "gen.sh: no built-in functions in ../src/builtin.inc" >&2; exit 1; }
-for q in tree-sitter-gcon/queries/highlights.scm zed/languages/icon/highlights.scm; do
+for q in tree-sitter-gcon/queries/highlights.scm zed/languages/gcon/highlights.scm zed/languages/icon/highlights.scm; do
 	f=$here/$q
 	awk -v names="$names" '
 		/^; gen\.sh: built-in functions/ { print; print "((call_expression function: (identifier) @function.builtin)"; print "  (#any-of? @function.builtin " names "))"; skip = 1; next }
