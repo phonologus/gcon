@@ -5,7 +5,7 @@ right at home, but Gcon adds a few things of its own to the language.
 Gcon source is a file named `.gcn`. An Icon program is almost always
 a Gcon program as it is, and means what it meant under iconx: the
 same strings, the same generators, the same output. Gcon also builds
-and runs Icon 9.5 itself, `.icn` files, converted behind the scenes
+and runs Icon 9.5 itself, `.icn` files, compiled as they are written
 ([Icon 9.5 programs](icon95.md#icon-95-programs)); for Icon 9.5
 exactly there is [icon95](https://github.com/phonologus/icon95).
 

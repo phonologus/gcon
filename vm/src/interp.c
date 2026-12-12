@@ -62,7 +62,16 @@ static const struct {
 	{600, "vidget usage error"},
 };
 
+/* gconerror reports whether num is one of Gcon's own run-time errors,
+ * which Icon 9.5 has not: an Icon 9.5 program sees no text for it, as
+ * under iconx (iconprogram). */
+static bool gconerror(int num) {
+	return num == 127 || num == 128 || (num >= 156 && num <= 158) || num == 220;
+}
+
 const char *errtext(int num) {
+	if (iconprogram && gconerror(num))
+		return "";
 	for (size_t i = 0; i < sizeof errors / sizeof errors[0]; i++)
 		if (errors[i].num == num)
 			return errors[i].text;

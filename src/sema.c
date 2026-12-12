@@ -93,7 +93,8 @@ const char *sema_scope(const SemaFile *f, const char *name) {
 /* privscopes gives each .gcn file of files its private scope: a file of
  * Gcon's library its module name (gcon-vm calls gcon._stepfill by
  * name), any other its base name less .gcn, unless a library file or an
- * earlier file has it, then with #2, #3, ... */
+ * earlier file has it, then with #2, #3, ... A .icn file has none: in
+ * Icon 9.5 a name beginning with _ is as any other. */
 static void privscopes(SemaFile **files, size_t n) {
 	StrMap taken = {0};
 	for (size_t i = 0; i < n; i++) {
@@ -107,7 +108,7 @@ static void privscopes(SemaFile **files, size_t n) {
 	}
 	for (size_t i = 0; i < n; i++) {
 		SemaFile *f = files[i];
-		if (f->module)
+		if (f->module || lex_iconfile(f->path))
 			continue;
 		const char *base = strrchr(f->path, '/');
 		base = base ? base + 1 : f->path;
@@ -327,13 +328,17 @@ Symbol *sema_modglobal(Program *p, const SemaFile *f, const char *name, size_t n
 
 /* global finds a global name as the resolver's file sees it: its own
  * private names (those beginning with _) first; then the program's
- * declarations, as a declaration hides a built-in; then the built-ins,
- * Gcon's among them. */
+ * declarations, as a declaration hides a built-in; then the built-ins:
+ * Gcon's among them in a .gcn file, never in a .icn file, where they are
+ * undeclared identifiers, as in Icon 9.5. */
 static Symbol *global(Resolver *r, Token *t) {
 	Symbol *m = sema_modglobal(r->p, r->f, text(r->f, t), t->len);
 	if (m)
 		return m;
-	return sema_global(r->p, text(r->f, t), t->len);
+	Symbol *s = sema_global(r->p, text(r->f, t), t->len);
+	if (s && s->kind == S_BUILTIN && s->builtin->gcon && lex_iconfile(r->f->path))
+		return NULL;
+	return s;
 }
 
 /* ident resolves an identifier used in an expression. A preprocessor
@@ -412,6 +417,8 @@ static void expr(Resolver *r, Node *x) {
 			if (!t)
 				continue;
 			const Keyword *k = builtin_keyword(text(r->f, t), t->len);
+			if (k && k->gcon && lex_iconfile(r->f->path)) /* Gcon's, not Icon 9.5's */
+				k = NULL;
 			if (!k)
 				diag(r, t, SEV_ERROR, "invalid keyword");
 			r->info->keywords[tokindex(r->f, t)] = k;

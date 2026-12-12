@@ -1,7 +1,8 @@
 Gcon is a dialect of Icon 9.5. If you know Icon 9.5 you will feel
 right at home, but Gcon adds a few things of its own to the language.
 Gcon source is a .gcn file. Gcon also builds and runs whole programs
-of Icon 9.5, .icn files, as gcon cvt converts them (gcon help build);
+of Icon 9.5, .icn files, compiled as Icon 9.5 as they are written,
+and a Gcon program may link them (gcon help build, gcon help library);
 for Icon 9.5 exactly, there is icon95 (github.com/phonologus/icon95:
 Icon 9.5 on Gcon's runtime, display servers and tools). Gcon adds
 Unicode support:

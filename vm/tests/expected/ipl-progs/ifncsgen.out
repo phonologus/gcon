@@ -472,18 +472,6 @@ procedure Getenv(a1)
    suspend __fnc_getenv(a1)
 end
 
-procedure Gnext(a1, a2)
-   static __fnc_gnext
-   initial __fnc_gnext := proc("gnext", 0)
-   suspend __fnc_gnext(a1, a2)
-end
-
-procedure Gprev(a1, a2)
-   static __fnc_gprev
-   initial __fnc_gprev := proc("gprev", 0)
-   suspend __fnc_gprev(a1, a2)
-end
-
 procedure Iand(a1, a2)
    static __fnc_iand
    initial __fnc_iand := proc("iand", 0)
@@ -542,12 +530,6 @@ procedure Key(a1)
    static __fnc_key
    initial __fnc_key := proc("key", 0)
    suspend __fnc_key(a1)
-end
-
-procedure Kset(a1)
-   static __fnc_kset
-   initial __fnc_kset := proc("kset", 0)
-   suspend __fnc_kset(a1)
 end
 
 procedure Left(a1, a2, a3)
@@ -638,12 +620,6 @@ procedure Pos(a1)
    static __fnc_pos
    initial __fnc_pos := proc("pos", 0)
    suspend __fnc_pos(a1)
-end
-
-procedure Prefix(a1)
-   static __fnc_prefix
-   initial __fnc_prefix := proc("prefix", 0)
-   suspend __fnc_prefix(a1)
 end
 
 procedure Proc(a1, a2)
@@ -754,12 +730,6 @@ procedure Set(a1)
    suspend __fnc_set(a1)
 end
 
-procedure Sha256(a1)
-   static __fnc_sha256
-   initial __fnc_sha256 := proc("sha256", 0)
-   suspend __fnc_sha256(a1)
-end
-
 procedure Sin(a1)
    static __fnc_sin
    initial __fnc_sin := proc("sin", 0)
@@ -832,70 +802,10 @@ procedure Type(a1)
    suspend __fnc_type(a1)
 end
 
-procedure Uchar(a1)
-   static __fnc_uchar
-   initial __fnc_uchar := proc("uchar", 0)
-   suspend __fnc_uchar(a1)
-end
-
-procedure Ufull(a1)
-   static __fnc_ufull
-   initial __fnc_ufull := proc("ufull", 0)
-   suspend __fnc_ufull(a1)
-end
-
-procedure Uimage(a1)
-   static __fnc_uimage
-   initial __fnc_uimage := proc("uimage", 0)
-   suspend __fnc_uimage(a1)
-end
-
-procedure Umember(a1, a2)
-   static __fnc_umember
-   initial __fnc_umember := proc("umember", 0)
-   suspend __fnc_umember(a1, a2)
-end
-
-procedure Unext(a1, a2)
-   static __fnc_unext
-   initial __fnc_unext := proc("unext", 0)
-   suspend __fnc_unext(a1, a2)
-end
-
-procedure Uord(a1)
-   static __fnc_uord
-   initial __fnc_uord := proc("uord", 0)
-   suspend __fnc_uord(a1)
-end
-
-procedure Uprev(a1, a2)
-   static __fnc_uprev
-   initial __fnc_uprev := proc("uprev", 0)
-   suspend __fnc_uprev(a1, a2)
-end
-
 procedure Upto(a1, a2, a3, a4)
    static __fnc_upto
    initial __fnc_upto := proc("upto", 0)
    suspend __fnc_upto(a1, a2, a3, a4)
-end
-
-procedure Uset(a1)
-   static __fnc_uset
-   initial __fnc_uset := proc("uset", 0)
-   suspend __fnc_uset(a1)
-end
-
-procedure Uvalid(a1)
-   static __fnc_uvalid
-   initial __fnc_uvalid := proc("uvalid", 0)
-   suspend __fnc_uvalid(a1)
-end
-
-procedure Uwidth(a1, a2)
-   static __fnc_uwidth
-   initial __fnc_uwidth := proc("uwidth", 0)
-   suspend __fnc_uwidth(a1, a2)
 end
 
 procedure Variable(a1)

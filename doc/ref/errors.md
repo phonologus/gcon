@@ -101,7 +101,7 @@ with an error is not built. Gcon's own literals add errors of their
 own, each naming what is wrong: in a uset literal, a range without a
 character on each side, three dots, a descending range, or one that
 mixes a code point and a byte; a `\[hex]` escape without 1 to 6 hex
-digits and a closing `]`, or naming no code point; `u'...'`, `\u` and
+digits and a closing `]`, or naming no code point; `\u` and
 `\U`, which name their new forms; and a uset literal, `$"..."` string or
 `&uset` in a file that links neither `gcon` nor `unicode`.
 

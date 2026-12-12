@@ -75,8 +75,9 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 Prog *translate(const char *path, const char *src, size_t n, const Config *c, StrVec *errs);
 
 /* buildinfo gives the build information recorded in a built program:
- * gcon's version and the predefined symbols. */
-void buildinfo(const Config *c, const char ***keys, const char ***vals, size_t *n);
+ * gcon's version and the predefined symbols, and for the program whose
+ * main file is path, if it is Icon 9.5's (.icn), its language. */
+void buildinfo(const Config *c, const char *path, const char ***keys, const char ***vals, size_t *n);
 
 /* encoded returns the encoded program within data if data is a built
  * program (a file starting "#!" in which a line holding the marker is

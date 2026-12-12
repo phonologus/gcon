@@ -55,13 +55,17 @@ typedef struct Tokens {
 Tokens lex_tokenize(const char *src, size_t n);
 
 /* lex_tokenize_icon splits src as Icon 9.5 does: as lex_tokenize, but
- * with is an identifier. Only gcon cvt reads Icon 9.5 (cvt.c). */
+ * with is an identifier, and Gcon's literals ($'...', $"...")
+ * are not: a .icn file's (lex_iconfile), and gcon cvt's input. */
 Tokens lex_tokenize_icon(const char *src, size_t n);
 
 /* lex_gconfile reports whether path is named as Gcon source, a .gcn
- * file: the only files gcon reads (Icon 9.5's, .icn, are icon95's;
- * design/design.md, "Decision (Sean, 2026-12-04): Gcon links no .icn at all"). */
+ * file; lex_iconfile whether as Icon 9.5's, a .icn file. The suffix
+ * chooses the language, and nothing else does (design/design.md,
+ * "Proposed (Sean, 2026-12-12): Icon 9.5 back in Gcon's tree").
+ * A file named neither is not source. */
 bool lex_gconfile(const char *path);
+bool lex_iconfile(const char *path);
 
 /* Line positions: 1-based line, 0-based byte column of an offset. */
 typedef struct Lines {

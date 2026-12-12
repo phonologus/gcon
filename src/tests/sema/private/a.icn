@@ -1,0 +1,9 @@
+# A name beginning with _ is as any other in Icon 9.5: two files
+# declaring _f clash, and _g is one global.
+global _g
+procedure main()
+   _g := 1
+   _f()
+end
+procedure _f()
+end

@@ -273,13 +273,6 @@ static TokKind scan(Lexer *l) {
 		size_t start = l->pos;
 		while (l->pos < l->n && (isAlnum((unsigned char)l->src[l->pos]) || l->src[l->pos] == '_'))
 			l->pos++;
-		/* gcon's old uset literal, u directly followed by a cset
-		 * literal: still a uset literal token, so that its decoding
-		 * names the new form, $'...' */
-		if (l->pos - start == 1 && c == 'u' && l->pos < l->n && l->src[l->pos] == '\'') {
-			quoted(l);
-			return T_USETLIT;
-		}
 		TokKind k = tok_lookup(l->src + start, l->pos - start);
 		if (k == T_IDENT && !l->icon && l->pos - start == 4 && !memcmp(l->src + start, "with", 4))
 			return T_WITH;
@@ -289,9 +282,9 @@ static TokKind scan(Lexer *l) {
 		return number(l);
 	if (c == '"' || c == '\'')
 		return quoted(l);
-	/* gcon's literals, $'...' a uset and $"..." a string with \[hex]
-	 * escapes (in 9.5 $ before a quote is a syntax error) */
-	if (c == '$' && l->pos + 1 < l->n && (l->src[l->pos + 1] == '\'' || l->src[l->pos + 1] == '"')) {
+	/* Gcon's literals, $'...' a uset and $"..." a string with \[hex]
+	 * escapes (in Icon 9.5, $ before a quote is a syntax error) */
+	if (!l->icon && c == '$' && l->pos + 1 < l->n && (l->src[l->pos + 1] == '\'' || l->src[l->pos + 1] == '"')) {
 		l->pos++;
 		TokKind k = quoted(l);
 		return k == T_CSETLIT ? T_USETLIT : k;
@@ -315,6 +308,11 @@ Tokens lex_tokenize_icon(const char *src, size_t n) { return tokenize(src, n, tr
 bool lex_gconfile(const char *path) {
 	size_t n = path ? strlen(path) : 0;
 	return n > 4 && !strcmp(path + n - 4, ".gcn");
+}
+
+bool lex_iconfile(const char *path) {
+	size_t n = path ? strlen(path) : 0;
+	return n > 4 && !strcmp(path + n - 4, ".icn");
 }
 
 static Tokens tokenize(const char *src, size_t n, bool icon) {

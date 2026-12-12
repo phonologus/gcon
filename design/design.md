@@ -4574,3 +4574,47 @@ under "Names" above. The built program can carry it (a build
 information key), set by the front end; that belongs with stage 2.
 Nothing else in gcon-vm differs for Icon 9.5's programs, its tests or
 the IPL's.
+
+**Built (2026-12-12): stage 2, the front end's 9.5 mode.** A file's
+suffix chooses its language, at each step of the front end, and
+`gcon build`/`run` of a `.icn` program no longer goes through `cvt`
+(which stays the tool, Icon 9.5 to Gcon):
+
+- *Lexing:* a `.icn` file (`lex_iconfile`) is read by
+  `lex_tokenize_icon`: `with` an identifier, and Gcon's literals,
+  `$'...'` and `$"..."`, not literals (`$` then a quote is icont's
+  error).
+- *Naming* (`sema.c`): a `.icn` file has no private scope (a name
+  beginning `_` is as any other); Gcon's 15 functions (the catalogue's
+  flag) are undeclared identifiers in it, so locals, and Gcon's 6
+  keywords invalid, as icont finds them.
+- *The linking rule,* settled: each file by its own suffix, not
+  converted on the way in, its names and lines as written. A Gcon
+  program's `link name` finds `name.gcn` (current directory, `IPATH`,
+  Gcon's library) and then `name.icn` in the same places; an Icon 9.5
+  program `name.icn` first, as icont, then `name.gcn`, as before. This
+  reverses "Decision (Sean, 2026-12-04): Gcon links no `.icn` at all".
+  A `.gcn` file's `_x` stays private to it, a `.icn` file's is public:
+  the two are different variables (`vm/tests/programs/linkicn.gcn`).
+- *The program's language* is recorded in its build information,
+  `language: Icon 9.5`, for a `.icn` main file (a Gcon program, or one
+  built earlier, has none). gcon-vm (`iconprogram`) then shows it
+  nothing of Gcon's: `function()` and string invocation find none of
+  Gcon's 15 functions (`Builtin.gcon`), and Gcon's errors (127, 128,
+  156 to 158, 220) have no text. `ipl/progs/ifncsgen` and `irunerr`
+  now run byte for byte as icon95's recordings (accepted, `ACCEPTED`).
+  `&features` and `&version` wait on the names.
+- *The oracle:* `oracle.c` reads a `.icn` file as Icon 9.5, and
+  `oracle.sh` lost its allowance for Gcon's built-ins (icont's
+  "undeclared identifier" for them was filtered out): no differences,
+  over the corpus and two new programs (`src/tests/sema/gconnames.icn`,
+  `with` and Gcon's names in 9.5; `sema/private`, `_` names shared
+  across files and clashing, as icont): 570 programs, 443 diagnostics.
+
+With it (Sean, 2026-12-12): the old uset literal `u'...'`, kept since
+`$'...'` replaced it so as to name the new form in its error, is gone:
+`u'x'` is `u` then a cset, a syntax error, in Gcon as in Icon 9.5 (a
+note for the release). And `src/tests/cvt.sh`'s check of the port
+against `cvt` failed for `bevel.gcn`, changed by hand on 2026-12-07 (no
+cache of clones), unnoticed where `../icon` is absent (the check
+skips): the check now passes over it, as over keysyms' and vtext's.

@@ -24,8 +24,6 @@
 124  table expected
 125  list, record, or set expected
 126  list or record expected
-127  uset expected
-128  cset and uset mixed
 131  external expected
 132  incorrect external type
 133  invalid external value
@@ -38,9 +36,6 @@
 145  bad window attribute
 146  incorrect number of arguments to drawing function
 147  window attribute cannot be read or written as requested
-156  step expected
-157  kset expected under this step
-158  kset expected
 201  division by zero
 202  remaindering by zero
 203  integer overflow
@@ -57,7 +52,6 @@
 214  input/output error
 215  attempt to refresh &main
 216  external function not found
-220  position not on a boundary
 300  interrupted
 301  evaluation stack overflow
 302  memory violation

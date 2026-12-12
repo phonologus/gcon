@@ -1,0 +1,13 @@
+# A library in Icon 9.5, linked from a Gcon program (linkicn.gcn): with
+# is an identifier, uchar an undeclared local, and _shared a public
+# global (not the Gcon file's _shared, which is private to it).
+global _shared
+
+procedure icnwith(with)
+   uchar := with || "!"
+   return uchar
+end
+
+procedure icnshared()
+   return _shared
+end

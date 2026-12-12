@@ -95,6 +95,18 @@ static Program *loadarg(int argc, char **argv, int *i, const char **name) {
 }
 
 bool nographics;
+bool iconprogram;
+
+/* language reports whether p's build information records language
+ * as its language (gcon writes "Icon 9.5" for a program built from a
+ * .icn main file, nothing for a Gcon program). */
+static bool language(const Program *p, const char *language) {
+	size_t k = strlen(language);
+	for (int i = 0; i < p->ninfo; i++)
+		if (p->infokeys[i].n == 8 && !memcmp(p->infokeys[i].s, "language", 8))
+			return p->infovals[i].n == k && !memcmp(p->infovals[i].s, language, k);
+	return false;
+}
 
 /* withgraphics reports whether p was built with graphics: whether the
  * preprocessor symbols its build information records include
@@ -147,6 +159,7 @@ int main(int argc, char **argv) {
 	if (p == NULL)
 		usage();
 	nographics = !withgraphics(p);
+	iconprogram = language(p, "Icon 9.5");
 	builtins_init();
 	link_program(p);
 	return run_program(p, progname ? progname : name, argc - i, argv + i);

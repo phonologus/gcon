@@ -75,9 +75,10 @@ Confirmed against icont's own lexer on the whole corpus (see
     `$'` and `$"` through at a line's start, `$` then punctuation), and
     the rest is read as a cset or string literal. `\[hex]` is an escape
     in them alone (2026-12-01, design.md "`utf8` and `unicode`").
-  - The old uset literal, `u` directly followed by `'`, is still one
-    token, so that its decoding can report "u'...' is now written
-    $'...'"; `u 'x'` (with a blank) is `u` then a cset.
+  - The old uset literal, `u` directly followed by `'`, is gone
+    (Sean, 2026-12-12): `u'x'` is `u` then a cset, as in Icon 9.5,
+    and so a syntax error; until then it was one token, whose
+    decoding reported "u'...' is now written $'...'".
 - **Invalid characters** are skipped by icont without resetting the
   semicolon-insertion state; we emit ILLEGAL tokens with the same
   behaviour. An implicit semicolon is placed immediately before the

@@ -5,14 +5,16 @@ executable file. By default the file is named as icont names its
 output: the source file's name without ".gcn" (or ".icn"), in the
 current directory.
 
-A .icn file is the main file of a whole program in Icon 9.5, which is
-built as gcon cvt converts it, in memory: the .icn files it links and
-$includes too, linking .icn files before Gcon's library (gcon help
-library). Errors, &file, &line and tracebacks name the Icon source
-and its lines; what cvt cannot decide is the build's error. Nothing
-is written beside the sources (gcon help cvt writes .gcn files to
-keep). Gcon has no formatter, language server or vet for .icn: it
-builds and runs Icon 9.5, and is a development environment for Gcon.
+A .icn file is Icon 9.5's: the main file of a program in Icon 9.5,
+or a file a program links. Each file is compiled in its own language,
+by its suffix, as it is written: in a .icn file "with" is an
+identifier, Gcon's built-ins and keywords are not names, and a name
+beginning _ is as any other. A program whose main file is a .icn
+file is Icon 9.5's, and sees nothing of Gcon's as it runs: function()
+and string invocation find none of Gcon's functions, and Gcon's
+run-time errors have no text. Gcon has no formatter, language server
+or vet for .icn: it builds and runs Icon 9.5, and is a development
+environment for Gcon.
 
 The flags are:
 

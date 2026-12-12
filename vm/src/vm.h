@@ -222,6 +222,7 @@ struct Builtin {
 	void *cfunc;   /* a function loadfunc loaded: its C entry point */
 	bool plain;    /* a function, not a generator, restoring, or taking variables: OpCall's fast path */
 	bool plaingen; /* a generator, not restoring or taking variables: OpCall's fast path too */
+	bool gcon;      /* a function of Gcon's own, not Icon 9.5's (hidden, iconprogram) */
 };
 
 void builtins_init(void);
@@ -318,6 +319,12 @@ extern VM vm;
  * no graphics functions, open fails for a window, and &window, &x, ...
  * fail, as in Icon built without graphics (main.c). */
 extern bool nographics;
+
+/* iconprogram: the program is Icon 9.5's, built from a .icn main file
+ * (its build information's language): function() and string
+ * invocation reach none of Gcon's own functions, and Gcon's run-time
+ * errors have no text (errtext), as in Icon 9.5 (main.c). */
+extern bool iconprogram;
 
 /* newgen makes a builtin generator of the given size and next function,
  * reusing the one the call replaces if it is of the same kind. The

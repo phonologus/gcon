@@ -12,7 +12,6 @@
 #include "driver.h"
 
 #include "compile.h"
-#include "cvt.h"
 #include "ipp.h"
 #include "lit.h"
 #include "sema.h"
@@ -291,23 +290,24 @@ static char *errline(const char *file, long line, const char *msg) {
 	return b.b;
 }
 
+/* iconprog is set while front_end reads an Icon 9.5 program, one whose
+ * main file is a .icn file: its links find .icn files first. */
+static bool iconprog;
+
 /* load preprocesses and parses the source of a file known as name.
  * Each file is preprocessed on its own, from the predefined symbols, as
  * icont translates each file on its own. */
-/* An Icon 9.5 program's files, converted (cvt_program): its .icn files
- * are read as converted. NULL for a Gcon program. */
-static CvtSource *icnsrc;
-
 static Unit *load(const char *path, const char *name, const char *src, size_t n, const StrVec *incpath, int npre) {
 	Unit *u = xcalloc(1, sizeof *u);
 	u->path = xstrndup(path, strlen(path));
 	u->name = xstrndup(name, strlen(name));
-	PPOptions o = {predefined, ones, npre, incpath->v, incpath->n,
-		icnsrc ? icnsrc->source : NULL, icnsrc ? icnsrc->ctx : NULL};
+	PPOptions o = {predefined, ones, npre, incpath->v, incpath->n, NULL, NULL};
 	u->pp = ipp_preprocess(u->name, src, n, &o);
 	for (size_t i = 0; i < u->pp->errs.n; i++)
 		VPUSH(u->errs, ipp_error(&u->pp->errs.v[i]));
-	u->file = syn_parse(u->pp->src.b, u->pp->src.n);
+	/* each file in its own language, by its name's suffix: a .icn file
+	 * is Icon 9.5, wherever it is linked from */
+	u->file = lex_iconfile(u->name) ? syn_parse_icon(u->pp->src.b, u->pp->src.n) : syn_parse(u->pp->src.b, u->pp->src.n);
 	for (size_t i = 0; i < u->file->errs.n; i++) {
 		const char *file;
 		long line;
@@ -329,20 +329,19 @@ static bool hasmain(Unit *u) {
 }
 
 /* findlink returns the candidates for "link name", in search order:
- * name.gcn in the current directory, then in each
- * directory of the library path, as icont's pathfind searches for
- * name.u1: each
- * directory, with a "/" added if it lacks one, and the last component of
- * the name (common/filepart.c). */
+ * the program's own language's files first (name.gcn for a Gcon
+ * program, name.icn for an Icon 9.5 one, as icont), then the other's;
+ * for each, the current directory, then each directory of the library
+ * path, as icont's pathfind searches for name.u1: each directory, with
+ * a "/" added if it lacks one, and the last component of the name
+ * (common/filepart.c). A Gcon program so links the IPL's .icn files
+ * where Gcon's library has no port of its own. */
 static void findext(StrVec *c, const char *name, const char *ext, const StrVec *libpath);
 
 static StrVec findlink(const char *name, const StrVec *libpath) {
 	StrVec c = {0};
-	/* an Icon 9.5 program links its .icn files first, as icont, then
-	 * Gcon's (its library's ports of the IPL's) */
-	if (icnsrc)
-		findext(&c, name, ".icn", libpath);
-	findext(&c, name, ".gcn", libpath);
+	findext(&c, name, iconprog ? ".icn" : ".gcn", libpath);
+	findext(&c, name, iconprog ? ".gcn" : ".icn", libpath);
 	return c;
 }
 
@@ -370,31 +369,13 @@ static void findext(StrVec *c, const char *name, const char *ext, const StrVec *
 }
 
 Front *front_end(const char *path, const char *src, size_t n, const Config *c, StrVec *errs) {
-	/* Gcon source is a .gcn file; a whole program of Icon 9.5, from its
-	 * .icn main file, is built as gcon cvt converts it (design/design.md,
-	 * "Decision (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon
-	 * cvt"), its lines and file names its own */
-	StrVec cvterrs = {0};
-	size_t pn = strlen(path);
-	if (pn > 4 && !strcmp(path + pn - 4, ".icn")) {
-		static CvtSource cs;
-		/* what cvt cannot decide is reported once the files are read and
-		 * linked without errors of their own (a link to nothing, a syntax
-		 * error), which come first */
-		cvt_program(path, c, &cs, &cvterrs);
-		icnsrc = &cs;
-		if (!cs.source(cs.ctx, path, &src, &n)) {
-			for (size_t i = 0; i < cvterrs.n; i++) /* the main file unread */
-				VPUSH(*errs, cvterrs.v[i]);
-			Buf m = {0};
-			bufprintf(&m, "%s: not converted", path);
-			if (!errs->n)
-				VPUSH(*errs, m.b);
-			return NULL;
-		}
-	} else if (!lex_gconfile(path)) {
+	/* Gcon source is a .gcn file, Icon 9.5's a .icn file, each read in
+	 * its own language (load); the program's language is its main
+	 * file's (design/design.md, "Stage 2 built") */
+	iconprog = lex_iconfile(path);
+	if (!iconprog && !lex_gconfile(path)) {
 		Buf m = {0};
-		bufprintf(&m, "%s: not a Gcon file: Gcon reads .gcn files, and whole programs of Icon 9.5 from .icn files", path);
+		bufprintf(&m, "%s: not a source file: Gcon reads .gcn files, and Icon 9.5's .icn files", path);
 		VPUSH(*errs, m.b);
 		return NULL;
 	}
@@ -455,7 +436,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 				 * would redeclare main), so the search passes over it,
 				 * as icont passes over a source file that was never
 				 * translated to ucode. */
-				if (!strcmp(name, "gcon") || !strcmp(name, "utf8")) { /* v0.9.1's, and trunk's before .gcn */
+				if (!lex_iconfile(u->name) && (!strcmp(name, "gcon") || !strcmp(name, "utf8"))) { /* v0.9.1's, and trunk's before .gcn */
 					const char *file;
 					long line;
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
@@ -481,13 +462,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					Buf b = {0};
 					size_t cn = strlen(cands.v[m]);
 					bool icn = cn > 4 && !strcmp(cands.v[m] + cn - 4, ".icn");
-					if (icn) { /* an Icon 9.5 file of the program, converted */
-						const char *s;
-						size_t sn;
-						if (!icnsrc->source(icnsrc->ctx, cands.v[m], &s, &sn))
-							continue;
-						bufadd(&b, s, sn);
-					} else if (!readfile(cands.v[m], &b))
+					if (!readfile(cands.v[m], &b))
 						continue;
 					Buf uname = {0};
 					bufputs(&uname, name);
@@ -503,7 +478,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 					long line;
 					ipp_locate(&u->pp->map, t->offset, &file, &line);
 					Buf m = {0};
-					bufprintf(&m, "cannot resolve reference to file '%s%s'", name, icnsrc ? ".icn" : ".gcn");
+					bufprintf(&m, "cannot resolve reference to file '%s%s'", name, iconprog ? ".icn" : ".gcn");
 					VPUSH(*errs, errline(file, line, m.b));
 				} else if (found) {
 					char *af = pathabs(found->path);
@@ -517,9 +492,6 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 			}
 		}
 	}
-	if (!errs->n) /* what cvt could not decide, once nothing else is wrong */
-		for (size_t i = 0; i < cvterrs.n; i++)
-			VPUSH(*errs, cvterrs.v[i]);
 	if (errs->n)
 		return NULL;
 	SemaFile **files = xcalloc(units.n, sizeof *files);
@@ -579,13 +551,14 @@ static const char marker[] = "[gcon program follows]\n";
 
 static int cmpstrs(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
-void buildinfo(const Config *c, const char ***keys, const char ***vals, size_t *n) {
-	static const char *k[2] = {"gcon", "predefined"};
-	static const char *v[2][2]; /* with graphics, without */
+void buildinfo(const Config *c, const char *path, const char ***keys, const char ***vals, size_t *n) {
+	static const char *k[3] = {"gcon", "predefined", "language"};
+	static const char *v[2][3]; /* with graphics, without */
 	const char **w = v[c->nographics];
 	if (!w[0]) {
 		int np = npredef(c);
 		w[0] = GCON_VERSION;
+		w[2] = "Icon 9.5";
 		const char *syms[NPredefined];
 		for (int i = 0; i < np; i++)
 			syms[i] = predefined[i];
@@ -599,7 +572,10 @@ void buildinfo(const Config *c, const char ***keys, const char ***vals, size_t *
 		}
 		w[1] = b.b;
 	}
-	*keys = k, *vals = w, *n = 2;
+	/* an Icon 9.5 program says so: gcon-vm shows it nothing of Gcon's
+	 * (function(), proc, the error texts); a Gcon program, or one built
+	 * before stage 2, has no language */
+	*keys = k, *vals = w, *n = lex_iconfile(path) ? 3 : 2;
 }
 
 /* shellquote quotes s for sh. */
@@ -668,7 +644,7 @@ bool buildfile(const char *path, const char *out, const char *self, const Config
 		return false;
 	const char **k, **v;
 	size_t ni;
-	buildinfo(c, &k, &v, &ni);
+	buildinfo(c, path, &k, &v, &ni);
 	Buf enc = {0};
 	const char *err = encode(prog, k, v, ni, &enc);
 	if (err) {
@@ -773,7 +749,7 @@ int execvm(const char *vm, const char *path, char **args, int nargs, bool dis, c
 		const char **k = NULL, **v = NULL;
 		size_t ni = 0;
 		if (!dis)
-			buildinfo(c, &k, &v, &ni);
+			buildinfo(c, path, &k, &v, &ni);
 		Buf enc = {0};
 		const char *err = encode(prog, k, v, ni, &enc);
 		if (err) {

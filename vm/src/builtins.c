@@ -159,6 +159,14 @@ Builtin *unsupported(Str name) { return memo(&unsupmemo, name, mkunsup); }
 
 Builtin applyop = {.name = "!", .key = "", .table = BuiltinApply, .arity = -1};
 
+/* Gcon's own functions, which an Icon 9.5 program does not see
+ * (Builtin.gcon, iconprogram): the catalogue's (src/builtin.inc) marked
+ * Gcon's. */
+static const char *const gconfns[] = {
+	"gnext", "gprev", "kset", "prefix", "sha256", "uchar", "ufull", "uimage",
+	"umember", "unext", "uord", "uprev", "uset", "uvalid", "uwidth",
+};
+
 /* ---- Arity and argument adjustment (names.go) ---- */
 
 static const struct {
@@ -238,6 +246,9 @@ static int oparity(Builtin *b) {
 static void setadjust(Builtin *b) {
 	b->arity = -1;
 	if (b->table == BuiltinFunction) {
+		for (size_t i = 0; i < sizeof gconfns / sizeof gconfns[0]; i++)
+			if (!strcmp(gconfns[i], b->name))
+				b->gcon = true;
 		for (size_t i = 0; i < sizeof funcarity / sizeof funcarity[0]; i++)
 			if (!strcmp(funcarity[i].name, b->name)) {
 				int ar = funcarity[i].arity;
@@ -259,9 +270,11 @@ static void setadjust(Builtin *b) {
 		b->adjmode = AdjExact, b->adjn = k;
 }
 
-/* findname finds a function by a name made at run time. */
+/* findname finds a function by a name made at run time: in an Icon 9.5
+ * program, none of Gcon's own (iconprogram). */
 static Builtin *findname(const char *name, size_t n) {
-	return findfn(name, n);
+	Builtin *b = findfn(name, n);
+	return b && b->gcon && iconprogram ? NULL : b;
 }
 
 /* globalproc finds the procedure, function or record constructor the
@@ -447,7 +460,8 @@ GENFN(f_function) {
 	g->b = gcnew((size_t)nfns * sizeof *g->b, T_RAW); /* static builtins */
 	int m = 0;
 	for (int i = 0; i < nfns; i++)
-		g->b[m++] = fntab[i];
+		if (!(fntab[i]->gcon && iconprogram)) /* Icon 9.5's only, for an Icon 9.5 program */
+			g->b[m++] = fntab[i];
 	g->n = m;
 	if (m > 0)
 		qsort(g->b, (size_t)m, sizeof *g->b, cmpfn);

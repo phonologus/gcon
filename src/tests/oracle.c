@@ -47,8 +47,7 @@
  *   oracle semanorm         a filter: icont's name-resolution messages
  *                           from its diagnostics, sorted, without those
  *                           for built-ins this icont lacks (graphics),
- *                           which it calls undeclared (Gcon's are
- *                           names only in a file that links gcon)
+ *                           which it calls undeclared
  *   oracle build FILE SYMS  the file preprocessed (as in sema), parsed,
  *                           resolved and compiled: its errors, one a
  *                           line, as icont reports them
@@ -77,6 +76,12 @@
 
 static Buf out;
 static File *pf;
+
+/* parse parses a file named name in its language: a .icn file as Icon
+ * 9.5, any other as Gcon (self/tests/parse.sh's .gcn files). */
+static File *parse(const char *name, const char *src, size_t n) {
+	return lex_iconfile(name) ? syn_parse_icon(src, n) : syn_parse(src, n);
+}
 
 static Buf readfile(const char *name) {
 	FILE *f = fopen(name, "rb");
@@ -748,7 +753,7 @@ static int semacheck(int n, char **names, char *symstr) {
 		files[i] = xcalloc(1, sizeof *files[i]);
 		files[i]->path = names[i];
 		files[i]->preprocessed = true;
-		files[i]->syn = syn_parse(pps[i]->src.b, pps[i]->src.n);
+		files[i]->syn = parse(names[i], pps[i]->src.b, pps[i]->src.n);
 	}
 	Program *p = sema_program(files, (size_t)n, true);
 	SemaInfo **infos = xcalloc((size_t)n, sizeof *infos);
@@ -923,7 +928,7 @@ static int buildcheck(const char *name, char *symstr) {
 	int nerr = 0;
 	for (size_t k = 0; k < r->errs.n; k++, nerr++)
 		printf("%s\n", ipp_error(&r->errs.v[k]));
-	File *f = syn_parse(r->src.b, r->src.n);
+	File *f = parse(name, r->src.b, r->src.n);
 	for (size_t k = 0; k < f->errs.n; k++, nerr++) {
 		const char *file;
 		long line;
@@ -963,7 +968,7 @@ static _Noreturn void usage(void) {
 
 static void load(const char *name) {
 	Buf b = readfile(name);
-	pf = syn_parse(b.b, b.n);
+	pf = parse(name, b.b, b.n);
 }
 
 int main(int argc, char **argv) {

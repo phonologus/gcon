@@ -246,8 +246,6 @@ static void upiece(Piece p, int32_t *v, bool *cp) {
 static void ubit(LitUset *u, int b) { u->bits[b >> 6] |= (uint64_t)1 << (b & 63); }
 
 LitError *lit_uset(const char *tok, size_t n, LitUset *out) {
-	if (n >= 3 && tok[0] == 'u')
-		return errorf("u'...' is now written $'...'");
 	if (n < 3 || tok[0] != '$')
 		return errtok("malformed literal ", tok, n);
 	Pieces ps;

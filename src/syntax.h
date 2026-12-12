@@ -154,7 +154,7 @@ typedef struct File {
 File *syn_parse(const char *src, size_t n);
 
 /* syn_parse_icon parses Icon 9.5 source, in which with is an
- * identifier (lex_tokenize_icon): gcon cvt's input. */
+ * identifier (lex_tokenize_icon): a .icn file, and gcon cvt's input. */
 File *syn_parse_icon(const char *src, size_t n);
 
 /* syn_children calls f for each child of n, a token or a node (the

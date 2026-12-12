@@ -1,0 +1,16 @@
+# linkicn: a Gcon program links a .icn file (lib/icnlib.icn), compiled
+# as Icon 9.5, where with and uchar are names; Gcon's uchar is still a
+# built-in in this file. This file's _shared is private to it, as any
+# _ name in a .gcn file: the .icn file's public _shared is another
+# variable, which stays &null.
+link icnlib
+
+global _shared
+
+procedure main()
+   write(icnwith("hello"))
+   _shared := "mine"
+   write(image(icnshared()))
+   write(uchar(65))
+   write(&file)
+end

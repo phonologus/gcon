@@ -112,14 +112,15 @@ if [ -d "$ipl" ]; then
 		echo "FAIL the IPL: status $s"
 		head -5 "$tmp/ipl.err"
 	fi
-	# the hand port: the port's provenance block, and keysyms' and
-	# vtext's _X_KEYSYMS, are its own
+	# the hand port: the port's provenance block, keysyms' and vtext's
+	# _X_KEYSYMS, and bevel's change (2026-12-07: no cache of clones),
+	# are its own
 	(cd "$here/lib/gcon" && find . -name '*.gcn' ! -name gcon.gcn ! -name unicode.gcn | sort) >"$tmp/port"
 	nport=0
 	while read -r f; do
 		f=${f#./}
 		src=$(find "$tmp/ipl/procs" "$tmp/ipl/gprocs" "$tmp/ipl/gincl" -name "${f##*/}" | head -1)
-		case $f in gincl/keysyms.gcn | gprocs/vtext.gcn) continue ;; esac
+		case $f in gincl/keysyms.gcn | gprocs/vtext.gcn | gprocs/bevel.gcn) continue ;; esac
 		nport=$((nport + 1))
 		if [ -z "$src" ] || diff "$src" "$here/lib/gcon/$f" | grep '^[<>]' |
 			grep -v -e "^> #   Gcon's port" -e '^> #   [a-z/]*\.icn, from Icon 9\.5' -e '^> #$' -e '^> ####' | grep -q .; then

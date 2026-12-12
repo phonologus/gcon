@@ -1,0 +1,4 @@
+global _g
+procedure _f()
+   write(_g)
+end
