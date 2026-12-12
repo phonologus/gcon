@@ -4692,3 +4692,67 @@ cardbits.icn's notices, as icon95's did.
   Gcon's functions and errors, so `ifncsgen` and `irunerr` keep their
   Gcon runs as `NAME.gcn.out`, compared under `CVT` (stage 2's commit
   left `cvt.sh` failing on them: its run came before the acceptance).
+
+**Proposed (Sean, 2026-12-12): `./build.sh --icon`, the pure Icon
+build.** Carl asked the list that icon95 not be retired: it is Icon,
+identically, a carrying forward of it, and fixing bugs does not change
+the language; Todd would drop the name (above). Sean's answer to both:
+one source, two builds. `./build.sh` builds Gcon as now, both
+languages by suffix (Gcon and Icon, Jekyll and Hyde), the default;
+`./build.sh --icon` builds from the same checkout a root that is an
+implementation of Icon 9.5 and nothing else, for whoever wants an
+alternative reference implementation of Icon. It replaces stage 5's
+closing of icon95 with a configuration, and option 2 of the reply to
+Carl (an exported pure-Icon tree) with no second tree at all: nothing
+is copied or renamed (the renaming that damaged icon95's `pdco.icn`
+cannot happen), one version, one test run of both.
+
+What `--icon` changes, all of it in the build or behind one switch
+(the C's `GCON_ICON`, defined by `build.sh --icon`), none of it in the
+language or the runtime:
+
+- *The runtime:* nothing. gcon-vm runs icon95's suites (stage 1) and
+  shows an Icon program nothing of Gcon's (stage 2's `iconprogram`), so
+  the `--icon` root has the same gcon-vm; icon95's cull of Gcon's code
+  stays untaken (the code is unreachable from a `.icn` program).
+- *The front end:* the command reads only `.icn` files: a `.gcn`
+  file is "not a source file"; the messages name Icon alone; the
+  commands that exist only for Gcon go (`cvt`; `vet -icon95`, which
+  `vet` of a `.icn` file makes moot).
+- *The library:* the search paths leave out `lib/gcon` (and its
+  `gprocs`, `gincl`): links find `IPATH` and then `lib/ipl` only, as
+  under icont, and no program links `gcon.gcn`. So a program gets the
+  IPL's own files, Arizona's `bevel.icn` and not Gcon's changed port,
+  as a purist would want; `lib/gcon` is not installed.
+- *bin:* `colrbook` ... `vib` built from `lib/ipl` (gprogs, gpacks/vib),
+  vib writing `.icn` and building its prototypes with the command
+  (patch.sh's BUILDPROTO), not from `progs`.
+- *Documentation:* the Icon pages only. The reference's entries already
+  mark Gcon's (the catalogue's flag; "Gcon:" notes); each page of
+  `doc/` gets a marker (Gcon's, Icon's, or both), `gcon doc -build`
+  leaving Gcon's out under `--icon`, as `gcon help` its Gcon pages and
+  paragraphs (`src/help/*.txt`, split or marked the same way).
+- *The tools:* `fmt`, `lsp` and `vet` for `.icn` (stage 4 builds them
+  for both builds); the Icon editor extension serves either root.
+- *Tests:* icon95's suites move into gcon (its programs, expected and
+  conformance runs as Icon, already gcon's own for `.icn`; its doc,
+  help and fmt goldens for the `--icon` root), and a script builds a
+  `--icon` root into a scratch directory and runs them there, as
+  `vmbuilds.sh` runs its builds: without it the pure build drifts.
+
+To decide (Sean):
+
+1. The command's name in a `--icon` root: `gcon` (one command, as
+   decided; `&version` already says "Gcon v... (Icon Language Version
+   9.5)") or `icon95` (Carl's view; the one point where Carl's and
+   Todd's views part). Whichever, one source of version: build.sh's.
+2. `&features` in the `--icon` root: "Gcon graphics" (the
+   implementation's feature, as "X Windows" was iconx's) or a name of
+   its own; `_GCON_GRAPHICS` likewise.
+3. icon95's repository: archived with a notice that the pure Icon
+   build is now `./build.sh --icon` in gcon (and the list told), once
+   that build and its tests exist.
+
+The stages after 3 become: 4, the tools for `.icn` (as before); 5, the
+`--icon` build and its test run; 6, icon95 closed by that notice.
+Versions are Sean's.
