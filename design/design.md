@@ -4924,3 +4924,12 @@ Stage 6 (icon95's repository) stays Sean's, as do the versions.
 `.icn`, `./build.sh --gicon`), `&version`'s new form and `u'...'` gone.
 Carl is content with the `--gicon` build; Sean retires icon95 (stage 6:
 its repository closed by a notice pointing here).
+
+**Open (Sean, 2026-12-12): the `loadfunc` API.** Carl Sturtivant is
+drafting a design outline for extensions to the C interface of
+`loadfunc` (today Icon 9.5's `icall.h`, `vm/include`, tested by
+`vm/tests/loadfunc.sh`), for gcon and gicon alike, off the list and
+unhurried. Nothing waits on it; until his outline comes and Sean
+decides, the interface stays as it is, and a change to it is a
+decision for then, not a side effect of other work (design before
+code). It touches both builds equally: the runtime is one.
