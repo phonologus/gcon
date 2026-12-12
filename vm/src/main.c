@@ -94,6 +94,26 @@ static Program *loadarg(int argc, char **argv, int *i, const char **name) {
 	return load(*name, -1);
 }
 
+/* fpath_root appends the root's lib (gcon-vm is ROOT/libexec/gcon-vm)
+ * to FPATH, where the IPL's cfunc.icn finds libcfunc.so, as iconx
+ * appends its own bin (imain.r). */
+static void fpath_root(void) {
+	char self[PATH_MAX];
+	if (!selfexe(self))
+		return;
+	char *s = strrchr(self, '/');
+	if (!s)
+		return;
+	*s = 0; /* ROOT/libexec */
+	if (!(s = strrchr(self, '/')))
+		return;
+	strcpy(s, "/lib"); /* ROOT/lib */
+	const char *p = getenv("FPATH");
+	Buf b = {0};
+	bufprintf(&b, "%s %s", p ? p : ".", self);
+	setenv("FPATH", b.b, 1);
+}
+
 bool nographics;
 bool iconprogram;
 
@@ -155,6 +175,7 @@ int main(int argc, char **argv) {
 		progname = argv[2];
 		i = 3;
 	}
+	fpath_root();
 	Program *p = loadarg(argc, argv, &i, &name);
 	if (p == NULL)
 		usage();

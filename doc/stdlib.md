@@ -15,6 +15,6 @@ Gcon](ipl/index.md): 42 files (`strings`, `lists`, `options`, `io`,
 comments, which document them. A program links them as an Icon program
 links the IPL's; their one change is that `_Vbomb`, private by its
 name, is `Vbomb`. These are the first list for the standard library.
-The rest of the IPL is Icon 9.5's, in [Arizona's
-repository](https://github.com/gtownsend/icon), and runs under
-[icon95](https://github.com/phonologus/icon95).
+The IPL itself is in the root too, as Arizona ships it, in `lib/ipl`
+([where linked files are found](help/library.md)): Icon 9.5, which a
+Gcon program links where `lib/gcon` has no port of the name.

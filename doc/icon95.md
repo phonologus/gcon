@@ -15,8 +15,9 @@ toolchain.
 
 `gcon build prog.icn` and `gcon run prog.icn` build a program of
 Icon 9.5: `prog.icn`, the files it links (`.icn` files first, in
-the current directory, then on `IPATH`, so Arizona's Icon Program
-Library links as it is; then Gcon's library, its ports of the IPL's
+the current directory, then on `IPATH`, then the Icon Program
+Library the root ships, `lib/ipl`, as it is; then Gcon's library, its
+ports of the IPL's
 files among them) and the files they `$include`. Each file is
 compiled in its own language, by its suffix, as it is written: in
 a `.icn` file `with` is an identifier, Gcon's built-ins and
@@ -145,6 +146,9 @@ see:
   (`colrbook`, `colrpick`, `fontpick`, `palette`, `vib`, `wevents`,
   `xgamma`) are ported to Gcon, in `progs`, and built into the root's
   `bin`; `vib` writes Gcon (`.gcn` files, and builds its prototypes
-  with `gcon build`). The rest of the IPL, its C functions (`link
-  cfunc`) among it, is in [Arizona's
-  repository](https://github.com/gtownsend/icon); icon95 ships it.
+  with `gcon build`). The IPL itself, as Arizona ships it, is in
+  `lib/ipl`, its C functions (`link cfunc`) built into
+  `lib/libcfunc.so`: its procedures and include files, and the
+  sources of those programs, which `gcon build` builds as they are.
+  The rest (its other programs, packages and data) is in [Arizona's
+  repository](https://github.com/gtownsend/icon).

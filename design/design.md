@@ -4618,3 +4618,77 @@ note for the release). And `src/tests/cvt.sh`'s check of the port
 against `cvt` failed for `bevel.gcn`, changed by hand on 2026-12-07 (no
 cache of clones), unnoticed where `../icon` is absent (the check
 skips): the check now passes over it, as over keysyms' and vtext's.
+
+**Names, Todd's notes (mailing list, 2026-12-12).** Todd Proebsting,
+speaking for himself, not for Ralph: he never names an Icon derivative
+beginning "Icon", to keep his promise to Ralph, and would rather no
+one did. There is one Icon, defined by its legacy implementation
+(where the book and icont differ, icont rules: `[()]` is `[]` under
+icont, though the book implies `[&null]`; gcon agrees with icont, in
+both languages, since v0.13.0). A language that adds to Icon, Unicode
+say, is a new language and wants a new name; "Icon with Unicode
+extensions" describes it well, "Unicode Icon" goes too far. Calling
+the Icon part "Icon95" he finds redundant and confusing, though
+informal names ("Icon 9.5", "classic Icon", "Arizona Icon") are fine
+for avoiding confusion, and a flag such as `--icon95` is fine, being a
+flag. And a story: he proposed to Ralph an exclusive alternation for
+Jcon, `e1 ~| e2` (all of e1's values if it produces any, else all of
+e2's); Ralph said there would be no more additions to Icon, and that
+his support for Jcon as an implementation of Icon would cool if it
+diverged. Todd now thinks Ralph right: no one need ask "which Icon?"
+about semantics.
+
+This fits what Gcon already is: a language of its own name, which
+runs Icon, by suffix, exactly. Proposed (Claude, for Sean), to follow:
+
+- "icon95" goes as a *name*, everywhere it names something: the
+  language is Icon, its version 9.5 (as `&version` will say, `Icon
+  Language Version 9.5`); `gcon vet -icon95` becomes `-icon`; the help
+  topic `icon95` and page `icon95.md` ("Differences from Icon 9.5")
+  become `icon`; `_ICON95_GRAPHICS` leaves with icon95's repository.
+- In prose, "Icon 9.5" where the version matters, else "Icon"; never
+  "Gcon is Icon" nor "Icon with ..." as a name. "A dialect of Icon
+  9.5" (Sean's framing) stays: it says where Gcon comes from, not what
+  it is called.
+- The `.icn` editor extension: it serves Icon itself, not a
+  derivative, so "Icon" in its name describes, not claims; its
+  publisher is Gcon's, and its description says Gcon's tools serve it.
+- icon95's closing notice (stage 5) says Icon programs now run on Gcon,
+  as `.icn` files, exactly.
+
+**Built (2026-12-12): stage 3, the IPL vendored.** `lib/ipl` is what
+icon95 shipped of the IPL (procs, gprocs, incl, gincl; gprogs and
+gpacks/vib, the programs Arizona's BuildBin builds; cfuncs), copied
+from `../icon` by `tools/ipl/update.sh` (icon95's) with `UPSTREAM`
+(the commit, each file's SHA-256), and changed only by
+`tools/ipl/patch.sh`: the key names under `_X_KEYSYMS` for
+`_GCON_GRAPHICS`, vib's prototypes by `gcon build`, and fpoll.c on
+Haiku (icon95 made that one by hand; here it is a patch, three lines,
+each marked "gcon:"). `NOTICE` names the changes and carries
+cardbits.icn's notices, as icon95's did.
+
+- `tools/ipl/check.sh`, run by `build.sh`, fails the build where a
+  file differs from `UPSTREAM` and is not listed as patched. It would
+  have caught what it found at once in icon95: the divorce's renaming
+  had made the IPL's `GconjPDCO` (generalized conjunction) and
+  `Gconj_` into `icon95jPDCO` and `icon95j_` (icon95 ebd0900, with the
+  same check).
+- The search paths: `lib/ipl/procs` and `gprocs` after `lib/gcon` and
+  its `gprocs` (`cfg_libpath`), `lib/ipl/incl` and `gincl` after
+  `lib/gcon/gincl`, the g directories not with `-nographics`. The
+  order of languages (stage 2's `findlink`) does the rest: an Icon 9.5
+  program links the IPL's `graphics.icn` and never Gcon's port; a Gcon
+  program the port, and the IPL's file only where no port exists.
+- The C functions: `build.sh` builds `lib/ipl/cfuncs` into
+  `lib/libcfunc.so` (icon95's way), and gcon-vm adds the root's `lib`
+  to `FPATH` (`fpath_root`, icon95's), where `cfunc.icn` finds it:
+  `cfuncs` and `extlvals` now pass the conformance suite (88 of 89; the
+  89th, `ilib`, seeds `&random` from the clock, vm/design/design.md).
+- `bin/colrbook` ... `bin/vib` are still built from `progs`, Gcon's
+  ports (vib writing `.gcn`); the IPL's sources in `lib/ipl/gprogs` and
+  `gpacks/vib` build as they are, as Icon (vib writing `.icn`), for
+  whoever wants them. Which the root's `bin` holds is Sean's to say.
+- `vm/tests/expected.sh` under `CVT`: a program converted to Gcon shows
+  Gcon's functions and errors, so `ifncsgen` and `irunerr` keep their
+  Gcon runs as `NAME.gcn.out`, compared under `CVT` (stage 2's commit
+  left `cvt.sh` failing on them: its run came before the acceptance).

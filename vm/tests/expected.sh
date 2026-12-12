@@ -31,6 +31,9 @@
 # instead, writing .gcn files, with the IPL's procs and incl it links,
 # and the .gcn files built; the names of the sources in what they
 # print, .gcn, are read as .icn (src/tests/cvt.sh).
+# A program whose run as Gcon differs from its run as Icon (it shows
+# Gcon's functions or errors) has that run recorded as NAME.gcn.out
+# (and NAME.gcn.err), which CVT compares with instead.
 #
 # Needs gcon ($GCON, or built from $GCONSRC, default this checkout).
 set -u
@@ -142,14 +145,19 @@ while read -r f; do
 			echo "FAIL $f: not built"
 			continue
 		fi
-		if cmp -s "$e.out" "$tmp/c.out" && cmp -s "$e.err" "$tmp/c.err"; then
+		eo=$e.out ee=$e.err
+		if [ "${CVT:-}" ]; then
+			[ -f "$e.gcn.out" ] && eo=$e.gcn.out
+			[ -f "$e.gcn.err" ] && ee=$e.gcn.err
+		fi
+		if cmp -s "$eo" "$tmp/c.out" && cmp -s "$ee" "$tmp/c.err"; then
 			pass=$((pass + 1))
 		else
 			fail=$((fail + 1))
 			echo "FAIL $f"
 			if [ "${VERBOSE:-}" ]; then
-				diff -a "$e.out" "$tmp/c.out" | head -"$VERBOSE"
-				diff -a "$e.err" "$tmp/c.err" | head -"$VERBOSE"
+				diff -a "$eo" "$tmp/c.out" | head -"$VERBOSE"
+				diff -a "$ee" "$tmp/c.err" | head -"$VERBOSE"
 			fi
 		fi
 		;;

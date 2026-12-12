@@ -223,7 +223,9 @@ static StrVec envpath(const char *name) {
 
 
 /* cfg_libpath: $IPATH, then lib/gcon and lib/gcon/gprocs, gcon's own
- * library (its procedures and the IPL's ported). With -nographics,
+ * library (its procedures and the IPL's ported), then lib/ipl/procs
+ * and lib/ipl/gprocs, the IPL as it is (lib/ipl/README; a program
+ * finds its own language's files first, findlink). With -nographics,
  * not the gprocs: linking a graphics file is an error found when the
  * program is translated, not when it runs. */
 StrVec cfg_libpath(const Config *c) {
@@ -232,15 +234,25 @@ StrVec cfg_libpath(const Config *c) {
 		VPUSH(v, pathjoin(c->root, "lib/gcon"));
 		if (!c->nographics)
 			VPUSH(v, pathjoin(c->root, "lib/gcon/gprocs"));
+		VPUSH(v, pathjoin(c->root, "lib/ipl/procs"));
+		if (!c->nographics)
+			VPUSH(v, pathjoin(c->root, "lib/ipl/gprocs"));
 	}
 	return v;
 }
 
-/* cfg_includepath: $LPATH, then lib/gcon/gincl (not with -nographics). */
+/* cfg_includepath: $LPATH, then lib/gcon/gincl, then the IPL's
+ * lib/ipl/incl and lib/ipl/gincl (the g directories not with
+ * -nographics). */
 StrVec cfg_includepath(const Config *c) {
 	StrVec v = envpath("LPATH");
-	if (c->root && !c->nographics)
-		VPUSH(v, pathjoin(c->root, "lib/gcon/gincl"));
+	if (c->root) {
+		if (!c->nographics)
+			VPUSH(v, pathjoin(c->root, "lib/gcon/gincl"));
+		VPUSH(v, pathjoin(c->root, "lib/ipl/incl"));
+		if (!c->nographics)
+			VPUSH(v, pathjoin(c->root, "lib/ipl/gincl"));
+	}
 	return v;
 }
 

@@ -39,6 +39,10 @@ Running programs (gcon-vm):
 		the size of the evaluation stack, in words, as iconx's
 		(default 1000000). A program that recurses deeper than it
 		allows stops with run-time error 301.
+	FPATH
+		directories, separated by spaces, where the IPL's cfunc.icn
+		finds its C functions (libcfunc.so; loadfunc), as iconx's:
+		gcon-vm adds the root's lib, which holds them.
 	GCONGRAPHICS
 		the display server to start, instead of the gcon-graphics
 		beside gcon-vm: libexec/gcon-graphics-x11, say (gcon doc

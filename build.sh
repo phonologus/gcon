@@ -14,6 +14,7 @@
 #                          (colrbook colrpick fontpick palette wevents
 #                          xgamma vib), ported to Gcon in progs
 #   doc/html               the documentation as HTML (gcon doc -build)
+#   lib/libcfunc.so        the IPL's C functions (lib/ipl/cfuncs)
 #
 #   ./build.sh [--withCocoa] [--withWayland] [--withX11] [--withSDL]
 #
@@ -175,6 +176,31 @@ if bin/gcon doc -build; then
 else
 	echo "build.sh: doc/html not built: see the problems above (gcon doc -check)" >&2
 fi
+
+# lib/ipl as tools/ipl/update.sh copied it, with only patch.sh's changes
+sh tools/ipl/check.sh || exit 1
+
+# The C functions of the IPL (lib/ipl/cfuncs), as Arizona builds them
+# into its bin, into lib/libcfunc.so, against gcon's icall.h; gcon-vm
+# puts the root's lib on FPATH, where the IPL's cfunc.icn finds it.
+cfuncs="bitcount external files fpoll internal lgconv osf pack ppm process tconnect"
+ctmp=$(mktemp -d)
+# a function that does not compile here is left out, and said so: fpoll
+# reads its FILE's buffer as each C library keeps it, and a library
+# it does not know leaves it out
+for f in $cfuncs; do
+	if ! ${CC:-cc} -O2 -fPIC -w ${CFLAGS:-} -Ivm/include -c -o "$ctmp/$f.o" lib/ipl/cfuncs/$f.c 2>"$ctmp/$f.err"; then
+		echo "build.sh: lib/ipl/cfuncs/$f.c does not compile here: left out of lib/libcfunc.so" >&2
+		sed 's/^/  /' "$ctmp/$f.err" | head -5 >&2
+	fi
+done
+case "$(uname -s)" in
+Darwin*) ${CC:-cc} -bundle -undefined dynamic_lookup -o lib/libcfunc.so.new "$ctmp"/*.o ;;
+*) ${CC:-cc} -shared -fPIC -o lib/libcfunc.so.new "$ctmp"/*.o $netlibs ;;
+esac
+rm -rf "$ctmp"
+mv lib/libcfunc.so.new lib/libcfunc.so
+echo "built lib/libcfunc.so"
 
 # The programs Arizona's ipl/BuildBin builds into its bin, ported to Gcon
 # in progs: built by gcon into the root's bin.

@@ -8,14 +8,16 @@ A declaration "link name" links the first found of:
 	name.gcn in the current directory
 	name.gcn in each directory of IPATH
 	Gcon's library: lib/gcon, then lib/gcon/gprocs
+	the Icon Program Library: lib/ipl/procs, then lib/ipl/gprocs
 	name.icn in the same places, in the same order
 
 In a program of Icon 9.5 (a .icn main file: gcon help build), name.icn
-comes first, as icont links, then name.gcn: so Arizona's Icon Program
-Library, on IPATH, is linked as it is, and Gcon's ports of its files
-are found where it is not. A Gcon program links a .icn file where no
-.gcn file of the name is found: each file is compiled in its own
-language (gcon help build).
+comes first, as icont links, then name.gcn: so the Icon Program
+Library (lib/ipl, or Arizona's on IPATH) is linked as it is, and
+Gcon's ports of its files are found only where it has no file of
+the name. A Gcon program links a .icn file where no .gcn file of
+the name is found: each file is compiled in its own language (gcon
+help build).
 
 A file that declares main is passed over: it is a program, not a
 library. Gcon links from source, so no .u1 or .u2 files are needed or
@@ -29,6 +31,7 @@ A directive "$include file" includes the first found of:
 	file, as named (relative to the current directory)
 	file in each directory of LPATH
 	Gcon's include files: lib/gcon/gincl
+	the IPL's include files: lib/ipl/incl, then lib/ipl/gincl
 
 IPATH and LPATH hold directories separated by spaces or colons, as
 icont's do. "gcon env" prints both search paths in full.
@@ -46,7 +49,15 @@ ipl): strings, lists, options, io, numbers and the rest of the
 procedures in lib/gcon, the graphics procedures (graphics, wopen, the
 vidgets, vsetup, dialog, ...) in lib/gcon/gprocs, and their include
 files vdefns.gcn and keysyms.gcn in lib/gcon/gincl. With -nographics,
-the gprocs and gincl directories are not searched. The rest of the IPL
-is Icon 9.5's, for icon95.
+the gprocs and gincl directories are not searched.
+
+The root also holds the Icon Program Library itself, as Arizona
+ships it, in lib/ipl (its README says what is there): procs and
+gprocs for link, incl and gincl for $include, the C functions
+built into lib/libcfunc.so (link cfunc), and the programs Arizona
+builds into its bin (gprogs, gpacks/vib). Its files are Icon 9.5,
+compiled as Icon 9.5 wherever they are linked from: an Icon 9.5
+program finds them before Gcon's ports, and a Gcon program where
+Gcon's library has no .gcn file of the name.
 
 See also: gcon help environment.
