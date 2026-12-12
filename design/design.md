@@ -4693,13 +4693,13 @@ cardbits.icn's notices, as icon95's did.
   Gcon runs as `NAME.gcn.out`, compared under `CVT` (stage 2's commit
   left `cvt.sh` failing on them: its run came before the acceptance).
 
-**Proposed (Sean, 2026-12-12): `./build.sh --icon`, the pure Icon
+**Proposed (Sean, 2026-12-12): `./build.sh --gicon`, the pure Icon
 build.** Carl asked the list that icon95 not be retired: it is Icon,
 identically, a carrying forward of it, and fixing bugs does not change
 the language; Todd would drop the name (above). Sean's answer to both:
 one source, two builds. `./build.sh` builds Gcon as now, both
 languages by suffix (Gcon and Icon, Jekyll and Hyde), the default;
-`./build.sh --icon` builds from the same checkout a root that is an
+`./build.sh --gicon` builds from the same checkout a root that is an
 implementation of Icon 9.5 and nothing else, for whoever wants an
 alternative reference implementation of Icon. It replaces stage 5's
 closing of icon95 with a configuration, and option 2 of the reply to
@@ -4707,13 +4707,13 @@ Carl (an exported pure-Icon tree) with no second tree at all: nothing
 is copied or renamed (the renaming that damaged icon95's `pdco.icn`
 cannot happen), one version, one test run of both.
 
-What `--icon` changes, all of it in the build or behind one switch
-(the C's `GCON_ICON`, defined by `build.sh --icon`), none of it in the
+What `--gicon` changes, all of it in the build or behind one switch
+(the C's `GCON_ICON`, defined by `build.sh --gicon`), none of it in the
 language or the runtime:
 
 - *The runtime:* nothing. gcon-vm runs icon95's suites (stage 1) and
   shows an Icon program nothing of Gcon's (stage 2's `iconprogram`), so
-  the `--icon` root has the same gcon-vm; icon95's cull of Gcon's code
+  the `--gicon` root has the same gcon-vm; icon95's cull of Gcon's code
   stays untaken (the code is unreachable from a `.icn` program).
 - *The front end:* the command reads only `.icn` files: a `.gcn`
   file is "not a source file"; the messages name Icon alone; the
@@ -4730,36 +4730,36 @@ language or the runtime:
 - *Documentation:* the Icon pages only. The reference's entries already
   mark Gcon's (the catalogue's flag; "Gcon:" notes); each page of
   `doc/` gets a marker (Gcon's, Icon's, or both), `gcon doc -build`
-  leaving Gcon's out under `--icon`, as `gcon help` its Gcon pages and
+  leaving Gcon's out under `--gicon`, as `gcon help` its Gcon pages and
   paragraphs (`src/help/*.txt`, split or marked the same way).
 - *The tools:* `fmt`, `lsp` and `vet` for `.icn` (stage 4 builds them
   for both builds); the Icon editor extension serves either root.
 - *Tests:* icon95's suites move into gcon (its programs, expected and
   conformance runs as Icon, already gcon's own for `.icn`; its doc,
-  help and fmt goldens for the `--icon` root), and a script builds a
-  `--icon` root into a scratch directory and runs them there, as
+  help and fmt goldens for the `--gicon` root), and a script builds a
+  `--gicon` root into a scratch directory and runs them there, as
   `vmbuilds.sh` runs its builds: without it the pure build drifts.
 
 To decide (Sean):
 
-1. The command's name in a `--icon` root: `gcon` (one command, as
+1. The command's name in a `--gicon` root: `gcon` (one command, as
    decided; `&version` already says "Gcon v... (Icon Language Version
    9.5)") or `icon95` (Carl's view; the one point where Carl's and
    Todd's views part). Whichever, one source of version: build.sh's.
-2. `&features` in the `--icon` root: "Gcon graphics" (the
+2. `&features` in the `--gicon` root: "Gcon graphics" (the
    implementation's feature, as "X Windows" was iconx's) or a name of
    its own; `_GCON_GRAPHICS` likewise.
 3. icon95's repository: archived with a notice that the pure Icon
-   build is now `./build.sh --icon` in gcon (and the list told), once
+   build is now `./build.sh --gicon` in gcon (and the list told), once
    that build and its tests exist.
 
 The stages after 3 become: 4, the tools for `.icn` (as before); 5, the
-`--icon` build and its test run; 6, icon95 closed by that notice.
+`--gicon` build and its test run; 6, icon95 closed by that notice.
 Versions are Sean's.
 
-**Decided (Sean, 2026-12-12): the `--icon` root's command is
+**Decided (Sean, 2026-12-12): the `--gicon` root's command is
 `gicon`; `&features` is the same in both builds.** This settles the
-first two questions of the `--icon` plan above (the third, icon95's
+first two questions of the `--gicon` plan above (the third, icon95's
 repository, stays stage 6's).
 
 - *The name.* `gicon` does not begin with "Icon" (Todd's line, after
@@ -4769,7 +4769,7 @@ repository, stays stage 6's).
   a type `GIcon`, not a command: searches will meet it, nothing
   collides.)
 - *`&version`* names the implementation, so it follows the build:
-  `gicon vX.Y.Z (Icon Language Version 9.5)` in an `--icon` root,
+  `gicon vX.Y.Z (Icon Language Version 9.5)` in a `--gicon` root,
   `Gcon vX.Y.Z (Icon Language Version 9.5)` in the default one; the
   language part is the same, and the version build.sh's, one for both.
 - *`&features` and the predefined symbol* stay "Gcon graphics" and
@@ -4820,7 +4820,7 @@ scope and none of Gcon's 15 functions or 6 keywords.
 - *Left:* stage 4b, the Icon editor extension (icon95's `editors/`,
   beside Gcon's; one grammar or two is its question: a tree-sitter
   grammar cannot see the suffix, and `with` is a name in Icon). The one
-  documentation tree's page markers are the `--icon` build's (stage 5):
+  documentation tree's page markers are the `--gicon` build's (stage 5):
   until then every page serves both languages, as now.
 
 **Built (2026-12-12): stage 4b, one extension, two languages (Sean).**
@@ -4845,7 +4845,7 @@ where it is one), so no second grammar.
   fail as their originals in Arizona's tree do (stage 3), and loses
   `literals.gcn` (`u'...'`, stage 2).
 
-*Sean's condition, for stage 5:* the `--icon` root's server must be
+*Sean's condition, for stage 5:* the `--gicon` root's server must be
 Icon only. So, in the `GCON_ICON` build: `gicon lsp` (and fmt, vet)
 take `.icn` only, a `.gcn` document diagnosed "not a source file" and
 otherwise left alone (no Gcon features, no formatting); semantic tokens
@@ -4854,4 +4854,9 @@ already names none); the `icon95` option is refused or ignored. And the
 extensions find the server as `gcon`, else `gicon` (Zed's
 `worktree.which`; VS Code's `gcon.path` default), the Icon language
 then the only one working. Stage 5's test run includes an lsp session
-of the `--icon` root on a `.icn` and a `.gcn` file.
+of the `--gicon` root on a `.icn` and a `.gcn` file.
+
+**Decided (Sean, 2026-12-12): the build flag is `--gicon`,** the name
+of the command it builds (`./build.sh --gicon`, a root whose command is
+`gicon`). The notes above, written of `--icon`, are changed to match;
+nothing built had used the flag.
