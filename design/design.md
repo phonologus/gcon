@@ -4756,3 +4756,27 @@ To decide (Sean):
 The stages after 3 become: 4, the tools for `.icn` (as before); 5, the
 `--icon` build and its test run; 6, icon95 closed by that notice.
 Versions are Sean's.
+
+**Decided (Sean, 2026-12-12): the `--icon` root's command is
+`gicon`; `&features` is the same in both builds.** This settles the
+first two questions of the `--icon` plan above (the third, icon95's
+repository, stays stage 6's).
+
+- *The name.* `gicon` does not begin with "Icon" (Todd's line, after
+  Ralph's wish), the g- ties it to Gcon, and it names an implementation
+  of Icon exactly, not a variant, as Jcon names one without saying
+  Icon. Sean is asking Todd on the list before it is built. (GLib has
+  a type `GIcon`, not a command: searches will meet it, nothing
+  collides.)
+- *`&version`* names the implementation, so it follows the build:
+  `gicon vX.Y.Z (Icon Language Version 9.5)` in an `--icon` root,
+  `Gcon vX.Y.Z (Icon Language Version 9.5)` in the default one; the
+  language part is the same, and the version build.sh's, one for both.
+- *`&features` and the predefined symbol* stay "Gcon graphics" and
+  `_GCON_GRAPHICS` in both builds: they name the graphics system, as
+  iconx's "X Windows" named its window system, and both builds draw
+  with the same display servers. Otherwise the IPL's patches
+  (`keysyms.icn`, `vtext.icn`) would test two symbols, the conformance
+  suite's edit to `kwds.icn` would need two cases, and a program testing
+  `$ifdef _GCON_GRAPHICS` would behave by which root built it: the
+  "which Icon?" question Ralph wanted gone.
