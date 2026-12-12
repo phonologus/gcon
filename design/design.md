@@ -4780,3 +4780,45 @@ repository, stays stage 6's).
   suite's edit to `kwds.icn` would need two cases, and a program testing
   `$ifdef _GCON_GRAPHICS` would behave by which root built it: the
   "which Icon?" question Ralph wanted gone.
+
+**Built (2026-12-12): stage 4a, the tools read `.icn` as Icon 9.5.**
+`gcon fmt`, `gcon vet` and `gcon lsp` take a `.icn` file in the front
+end's 9.5 mode, as `gcon build` does (stage 2): lexed and parsed by
+`lex_tokenize_icon` and `syn_parse_icon`, named with no private `_`
+scope and none of Gcon's 15 functions or 6 keywords.
+
+- *fmt* formats `.gcn` and `.icn` (a directory's both); standard input
+  is Gcon, having no name. The formatter's re-lexing (would two tokens
+  merge?) is the file's language's: in Icon `with` is an identifier.
+- *vet* vets `.icn` (it refused them). Of a `.icn` file it leaves out
+  the checks of Gcon's own features: `\u` in a string (Icon has no
+  `\[hex]` to suggest), Gcon's library procedures called without their
+  link, `link utf8`/`link gcon` as gone; and a procedure named as one of
+  Gcon's built-ins replaces nothing in a `.icn` file that uses the name.
+  The checks of Icon's run-time errors (102, 106, 207, ...) are made
+  as of a `.gcn` file. `-icon95` is unchanged (it is for `.gcn` files
+  meant for Arizona Icon too; its rename waits on the names).
+- *lsp* reads a `.icn` document as Icon: links and includes found in
+  the document's language first and then the other, with `lib/ipl`'s
+  directories; the program's other files those of the same language;
+  formatting and rename's lexing Icon's; hover's code blocks
+  ` ```icon `; completion without `with` and Gcon's functions and
+  keywords.
+- *Tests:* `fmt.sh`, `vet.sh` and `lsp.sh` read Icon's corpus (the
+  Icon tree, `../icn`, the oracle's probes) as `.icn` files, as they
+  are, in place of `tools/asgcn.sh`'s `.gcn` copies; `fmt.sh` keeps
+  goldens for the repository's `.icn` files (seven record a refusal,
+  the deliberately broken `pp` and `cvt` inputs, as in icon95); the
+  sessions on `sema`'s `.icn` probes are recorded under their own
+  names, differing from the `.gcn` ones only as above; new: `lsp.sh`'s
+  session on `gconnames.icn`, `vet.sh`'s probe `iconfile.icn`. vet's
+  corpus golden gains five findings, all real, from programs now linking
+  the IPL's own files (`lib/ipl`, stage 3): `strpsgml.icn` declares
+  `readtbl` and `stripunb` local, hiding the procedures it links (106);
+  `ged.icn`, `pfd2ill.icn` and `unravel.icn` name globals `Font`, `name`
+  and `log`, replacing built-ins that files they link use.
+- *Left:* stage 4b, the Icon editor extension (icon95's `editors/`,
+  beside Gcon's; one grammar or two is its question: a tree-sitter
+  grammar cannot see the suffix, and `with` is a name in Icon). The one
+  documentation tree's page markers are the `--icon` build's (stage 5):
+  until then every page serves both languages, as now.

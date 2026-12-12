@@ -56,6 +56,7 @@ typedef struct Vet {
 	VetOptions opts;
 	VetFindings *out;
 	bool whole; /* a complete program with main */
+	bool icon;  /* the file is Icon's (.icn): Gcon's names and advice are not its */
 	VEC(SymUse) syms;
 	VEC(Token *) strinv; /* "name"(...) */
 	Node *proc;           /* the procedure being walked */
@@ -298,7 +299,7 @@ static void visit(void *ctx, Node *n) {
 				continue;
 			VetLinkKind k = v->opts.link(v->opts.linkctx, v->info, t);
 			Buf m = {0};
-			if (t->kind == T_IDENT && t->len == 4 && (!memcmp(ttext(v, t), "utf8", 4) || !memcmp(ttext(v, t), "gcon", 4)))
+			if (!v->icon && t->kind == T_IDENT && t->len == 4 && (!memcmp(ttext(v, t), "utf8", 4) || !memcmp(ttext(v, t), "gcon", 4)))
 				/* v0.9.1's link utf8, and link gcon before .gcn: as the driver says it */
 				bufprintf(&m, "link %.4s is gone: Gcon source is a .gcn file", ttext(v, t));
 			else if (k == VetLinkSelf)
@@ -655,8 +656,8 @@ static void replaces(Vet *v) {
 			continue;
 		for (size_t k = 0; k < nn; k++) {
 			Token *t = names[k];
-			if (!t || t->kind != T_IDENT || !builtin_function(ttext(v, t), t->len) ||
-			    sema_scope(f, ttext(v, t)))
+			const BuiltinFunc *bf = t && t->kind == T_IDENT ? builtin_function(ttext(v, t), t->len) : NULL;
+			if (!bf || sema_scope(f, ttext(v, t)))
 				continue;
 			SymVec *syms = strmap_get(&v->p->globals, ttext(v, t), t->len);
 			Symbol *sym = NULL;
@@ -669,7 +670,9 @@ static void replaces(Vet *v) {
 			int nusers = 0;
 			for (size_t j = 0; j < v->p->nfiles; j++) {
 				SemaFile *sf = v->p->files[j];
-				if (sf == f || (v->opts.links && v->opts.links(v->opts.relatedctx, sf, f)))
+				/* a Gcon built-in is none in an Icon file: nothing replaced there */
+				if (sf == f || (v->opts.links && v->opts.links(v->opts.relatedctx, sf, f)) ||
+				    (bf->gcon && lex_iconfile(sf->path)))
 					continue;
 				SemaInfo *info = v->resolve(v->ctx, sf);
 				size_t ntoks = sf->syn->toks.n;
@@ -700,6 +703,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	v.p = p, v.info = info, v.syn = info->file->syn, v.opts = opts, v.resolve = resolve, v.ctx = ctx;
 	Symbol *m = sema_global(p, "main", 4);
 	v.whole = p->complete && m && m->kind == S_PROCEDURE;
+	v.icon = lex_iconfile(info->file->path);
 	VetFindings mine = {0};
 	v.out = &mine;
 	walk(v.syn, visit, &v);
@@ -708,9 +712,12 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 		if (u->assigned || !u->calls.n)
 			continue;
 		Symbol *g = sema_global(p, u->sym->name, strlen(u->sym->name));
+		if (g && g->kind == S_BUILTIN && g->builtin->gcon && v.icon) /* not a name in Icon */
+			g = NULL;
 		/* an undeclared call of a procedure of a library module the
 		 * file does not link */
-		const char *mod = u->sym->kind == S_IMPLICIT && (!g || g->kind == S_GLOBAL) ? libmodule(opts.libdir, u->sym->name) : NULL;
+		/* (Gcon's library: not an Icon file's to need) */
+		const char *mod = !v.icon && u->sym->kind == S_IMPLICIT && (!g || g->kind == S_GLOBAL) ? libmodule(opts.libdir, u->sym->name) : NULL;
 		if (mod) {
 			for (size_t j = 0; j < u->calls.n; j++) {
 				Buf b = {0};
@@ -769,7 +776,8 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	twofiles(&v);
 	replaces(&v);
 	docwarnings(&v);
-	uescapes(&v);
+	if (!v.icon) /* Gcon's advice: Icon has no \[hex] */
+		uescapes(&v);
 	if (opts.icon95)
 		literals95(&v);
 	if (mine.n)

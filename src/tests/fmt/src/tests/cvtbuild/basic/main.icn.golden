@@ -1,0 +1,13 @@
+# Icon 9.5: with an identifier, uset an implicit local (Gcon's
+# built-in), _helper shared by two files; &file, &line, an error's line.
+link lib
+
+procedure main(args)
+   local with
+   with := "w"
+   uset := 3
+   write(with, " ", uset, " ", _helper(2))
+   write(&file, " ", &line, " ", &progname)
+   x := "abc" + 1
+end
+status 0

@@ -1,0 +1,14 @@
+# with is an identifier in Icon 9.5
+record pair(with, without)
+
+procedure main()
+   local with
+   with := pair(1, 2)
+   write(with.with, " ", with.without)
+   write(with_(3))
+end
+
+procedure with_(x) # with_ is taken: the new name is with__
+   return x
+end
+status 0

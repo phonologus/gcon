@@ -215,6 +215,10 @@ typedef struct Doc {
 
 static Doc *docof(SemaFile *sf) { return (Doc *)((char *)sf - offsetof(Doc, sf)); }
 
+/* iconsrc reports whether d is Icon's, a .icn file (lex_iconfile): read
+ * as Icon 9.5, with none of Gcon's names; else it is Gcon's. */
+static bool iconsrc(const Doc *d) { return lex_iconfile(d->path[0] ? d->path : d->uri); }
+
 static Doc *newdoc(const char *uri, long version, const char *text, size_t n, bool utf8) {
 	Doc *d = xcalloc(1, sizeof *d);
 	d->uri = xstrndup(uri, strlen(uri));
@@ -224,7 +228,7 @@ static Doc *newdoc(const char *uri, long version, const char *text, size_t n, bo
 	memcpy(d->text, text, n);
 	d->text[n] = 0;
 	d->n = n;
-	d->file = syn_parse(d->text, n);
+	d->file = iconsrc(d) ? syn_parse_icon(d->text, n) : syn_parse(d->text, n);
 	mapper_init(&d->m, d->text, n, utf8);
 	d->sf.path = d->path[0] ? d->path : d->uri;
 	d->sf.syn = d->file;
@@ -331,7 +335,8 @@ static void sourcedirs(StrVec *v, Workspace *w, Doc *from) {
 
 /* linkdirs returns the directories searched for a file linked from
  * from: its own, the workspace folders, the client's ipath, IPATH, then
- * the root's library, gcon's own. */
+ * the root's library, gcon's own, then the IPL (lib/ipl), as gcon build
+ * searches (cfg_libpath). */
 static StrVec linkdirs(Workspace *w, Doc *from) {
 	StrVec v = {0};
 	sourcedirs(&v, w, from);
@@ -341,25 +346,31 @@ static StrVec linkdirs(Workspace *w, Doc *from) {
 	if (w->root) {
 		VPUSH(v, pathjoin(w->root, "lib/gcon")); /* gcon's own library */
 		VPUSH(v, pathjoin(w->root, "lib/gcon/gprocs"));
+		VPUSH(v, pathjoin(w->root, "lib/ipl/procs"));
+		VPUSH(v, pathjoin(w->root, "lib/ipl/gprocs"));
 	}
 	return v;
 }
 
-/* findlink locates the source of a linked file, NAME.gcn, or NULL. */
+/* findlink locates the source of a linked file, or NULL: NAME in the
+ * linking file's language first (NAME.gcn from a .gcn file, NAME.icn
+ * from a .icn file), in each directory, then in the other's, as gcon
+ * build links (its findlink). */
 static Doc *findlink(Workspace *w, const char *name, Doc *from) {
 	size_t n = strlen(name);
-	const char *ext = ".gcn";
-	char *nm = n >= 4 && !strcmp(name + n - 4, ext) ? xstrndup(name, n - 4) : xstrndup(name, n);
+	const char *exts[2] = {iconsrc(from) ? ".icn" : ".gcn", iconsrc(from) ? ".gcn" : ".icn"};
+	char *nm = n >= 4 && (!strcmp(name + n - 4, ".gcn") || !strcmp(name + n - 4, ".icn")) ? xstrndup(name, n - 4) : xstrndup(name, n);
 	StrVec dirs = linkdirs(w, from);
-	for (size_t i = 0; i < dirs.n; i++) {
-		char *base = nm[0] == '/' ? xstrndup(nm, strlen(nm)) : pathjoin(dirs.v[i], nm);
-		Buf p = {0};
-		bufputs(&p, base);
-		bufputs(&p, ext);
-		Doc *d = load(w, p.b);
-		if (d)
-			return d;
-	}
+	for (int e = 0; e < 2; e++)
+		for (size_t i = 0; i < dirs.n; i++) {
+			char *base = nm[0] == '/' ? xstrndup(nm, strlen(nm)) : pathjoin(dirs.v[i], nm);
+			Buf p = {0};
+			bufputs(&p, base);
+			bufputs(&p, exts[e]);
+			Doc *d = load(w, p.b);
+			if (d)
+				return d;
+		}
 	return NULL;
 }
 
@@ -376,6 +387,8 @@ static Doc *findinclude(Workspace *w, const char *name, Doc *from) {
 	splitpath(&dirs, getenv("LPATH"));
 	if (w->root) {
 		VPUSH(dirs, pathjoin(w->root, "lib/gcon/gincl"));
+		VPUSH(dirs, pathjoin(w->root, "lib/ipl/incl"));
+		VPUSH(dirs, pathjoin(w->root, "lib/ipl/gincl"));
 	}
 	for (size_t i = 0; i < dirs.n; i++) {
 		Doc *d = load(w, pathjoin(dirs.v[i], name));
@@ -598,7 +611,8 @@ static StrVec links(Doc *d) {
 }
 
 /* program assembles the program containing d: d itself; the other files
- * of its directory that are Gcon's (lex_gconfile), except those defining main
+ * of its directory in its language (.gcn for a Gcon file, .icn for
+ * Icon's), except those defining main
  * when d does (they are other programs); and, transitively, the files they link. */
 typedef VEC(Doc *) DocVec;
 
@@ -606,6 +620,7 @@ static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)
 
 typedef struct OpenCtx {
 	const char *dir;
+	bool icon; /* the files wanted are .icn */
 	StrVec *paths;
 } OpenCtx;
 
@@ -615,7 +630,7 @@ static void opendir_each(void *ctx, const char *key, size_t n, void *val) {
 		return;
 	char *p = xstrndup(key, n);
 	char *d = dirname_(p);
-	if (!strcmp(d, c->dir) && lex_gconfile(p))
+	if (!strcmp(d, c->dir) && (c->icon ? lex_iconfile(p) : lex_gconfile(p)))
 		VPUSH(*c->paths, p);
 }
 
@@ -639,7 +654,7 @@ static Program *program(Workspace *w, Doc *d, DocVec *order) {
 		if (dh) {
 			struct dirent *e;
 			while ((e = readdir(dh))) {
-				if (!lex_gconfile(e->d_name))
+				if (!(iconsrc(d) ? lex_iconfile(e->d_name) : lex_gconfile(e->d_name)))
 					continue;
 				char *p = pathjoin(dir, e->d_name);
 				struct stat st;
@@ -648,7 +663,7 @@ static Program *program(Workspace *w, Doc *d, DocVec *order) {
 			}
 			closedir(dh);
 		}
-		OpenCtx oc = {dir, &paths};
+		OpenCtx oc = {dir, iconsrc(d), &paths};
 		strmap_each(&w->open, opendir_each, &oc);
 		if (paths.n)
 			qsort(paths.v, paths.n, sizeof *paths.v, cmpstr);
@@ -951,16 +966,17 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			}
 			bufputc(b, '}');
 		}
-		/* a file not named .gcn: gcon build refuses it (front_end), so say
-		 * so once, at its start; it is read as Gcon all the same */
-		if (d->path[0] && !lex_gconfile(d->path)) {
+		/* a file named neither .gcn nor .icn: gcon build refuses it
+		 * (front_end), so say so once, at its start; it is read as Gcon all
+		 * the same */
+		if (d->path[0] && !lex_gconfile(d->path) && !lex_iconfile(d->path)) {
 			if (!first)
 				bufputc(b, ',');
 			first = false;
 			bufputs(b, "{\"range\":");
 			jrange(b, &d->m, 0, 0);
 			bufputs(b, ",\"severity\":1,\"source\":\"gcon\",\"message\":");
-			const char *msg = "not a Gcon file: gcon lsp reads .gcn files (Gcon builds and runs Icon 9.5, but edits Gcon; gcon cvt converts it)";
+			const char *msg = "not a source file: gcon lsp reads .gcn files, and Icon's .icn files";
 			json_string(b, msg, strlen(msg));
 			bufputc(b, '}');
 		}
@@ -1083,7 +1099,7 @@ static void update(Server *s, const char *uri, long version, const char *text, s
  * syntax errors. The edit replaces only the lines that differ. */
 static void formatting(Doc *d, Buf *b) {
 	Buf out = {0};
-	if (d->file->errs.n || !format_source(d->text, d->n, &out) ||
+	if (d->file->errs.n || !format_source(d->text, d->n, iconsrc(d), &out) ||
 	    (out.n == d->n && !memcmp(out.b, d->text, d->n))) {
 		bufputs(b, "[]");
 		return;
@@ -1750,8 +1766,12 @@ static bool location(Buf *b, SemaFile *f, Token *t) {
 
 /* ---- hover */
 
+/* fence is the language hover's code blocks are marked with: the
+ * hovered document's (hover sets it). */
+static const char *fence = "gcon";
+
 static void codeblock(Buf *b, const char *code) {
-	bufputs(b, "```gcon\n");
+	bufprintf(b, "```%s\n", fence);
 	bufputs(b, code);
 	bufputs(b, "\n```");
 }
@@ -2097,6 +2117,7 @@ static Token *ampkeyword(PosCtx *c) {
 }
 
 static void hover(Server *s, PosCtx *c, Buf *b) {
+	fence = iconsrc(c->d) ? "icon" : "gcon";
 	if (!c->tok)
 		c->tok = ampkeyword(c);
 	if (!c->tok) {
@@ -2483,10 +2504,14 @@ static void identcompletions(PosCtx *c, ItemVec *items) {
 	size_t nf;
 	const BuiltinFunc *fs = builtin_functions(&nf);
 	for (size_t i = 0; i < nf; i++) {
+		if (fs[i].gcon && iconsrc(c->d)) /* not a name in Icon */
+			continue;
 		Item it = {sdup(fs[i].name), sdup(fs[i].signature), capitalize(fs[i].summary), cat2("2", fs[i].name), 3};
 		ADDITEM(it);
 	}
 	for (size_t i = 0; i < sizeof reservedwords / sizeof reservedwords[0]; i++) {
+		if (!strcmp(reservedwords[i], "with") && iconsrc(c->d)) /* Gcon's */
+			continue;
 		Item it = {sdup(reservedwords[i]), NULL, NULL, cat2("3", reservedwords[i]), 14};
 		ADDITEM(it);
 	}
@@ -2508,6 +2533,8 @@ static void completion(PosCtx *c, Buf *b) {
 		size_t nk;
 		const Keyword *ks = builtin_keywords(&nk);
 		for (size_t i = 0; i < nk; i++) {
+			if (ks[i].gcon && iconsrc(c->d)) /* not a keyword in Icon */
+				continue;
 			Item it = {sdup(ks[i].name), cat2("&", ks[i].name), capitalize(ks[i].summary), NULL, 21};
 			VPUSH(items, it);
 		}
@@ -2788,7 +2815,8 @@ static void renamesym(Server *s, PosCtx *c, const char *newname, Buf *b, int *co
 	Target t;
 	if (!renameable(s, c, &t, code, err))
 		return;
-	Tokens ts = lex_tokenize(newname, strlen(newname)); /* `with` is reserved */
+	/* `with` is reserved in Gcon, a name in Icon */
+	Tokens ts = iconsrc(c->d) ? lex_tokenize_icon(newname, strlen(newname)) : lex_tokenize(newname, strlen(newname));
 	if (ts.n != 2 || ts.v[0].kind != T_IDENT || ts.v[0].len != strlen(newname)) {
 		Buf m = {0};
 		goquotez(&m, newname);

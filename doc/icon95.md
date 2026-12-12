@@ -30,8 +30,9 @@ functions, and Gcon's run-time errors have no text.
 built without X11. A Gcon program may link a `.icn` file too, where
 no `.gcn` file of the name is found ([where linked files are
 found](help/library.md)).
-Gcon builds Icon 9.5; it has no formatter, language server or `vet`
-for it.
+Gcon's tools read a `.icn` file as Icon 9.5 too: `gcon fmt` formats
+it, `gcon vet` vets it, and `gcon lsp` edits it, offering none of
+Gcon's names.
 
 ## Unicode
 

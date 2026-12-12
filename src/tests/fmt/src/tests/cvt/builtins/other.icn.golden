@@ -1,0 +1,11 @@
+global uvalid # declared global: replaces the built-in, as in Icon
+
+procedure kset_user(x)
+   uvalid := x
+   return uvalid
+end
+
+procedure umember(a) # a procedure replacing a built-in
+   return a
+end
+status 0

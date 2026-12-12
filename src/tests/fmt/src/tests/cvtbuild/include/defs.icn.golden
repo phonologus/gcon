@@ -1,0 +1,3 @@
+$define GREETING "hello"
+global with
+status 0

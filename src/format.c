@@ -64,6 +64,12 @@ struct Frame;
 
 /* printer writes tokens, deciding for each whether it starts a new line,
  * its indentation if so, and the spacing before it if not. */
+/* icon is set while format_source formats Icon (a .icn file): the
+ * source is lexed and parsed as Icon 9.5's, `with` an identifier. */
+static bool icon;
+
+static Tokens relex(const char *src, size_t n) { return icon ? lex_tokenize_icon(src, n) : lex_tokenize(src, n); }
+
 typedef struct Printer {
 	File *f;
 	Token *toks;
@@ -166,7 +172,7 @@ static bool wouldmerge(Printer *p, Token *a, Token *b) {
 	Buf s = {0};
 	bufadd(&s, text(p, a), a->len);
 	bufadd(&s, text(p, b), b->len);
-	Tokens ts = lex_tokenize(s.b, s.n);
+	Tokens ts = relex(s.b, s.n);
 	bool merge = ts.n != 3 || ts.v[0].len != a->len || memcmp(s.b + ts.v[0].offset, text(p, a), a->len) ||
 		ts.v[1].len != b->len || memcmp(s.b + ts.v[1].offset, text(p, b), b->len);
 	free(s.b);
@@ -1255,7 +1261,7 @@ typedef VEC(int) Ints;
 /* vibsections returns the line ranges [begin, end] (0-based, inclusive)
  * of the VIB sections of src, as pairs. */
 static Ints vibsections(const char *src, size_t n) {
-	Tokens ts = lex_tokenize(src, n); /* comments only */
+	Tokens ts = relex(src, n); /* comments only */
 	Lines lines = lines_new(src, n);
 	Ints secs = {0};
 	int begin = -1, kind = -1;
@@ -1320,8 +1326,9 @@ static void preservevib(const char *src, size_t n, Buf *out) {
 
 /* ------------------------------------------------------------------ */
 
-bool format_source(const char *src, size_t n, Buf *out) {
-	File *f = syn_parse(src, n);
+bool format_source(const char *src, size_t n, bool icon_, Buf *out) {
+	icon = icon_;
+	File *f = icon ? syn_parse_icon(src, n) : syn_parse(src, n);
 	out->n = 0;
 	if (f->errs.n) {
 		Lines lines = lines_new(src, n);
@@ -1441,7 +1448,7 @@ static void process(const char *name, FILE *in) {
 		return;
 	}
 	Buf res = {0};
-	if (!format_source(src.b, src.n, &res)) {
+	if (!format_source(src.b, src.n, lex_iconfile(name), &res)) {
 		Buf m = {0};
 		bufprintf(&m, "%s:\n\t", name);
 		for (size_t i = 0; i < res.n; i++) {
@@ -1483,9 +1490,9 @@ static void process(const char *name, FILE *in) {
 }
 
 static void processfile(const char *path) {
-	if (!lex_gconfile(path)) {
+	if (!lex_gconfile(path) && !lex_iconfile(path)) {
 		Buf m = {0};
-		bufprintf(&m, "%s: not a Gcon file: gcon fmt formats .gcn files (Gcon builds and runs Icon 9.5, but formats Gcon; gcon cvt converts it)", path);
+		bufprintf(&m, "%s: not a source file: gcon fmt formats .gcn files, and Icon's .icn files", path);
 		report(m.b);
 		return;
 	}
@@ -1502,7 +1509,7 @@ static void processfile(const char *path) {
 
 static int cmpname(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
-/* walk visits path's .gcn files depth first, entries in lexical order,
+/* walk visits path's .gcn and .icn files depth first, entries in lexical order,
  * as Go's filepath.WalkDir does, without recursion. */
 static void walk(const char *root) {
 	VEC(char *) stk = {0};
@@ -1517,7 +1524,7 @@ static void walk(const char *root) {
 			continue;
 		}
 		if (!S_ISDIR(st.st_mode)) {
-			if (lex_gconfile(p))
+			if (lex_gconfile(p) || lex_iconfile(p))
 				processfile(p);
 			continue;
 		}

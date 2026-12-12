@@ -1,0 +1,6 @@
+$include "globals.icn"
+
+procedure one()
+   n := 1
+end
+status 0

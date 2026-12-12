@@ -1,0 +1,53 @@
+# fannkuch-redux, the Computer Language Benchmarks Game's problem
+# (benchmarksgame-team.pages.debian.net), written for Gcon from its
+# description: over every permutation of 0 ... n-1, in the order its
+# counting scheme makes them, count the flips of the leading prefix
+# until 0 leads; print the alternating checksum and the most flips.
+#
+#   fannkuchredux [n]    # default 7
+procedure main(args)
+   local n, perm1, count, perm, maxflips, checksum, permcount, r, k, i, j, flips, perm0
+   n := integer(args[1]) | 7
+   perm1 := list(n)
+   every i := 1 to n do
+      perm1[i] := i - 1
+   count := list(n, 0)
+   maxflips := checksum := permcount := 0
+   r := n
+   repeat {
+      while r ~= 1 do {
+         count[r] := r
+         r -:= 1
+      }
+      perm := copy(perm1)
+      flips := 0
+      while (k := perm[1]) ~= 0 do {
+         i := 1
+         j := k + 1
+         while i < j do {
+            perm[i] :=: perm[j]
+            i +:= 1
+            j -:= 1
+         }
+         flips +:= 1
+      }
+      maxflips <:= flips
+      checksum +:= if permcount % 2 = 0 then flips else -flips
+      repeat {
+         if r = n then {
+            write(checksum)
+            write("Pfannkuchen(", n, ") = ", maxflips)
+            return
+         }
+         perm0 := perm1[1]
+         every i := 1 to r do
+            perm1[i] := perm1[i + 1]
+         perm1[r + 1] := perm0
+         if (count[r + 1] -:= 1) > 0 then
+            break
+         r +:= 1
+      }
+      permcount +:= 1
+   }
+end
+status 0

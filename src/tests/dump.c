@@ -47,8 +47,16 @@ static void esc(const char *s, size_t n) {
 static void escz(const char *s) { esc(s, strlen(s)); }
 
 
+/* dumpname is the file dumped (lex, parse, walk, pp): a .icn file is
+ * lexed and parsed as Icon (lex_iconfile), any other as Gcon. */
+static const char *dumpname = "";
+
+static File *parsefile(const char *name, const char *src, size_t n) {
+	return lex_iconfile(name) ? syn_parse_icon(src, n) : syn_parse(src, n);
+}
+
 static void lex(const char *src, size_t n) {
-	Tokens ts = lex_tokenize(src, n);
+	Tokens ts = lex_iconfile(dumpname) ? lex_tokenize_icon(src, n) : lex_tokenize(src, n);
 	for (size_t k = 0; k < ts.n; k++) {
 		Token *t = &ts.v[k];
 		bufputs(&out, "T ");
@@ -378,7 +386,7 @@ static void walktok(void *ctx, Token *t) {
 }
 
 static void parse(const char *src, size_t n, bool tree) {
-	pf = syn_parse(src, n);
+	pf = parsefile(dumpname, src, n);
 	bufprintf(&out, "File %zu tokens\n", pf->toks.n);
 	if (tree) {
 		for (size_t i = 0; i < pf->decls.n; i++)
@@ -498,9 +506,9 @@ static void sema(int n, char **names) {
 			f->preprocessed = pre;
 			if (pre) {
 				PPResult *r = ipp_preprocess(names[i], b.b, b.n, &o);
-				f->syn = syn_parse(r->src.b, r->src.n);
+				f->syn = parsefile(names[i], r->src.b, r->src.n);
 			} else
-				f->syn = syn_parse(b.b, b.n);
+				f->syn = parsefile(names[i], b.b, b.n);
 			sfiles[i] = f;
 		}
 		Program *p = sema_program(sfiles, nsfiles, true);
@@ -594,7 +602,7 @@ static int build(int n, char **names) {
 		pps[i] = ipp_preprocess(names[i], src.b, src.n, &o);
 		for (size_t k = 0; k < pps[i]->errs.n; k++)
 			VPUSH(errs, ipp_error(&pps[i]->errs.v[k]));
-		File *f = syn_parse(pps[i]->src.b, pps[i]->src.n);
+		File *f = parsefile(names[i], pps[i]->src.b, pps[i]->src.n);
 		for (size_t k = 0; k < f->errs.n; k++) {
 			const char *file;
 			long line;
@@ -660,6 +668,7 @@ int main(int argc, char **argv) {
 		fprintf(stderr, "usage: dump lex|parse|walk|pp FILE\n");
 		return 2;
 	}
+	dumpname = argv[2];
 	FILE *f = fopen(argv[2], "rb");
 	if (!f) {
 		perror(argv[2]);

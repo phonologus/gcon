@@ -1,0 +1,74 @@
+# fasta, the Computer Language Benchmarks Game's problem
+# (benchmarksgame-team.pages.debian.net), written for Gcon from its
+# description: write DNA sequences, one by repeating a given sequence
+# and two drawn from given frequencies by the problem's linear
+# congruential generator, in FASTA format, 60 characters a line.
+#
+#   fasta [n]    # default 1000
+global last
+
+procedure main(args)
+   local n, alu, iub, homosapiens
+   n := integer(args[1]) | 1000
+   alu := "GGCCGGGCGCGGTGGCTCACGCCTGTAATCCCAGCACTTTGG" ||
+      "GAGGCCGAGGCGGGCGGATCACCTGAGGTCAGGAGTTCGAGA" ||
+      "CCAGCCTGGCCAACATGGTGAAACCCCGTCTCTACTAAAAAT" ||
+      "ACAAAAATTAGCCGGGCGTGGTGGCGCGCGCCTGTAATCCCA" ||
+      "GCTACTCGGGAGGCTGAGGCAGGAGAATCGCTTGAACCCGGG" ||
+      "AGGCGGAGGTTGCAGTGAGCCGAGATCGCGCCACTGCACTCC" ||
+      "AGCCTGGGCGACAGAGCGAGACTCCGTCTCAAAAA"
+   iub := [["a", 0.27], ["c", 0.12], ["g", 0.12], ["t", 0.27],
+      ["B", 0.02], ["D", 0.02], ["H", 0.02], ["K", 0.02],
+      ["M", 0.02], ["N", 0.02], ["R", 0.02], ["S", 0.02],
+      ["V", 0.02], ["W", 0.02], ["Y", 0.02]]
+   homosapiens := [["a", 0.3029549426680], ["c", 0.1979883004921],
+      ["g", 0.1975473066391], ["t", 0.3015094502008]]
+   last := 42
+   write(">ONE Homo sapiens alu")
+   repeatfasta(alu, 2 * n)
+   write(">TWO IUB ambiguity codes")
+   randomfasta(iub, 3 * n)
+   write(">THREE Homo sapiens frequency")
+   randomfasta(homosapiens, 5 * n)
+end
+
+procedure repeatfasta(s, n)
+   local t, k
+   t := s || s[1+:60] # any 60 characters from a position are in t
+   k := 1
+   while n > 0 do {
+      write(t[k+:(60 > n | 60)])
+      n -:= 60
+      (k +:= 60) > *s & k -:= *s
+   }
+end
+
+# random returns the problem's next pseudo-random real in [0, max).
+procedure random(max)
+   last := (last * 3877 + 29573) % 139968
+   return max * last / 139968.0
+end
+
+procedure randomfasta(freqs, n)
+   local chars, cumulative, c, line, r, i, m
+   chars := []
+   cumulative := []
+   c := 0.0
+   every i := 1 to *freqs do {
+      put(chars, freqs[i][1])
+      put(cumulative, c +:= freqs[i][2])
+   }
+   while n > 0 do {
+      m := 60 > n | 60
+      line := ""
+      every 1 to m do {
+         r := random(1.0)
+         every i := 1 to *cumulative do
+            if r < cumulative[i] then break
+         line ||:= chars[i]
+      }
+      write(line)
+      n -:= 60
+   }
+end
+status 0

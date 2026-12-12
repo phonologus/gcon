@@ -1,0 +1,4 @@
+procedure main()
+   write("the wrong util")
+end
+status 0

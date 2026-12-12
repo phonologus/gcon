@@ -1,14 +1,16 @@
 usage: gcon fmt [-l] [-w] [-d] [path ...]
 
-Fmt formats Gcon source in one layout, as gofmt formats Go: there
-are no style options. It reformats layout only: the tokens, comments and
-meaning of the program are unchanged. A procedure's doc comment written
+Fmt formats Gcon source, and Icon's, in one layout, as gofmt formats
+Go: there are no style options. It reformats layout only: the tokens,
+comments and meaning of the program are unchanged. A .icn file is
+read as Icon 9.5 (gcon help build). A procedure's doc comment written
 as the reference writes an entry (gcon doc comments) is laid out as
 the reference does.
 
-Each path is a file or a directory; a directory's .gcn files are
-formatted, in lexical order, at any depth, and a file named otherwise
-is refused. With no path, fmt formats standard input.
+Each path is a file or a directory; a directory's .gcn and .icn files
+are formatted, in lexical order, at any depth, and a file named
+otherwise is refused. With no path, fmt formats standard input, as
+Gcon.
 
 By default fmt writes the formatted source to standard output. The flags
 are:

@@ -1,0 +1,11 @@
+link lib1, lib2
+
+global shared
+global a, shared2, b
+global onlyhere
+
+procedure main()
+   shared := 1; shared2 := 2; a := b := onlyhere := 0
+   write(shared + shared2, twice)
+end
+status 0

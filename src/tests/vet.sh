@@ -5,11 +5,11 @@
 #   - Golden: for each probe in src/tests/vet (icon95.* with
 #     -icon95), the findings and exit status recorded in PROBE.golden;
 #     and the findings over the programs of the Icon tree beside the
-#     checkout and ../icn (presented as Gcon by tools/asgcn.sh), each read
+#     checkout and ../icn (as .icn files, read as Icon), each read
 #     when vet was tuned on them, in
 #     src/tests/vet/corpus.golden.
 #   - The language server reports each probe's findings too.
-#   - Every .gcn file of the corpus (Icon's presented as Gcon): no crash
+#   - Every source file of the corpus (Icon's as .icn files): no crash
 #     (exit status 0, 1 or 2, nothing from the sanitizers).
 #
 #   src/tests/vet.sh            check
@@ -50,7 +50,7 @@ golden() {
 
 # The probes, and the language server on them.
 n=0
-for f in "$probes"/*.gcn; do
+for f in "$probes"/*.gcn "$probes"/*.icn; do
 	file=$(basename "$f") name=${file%.*}
 	n=$((n + 1))
 	flag=
@@ -107,15 +107,16 @@ case $got in
 esac
 
 # The programs vet was tuned on.
-# Icon's, presented as Gcon
-[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
-[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
-for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
+# Icon's, as .icn files, read as Icon (the corpus, a link to each tree)
+mkdir -p "$tmp/corpus/src/tests"
+[ -d "$here/../icon" ] && ln -s "$here/../icon" "$tmp/corpus/icon"
+[ -d "$here/../icn" ] && ln -s "$here/../icn" "$tmp/corpus/icn"
+for d in pp sema compile; do ln -s "$here/src/tests/$d" "$tmp/corpus/src/tests/$d"; done
 if [ -d "$here/../icon" ]; then
 	{
 		for d in icon/ipl/progs icon/ipl/gprogs icon/ipl/mprogs icon/ipl/packs icon/ipl/gpacks \
 			icon/tests/general icon/tests/samples icon/tests/special icn; do
-			[ -d "$tmp/corpus/$d" ] && (cd "$tmp/corpus" && find "$d" -name '*.gcn')
+			[ -d "$tmp/corpus/$d" ] && (cd "$tmp/corpus" && find -L "$d" -name '*.icn')
 		done
 	} | sort >"$tmp/progs"
 	while read -r rel; do
@@ -128,7 +129,7 @@ fi
 
 # Every file of the corpus: no crash.
 {
-	find "$tmp/corpus" -name '*.gcn'
+	find -L "$tmp/corpus" -name '*.icn' -not -path '*/.git/*'
 	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 work() {

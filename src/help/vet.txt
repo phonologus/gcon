@@ -1,4 +1,4 @@
-usage: gcon vet [-icon95] file.gcn ...
+usage: gcon vet [-icon95] file.gcn|file.icn ...
 
 Vet reports what is almost certainly a mistake in each program, with
 the files it links (but not the library in Gcon's root), as
@@ -10,7 +10,7 @@ the files it links (but not the library in Gcon's root), as
 	constructor or built-in function and is never assigned (106)
 	a call of one of Gcon's built-ins or library procedures (uchar,
 	uclass, ...) in a file without the link that gives it, where the
-	name is an undeclared local (106)
+	name is an undeclared local (106; not in a .icn file)
 	string invocation of a procedure or record that the linker
 	discards, being neither reached from main nor invocable (106)
 	a cset and a uset mixed (128), or compared with === or ~===
@@ -25,6 +25,7 @@ the files it links (but not the library in Gcon's root), as
 	that does not link it uses the name (and may mean the built-in)
 	\u or \U in a string or cset, which, as in Icon 9.5, is the
 	letter u or U: a code point is written \[hex], in $"..." or $'...'
+	(not in a .icn file)
 
 The checks of the whole program (fields, string invocation) are made
 only for a complete program, one that declares main.
@@ -34,6 +35,10 @@ a file another one named links (and it does not link that one): a
 module named beside its program is vetted in the program, not as one,
 so gcon vet *.gcn vets a directory's programs. A finding in a file
 several programs link is printed once.
+
+A .icn file is read as Icon 9.5 (gcon help build): Gcon's built-ins
+and keywords are not names in it, and the checks of Gcon's own
+features are not made of it.
 
 The flags are:
 

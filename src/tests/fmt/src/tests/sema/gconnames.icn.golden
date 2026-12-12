@@ -1,0 +1,8 @@
+# Gcon's names are not Icon 9.5's: in a .icn file with is an
+# identifier, Gcon's functions are undeclared, and its keywords invalid.
+procedure main()
+   local with
+   with := uchar(65) || sha256("") || kset
+   write(with, &pid, &uset, &kset, &graphemes)
+end
+status 0

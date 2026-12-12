@@ -1,0 +1,13 @@
+# A .icn file is Icon 9.5: "with" and Gcon's built-ins are names, a
+# \u is the letter, and only the checks of Icon's run-time errors are
+# made (the numeric comparison below).
+procedure main()
+   local with
+   with := uchar("x")
+   write(with, "é")
+   if with < "a" then write("less")
+end
+
+procedure uchar(s)
+   return s
+end

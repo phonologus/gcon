@@ -1,0 +1,11 @@
+global count # taken: the new name for a.icn's global has a trailing _
+
+# _bump() increments _count.
+procedure _bump()
+   _count +:= 1
+end
+
+procedure _mine() # b.icn's alone: kept, private to it
+   return "b"
+end
+status 0

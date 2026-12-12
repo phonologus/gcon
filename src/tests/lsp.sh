@@ -11,8 +11,8 @@
 #     whose replies are recorded in src/tests/lsp/PATH.golden (the
 #     repository's path written as ROOT); src/tests/lsp/docs.gcn hovers
 #     the reference's entries (doc/ref).
-#   - For every .gcn file of the corpus (gcon's library and tests, and,
-#     presented as Gcon by tools/asgcn.sh, the Icon tree beside the
+#   - For every source file of the corpus (gcon's library and tests,
+#     Gcon's, and Icon's, as .icn files: the Icon tree beside the
 #     checkout, ../icn and the oracle's .icn probes): a basic session, and
 #     for every tenth file a features session (FULL=1: every file, and
 #     basic sessions in both symbol forms), must get a reply to every
@@ -56,12 +56,6 @@ gn=0 gfail=0
 while read -r rel step; do
 	gn=$((gn + 1))
 	srcf=$here/$rel
-	case $rel in
-	*.icn) # an oracle probe (icont's input), presented as Gcon
-		d=$(dirname "$rel")
-		[ -d "$tmp/mirror/$d" ] || sh "$here/tools/asgcn.sh" "$here/$d" "$tmp/mirror/$d"
-		srcf=$tmp/mirror/${rel%.icn}.gcn rel=${rel%.icn}.gcn ;;
-	esac
 	LSPCOMPLETE=5 "$tmp/lspsession" features "$srcf" "$step" >"$tmp/g.sess"
 	"$tmp/gcon" lsp <"$tmp/g.sess" 2>&1 | "$tmp/lspsession" split |
 		sed "s|$(cd "$tmp" && pwd -P)/mirror|ROOT|g; s|$tmp/mirror|ROOT|g; s|$here|ROOT|g" >"$tmp/g.out"
@@ -84,6 +78,7 @@ src/tests/sema/keywords.icn 3
 src/tests/sema/redecl.icn 3
 src/tests/sema/reach.icn 4
 src/tests/sema/link2/a.icn 2
+src/tests/sema/gconnames.icn 1
 vm/tests/programs/link.gcn 2
 src/tests/vet/selflink.gcn 3
 EOF
@@ -95,11 +90,13 @@ fi
 fail=$((fail + gfail))
 
 # The corpus.
-[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
-[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
-for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
+# Icon's, as .icn files, read as Icon (the corpus, a link to each tree)
+mkdir -p "$tmp/corpus/src/tests"
+[ -d "$here/../icon" ] && ln -s "$here/../icon" "$tmp/corpus/icon"
+[ -d "$here/../icn" ] && ln -s "$here/../icn" "$tmp/corpus/icn"
+for d in pp sema compile; do ln -s "$here/src/tests/$d" "$tmp/corpus/src/tests/$d"; done
 {
-	find "$tmp/corpus" -name '*.gcn'
+	find -L "$tmp/corpus" -name '*.icn' -not -path '*/.git/*'
 	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 

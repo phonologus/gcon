@@ -2,13 +2,14 @@
 # The formatter's test: gcon fmt (built here with the address and
 # undefined-behaviour sanitizers) is its own oracle.
 #
-#   - Golden: for the repository's own Gcon sources (src/tests,
+#   - Golden: for the repository's own sources, Gcon's and Icon's (src/tests,
 #     vm/tests, experiments), the output, messages and exit status
 #     recorded in src/tests/fmt/PATH.golden; and the command's flags, in
 #     src/tests/fmt/cli.golden.
-#   - For every .gcn file of the corpus (gcon's library and tests, and,
-#     presented as Gcon by tools/asgcn.sh, the Icon tree beside the
+#   - For every source file of the corpus (gcon's library and tests,
+#     Gcon's, and Icon's, as .icn files: the Icon tree beside the
 #     checkout, ../icn and the oracle's .icn probes) and damaged variants
+#     of them, each formatted in its own language: no crash (as reported
 #     from the sanitizers); a formatted file keeps its token sequence,
 #     inserted semicolons included; and formatting it again changes
 #     nothing.
@@ -43,7 +44,7 @@ fail=0
 
 # Golden files (not of vm/tests/bmark: formatted, they would be copies
 # of Jcon's programs away from its notice; the corpus pass has them).
-(cd "$here" && find src/tests vm/tests experiments -name '*.gcn' ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
+(cd "$here" && find src/tests vm/tests experiments \( -name '*.gcn' -o -name '*.icn' \) ! -path 'vm/tests/bmark/*') | sort >"$tmp/golden"
 gfail=0 gn=0
 while read -r rel; do
 	gn=$((gn + 1))
@@ -98,17 +99,17 @@ fi
 fail=$((fail + gfail))
 
 # The corpus and its variants.
-# Icon's, presented as Gcon
-[ -d "$here/../icon" ] && sh "$here/tools/asgcn.sh" "$here/../icon" "$tmp/corpus/icon"
-[ -d "$here/../icn" ] && sh "$here/tools/asgcn.sh" "$here/../icn" "$tmp/corpus/icn"
-for d in pp sema compile; do sh "$here/tools/asgcn.sh" "$here/src/tests/$d" "$tmp/corpus/$d"; done
+# Icon's, as .icn files, formatted as Icon
+[ -d "$here/../icon" ] && find "$here/../icon" -name '*.icn' -not -path '*/.git/*' >"$tmp/icn"
+[ -d "$here/../icn" ] && find "$here/../icn" -name '*.icn' >>"$tmp/icn"
+find "$here/src/tests/pp" "$here/src/tests/sema" "$here/src/tests/compile" -name '*.icn' >>"$tmp/icn"
 {
-	find "$tmp/corpus" -name '*.gcn'
+	cat "$tmp/icn"
 	find "$here/lib" "$here/progs" "$here/experiments" "$here/vm/tests" "$here/src/tests" -name '*.gcn'
 } | sort >"$tmp/list"
 mkdir "$tmp/var"
 "$tmp/variants" "$tmp/var" <"$tmp/list"
-find "$tmp/var" -name '*.gcn' | sort >>"$tmp/list"
+find "$tmp/var" \( -name '*.gcn' -o -name '*.icn' \) | sort >>"$tmp/list"
 
 # toks: a file's tokens, as kind, implicit or not, and text
 toks() {

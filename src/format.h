@@ -13,11 +13,12 @@
 
 #include "util.h"
 
-/* format_source formats src (n bytes), Gcon source. It
+/* format_source formats src (n bytes), Gcon source, or with icon Icon's
+ * (a .icn file's: lexed and parsed as Icon 9.5). It
  * returns true with the result
  * in out, or false with the syntax errors ("L:C: msg", one a line) in
  * out. */
-bool format_source(const char *src, size_t n, Buf *out);
+bool format_source(const char *src, size_t n, bool icon, Buf *out);
 
 /* format_main is the gcon fmt command: gcon fmt [-l] [-w] [-d] [path ...]
  * (argv[0] is "fmt"); it returns the exit status. */

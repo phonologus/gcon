@@ -5,8 +5,9 @@ Server Protocol on standard input and output, and gives diagnostics as
 you type (translation errors and gcon vet's findings), hover
 documentation, go to definition, references, completion, signature
 help, rename, formatting (as gcon fmt), and semantic tokens marking
-Gcon's built-in functions. Every file is read as Gcon; one not named
-.gcn is reported as such.
+Gcon's built-in functions. A .gcn file is read as Gcon, a .icn file
+as Icon 9.5 (gcon help build), and any other as Gcon, reported as
+neither.
 
 The flags are:
 

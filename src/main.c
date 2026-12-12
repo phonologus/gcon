@@ -98,7 +98,7 @@ static int build(int argc, char **argv) {
 		base = base ? base + 1 : src;
 		size_t n = strlen(base);
 		if (n < 4 || (strcmp(base + n - 4, ".gcn") && strcmp(base + n - 4, ".icn"))) {
-			fprintf(stderr, "%s: not a Gcon file: Gcon reads .gcn files, and whole programs of Icon 9.5 from .icn files\n", src);
+			fprintf(stderr, "%s: not a source file: Gcon reads .gcn files, and Icon's .icn files\n", src);
 			return 2;
 		}
 		out = xstrndup(base, n - 4);
@@ -248,12 +248,6 @@ static int vet(int argc, char **argv) {
 		files[a] = (StrMap){0};
 		absp[a] = pathabs(argv[i]);
 		const char *path = argv[i];
-		size_t pl = strlen(path);
-		if (pl > 4 && !strcmp(path + pl - 4, ".icn")) { /* Gcon builds 9.5 but does not vet it */
-			fprintf(stderr, "gcon vet: %s: not a Gcon file: gcon vet checks .gcn files (Gcon builds and runs Icon 9.5, but vets Gcon; gcon cvt converts it)\n", path);
-			status = 2;
-			continue;
-		}
 		FILE *fp = fopen(path, "rb");
 		if (!fp) {
 			fprintf(stderr, "gcon vet: open %s: %s\n", path, strerror(errno));
