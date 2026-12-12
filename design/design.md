@@ -4459,8 +4459,8 @@ included.
 - **The file's suffix chooses the language,** as now, and nothing
   else does: `.gcn` is Gcon, `.icn` is Icon 9.5 exactly (icon95's
   front end, its 9.5 mode), each program's language its main file's.
-  One command, `gcon`; no second command or personality (Claude's
-  proposal, pending the mailing list's view on names, below).
+  One command, `gcon`; no second command or personality (Sean,
+  2026-12-12, agreeing with Claude's proposal).
 - **A Gcon program may link the IPL's `.icn` files** (Sean, agreeing
   with Claude's lean): Arizona's IPL is vendored, as it is, in
   `lib/ipl` (icon95's copy: unmodified but `cfuncs/fpoll.c`, which its
@@ -4497,8 +4497,8 @@ behaviour, and not to call it Icon. Gcon takes both as its rules:
    implementation is Gcon. `azicon` was considered and dropped: it
    reads as "Arizona Icon", the reference implementation's own name,
    the strongest claim of identity there is. Sean has asked the
-   mailing list whether a command `icon95` would offend; with the
-   suffix choosing the language there is no need for one.
+   mailing list whether a command `icon95` would offend; the suffix
+   choosing the language, Gcon needs none (Sean, 2026-12-12).
 
 `&version` becomes `Gcon v0.14.0 (Icon Language Version 9.5)` (Sean;
 the version Gcon's own, as build.sh stamps it), for `.gcn` and `.icn`
