@@ -4430,3 +4430,109 @@ Gcon's (the catalogue's flag: hover, `gcon doc`, `vet -icon95`), so
 icon95 leaves it out. Test: `vm/tests/programs/sha256.gcn` (FIPS
 180-4's vectors, lengths about the padding's edges, a million bytes,
 against `shasum`).
+
+**Proposed (Sean, 2026-12-12): Icon 9.5 back in Gcon's tree; the
+IPL linkable from Gcon.** The divorce of 2026-12-04 (Icon 9.5 as
+icon95, github.com/phonologus/icon95; Gcon reading only `.gcn`) made
+every fix twice over: made in gcon, ported by hand to icon95 (with
+rejected hunks to merge), tested, and released in both. Measured
+(2026-12-12), icon95's C with its renames undone against gcon's:
+
+| Part | Files | The same | Lines that differ |
+|---|---|---|---|
+| `graphics/` | 23, 23 | 22 | 2 |
+| `vm/src` | 40, 31 | 10 | about 2,500 |
+| `src` | 55, 52 | 10 | about 2,900 |
+
+The display servers are one program kept twice. The VM differs by
+icon95 v1.0.1's cull of Gcon's code that no 9.5 program reaches
+(steps, usets, ksets, widths, `sha256`). The front end differs in
+substance: gcon culled its 9.5 mode ("Built (2026-12-04): the 9.5
+mode culled"), and icon95 kept it. Meanwhile the divorce's premise has
+softened: since 2026-12-05 `gcon build` and `run` take a whole `.icn`
+program through `cvt` ("Decision (Sean, 2026-12-05): Gcon builds Icon
+9.5 through gcon cvt"), so Gcon already runs Icon 9.5.
+
+The proposal: one repository, gcon's, for everything Gcon, Icon 9.5
+included.
+
+- **The file's suffix chooses the language,** as now, and nothing
+  else does: `.gcn` is Gcon, `.icn` is Icon 9.5 exactly (icon95's
+  front end, its 9.5 mode), each program's language its main file's.
+  One command, `gcon`; no second command or personality (Claude's
+  proposal, pending the mailing list's view on names, below).
+- **A Gcon program may link the IPL's `.icn` files** (Sean, agreeing
+  with Claude's lean): Arizona's IPL is vendored, as it is, in
+  `lib/ipl` (icon95's copy: unmodified but `cfuncs/fpoll.c`, which its
+  `NOTICE` names), with `cfuncs`. A `.icn` file linked from Gcon is
+  converted by `cvt` on the way in, as a `.icn` program is now; once
+  the front end has its 9.5 mode back, compiling each linked file by
+  its own suffix's rules (no conversion, names and lines as written)
+  is the alternative, to settle in stage 2. This reverses "Decision
+  (Sean, 2026-12-04): Gcon links no `.icn` at all", which the decision
+  of 2026-12-05 had already taken halfway.
+- **The standard library becomes curation,** not porting: Gcon has
+  the whole IPL to link, so `lib/gcon`'s 42 ported files retire as the
+  standard library takes shape, a small, curated set of `.gcn` (doc
+  `stdlib.md`). What Gcon fixed in its ports is kept there, not lost
+  to the IPL's originals: `bevel.gcn` keeps no clones of windows, as
+  `bevel.icn` does (2026-12-07).
+- **One documentation tree.** The reference already tags its examples
+  `icon`; Gcon's additions are marked as Gcon's (the catalogue's flag,
+  as hover and `vet -icon95` read it), so a page can say which
+  language each thing belongs to.
+- **Two editor extensions, one repository:** Gcon's claims `.gcn`,
+  an Icon 9.5 one `.icn`, one grammar (it reads both).
+
+**Names (Sean, 2026-12-12).** Todd Proebsting recalled Ralph
+Griswold's two conditions when he blessed Jcon: not to claim it
+implemented Icon if it had an avoidable deviation from icont's
+behaviour, and not to call it Icon. Gcon takes both as its rules:
+
+1. Gcon never says it *is* Icon. It *runs Icon 9.5 programs*, and
+   every deviation is listed (`doc/icon95.md`, its corners; iconx's
+   bugs not followed, as the large-integer `iand`, `ior`, `ixor`); an
+   avoidable deviation is a bug to fix.
+2. Nothing Gcon ships is named Icon. The language is Icon 9.5; the
+   implementation is Gcon. `azicon` was considered and dropped: it
+   reads as "Arizona Icon", the reference implementation's own name,
+   the strongest claim of identity there is. Sean has asked the
+   mailing list whether a command `icon95` would offend; with the
+   suffix choosing the language there is no need for one.
+
+`&version` becomes `Gcon v0.14.0 (Icon Language Version 9.5)` (Sean;
+the version Gcon's own, as build.sh stamps it), for `.gcn` and `.icn`
+programs alike: it says what Gcon runs, not what it is. The IPL's
+`version()` (`procs/version.icn`) parses it as "9.", as it does
+today's "Icon Version 9.5 (Gcon)" and even Arizona's "Icon Version
+9.5.25a, ..." ("9.5.2"): it was written for 9.3's "Version 9.3.", so
+nothing can depend on it, and it constrains nothing. Renames to
+follow, once the names settle: `_ICON95_GRAPHICS`, `vet -icon95`, the
+page `icon95.md` and help topic `icon95`, the Icon 9.5 editor
+extension, `ICON95ROOT`.
+
+**Plan, in stages** (each its own commit, the suites passing):
+
+1. *The runtime.* gcon-vm runs icon95's tests unchanged: the
+   conformance suite against iconx, `expected.sh`, the graphics
+   suites, icon95's programs, from `.icn`. The servers need nothing.
+   icon95's cull is not taken back into gcon: gcon-vm is a superset.
+2. *The front end's 9.5 mode,* from icon95's `src/`: lexing, parsing
+   and naming exactly as icont for `.icn` (`with` an identifier, a
+   global declared twice allowed, `_` names public, no Gcon literals),
+   `src/tests/oracle.sh` against icont over the corpus; `gcon run` of
+   `.icn` through it instead of `cvt` (which stays a tool, Icon 9.5 to
+   Gcon); then the linking rule (`cvt`, or each file by its suffix).
+3. *The IPL,* vendored with `cfuncs` and `NOTICE`, on `IPATH` for
+   `.icn` programs and for Gcon's links; the programs Arizona's
+   `BuildBin` builds, built from it as icon95 does.
+4. *The tools:* `fmt`, `lsp` and `vet` for `.icn` in its mode
+   (icon95's), the two extensions, the one documentation tree.
+5. *Closing icon95:* its repository archived with a notice pointing
+   here; the mailing list told. Versions are Sean's.
+
+Costs: the 9.5 mode back in the front end (icon95's code, merged, not
+written afresh), and its tests; one suite run per language (as two
+repositories need now). What it buys: each fix made, tested and
+released once; Gcon with the whole IPL; and the standard library free
+to be small.
