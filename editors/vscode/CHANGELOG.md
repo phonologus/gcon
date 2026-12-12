@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.2
+
+No change to the extensions. With Gcon v0.13.2, a patch of fixes found
+on Haiku: SDL's windows appear there, and `./build.sh` builds the SDL
+server by default; the classic font families (Helvetica, Times,
+Courier, the Lucidas) fall back to `sans`, `serif` and `typewriter`
+where the system lacks them; drawing that no event wait follows is
+shown; a program's own resize, reported late by the window system, no
+longer cuts the canvas.
+
 ## 0.13.1
 
 No change to the extensions. With Gcon v0.13.1, a patch of fixes for
