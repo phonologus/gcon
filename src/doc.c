@@ -12,6 +12,7 @@
 #else
 #define _DEFAULT_SOURCE
 #endif
+#include "cmd.h"
 #include "doc.h"
 
 #include "builtin.h"
@@ -108,13 +109,13 @@ static Tree loadtree(const char *dir) {
 	for (int i = 0; i < help_count(); i++) {
 		Buf b = {0};
 		const char *n = help_name(i);
-		bufprintf(&b, "help/%s", strcmp(n, "gcon") ? n : "index");
+		bufprintf(&b, "help/%s", strcmp(n, CMD) ? n : "index");
 		Page p = {b.b, NULL, i};
 		VPUSH(t.pages, p);
 	}
 	/* the IPL's ported files, from the root's lib/gcon, where dir is the root's doc */
-	if (hassuffix(dir, "/doc")) {
-		iplroot = xstrndup(dir, strlen(dir) - 4);
+	if (hassuffix(dir, "/" DOCDIR)) {
+		iplroot = xstrndup(dir, strlen(dir) - strlen("/" DOCDIR));
 		StrList files = iplfiles(iplroot);
 		if (files.n) {
 			Page ix = {"ipl/index", NULL, -1};
@@ -159,7 +160,7 @@ static char *source(const Page *p, size_t *n) {
 	Buf b = {0};
 	if (p->file) {
 		if (!readall(p->file, &b)) {
-			fprintf(stderr, "gcon doc: %s: %s\n", p->file, strerror(errno));
+			fprintf(stderr, CMD " doc: %s: %s\n", p->file, strerror(errno));
 			exit(1);
 		}
 	} else if (p->help < 0 && isipl(p->topic) && iplroot) {
@@ -167,10 +168,10 @@ static char *source(const Page *p, size_t *n) {
 		bufputs(&b, md ? md : "# Not found\n");
 	} else {
 		const char *name = help_name(p->help);
-		if (strcmp(name, "gcon"))
-			bufprintf(&b, "# gcon help %s\n\n```\n%s```\n", name, help_text(p->help));
+		if (strcmp(name, CMD))
+			bufprintf(&b, "# " CMD " help %s\n\n```\n%s```\n", name, help_text(p->help));
 		else
-			bufprintf(&b, "# gcon help\n\n```\n%s```\n", help_text(p->help));
+			bufprintf(&b, "# " CMD " help\n\n```\n%s```\n", help_text(p->help));
 	}
 	*n = b.n;
 	return b.b;
@@ -259,7 +260,7 @@ static Target lookup(Tree *t, const char *name) {
 			char *en = entryname(p, &d->blocks.v[bi]);
 			if (en && !strcmp(en, nm)) {
 				if (count++)
-					fprintf(stderr, "gcon doc %s: an entry in both %s and %s\n", name, r.page->topic, p->topic);
+					fprintf(stderr, CMD " doc %s: an entry in both %s and %s\n", name, r.page->topic, p->topic);
 				r = (Target){p, d, (int)bi};
 			}
 		}
@@ -281,7 +282,7 @@ static Target lookup(Tree *t, const char *name) {
 		if (count == 1)
 			return r;
 		if (count > 1) {
-			fprintf(stderr, "gcon doc %s: more than one page:", name);
+			fprintf(stderr, CMD " doc %s: more than one page:", name);
 			for (size_t i = 0; i < t->pages.n; i++) {
 				const char *tp = t->pages.v[i].topic;
 				const char *slash = strrchr(tp, '/');
@@ -362,7 +363,7 @@ static char *noexamples(const char *md) {
 		bool blank = n == 1 && *s == '\n';
 		switch (st) {
 		case Text:
-			if (fence && !strncmp(s, "```gcon", 7))
+			if (fence && !strncmp(s, "```" EXLANG, 3 + strlen(EXLANG)))
 				st = Example;
 			else
 				bufadd(&b, s, n);
@@ -403,7 +404,7 @@ static char *noexamples(const char *md) {
 DocRef *docref_load(const char *root) {
 	if (!root)
 		return NULL;
-	Tree t = loadtree(pathjoin(root, "doc"));
+	Tree t = loadtree(pathjoin(root, DOCDIR));
 	DocRef *r = NULL;
 	for (size_t i = 0; i < t.pages.n; i++) {
 		Page *p = &t.pages.v[i];
@@ -453,7 +454,7 @@ static Examples examples(const MdDoc *d, size_t from, size_t to) {
 	Examples v = {0};
 	for (size_t i = from; i < to; i++) {
 		const MdBlock *b = &d->blocks.v[i];
-		if (b->kind != MB_CODE || !b->lang || strcmp(b->lang, "gcon") || !strstr(b->code, "procedure main"))
+		if (b->kind != MB_CODE || !b->lang || strcmp(b->lang, EXLANG) || !strstr(b->code, "procedure main"))
 			continue;
 		Example e = {b->code, NULL, b->line};
 		if (i + 2 < to && isoutput(&d->blocks.v[i + 1]) && d->blocks.v[i + 2].kind == MB_CODE)
@@ -518,10 +519,10 @@ static int testexamples(Tree *t, Target *only, int *nrun, int *ntrans) {
 	bufprintf(&tmpl, "%s/gcondocXXXXXX", tmpdir && *tmpdir ? tmpdir : "/tmp");
 	char *d0 = mkdtemp(tmpl.b);
 	if (!d0) {
-		fprintf(stderr, "gcon doc: %s: %s\n", tmpl.b, strerror(errno));
+		fprintf(stderr, CMD " doc: %s: %s\n", tmpl.b, strerror(errno));
 		return 1;
 	}
-	char *file = pathjoin(d0, "example.gcn");
+	char *file = pathjoin(d0, "example" SRCSUF);
 	int bad = 0;
 	for (size_t i = 0; i < t->pages.n; i++) {
 		Page *p = &t->pages.v[i];
@@ -536,10 +537,10 @@ static int testexamples(Tree *t, Target *only, int *nrun, int *ntrans) {
 			const Example *e = &ex.v[k];
 			FILE *f = fopen(file, "w");
 			if (!f || fputs(e->code, f) == EOF || fclose(f) != 0) {
-				fprintf(stderr, "gcon doc: write %s: %s\n", file, strerror(errno));
+				fprintf(stderr, CMD " doc: write %s: %s\n", file, strerror(errno));
 				return bad + 1;
 			}
-			char *argv[] = {"gcon", e->want ? "run" : "dis", file, NULL};
+			char *argv[] = {CMD, e->want ? "run" : "dis", file, NULL};
 			int st = -1;
 			char *got = runself(argv, &st);
 			if (e->want) {
@@ -554,7 +555,7 @@ static int testexamples(Tree *t, Target *only, int *nrun, int *ntrans) {
 				(*ntrans)++;
 				if (st != 0) {
 					fprintf(stderr, "%s.md:%d: the example does not translate\n", p->topic, e->line);
-					indented("gcon dis", got ? got : "");
+					indented(CMD " dis", got ? got : "");
 					bad++;
 				}
 			}
@@ -769,7 +770,7 @@ static void helplinks(Buf *out, const char *html, const Page *p) {
 		bufputs(out, html);
 		return;
 	}
-	bool overview = !strcmp(help_name(p->help), "gcon");
+	bool overview = !strcmp(help_name(p->help), CMD);
 	char *up = relroot(p->topic);
 	const char *s = pre + strlen("<pre><code>");
 	bufadd(out, html, (size_t)(s - html));
@@ -777,10 +778,10 @@ static void helplinks(Buf *out, const char *html, const Page *p) {
 	while (*s) {
 		const char *name = NULL;
 		bool doc = false;
-		if (!strncmp(s, "gcon help ", 10) && !isnamech(s[-1]))
-			name = s + 10;
-		else if (!strncmp(s, "gcon doc ", 9) && !isnamech(s[-1]))
-			name = s + 9, doc = true;
+		if (!strncmp(s, CMD " help ", sizeof CMD " help " - 1) && !isnamech(s[-1]))
+			name = s + sizeof CMD " help " - 1;
+		else if (!strncmp(s, CMD " doc ", sizeof CMD " doc " - 1) && !isnamech(s[-1]))
+			name = s + sizeof CMD " doc " - 1, doc = true;
 		else if (overview && bol && *s == '\t')
 			name = s + 1;
 		if (name) {
@@ -807,7 +808,7 @@ static void helplinks(Buf *out, const char *html, const Page *p) {
 				/* on the overview's lists, a name then its description */
 				bool listed = name == s + 10 || name[n] == ' ';
 				if (h >= 0 && h != p->help && listed)
-					bufprintf(&href, "%s.html", strcmp(help_name(h), "gcon") ? help_name(h) : "index");
+					bufprintf(&href, "%s.html", strcmp(help_name(h), CMD) ? help_name(h) : "index");
 			}
 			if (href.b) {
 				bufadd(out, s, (size_t)(name - s));
@@ -830,13 +831,13 @@ static void htmlpage(Buf *out, const Page *p, MdDoc *d) {
 	bufputs(out, "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
 		     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>");
 	md_htmlesc(out, d->title, strlen(d->title));
-	bufputs(out, " \xe2\x80\x94 Gcon</title>\n");
+	bufputs(out, " \xe2\x80\x94 " TITLE "</title>\n");
 	bufprintf(out, "<link rel=\"stylesheet\" href=\"%sstyle.css\">\n", up);
 	bufprintf(out, "</head>\n<body data-root=\"%s\"", up);
 	if (runtoken)
 		bufprintf(out, " data-run=\"%s\"", runtoken);
 	bufputs(out, ">\n");
-	bufprintf(out, "<header><a class=\"home\" href=\"%sindex.html\">Gcon documentation</a>"
+	bufprintf(out, "<header><a class=\"home\" href=\"%sindex.html\">" TITLE " documentation</a>"
 		       "<span class=\"version\">%s</span>"
 		       "<input id=\"search\" type=\"search\" placeholder=\"Search\" aria-label=\"Search the documentation\" autocomplete=\"off\">"
 		       "<ul id=\"results\" hidden></ul></header>\n<main>\n",
@@ -862,7 +863,7 @@ static bool writefile(const char *path, const char *s, size_t n) {
 	}
 	FILE *f = fopen(path, "wb");
 	if (!f || fwrite(s, 1, n, f) != n || fclose(f) != 0) {
-		fprintf(stderr, "gcon doc: write %s: %s\n", path, strerror(errno));
+		fprintf(stderr, CMD " doc: write %s: %s\n", path, strerror(errno));
 		return false;
 	}
 	return true;
@@ -947,18 +948,33 @@ static int build(Tree *t, MdDoc **docs, const char *outdir) {
  * tree (ipl/index, linked from the landing page's "The library"; Sean,
  * 2026-11-28), but not in the search or -list. design/design.md,
  * "Documentation". */
+#ifdef GCON_ICON
+/* gicon ports nothing: its IPL pages are the IPL's own files, lib/ipl's
+ * procs and gprocs, as Arizona wrote them (as icon95 showed them). */
+static const char *const ipldirs[] = {"lib/ipl/procs", "lib/ipl/gprocs"};
+#else
 static const char *const ipldirs[] = {"lib/gcon", "lib/gcon/gprocs"};
+#endif
 enum { NIplDirs = sizeof ipldirs / sizeof ipldirs[0] };
 
 /* iplpaths maps a ported file's IPL name ("procs/strings") to its path. */
 static StrMap iplpaths;
 
 /* portline begins the line before the IPL name in a ported file's header. */
+#ifndef GCON_ICON
 static const char portline[] = "Gcon's port (";
+#endif
 
+#ifdef GCON_ICON
+static const char iplnote[] =
+	"From the Icon Program Library, as Arizona wrote it (it is in the public "
+	"domain). It is not part of gicon's reference: gicon ships the library so "
+	"that Icon programs run unchanged.";
+#else
 static const char iplnote[] =
 	"From the Icon Program Library, as its authors wrote it (it is in the "
 	"public domain), ported to Gcon: part of Gcon's library.";
+#endif
 
 /* iplheader is a file's header comment: its leading comment lines, the
  * # taken off, tabs expanded as in the file (the # in the first column),
@@ -1058,6 +1074,7 @@ static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)
 /* iplname is the IPL name of a ported file whose source is src
  * ("procs/strings", from its header's "procs/strings.icn"), or NULL: a
  * file of Gcon's own, or one of the IPL's include files. */
+#ifndef GCON_ICON
 static char *iplname(const char *src) {
 	const char *s = strstr(src, portline);
 	if (!s || s - src > 4096 || !(s = strchr(s, '\n')))
@@ -1072,6 +1089,7 @@ static char *iplname(const char *src) {
 		return NULL;
 	return xstrndup(s, (size_t)(e - s) - 4);
 }
+#endif
 
 /* iplfiles lists the ported IPL files, "procs/strings", sorted, and
  * records each one's path in iplpaths. */
@@ -1083,6 +1101,14 @@ static StrList iplfiles(const char *root) {
 			continue;
 		struct dirent *e;
 		while ((e = readdir(d))) {
+#ifdef GCON_ICON
+			if (!hassuffix(e->d_name, ".icn"))
+				continue;
+			char *rel = pathjoin(ipldirs[i], e->d_name);
+			Buf f = {0};
+			bufprintf(&f, "%s/%.*s", ipldirs[i] + 8, (int)strlen(e->d_name) - 4, e->d_name);
+			char *nm = f.b;
+#else
 			if (!hassuffix(e->d_name, ".gcn"))
 				continue;
 			char *rel = pathjoin(ipldirs[i], e->d_name);
@@ -1090,6 +1116,7 @@ static StrList iplfiles(const char *root) {
 			char *nm = readall(pathjoin(root, rel), &b) ? iplname(b.b) : NULL;
 			if (!nm)
 				continue;
+#endif
 			strmap_put(&iplpaths, nm, strlen(nm), rel);
 			VPUSH(v, nm);
 		}
@@ -1184,7 +1211,11 @@ static char *iplmd(const char *root, const char *name) {
 /* ipllist writes the IPL's files and their subjects. */
 static void ipllist(const char *root) {
 	StrList files = iplfiles(root);
-	printf("The Icon Program Library's files ported to Gcon's library: gcon doc ipl/NAME\nshows a file or procedure.\n\n");
+#ifdef GCON_ICON
+	printf("The Icon Program Library's files: " CMD " doc ipl/NAME shows a file or\nprocedure.\n\n");
+#else
+	printf("The Icon Program Library's files ported to Gcon's library: " CMD " doc ipl/NAME\nshows a file or procedure.\n\n");
+#endif
 	for (size_t i = 0; i < files.n; i++) {
 		char *src = iplsource(root, files.v[i]);
 		printf("%-24s %s\n", files.v[i], src ? subject(src) : "");
@@ -1294,7 +1325,11 @@ static void mdesc(Buf *b, const char *s) {
 static char *iplindexmd(const char *root) {
 	StrList files = iplfiles(root);
 	Buf b = {0};
+#ifdef GCON_ICON
+	bufprintf(&b, "# The Icon Program Library\n\n%s A program links one as `link NAME`.\n\n", iplnote);
+#else
 	bufprintf(&b, "# The Icon Program Library, ported\n\n%s A program links one as `link NAME`.\n\n", iplnote);
+#endif
 	for (size_t i = 0; i < files.n; i++) {
 		char *src = iplsource(root, files.v[i]);
 		bufprintf(&b, "- [%s](%s.md)", files.v[i], files.v[i]);
@@ -1356,11 +1391,11 @@ static void runreq(HttpReq *r) {
 	Buf tmpl = {0};
 	bufprintf(&tmpl, "%s/gcondocXXXXXX", tmpdir && *tmpdir ? tmpdir : "/tmp");
 	char *dir = mkdtemp(tmpl.b);
-	char *file = dir ? pathjoin(dir, "prog.gcn") : NULL;
+	char *file = dir ? pathjoin(dir, EXFILE) : NULL;
 	FILE *f = file ? fopen(file, "w") : NULL;
 	if (!f || fwrite(r->body, 1, r->nbody, f) != r->nbody || fclose(f) != 0) {
 		Buf m = {0};
-		bufprintf(&m, "gcon doc: cannot write the program: %s\n", strerror(errno));
+		bufprintf(&m, CMD " doc: cannot write the program: %s\n", strerror(errno));
 		http_reply(r, 500, "text/plain", NULL, m.b, m.n);
 		return;
 	}
@@ -1382,7 +1417,7 @@ static void runreq(HttpReq *r) {
 			dup2(in, 0);
 		if (chdir(dir) != 0)
 			_exit(127);
-		execl(executable(), "gcon", "run", "prog.gcn", (char *)NULL);
+		execl(executable(), CMD, "run", EXFILE, (char *)NULL);
 		_exit(127);
 	}
 	close(fds[1]);
@@ -1613,7 +1648,7 @@ static void pagestick(const char *msg, void *arg) {
 	if (!empty)
 		empty = now;
 	else if (now - empty >= PageGrace) {
-		fprintf(stderr, "gcon doc: the browser has closed its pages; stopping\n");
+		fprintf(stderr, CMD " doc: the browser has closed its pages; stopping\n");
 		exit(0);
 	}
 }
@@ -1623,7 +1658,7 @@ static char *newtoken(void) {
 	unsigned char k[16];
 	int fd = open("/dev/urandom", O_RDONLY);
 	if (fd < 0 || read(fd, k, sizeof k) != (ssize_t)sizeof k) {
-		fprintf(stderr, "gcon doc: /dev/urandom: %s\n", strerror(errno));
+		fprintf(stderr, CMD " doc: /dev/urandom: %s\n", strerror(errno));
 		exit(1);
 	}
 	close(fd);
@@ -1671,14 +1706,14 @@ static int serveat(Site *s, const char *addr, const char *page, const char *extr
 		 * do. */
 		const char *cmd = browser();
 		if (!cmd) {
-			fprintf(stderr, "gcon doc: no browser to open (no display, and BROWSER is not set); use -text, or -http addr\n");
+			fprintf(stderr, CMD " doc: no browser to open (no display, and BROWSER is not set); use -text, or -http addr\n");
 			return 1;
 		}
 		fflush(stdout);
 		fflush(stderr);
 		pid_t pid = fork();
 		if (pid < 0) {
-			perror("gcon doc: fork");
+			perror(CMD " doc: fork");
 			return 1;
 		}
 		if (pid > 0) {
@@ -1687,12 +1722,12 @@ static int serveat(Site *s, const char *addr, const char *page, const char *extr
 			if (st != 0) {
 				kill(pid, SIGTERM);
 				if (st < 0)
-					fprintf(stderr, "gcon doc: %s: cannot be run\n", cmd);
+					fprintf(stderr, CMD " doc: %s: cannot be run\n", cmd);
 				else
-					fprintf(stderr, "gcon doc: %s %s: exit status %d; use -text, or -http addr\n", cmd, url.b, st);
+					fprintf(stderr, CMD " doc: %s %s: exit status %d; use -text, or -http addr\n", cmd, url.b, st);
 				return 1;
 			}
-			fprintf(stderr, "gcon doc: serving %s in the background (pid %d; it stops when the browser closes its pages)\n", url.b, (int)pid);
+			fprintf(stderr, CMD " doc: serving %s in the background (pid %d; it stops when the browser closes its pages)\n", url.b, (int)pid);
 			exit(0);
 		}
 		setsid(); /* no terminal: no ^C, no hangup */
@@ -1706,9 +1741,9 @@ static int serveat(Site *s, const char *addr, const char *page, const char *extr
 		}
 		started = time(NULL);
 	} else {
-		fprintf(stderr, "gcon doc: serving %s (interrupt to stop)\n", url.b);
+		fprintf(stderr, CMD " doc: serving %s (interrupt to stop)\n", url.b);
 		if (!runtoken)
-			fprintf(stderr, "gcon doc: examples cannot be run when served beyond this machine\n");
+			fprintf(stderr, CMD " doc: examples cannot be run when served beyond this machine\n");
 	}
 	autostop = browsing;
 	http_serve(fd, serve, pagestick, s);
@@ -1721,7 +1756,7 @@ static void loadsite(Site *s) {
 		return;
 	s->root = rt.dir;
 	s->t = xcalloc(1, sizeof *s->t);
-	*s->t = loadtree(pathjoin(rt.dir, "doc"));
+	*s->t = loadtree(pathjoin(rt.dir, DOCDIR));
 	parseall(s->t, &s->docs);
 }
 
@@ -1761,7 +1796,7 @@ int doc_main(int argc, char **argv) {
 	for (int i = 1; i < argc; i++) {
 		const char *a = argv[i];
 		if (a[0] != '-' || !a[1]) {
-			if (name && !decl && hassuffix(name, ".gcn"))
+			if (name && !decl && hassuffix(name, SRCSUF))
 				decl = a; /* gcon doc file.gcn name */
 			else if (name)
 				docusage();
@@ -1801,10 +1836,10 @@ int doc_main(int argc, char **argv) {
 	}
 
 	/* a Gcon source file: its comment and its declarations' doc comments */
-	if (name && hassuffix(name, ".gcn") && !check && !dobuild && !list && !test) {
+	if (name && hassuffix(name, SRCSUF) && !check && !dobuild && !list && !test) {
 		Buf b = {0};
 		if (!readall(name, &b)) {
-			fprintf(stderr, "gcon doc: %s: %s\n", name, strerror(errno));
+			fprintf(stderr, CMD " doc: %s: %s\n", name, strerror(errno));
 			return 1;
 		}
 		char *filedoc;
@@ -1830,7 +1865,7 @@ int doc_main(int argc, char **argv) {
 				bufprintf(&md, "%s %s\n\n```\n%s\n```\n\n%s%s", decl ? "#" : "##", ds.v[i].name, ds.v[i].decl, ds.v[i].doc, *ds.v[i].doc ? "\n\n" : "");
 		}
 		if (decl && !found) {
-			fprintf(stderr, "gcon doc: %s declares no %s\n", name, decl);
+			fprintf(stderr, CMD " doc: %s declares no %s\n", name, decl);
 			return 2;
 		}
 		if (mode == Browse) {
@@ -1849,7 +1884,7 @@ int doc_main(int argc, char **argv) {
 			break;
 		}
 		case Man:
-			md_roff(&out, d, manname(decl ? decl : base), "Gcon " GCON_VERSION);
+			md_roff(&out, d, manname(decl ? decl : base), TITLE " " GCON_VERSION);
 			fputs(out.b, stdout);
 			break;
 		case Browse: /* not reached: served above */
@@ -1866,7 +1901,7 @@ int doc_main(int argc, char **argv) {
 	if (name && hassuffix(name, ".md") && access(name, R_OK) == 0 && !check && !dobuild && !list && !path && !test) {
 		Buf b = {0};
 		if (!readall(name, &b)) {
-			fprintf(stderr, "gcon doc: %s: %s\n", name, strerror(errno));
+			fprintf(stderr, CMD " doc: %s: %s\n", name, strerror(errno));
 			return 1;
 		}
 		MdDoc *d = md_parse(b.b, b.n);
@@ -1890,7 +1925,7 @@ int doc_main(int argc, char **argv) {
 			break;
 		}
 		case Man:
-			md_roff(&out, d, manname(topic), "Gcon " GCON_VERSION);
+			md_roff(&out, d, manname(topic), TITLE " " GCON_VERSION);
 			fputs(out.b, stdout);
 			break;
 		case Browse:
@@ -1904,10 +1939,10 @@ int doc_main(int argc, char **argv) {
 
 	Root root = root_find();
 	if (!root.dir) {
-		fprintf(stderr, "gcon doc: no GCONROOT found, so no documentation; see gcon env\n");
+		fprintf(stderr, CMD " doc: no GCONROOT found, so no documentation; see " CMD " env\n");
 		return 1;
 	}
-	char *dir = pathjoin(root.dir, "doc");
+	char *dir = pathjoin(root.dir, DOCDIR);
 	Tree t = loadtree(dir);
 	char *html = outdir ? (char *)outdir : pathjoin(dir, "html");
 
@@ -1926,7 +1961,7 @@ int doc_main(int argc, char **argv) {
 		int bad = parseall(&t, &docs);
 		bad += checkall(&t, docs);
 		if (bad) {
-			fprintf(stderr, "gcon doc: %d problem%s\n", bad, bad == 1 ? "" : "s");
+			fprintf(stderr, CMD " doc: %d problem%s\n", bad, bad == 1 ? "" : "s");
 			return 1;
 		}
 		return dobuild ? build(&t, docs, html) : 0;
@@ -1937,14 +1972,14 @@ int doc_main(int argc, char **argv) {
 		if (name) {
 			tg = lookup(&t, name);
 			if (!tg.page) {
-				fprintf(stderr, "gcon doc %s: no such page or entry\n", name);
+				fprintf(stderr, CMD " doc %s: no such page or entry\n", name);
 				return 2;
 			}
 			only = &tg;
 		}
 		int nrun = 0, ntrans = 0;
 		int bad = testexamples(&t, only, &nrun, &ntrans);
-		printf("gcon doc: %d example%s run, %d translated; %d failed\n", nrun, nrun == 1 ? "" : "s", ntrans, bad);
+		printf(CMD " doc: %d example%s run, %d translated; %d failed\n", nrun, nrun == 1 ? "" : "s", ntrans, bad);
 		return bad ? 1 : 0;
 	}
 
@@ -1961,11 +1996,11 @@ int doc_main(int argc, char **argv) {
 	if (!tg.page) {
 		char *md = iplmd(root.dir, name);
 		if (!md) {
-			fprintf(stderr, "gcon doc %s: no such page, entry or IPL procedure; gcon doc -list lists the pages, gcon doc ipl the IPL\n", name);
+			fprintf(stderr, CMD " doc %s: no such page, entry or IPL procedure; " CMD " doc -list lists the pages, " CMD " doc ipl the IPL\n", name);
 			return 2;
 		}
 		if (path) {
-			fprintf(stderr, "gcon doc %s: the IPL has no HTML\n", name);
+			fprintf(stderr, CMD " doc %s: the IPL has no HTML\n", name);
 			return 1;
 		}
 		if (mode == Browse) {
@@ -1989,7 +2024,7 @@ int doc_main(int argc, char **argv) {
 			break;
 		}
 		case Man:
-			md_roff(&out, d, manname(d->title), "Gcon " GCON_VERSION);
+			md_roff(&out, d, manname(d->title), TITLE " " GCON_VERSION);
 			fputs(out.b, stdout);
 			break;
 		case Browse: /* not reached: served above */
@@ -2025,7 +2060,7 @@ int doc_main(int argc, char **argv) {
 		fputs(out.b, stdout);
 		return 0;
 	case Man:
-		md_roff(&out, d, mname, "Gcon " GCON_VERSION);
+		md_roff(&out, d, mname, TITLE " " GCON_VERSION);
 		fputs(out.b, stdout);
 		return 0;
 	case Browse: {

@@ -792,7 +792,7 @@ FN(k_host) {
 	return true;
 }
 
-FN(k_version) { (void)b; (void)a; (void)n; *out = strval(textc("Icon Version 9.5 (Gcon)")); return true; }
+FN(k_version) { (void)b; (void)a; (void)n; *out = strval(textc(versiontext)); return true; }
 
 /* &pid, Gcon's: the process id (Icon 9.5 has none) */
 FN(k_pid) { (void)b; (void)a; (void)n; *out = intval((int64_t)getpid()); return true; }

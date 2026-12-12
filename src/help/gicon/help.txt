@@ -1,0 +1,8 @@
+usage: gicon help [command | topic]
+
+Help shows help for a command or topic. With no argument, it lists the
+commands and topics.
+
+"gicon command -h" shows the same help for a command.
+
+See also: gicon help doc.

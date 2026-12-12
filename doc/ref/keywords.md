@@ -1175,16 +1175,22 @@ Output:
 
 The value of &version is a string identifying the version of Icon.
 
-**Gcon:** `"Icon Version 9.5 (Gcon)"`.
+**Gcon:** `"Gcon vX.Y.Z (Icon Language Version 9.5)"`: the
+implementation, its version (`gcon version`), and the language.
 
 ```gcon
 procedure main()
-   write(&version)
+   &version ? {
+      write(tab(upto(' ')))  # the implementation
+      tab(find("(Icon"))
+      write(tab(0))          # the language
+   }
 end
 ```
 
 Output:
 
 ```
-Icon Version 9.5 (Gcon)
+Gcon
+(Icon Language Version 9.5)
 ```

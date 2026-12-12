@@ -325,6 +325,7 @@ extern bool nographics;
  * invocation reach none of Gcon's own functions, and Gcon's run-time
  * errors have no text (errtext), as in Icon 9.5 (main.c). */
 extern bool iconprogram;
+extern const char *versiontext; /* &version: the implementation that built the program (main.c) */
 
 /* newgen makes a builtin generator of the given size and next function,
  * reusing the one the call replaces if it is of the same kind. The

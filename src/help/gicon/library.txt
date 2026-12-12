@@ -1,0 +1,39 @@
+A gicon root is a directory holding the Icon Program Library (lib/ipl)
+and gcon-vm (libexec), as a Go root holds Go's library and tools. A
+checkout that build.sh has built is a root.
+gicon finds its root from its own location (bin/..); GCONROOT names
+another.
+
+A declaration "link name" links name.icn, the first found of:
+
+	name.icn in the current directory
+	name.icn in each directory of IPATH
+	the IPL's procedures: lib/ipl/procs, then lib/ipl/gprocs
+
+A file that declares main is passed over: it is a program, not a
+library. gicon links from source, so no .u1 or .u2 files are needed or
+written; nothing is written beside your sources.
+
+A directive "$include file" includes the first found of:
+
+	file, as named (relative to the current directory)
+	file in each directory of LPATH
+	the IPL's include files: lib/ipl/incl, then lib/ipl/gincl
+
+IPATH and LPATH hold directories separated by spaces or colons, as
+icont's do. "gicon env" prints both search paths in full.
+
+The language server, gicon lsp, searches the same places, except that an
+editor may start it in any directory: in place of the current
+directory, it searches the linking file's own directory, then the
+editor's workspace folders (and before IPATH, the directories the
+editor's "ipath" setting names). It finds $include files the same way.
+
+The root holds the Icon Program Library as Arizona ships it, in lib/ipl
+(its README says what is there): procs and gprocs for link, incl and
+gincl for $include, the C functions built into lib/libcfunc.so (link
+cfunc), and the programs Arizona builds into its bin (gprogs,
+gpacks/vib). With -nographics, the gprocs and gincl directories are
+not searched.
+
+See also: gicon help environment.

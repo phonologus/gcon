@@ -13,6 +13,7 @@
 #else
 #define _DEFAULT_SOURCE
 #endif
+#include "cmd.h"
 #include "lsp.h"
 
 #include "builtin.h"
@@ -217,7 +218,21 @@ static Doc *docof(SemaFile *sf) { return (Doc *)((char *)sf - offsetof(Doc, sf))
 
 /* iconsrc reports whether d is Icon's, a .icn file (lex_iconfile): read
  * as Icon 9.5, with none of Gcon's names; else it is Gcon's. */
+#ifdef GCON_ICON
+/* In gicon every document is read as Icon; one not named .icn is
+ * foreign: diagnosed as not a source file and otherwise left alone. */
+static bool iconsrc(const Doc *d) {
+	(void)d;
+	return true;
+}
+static bool foreign(const Doc *d) { return d && d->path[0] && !lex_iconfile(d->path); }
+#else
 static bool iconsrc(const Doc *d) { return lex_iconfile(d->path[0] ? d->path : d->uri); }
+static bool foreign(const Doc *d) {
+	(void)d;
+	return false;
+}
+#endif
 
 static Doc *newdoc(const char *uri, long version, const char *text, size_t n, bool utf8) {
 	Doc *d = xcalloc(1, sizeof *d);
@@ -344,8 +359,10 @@ static StrVec linkdirs(Workspace *w, Doc *from) {
 		VPUSH(v, w->ipath.v[i]);
 	splitpath(&v, getenv("IPATH"));
 	if (w->root) {
+#ifndef GCON_ICON /* gicon searches no Gcon library */
 		VPUSH(v, pathjoin(w->root, "lib/gcon")); /* gcon's own library */
 		VPUSH(v, pathjoin(w->root, "lib/gcon/gprocs"));
+#endif
 		VPUSH(v, pathjoin(w->root, "lib/ipl/procs"));
 		VPUSH(v, pathjoin(w->root, "lib/ipl/gprocs"));
 	}
@@ -361,7 +378,12 @@ static Doc *findlink(Workspace *w, const char *name, Doc *from) {
 	const char *exts[2] = {iconsrc(from) ? ".icn" : ".gcn", iconsrc(from) ? ".gcn" : ".icn"};
 	char *nm = n >= 4 && (!strcmp(name + n - 4, ".gcn") || !strcmp(name + n - 4, ".icn")) ? xstrndup(name, n - 4) : xstrndup(name, n);
 	StrVec dirs = linkdirs(w, from);
-	for (int e = 0; e < 2; e++)
+#ifdef GCON_ICON
+	int nexts = 1; /* gicon links .icn files only */
+#else
+	int nexts = 2;
+#endif
+	for (int e = 0; e < nexts; e++)
 		for (size_t i = 0; i < dirs.n; i++) {
 			char *base = nm[0] == '/' ? xstrndup(nm, strlen(nm)) : pathjoin(dirs.v[i], nm);
 			Buf p = {0};
@@ -386,7 +408,9 @@ static Doc *findinclude(Workspace *w, const char *name, Doc *from) {
 		VPUSH(dirs, w->ipath.v[i]);
 	splitpath(&dirs, getenv("LPATH"));
 	if (w->root) {
+#ifndef GCON_ICON
 		VPUSH(dirs, pathjoin(w->root, "lib/gcon/gincl"));
+#endif
 		VPUSH(dirs, pathjoin(w->root, "lib/ipl/incl"));
 		VPUSH(dirs, pathjoin(w->root, "lib/ipl/gincl"));
 	}
@@ -786,7 +810,7 @@ static void logf_(Server *s, const char *fmt, ...) {
 	time_t now = time(NULL);
 	char ts[32];
 	strftime(ts, sizeof ts, "%Y/%m/%d %H:%M:%S", localtime(&now));
-	fprintf(s->logf, "gcon lsp: %s ", ts);
+	fprintf(s->logf, CMD " lsp: %s ", ts);
 	va_list ap;
 	va_start(ap, fmt);
 	vfprintf(s->logf, fmt, ap);
@@ -895,7 +919,7 @@ static Token *tokenat(File *f, size_t off) {
 static void diagnostic(Buf *b, const Mapper *m, size_t a, size_t z, int sev, const char *msg) {
 	bufputs(b, "{\"range\":");
 	jrange(b, m, a, z);
-	bufprintf(b, ",\"severity\":%d,\"source\":\"gcon\",\"message\":", sev);
+	bufprintf(b, ",\"severity\":%d,\"source\":\"" CMD "\",\"message\":", sev);
 	json_stringz(b, msg);
 }
 
@@ -939,6 +963,15 @@ static VetLinkKind wslink(void *ctx, SemaInfo *from, Token *name) {
  * problems found by resolving its names in its program. */
 static void diagnostics(Server *s, Doc *d, Buf *b) {
 	bufputc(b, '[');
+	if (foreign(d)) { /* gicon: a document not named .icn */
+		bufputs(b, "{\"range\":");
+		jrange(b, &d->m, 0, 0);
+		bufputs(b, ",\"severity\":1,\"source\":\"" CMD "\",\"message\":");
+		const char *msg = "not a source file: " CMD " lsp reads Icon's .icn files";
+		json_string(b, msg, strlen(msg));
+		bufputs(b, "}]");
+		return;
+	}
 	bool first = true;
 	if (d->file->errs.n == 0) {
 		ProgCache *pc = progfor(&s->ws, d);
@@ -975,8 +1008,8 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			first = false;
 			bufputs(b, "{\"range\":");
 			jrange(b, &d->m, 0, 0);
-			bufputs(b, ",\"severity\":1,\"source\":\"gcon\",\"message\":");
-			const char *msg = "not a source file: gcon lsp reads .gcn files, and Icon's .icn files";
+			bufputs(b, ",\"severity\":1,\"source\":\"" CMD "\",\"message\":");
+			const char *msg = "not a source file: " CMD " lsp reads .gcn files, and Icon's .icn files";
 			json_string(b, msg, strlen(msg));
 			bufputc(b, '}');
 		}
@@ -1004,7 +1037,7 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			first = false;
 			bufputs(b, "{\"range\":");
 			jrange(b, &d->m, t->offset, t->offset + t->len);
-			bufputs(b, ",\"severity\":1,\"source\":\"gcon\",\"message\":");
+			bufputs(b, ",\"severity\":1,\"source\":\"" CMD "\",\"message\":");
 			json_string(b, err->msg, err->len);
 			bufputc(b, '}');
 		}
@@ -1017,7 +1050,11 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		 * links NULL: a built-in the document replaces is reported where
 		 * another file uses the name, and every other file is one the
 		 * document links, which links it back only in a cycle. */
+#ifdef GCON_ICON /* Gcon's additions and library: none in gicon */
+		VetOptions vo = {false, wslink, &lc, NULL, NULL, NULL, NULL};
+#else
 		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL};
+#endif
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {
 			if (!first)
@@ -1025,7 +1062,7 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			first = false;
 			bufputs(b, "{\"range\":");
 			jrange(b, &d->m, vf.v[i].offset, vf.v[i].end);
-			bufputs(b, ",\"severity\":2,\"source\":\"gcon vet\",\"message\":");
+			bufputs(b, ",\"severity\":2,\"source\":\"" CMD " vet\",\"message\":");
 			json_stringz(b, vf.v[i].msg);
 			bufputc(b, '}');
 		}
@@ -1476,6 +1513,10 @@ static void dispatch(Server *s, const char *method, JVal *params, Buf *b, int *c
 			*code = CodeInvalidParams, *err = m.b;
 			return;
 		}
+		if (foreign(d)) { /* gicon: nothing for a document not named .icn */
+			bufputs(b, "null");
+			return;
+		}
 		if (method[13] == 's')
 			semantictokens(s, d, b);
 		else if (method[13] == 'd')
@@ -1902,9 +1943,9 @@ static char *builtindoc(Server *s, const BuiltinFunc *f) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf k = {0};
 		if (f->gcon)
-			bufprintf(&k, "Gcon built-in function \xc2\xb7 `gcon doc %s`", f->name);
+			bufprintf(&k, "Gcon built-in function \xc2\xb7 `" CMD " doc %s`", f->name);
 		else
-			bufprintf(&k, "%s \xc2\xb7 `gcon doc %s`", f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
+			bufprintf(&k, "%s \xc2\xb7 `" CMD " doc %s`", f->graphics ? "Built-in graphics function" : "Built-in function", f->name);
 		addpart(&parts, k.b);
 		return joinparts(&parts);
 	}
@@ -1935,7 +1976,7 @@ static char *keyworddoc(Server *s, const Keyword *k) {
 	if (ref) {
 		addpart(&parts, xstrndup(ref, strlen(ref)));
 		Buf f = {0};
-		bufprintf(&f, "%s \xc2\xb7 `gcon doc '%s'`", k->gcon ? "Gcon keyword" : "Keyword", kn.b);
+		bufprintf(&f, "%s \xc2\xb7 `" CMD " doc '%s'`", k->gcon ? "Gcon keyword" : "Keyword", kn.b);
 		addpart(&parts, f.b);
 		return joinparts(&parts);
 	}
@@ -1998,7 +2039,7 @@ static char *symboldoc(Server *s, Symbol *sym, PosCtx *c) {
 			if (base && !strncmp(pathabs(pdoc->path), pathabs(lib), strlen(pathabs(lib)))) {
 				addpart(&parts, xstrndup(ref, strlen(ref)));
 				Buf k = {0};
-				bufprintf(&k, "Gcon library procedure (`link %.*s`) \xc2\xb7 `gcon doc %s`",
+				bufprintf(&k, "Gcon library procedure (`link %.*s`) \xc2\xb7 `" CMD " doc %s`",
 					(int)(strlen(base + 1) - 4), base + 1, sym->name);
 				addpart(&parts, k.b);
 				break;
@@ -2891,6 +2932,8 @@ static void workspacesymbols(Server *s, const char *query, Buf *b) {
 	bufputc(b, '[');
 	int n = 0;
 	for (size_t i = 0; i < open.n; i++) {
+		if (foreign(open.v[i]))
+			continue;
 		DocVec order = progfor(&s->ws, open.v[i])->order;
 		for (size_t j = 0; j < order.n; j++) {
 			Doc *d = order.v[j];
@@ -2962,6 +3005,10 @@ static bool lsp_feature(Server *s, const char *method, JVal *params, Buf *b, int
 	PosCtx c;
 	if (!at(s, params, &c, code, err))
 		return true;
+	if (foreign(c.d)) { /* gicon: nothing for a document not named .icn */
+		bufputs(b, "null");
+		return true;
+	}
 	switch (which) {
 	case 0: hover(s, &c, b); break;
 	case 1: definition(s, &c, b); break;
@@ -2988,7 +3035,7 @@ int lsp_main(int argc, char **argv) {
 		else if (!strcmp(a, "-stdio"))
 			; /* standard input and output are the only transport */
 		else if (!strcmp(a, "-version")) {
-			printf("gcon lsp %s\n", GCON_VERSION);
+			printf(CMD " lsp %s\n", GCON_VERSION);
 			return 0;
 		} else if (help_isflag(argv[i]))
 			help_page("lsp");
@@ -2998,7 +3045,7 @@ int lsp_main(int argc, char **argv) {
 	Server s = {0};
 	s.in = stdin, s.out = stdout, s.logf = stderr;
 	if (logfile && !(s.logf = fopen(logfile, "a"))) {
-		fprintf(stderr, "gcon lsp: open %s: %s\n", logfile, strerror(errno));
+		fprintf(stderr, CMD " lsp: open %s: %s\n", logfile, strerror(errno));
 		return 2;
 	}
 	s.ws.root = root_find().dir;

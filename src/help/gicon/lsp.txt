@@ -1,0 +1,28 @@
+usage: gicon lsp [-log file]
+
+Lsp is gicon's language server, for editors. It speaks the Language
+Server Protocol on standard input and output, and gives diagnostics as
+you type (translation errors and gicon vet's findings), hover
+documentation, go to definition, references, completion, signature
+help, rename and formatting (as gicon fmt). A document not named .icn
+is reported as not a source file, and given nothing else.
+
+The flags are:
+
+	-log file
+		append the server's log to file instead of standard error.
+
+Editors that pass -stdio may do so; it is accepted and ignored. -version
+prints the version.
+
+Hover documentation for Icon's built-in functions, keywords and
+operations is the reference's (gicon doc ref/index): for Icon 9.5's, the
+text of The Icon Programming Language's reference manual, which its
+authors placed in the public domain. A procedure's comes from its doc
+comment.
+
+The client may send the initialization option "ipath" (more directories
+to search for linked files). The editor extensions in gicon's editors
+directory set these up.
+
+See also: gicon help fmt, gicon help vet, gicon doc editors.

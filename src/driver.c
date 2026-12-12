@@ -9,6 +9,7 @@
 #else
 #define _DEFAULT_SOURCE
 #endif
+#include "cmd.h"
 #include "driver.h"
 
 #include "compile.h"
@@ -103,7 +104,7 @@ char *pathabs(const char *p) {
 /* gcon_argv0 is gcon's argv[0], set first in main: where the system has
  * no other way to find the running program (Haiku, the BSDs without
  * /proc), a path in it, or a search of PATH, still does. */
-const char *gcon_argv0 = "gcon";
+const char *gcon_argv0 = CMD;
 
 /* executable returns the path of the running gcon, as Go's
  * os.Executable: absolute, symbolic links not followed (on Linux the
@@ -136,7 +137,7 @@ char *executable(void) {
 			return pathabs(f);
 		path = e ? e + 1 : NULL;
 	}
-	return xstrndup("gcon", 4);
+	return xstrndup(CMD, strlen(CMD));
 }
 
 /* errtext is strerror as Go's error text has it: lower case. */
@@ -176,7 +177,11 @@ static bool readfile(const char *name, Buf *b) {
 /* ------------------------------------------------------------------ */
 /* The root */
 
+#ifdef GCON_ICON
+bool root_is(const char *dir) { return isdir(pathjoin(dir, "lib/ipl")); }
+#else
 bool root_is(const char *dir) { return isdir(pathjoin(dir, "lib/gcon")); }
+#endif
 
 Root root_find(void) {
 	Root r = {NULL, "not found"};
@@ -231,9 +236,11 @@ static StrVec envpath(const char *name) {
 StrVec cfg_libpath(const Config *c) {
 	StrVec v = envpath("IPATH");
 	if (c->root) {
+#ifndef GCON_ICON /* gicon searches no Gcon library */
 		VPUSH(v, pathjoin(c->root, "lib/gcon"));
 		if (!c->nographics)
 			VPUSH(v, pathjoin(c->root, "lib/gcon/gprocs"));
+#endif
 		VPUSH(v, pathjoin(c->root, "lib/ipl/procs"));
 		if (!c->nographics)
 			VPUSH(v, pathjoin(c->root, "lib/ipl/gprocs"));
@@ -247,8 +254,10 @@ StrVec cfg_libpath(const Config *c) {
 StrVec cfg_includepath(const Config *c) {
 	StrVec v = envpath("LPATH");
 	if (c->root) {
+#ifndef GCON_ICON
 		if (!c->nographics)
 			VPUSH(v, pathjoin(c->root, "lib/gcon/gincl"));
+#endif
 		VPUSH(v, pathjoin(c->root, "lib/ipl/incl"));
 		if (!c->nographics)
 			VPUSH(v, pathjoin(c->root, "lib/ipl/gincl"));
@@ -353,7 +362,9 @@ static void findext(StrVec *c, const char *name, const char *ext, const StrVec *
 static StrVec findlink(const char *name, const StrVec *libpath) {
 	StrVec c = {0};
 	findext(&c, name, iconprog ? ".icn" : ".gcn", libpath);
+#ifndef GCON_ICON /* gicon links .icn files only */
 	findext(&c, name, iconprog ? ".gcn" : ".icn", libpath);
+#endif
 	return c;
 }
 
@@ -385,6 +396,15 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 	 * its own language (load); the program's language is its main
 	 * file's (design/design.md, "Stage 2 built") */
 	iconprog = lex_iconfile(path);
+#ifdef GCON_ICON
+	/* gicon is Icon 9.5's alone */
+	if (!iconprog) {
+		Buf m = {0};
+		bufprintf(&m, "%s: not a source file: gicon reads Icon 9.5's .icn files", path);
+		VPUSH(*errs, m.b);
+		return NULL;
+	}
+#endif
 	if (!iconprog && !lex_gconfile(path)) {
 		Buf m = {0};
 		bufprintf(&m, "%s: not a source file: Gcon reads .gcn files, and Icon 9.5's .icn files", path);
@@ -411,6 +431,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 	 * _stepfill), as if it said link gcon; links find .gcn files only */
 	char *ap = pathabs(path);
 	strmap_put(&seen, ap, strlen(ap), (void *)1);
+#ifndef GCON_ICON /* gicon links no Gcon support */
 	{
 		StrVec cands = findlink("gcon", &libpath);
 		Buf b = {0};
@@ -422,6 +443,7 @@ Front *front_end(const char *path, const char *src, size_t n, const Config *c, S
 			}
 		}
 	}
+#endif
 	for (size_t i = 0; i < units.n; i++) {
 		Unit *u = units.v[i];
 		for (size_t k = 0; k < u->errs.n; k++)
@@ -564,7 +586,7 @@ static const char marker[] = "[gcon program follows]\n";
 static int cmpstrs(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
 void buildinfo(const Config *c, const char *path, const char ***keys, const char ***vals, size_t *n) {
-	static const char *k[3] = {"gcon", "predefined", "language"};
+	static const char *k[3] = {CMD, "predefined", "language"};
 	static const char *v[2][3]; /* with graphics, without */
 	const char **w = v[c->nographics];
 	if (!w[0]) {
@@ -617,13 +639,13 @@ static void header(Buf *b, const char *gconpath, const char *vmpath) {
 	bufputs(b, "\nGCVM=");
 	shellquote(b, vmpath);
 	bufputs(b, "\n"
-		   "case \"$0\" in */*) GCLCL=\"${0%/*}/gcon\" ;; *) GCLCL=gcon ;; esac\n"
+		   "case \"$0\" in */*) GCLCL=\"${0%/*}/" CMD "\" ;; *) GCLCL=" CMD " ;; esac\n"
 		   "[ -n \"$GCONVM\" ] && exec \"$GCONVM\" \"$0\" \"$@\"\n"
 		   "[ -n \"$GCON\" ] && exec \"$GCON\" run \"$0\" \"$@\"\n"
 		   "[ -x \"$GCVM\" ] && exec \"$GCVM\" \"$0\" \"$@\"\n"
 		   "[ -x \"$GCLCL\" ] && exec \"$GCLCL\" run \"$0\" \"$@\"\n"
 		   "[ -x \"$GCBIN\" ] && exec \"$GCBIN\" run \"$0\" \"$@\"\n"
-		   "exec gcon run \"$0\" \"$@\"\n");
+		   "exec " CMD " run \"$0\" \"$@\"\n");
 	bufputs(b, marker);
 }
 
@@ -770,7 +792,7 @@ int execvm(const char *vm, const char *path, char **args, int nargs, bool dis, c
 		}
 		int fd = tempprogram(enc.b, enc.n);
 		if (fd < 0) {
-			fprintf(stderr, "gcon: %s\n", strerror(errno));
+			fprintf(stderr, CMD ": %s\n", strerror(errno));
 			return 1;
 		}
 		if (!dis) {
@@ -787,7 +809,7 @@ int execvm(const char *vm, const char *path, char **args, int nargs, bool dis, c
 		VPUSH(argv, args[i]);
 	VPUSH(argv, NULL);
 	execve(vm, argv.v, environ);
-	fprintf(stderr, "gcon: cannot run %s: %s\n", vm, strerror(errno));
+	fprintf(stderr, CMD ": cannot run %s: %s\n", vm, strerror(errno));
 	return 1;
 }
 
@@ -798,5 +820,5 @@ void report(const StrVec *errs, const Config *c) {
 		unresolved = unresolved || strstr(errs->v[i], "cannot resolve reference to file");
 	}
 	if (unresolved && !c->root)
-		fprintf(stderr, "gcon: no GCONROOT found, so the Icon Program Library is not searched; see gcon env\n");
+		fprintf(stderr, CMD ": no GCONROOT found, so the Icon Program Library is not searched; see " CMD " env\n");
 }

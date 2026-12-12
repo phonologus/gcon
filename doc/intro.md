@@ -7,7 +7,7 @@ a Gcon program as it is, and means what it meant under iconx: the
 same strings, the same generators, the same output. Gcon also builds
 and runs Icon 9.5 itself, `.icn` files, compiled as they are written
 ([Icon 9.5 programs](icon95.md#icon-95-programs)); for Icon 9.5
-exactly there is [icon95](https://github.com/phonologus/icon95).
+exactly, `./build.sh --gicon` builds gicon from the same tree.
 
 ## Icon 9.5 at heart
 

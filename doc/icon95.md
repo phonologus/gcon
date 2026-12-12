@@ -5,9 +5,9 @@ right at home, but Gcon adds a few things of its own to the
 language: Unicode, and names private to a file. Gcon source is a
 `.gcn` file. Gcon also builds and runs whole programs of Icon 9.5,
 `.icn` files, compiled as Icon 9.5 as they are written
-([Icon 9.5 programs](#icon-95-programs)); for Icon 9.5 exactly there is
-[icon95](https://github.com/phonologus/icon95), on Gcon's runtime,
-display servers and tools. Beyond the language Gcon
+([Icon 9.5 programs](#icon-95-programs)); for Icon 9.5 exactly,
+`./build.sh --gicon` builds gicon, an implementation of Icon 9.5
+alone, from the same tree. Beyond the language Gcon
 differs in graphics, a few corners of how a program runs, and the
 toolchain.
 
@@ -139,7 +139,7 @@ see:
   `&regions` gives iconx's initial sizes and `&storage` gives zeros.
   iconx's memory variables (`BLKSIZE`, `STRSIZE`, ...) have no effect,
   and there is no limit on co-expressions (`COEXPSIZE`).
-- **`&version`** is `"Icon Version 9.5 (Gcon)"`.
+- **`&version`** is `"Gcon vX.Y.Z (Icon Language Version 9.5)"`: it names the implementation, as iconx's names Arizona's release.
 - **What is shipped:** Gcon replaces *using* Icon, not Arizona's whole
   distribution. Its library, `lib/gcon`, holds the IPL's files that
   Gcon's programs need, ported to Gcon ([the IPL, ported](ipl/index.md)),

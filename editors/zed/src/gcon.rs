@@ -42,8 +42,10 @@ impl zed::Extension for GconExtension {
             .as_ref()
             .and_then(|b| b.path.clone())
             .or_else(|| worktree.which("gcon"))
+            // a gicon root (./build.sh --gicon) has gicon, Icon 9.5 alone
+            .or_else(|| worktree.which("gicon"))
             .ok_or_else(|| {
-                "gcon not found on PATH: build it (https://github.com/phonologus/gcon, \
+                "gcon (or gicon) not found on PATH: build it (https://github.com/phonologus/gcon, \
                  ./build.sh) and put its bin directory on your PATH, \
                  or set lsp.gcon.binary.path in Zed's settings"
                     .to_string()

@@ -11,6 +11,7 @@
 #else
 #define _DEFAULT_SOURCE
 #endif
+#include "cmd.h"
 #include "format.h"
 
 #include "doccomment.h"
@@ -1439,6 +1440,26 @@ static bool unifieddiff(const char *name, const Buf *a, const Buf *b, Buf *out) 
 	return ok;
 }
 
+/* fmticon reports whether name is formatted as Icon: a .icn file, and
+ * in gicon everything (standard input too). */
+static bool fmticon(const char *name) {
+#ifdef GCON_ICON
+	(void)name;
+	return true;
+#else
+	return lex_iconfile(name);
+#endif
+}
+
+/* fmtsource reports whether path names a source file fmt formats. */
+static bool fmtsource(const char *path) {
+#ifdef GCON_ICON
+	return lex_iconfile(path);
+#else
+	return lex_gconfile(path) || lex_iconfile(path);
+#endif
+}
+
 static void process(const char *name, FILE *in) {
 	Buf src = {0};
 	if (!readall(in, &src)) {
@@ -1448,7 +1469,7 @@ static void process(const char *name, FILE *in) {
 		return;
 	}
 	Buf res = {0};
-	if (!format_source(src.b, src.n, lex_iconfile(name), &res)) {
+	if (!format_source(src.b, src.n, fmticon(name), &res)) {
 		Buf m = {0};
 		bufprintf(&m, "%s:\n\t", name);
 		for (size_t i = 0; i < res.n; i++) {
@@ -1490,9 +1511,13 @@ static void process(const char *name, FILE *in) {
 }
 
 static void processfile(const char *path) {
-	if (!lex_gconfile(path) && !lex_iconfile(path)) {
+	if (!fmtsource(path)) {
 		Buf m = {0};
-		bufprintf(&m, "%s: not a source file: gcon fmt formats .gcn files, and Icon's .icn files", path);
+#ifdef GCON_ICON
+		bufprintf(&m, "%s: not a source file: gicon fmt formats Icon's .icn files", path);
+#else
+		bufprintf(&m, "%s: not a source file: " CMD " fmt formats .gcn files, and Icon's .icn files", path);
+#endif
 		report(m.b);
 		return;
 	}
@@ -1524,7 +1549,7 @@ static void walk(const char *root) {
 			continue;
 		}
 		if (!S_ISDIR(st.st_mode)) {
-			if (lex_gconfile(p) || lex_iconfile(p))
+			if (fmtsource(p))
 				processfile(p);
 			continue;
 		}
@@ -1580,7 +1605,7 @@ int format_main(int argc, char **argv) {
 	}
 	if (i == argc) {
 		if (fwrite_) {
-			fprintf(stderr, "gcon fmt: cannot use -w with standard input\n");
+			fprintf(stderr, CMD " fmt: cannot use -w with standard input\n");
 			return 2;
 		}
 		process("<standard input>", stdin);

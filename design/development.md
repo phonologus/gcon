@@ -27,9 +27,10 @@ on standard error). Scripts are sh, sed and awk.
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
 | `tools/iconx` | builds the reference icont and iconx; generates expected test output |
 | `tools/release.sh` | makes a release: the versioned files, the grammar, Zed's pin, the tag (below, "Releases") |
-| `tools/asgcn.sh` | presents Icon 9.5 source as Gcon (`.gcn` files), for the tests of Gcon's own tools (fmt, lsp, vet, `self/`) over Icon's corpus; the tests that build Icon's programs build the `.icn` files as they are |
+| `tools/asgcn.sh` | presents Icon 9.5 source as Gcon (`.gcn` files), where a test wants Icon's corpus as Gcon (`doc.sh`'s doc comments, `self/`); fmt, lsp and vet read Icon's `.icn` files as they are |
 | `editors/` | editor support: the tree-sitter grammar, the Zed and VS Code extensions; not built by `build.sh` ([editors/README.md](../editors/README.md)) |
 | `doc/` | the documentation, Markdown (`gcon doc`; below, "Documentation"); `doc/html` is built by `build.sh`, not committed |
+| `src/cmd.h`, `src/help/gicon`, `gicon/doc` | gicon, the build of `./build.sh --gicon`: its names (`GCON_ICON`), help pages and documentation (below, "gicon") |
 | `design/` | design notes: [design.md](design.md) (decisions and their reasons), this file, [syntax.md](syntax.md) |
 | `tools/embed.sh` | writes the files gcon carries inside itself: the help pages, the documentation's stylesheet and script (below, "Help") |
 | `experiments/` | measurements behind design decisions; not part of Gcon |
@@ -39,6 +40,29 @@ Gcon was written in Go and ported to C part by part, each part proved
 identical to the Go; the Go is kept as the tag `go-reference`. Its front
 end was forked from icontools at commit 9cf9615. Syntax facts are in
 [syntax.md](syntax.md), and the design in [design.md](design.md).
+
+## gicon
+
+`./build.sh --gicon` builds the checkout as gicon, an implementation
+of Icon 9.5 and nothing else (design.md, "Proposed (Sean,
+2026-12-12): `./build.sh --gicon`"): `bin/gicon` in place of
+`bin/gcon`, compiled with `GCON_ICON`, and the programs of `bin` from
+`lib/ipl`. The runtime and display servers are the same. Under
+`GCON_ICON` (`src/cmd.h` gives the names: `CMD`, `DOCDIR`, ...) the
+command reads `.icn` files only, searches no `lib/gcon`, links no
+`gcon.gcn`, has no `cvt` or `vet -icon95`, its language server gives a
+document not named `.icn` one diagnostic and nothing else, and its
+pages are its own: `src/help/gicon` (embedded as
+`src/helppages-gicon.inc`) and `gicon/doc` (HTML in `gicon/doc/html`),
+both Icon's alone, first taken from icon95's. A checkout is one root at
+a time: each build removes the other's command.
+
+`src/tests/gicon.sh` builds a gicon root in a scratch copy of the
+checkout and checks it: the root, the front end, help (`help.sh
+-gicon`), documentation (`gicon doc -check`, `-test`), the language
+server, fmt against gcon fmt, and `conformance.sh` and `expected.sh`
+with `GCON` naming gicon. Run it when touching the front end, the
+pages, `build.sh` or `lib/ipl`.
 
 ## The two oracles
 

@@ -2,6 +2,7 @@
  * Built programs (prog.h): builtins by reference, csets of bytes, and
  * the encoder (the Go reference's vm/encode.go).
  */
+#include "cmd.h"
 #include "prog.h"
 
 #include <stdio.h>
@@ -55,7 +56,7 @@ static bool intable(const char *const *tab, int n, const char *name, size_t len)
 
 Builtin *op_builtin(const char *key) {
 	if (!intable(gen_ops, gen_nops, key, strlen(key))) {
-		fprintf(stderr, "gcon: internal error: no operator %s\n", key);
+		fprintf(stderr, CMD ": internal error: no operator %s\n", key);
 		abort();
 	}
 	return builtin_ref(BuiltinOp, key, strlen(key));

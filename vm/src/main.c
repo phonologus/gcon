@@ -116,6 +116,7 @@ static void fpath_root(void) {
 
 bool nographics;
 bool iconprogram;
+const char *versiontext = "Gcon (Icon Language Version 9.5)";
 
 /* language reports whether p's build information records language
  * as its language (gcon writes "Icon 9.5" for a program built from a
@@ -126,6 +127,28 @@ static bool language(const Program *p, const char *language) {
 		if (p->infokeys[i].n == 8 && !memcmp(p->infokeys[i].s, "language", 8))
 			return p->infovals[i].n == k && !memcmp(p->infovals[i].s, language, k);
 	return false;
+}
+
+/* versionof is &version for p: the implementation that built it, named
+ * by its build information's first key (gcon, or gicon: the command
+ * of ./build.sh --gicon), with its version, and the language: "Gcon
+ * v0.14.0 (Icon Language Version 9.5)", "gicon v0.14.0 (Icon Language
+ * Version 9.5)" (design/design.md, "Decided (Sean, 2026-12-12): the
+ * --gicon root's command is gicon"). A program with neither key, from
+ * an older gcon, is Gcon's. */
+static char *versionof(const Program *p) {
+	const char *name = "Gcon";
+	Str v = {0};
+	for (int i = 0; i < p->ninfo; i++) {
+		Str k = p->infokeys[i];
+		if (k.n == 5 && !memcmp(k.s, "gicon", 5))
+			name = "gicon", v = p->infovals[i];
+		else if (k.n == 4 && !memcmp(k.s, "gcon", 4))
+			name = "Gcon", v = p->infovals[i];
+	}
+	Buf b = {0};
+	bufprintf(&b, "%s%s%.*s (Icon Language Version 9.5)", name, v.n ? " " : "", (int)v.n, v.s);
+	return b.b;
 }
 
 /* withgraphics reports whether p was built with graphics: whether the
@@ -181,6 +204,7 @@ int main(int argc, char **argv) {
 		usage();
 	nographics = !withgraphics(p);
 	iconprogram = language(p, "Icon 9.5");
+	versiontext = versionof(p);
 	builtins_init();
 	link_program(p);
 	return run_program(p, progname ? progname : name, argc - i, argv + i);

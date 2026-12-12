@@ -20,6 +20,7 @@
  *
  * Programs run on gcon-vm, the root's (libexec/gcon-vm) or $GCONVM's.
  */
+#include "cmd.h"
 #include "cvt.h"
 #include "doc.h"
 #include "driver.h"
@@ -47,7 +48,7 @@ static const char *vm(void) {
 	const char *from;
 	const char *p = findvm(root.dir, &from);
 	if (!p) {
-		fprintf(stderr, "gcon: no gcon-vm: none in the root's libexec, and GCONVM is not set; see gcon env\n");
+		fprintf(stderr, CMD ": no gcon-vm: none in the root's libexec, and GCONVM is not set; see " CMD " env\n");
 		exit(1);
 	}
 	return p;
@@ -219,7 +220,12 @@ static int vet(int argc, char **argv) {
 		char *name = a + 1 + (a[1] == '-');
 		if (!strcmp(name, "h") || !strcmp(name, "help"))
 			help_page("vet");
+#ifdef GCON_ICON
+		/* -icon95 reports Gcon's additions, which gicon has none of */
+		if (1) {
+#else
 		if (strcmp(name, "icon95")) {
+#endif
 			fprintf(stderr, "flag provided but not defined: -%s\n", name);
 			help_usage("vet");
 		}
@@ -250,7 +256,7 @@ static int vet(int argc, char **argv) {
 		const char *path = argv[i];
 		FILE *fp = fopen(path, "rb");
 		if (!fp) {
-			fprintf(stderr, "gcon vet: open %s: %s\n", path, strerror(errno));
+			fprintf(stderr, CMD " vet: open %s: %s\n", path, strerror(errno));
 			status = 2;
 			continue;
 		}
@@ -292,7 +298,9 @@ static int vet(int argc, char **argv) {
 			VetFindings out = {0};
 			opts.link = frontlink, opts.linkctx = fe;
 			opts.related = related, opts.links = links, opts.relatedctx = &rel;
+#ifndef GCON_ICON /* gicon has no Gcon library to need */
 			opts.libdir = c.root ? pathjoin(c.root, "lib/gcon") : NULL;
+#endif
 			vet_file(fe->prog, fe->files[j].info, frontinfo, fe, opts, &out);
 			for (size_t m = 0; m < out.n; m++) {
 				const char *file;
@@ -407,8 +415,10 @@ int main(int argc, char **argv) {
 		return lsp_main(argc - 1, argv + 1);
 	if (!strcmp(cmd, "vet"))
 		return vet(argc - 2, argv + 2);
+#ifndef GCON_ICON /* Icon 9.5 to Gcon: not gicon's */
 	if (!strcmp(cmd, "cvt"))
 		return cvt_main(argc - 1, argv + 1, &c);
+#endif
 	if (!strcmp(cmd, "fmt"))
 		return format_main(argc - 1, argv + 1);
 	if (!strcmp(cmd, "env") || !strcmp(cmd, "version")) {
@@ -419,9 +429,9 @@ int main(int argc, char **argv) {
 		if (!strcmp(cmd, "env"))
 			env();
 		else
-			printf("gcon %s\n", GCON_VERSION);
+			printf(CMD " %s\n", GCON_VERSION);
 		return 0;
 	}
-	fprintf(stderr, "gcon %s: unknown command\nRun 'gcon help' for usage.\n", cmd);
+	fprintf(stderr, CMD " %s: unknown command\nRun '" CMD " help' for usage.\n", cmd);
 	return 2;
 }

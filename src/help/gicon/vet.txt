@@ -1,0 +1,40 @@
+usage: gicon vet file.icn ...
+
+Vet reports what is almost certainly a mistake in each program, with
+the files it links (but not the library in gicon's root), as
+"file:line: message". The checks find code that fails at run time:
+
+	a field reference x.name where no record has a field name (207)
+	a numeric comparison with a literal that is not a number (102)
+	a call of a local or static that hides a procedure, record
+	constructor or built-in function and is never assigned (106)
+	string invocation of a procedure or record that the linker
+	discards, being neither reached from main nor invocable (106)
+	a link declaration naming the program's own file
+	a global declared in two files of a program, neither linking
+	the other: one variable, which they share, perhaps by accident
+	(a declaration both have from a file they $include is meant)
+	a procedure, record or global named as a built-in function,
+	which replaces it in every file of the program, where a file
+	that does not link it uses the name (and may mean the built-in)
+
+The checks of the whole program (fields, string invocation) are made
+only for a complete program, one that declares main.
+
+Each file named is a program, vetted with the files it links, but for
+a file another one named links (and it does not link that one): a
+file named beside its program is vetted in the program, not as one,
+so gicon vet *.icn vets a directory's programs. A finding in a file
+several programs link is printed once.
+
+Vet also warns of doc comments that will not read as their authors
+meant (gicon doc comments): one that begins with the name of another
+declaration, as a copied comment does; a line indented a little after
+text, which is shown as code; a line after a list item that is not
+indented, which ends the list. These are warnings, not mistakes: they
+do not change the exit status.
+
+The exit status is 1 if there are findings (other than doc comment
+warnings), 2 if a program cannot be translated, and 0 otherwise.
+
+See also: gicon help fmt, gicon doc comments.

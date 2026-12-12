@@ -3,6 +3,7 @@
  * and some topics. Asked for, help goes to standard output with exit
  * status 0; on misuse, the usage goes to standard error with status 2.
  */
+#include "cmd.h"
 #include "help.h"
 
 #include <stdio.h>
@@ -14,7 +15,11 @@ typedef struct HelpPage {
 	const char *text;
 } HelpPage;
 
+#ifdef GCON_ICON
+#include "helppages-gicon.inc" /* gicon's pages, src/help/gicon */
+#else
 #include "helppages.inc"
+#endif
 
 enum { NPages = sizeof helppages / sizeof helppages[0] };
 
@@ -41,29 +46,29 @@ _Noreturn void help_usage(const char *name) {
 	const char *t = find(name);
 	const char *e = strstr(t, "\n\n");
 	fwrite(t, 1, e ? (size_t)(e - t) + 1 : strlen(t), stderr);
-	fprintf(stderr, "Run 'gcon help %s' for details.\n", name);
+	fprintf(stderr, "Run '" CMD " help %s' for details.\n", name);
 	exit(2);
 }
 
 _Noreturn void help_overview(void) {
-	fputs(find("gcon"), stderr);
+	fputs(find(CMD), stderr);
 	exit(2);
 }
 
 int help_main(int argc, char **argv) {
 	if (argc == 1) {
-		fputs(find("gcon"), stdout);
+		fputs(find(CMD), stdout);
 		return 0;
 	}
 	if (argc > 2) {
-		fputs("usage: gcon help [command | topic]\n"
+		fputs("usage: " CMD " help [command | topic]\n"
 		      "Too many arguments given.\n",
 			stderr);
 		return 2;
 	}
-	const char *t = help_isflag(argv[1]) ? find("help") : strcmp(argv[1], "gcon") ? find(argv[1]) : NULL;
+	const char *t = help_isflag(argv[1]) ? find("help") : strcmp(argv[1], CMD) ? find(argv[1]) : NULL;
 	if (!t) {
-		fprintf(stderr, "gcon help %s: unknown help topic. Run 'gcon help'.\n", argv[1]);
+		fprintf(stderr, CMD " help %s: unknown help topic. Run '" CMD " help'.\n", argv[1]);
 		return 2;
 	}
 	fputs(t, stdout);

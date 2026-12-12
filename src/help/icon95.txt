@@ -3,8 +3,8 @@ right at home, but Gcon adds a few things of its own to the language.
 Gcon source is a .gcn file. Gcon also builds and runs whole programs
 of Icon 9.5, .icn files, compiled as Icon 9.5 as they are written,
 and a Gcon program may link them (gcon help build, gcon help library);
-for Icon 9.5 exactly, there is icon95 (github.com/phonologus/icon95:
-Icon 9.5 on Gcon's runtime, display servers and tools). Gcon adds
+for Icon 9.5 exactly, ./build.sh --gicon builds gicon, an
+implementation of Icon 9.5 alone, from the same tree. Gcon adds
 Unicode support:
 
 	usets, written $'...', with ranges ($'a..z') and code points as
@@ -48,7 +48,8 @@ The other differences:
 	counts the bytes allocated, &regions gives iconx's initial
 	sizes, &storage gives zeros, and BLKSIZE, STRSIZE and the
 	other memory variables have no effect
-	&version is "Icon Version 9.5 (Gcon)"
+	&version is "Gcon vX.Y.Z (Icon Language Version 9.5)", naming
+	the implementation, as iconx's names Arizona's release
 
 See also: gcon help cvt, gcon help unicode, gcon help graphics, gcon doc
 icon95.

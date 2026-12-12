@@ -10,13 +10,25 @@
 #                          server has no display (after the X11 one, if
 #                          built: an X session, or ssh -X), or there is none
 #   bin/gcon               the command (src/)
+#   bin/gicon              with --gicon, in place of bin/gcon: the command
+#                          built as Icon 9.5 alone (src/cmd.h, GCON_ICON)
 #   bin/colrbook ... bin/vib  the programs Arizona builds into its bin
 #                          (colrbook colrpick fontpick palette wevents
-#                          xgamma vib), ported to Gcon in progs
-#   doc/html               the documentation as HTML (gcon doc -build)
+#                          xgamma vib), ported to Gcon in progs; with
+#                          --gicon, built from lib/ipl as Arizona has them
+#   doc/html               the documentation as HTML (gcon doc -build);
+#                          with --gicon, gicon's: gicon/doc/html
 #   lib/libcfunc.so        the IPL's C functions (lib/ipl/cfuncs)
 #
-#   ./build.sh [--withCocoa] [--withWayland] [--withX11] [--withSDL]
+#   ./build.sh [--gicon] [--withCocoa] [--withWayland] [--withX11] [--withSDL]
+#
+# --gicon builds gicon, an implementation of Icon 9.5 and nothing else,
+# from this same tree (design/design.md, "Proposed (Sean, 2026-12-12):
+# ./build.sh --gicon"): bin/gicon reads .icn files only, searches no
+# Gcon library (lib/gcon), and has Icon's help and documentation
+# (src/help/gicon, gicon/doc); the runtime and display servers are
+# the same. A checkout is one root at a time: each build removes the
+# other's command.
 #
 # The display servers (graphics/design/design.md, "Native display
 # servers"). With no flags, the platform's own: Cocoa on macOS, SDL on
@@ -41,14 +53,16 @@
 set -eu
 cd "$(dirname "$0")"
 servers=
+gicon=
 for a; do
 	case $a in
+	--gicon) gicon=1 ;;
 	--withCocoa) servers="$servers cocoa" ;;
 	--withWayland) servers="$servers wayland" ;;
 	--withX11) servers="$servers x11" ;;
 	--withSDL) servers="$servers sdl" ;;
 	*)
-		echo "usage: ./build.sh [--withCocoa] [--withWayland] [--withX11] [--withSDL]" >&2
+		echo "usage: ./build.sh [--gicon] [--withCocoa] [--withWayland] [--withX11] [--withSDL]" >&2
 		exit 2
 		;;
 	esac
@@ -165,16 +179,21 @@ sh tools/embed.sh # src/*.inc: gcon help's pages, gcon doc's stylesheet and scri
 # Haiku keeps the sockets (gcon doc's server; the IPL's tconnect) in libnetwork
 netlibs=
 case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
-${CC:-cc} -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -DGCON_VERSION="\"$version\"" -Ivm/src \
-	-o bin/gcon.new src/*.c vm/src/gen_tables.c $netlibs
-mv bin/gcon.new bin/gcon
-echo "built bin/gcon ($version)"
+# the command: gcon, or with --gicon gicon (GCON_ICON); a checkout is one
+# root at a time, so the other's command goes
+cmd=gcon other=gicon icon= docdir=doc
+[ "$gicon" ] && cmd=gicon other=gcon icon=-DGCON_ICON docdir=gicon/doc
+${CC:-cc} -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} $icon -DGCON_VERSION="\"$version\"" -Ivm/src \
+	-o bin/$cmd.new src/*.c vm/src/gen_tables.c $netlibs
+mv bin/$cmd.new bin/$cmd
+rm -f bin/$other
+echo "built bin/$cmd ($version)"
 # doc/html: the documentation, for gcon doc. A problem in the pages
 # (gcon doc -check) leaves it unbuilt, and src/tests/doc.sh fails.
-if bin/gcon doc -build; then
-	echo "built doc/html"
+if bin/$cmd doc -build; then
+	echo "built $docdir/html"
 else
-	echo "build.sh: doc/html not built: see the problems above (gcon doc -check)" >&2
+	echo "build.sh: the documentation's HTML not built: see the problems above ($cmd doc -check)" >&2
 fi
 
 # lib/ipl as tools/ipl/update.sh copied it, with only patch.sh's changes
@@ -202,11 +221,19 @@ rm -rf "$ctmp"
 mv lib/libcfunc.so.new lib/libcfunc.so
 echo "built lib/libcfunc.so"
 
-# The programs Arizona's ipl/BuildBin builds into its bin, ported to Gcon
-# in progs: built by gcon into the root's bin.
+# The programs Arizona's ipl/BuildBin builds into its bin: ported to Gcon
+# in progs, built by gcon; with --gicon, Arizona's own from lib/ipl,
+# built by gicon (vib's prototypes too: patch.sh's BUILDPROTO).
 top=$(pwd)
-for p in colrbook colrpick fontpick palette wevents xgamma; do
-	GCONROOT=$top bin/gcon build -o bin/$p progs/$p.gcn
-done
-(cd progs/vib && GCONROOT=$top "$top/bin/gcon" build -o "$top/bin/vib" vib.gcn)
+if [ "$gicon" ]; then
+	for p in colrbook colrpick fontpick palette wevents xgamma; do
+		GCONROOT=$top bin/gicon build -o bin/$p lib/ipl/gprogs/$p.icn
+	done
+	(cd lib/ipl/gpacks/vib && GCONROOT=$top "$top/bin/gicon" build -o "$top/bin/vib" vib.icn)
+else
+	for p in colrbook colrpick fontpick palette wevents xgamma; do
+		GCONROOT=$top bin/gcon build -o bin/$p progs/$p.gcn
+	done
+	(cd progs/vib && GCONROOT=$top "$top/bin/gcon" build -o "$top/bin/vib" vib.gcn)
+fi
 echo "built bin/colrbook bin/colrpick bin/fontpick bin/palette bin/wevents bin/xgamma bin/vib"

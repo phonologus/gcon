@@ -69,7 +69,7 @@
         "gcon.path": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Path to the `gcon` command. If empty, `gcon` is found on the `PATH`. Build it from https://github.com/phonologus/gcon (`./build.sh`) and put its `bin` directory on your `PATH`."
+          "markdownDescription": "Path to the `gcon` command. If empty, `gcon` is found on the `PATH`, else `gicon` (a root built by `./build.sh --gicon`). Build it from https://github.com/phonologus/gcon (`./build.sh`) and put its `bin` directory on your `PATH`."
         },
         "gcon.ipath": {
           "type": "array",

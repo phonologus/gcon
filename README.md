@@ -35,11 +35,12 @@ platform, and there is no `make Configure` step. Gcon:
 - **Comes with modern tools:** one `gcon` command that runs, builds,
   formats and checks programs, serves as a language server, and carries
   its own manual and documentation.
-- **Has a pure Icon edition:** [icon95](https://github.com/phonologus/icon95)
-  is Icon 9.5 exactly, for `.icn` files, on Gcon's runtime, display
-  servers and tools, with editor support of its own. Gcon's
+- **Builds pure Icon too:** `./build.sh --gicon` builds gicon from
+  the same tree, an implementation of Icon 9.5 exactly, for `.icn`
+  files, with Gcon's runtime, display servers and tools and Icon's
+  own help and documentation. Gcon's
   [editor support](doc/editors.md) (Zed, VS Code, any language-server
-  client) is for `.gcn` files.
+  client) serves both languages.
 
 ```
 $ cat hello.gcn

@@ -18,10 +18,10 @@
 #   gincl/keysyms.icn  defines _X_KEYSYMS and names the keys under it
 #   gprocs/vtext.icn   tests _X_KEYSYMS for the keypad keys
 #
-# vib builds its prototypes with gcon build, not icont, which a Gcon
+# vib builds its prototypes with gicon build, not icont, which a gicon
 # installation lacks:
 #
-#   gpacks/vib/vibdefn.icn  BUILDPROTO runs gcon build
+#   gpacks/vib/vibdefn.icn  BUILDPROTO runs gicon build
 #
 # And the C functions on Haiku, whose stdio.h no longer shows FILE's
 # fields: fpoll asks Haiku's C library for the input it has buffered by
@@ -84,11 +84,11 @@ change gprocs/vtext.icn '$ifndef _X_WINDOW_SYSTEM' "$tmp" \
 	"keypad keys under _X_KEYSYMS"
 
 cat >"$tmp" <<'EOF'
-# gcon: prototypes are built by gcon build (tools/ipl/patch.sh)
-      $define BUILDPROTO ("gcon build -o " || PROTOEXE || " " || PROTOFILE)
+# gcon: prototypes are built by gicon build (tools/ipl/patch.sh)
+      $define BUILDPROTO ("gicon build -o " || PROTOEXE || " " || PROTOFILE)
 EOF
 change gpacks/vib/vibdefn.icn '      $define BUILDPROTO ("icont -s -o" || PROTOEXE || " " || PROTOFILE)' "$tmp" \
-	"vib's prototypes built by gcon build"
+	"vib's prototypes built by gicon build"
 
 printf '%s\n' '#if defined(_MUSL) || defined(__HAIKU__)	/* gcon: Haiku hides FILE (tools/ipl/patch.sh) */' >"$tmp"
 change cfuncs/fpoll.c '#if defined(_MUSL)' "$tmp" "stdio_ext.h on Haiku"

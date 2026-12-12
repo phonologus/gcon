@@ -4860,3 +4860,61 @@ of the `--gicon` root on a `.icn` and a `.gcn` file.
 of the command it builds (`./build.sh --gicon`, a root whose command is
 `gicon`). The notes above, written of `--icon`, are changed to match;
 nothing built had used the flag.
+
+**Built (2026-12-12): stage 5, `./build.sh --gicon` (Sean: "build and
+test stage 5 as gicon"; committed locally, to be pushed and released if
+the list raises no severe objection).** One tree, two builds. The
+runtime and display servers are the same; the differences are in the
+command (the C's `GCON_ICON`, `src/cmd.h`), its pages and `build.sh`.
+
+- *The command,* `bin/gicon` in place of `bin/gcon` (a checkout is one
+  root at a time: each build removes the other's command). Every
+  message names it (`CMD`). It reads `.icn` files only: a `.gcn` file
+  is "not a source file" to run, build, fmt and vet; links find `.icn`
+  files only, in `IPATH` and `lib/ipl` (no `lib/gcon`, no implicit
+  `gcon.gcn`), so a `link gcon` fails as under icont; Gcon's keywords
+  are invalid and its functions no names (stage 2's 9.5 mode); `cvt`
+  and `vet -icon95` are not there; fmt reads standard input as Icon;
+  the root is found by `lib/ipl`.
+- *The language server* (Sean's condition): a document not named
+  `.icn` gets one diagnostic, "not a source file: gicon lsp reads
+  Icon's .icn files", and a null answer to every request (no symbols,
+  formatting, tokens, hover, ...); the `icon95` option is ignored; no
+  Gcon library is searched. The extensions run `gcon`, else `gicon`
+  (Zed's `worktree.which`; VS Code's default `gcon.path`).
+- *`&version`* names the build, from the program's build information,
+  whose first key is now the command (`gcon` or `gicon`) with its
+  version: `Gcon v0.14.0 (Icon Language Version 9.5)`, `gicon v0.14.0
+  (Icon Language Version 9.5)` (a program from an older gcon: `Gcon
+  (Icon Language Version 9.5)`). The reference's example prints the
+  name and the language part only, the version changing with every
+  commit.
+- *Pages:* gicon's help is `src/help/gicon` (embedded as
+  `src/helppages-gicon.inc`; `help.sh -gicon` checks it as `help.sh`
+  checks gcon's), its documentation `gicon/doc` (`DOCDIR`; HTML in
+  `gicon/doc/html`), the IPL pages `lib/ipl`'s own files. Both were
+  icon95's, renamed (gcon-vm's names and the `GCON*` variables kept:
+  the runtime is the same), then brought up to date: vet's later
+  checks, `-nographics`' paths, `&version`, `&features`' "Gcon
+  graphics" (decided), the history and editors pages. Variants rather
+  than markers: the Markdown subset has no comment to mark a paragraph
+  with, the pages differ in most paragraphs (the command, the suffix,
+  the library), and Icon 9.5's text is stable; `gicon.sh` runs both
+  trees' examples and checks, so neither drifts unseen.
+  `tools/release.sh` keeps gicon's `editors.md` vsix name with gcon's.
+- *bin:* `colrbook` ... `xgamma` and `vib` from `lib/ipl` as Arizona
+  has them; vib's prototypes are built by `gicon build` (patch.sh's
+  BUILDPROTO, which said `gcon build`: `lib/ipl`'s vib is only ever
+  built in a gicon root, gcon's being `progs/vib`).
+- *Tests:* `src/tests/gicon.sh` builds a gicon root in a scratch copy
+  and checks the root, the front end (11 cases above), help, `gicon doc
+  -check` and `-test` (200 examples), the IPL pages, the language server
+  on a `.icn` and a `.gcn` document, `gicon fmt` against `gcon fmt` on
+  625 files of Icon's tree, and, with `GCON` naming gicon,
+  `conformance.sh` (88 of 89, as gcon) and `expected.sh` (318 pass).
+  gicon's C is also built under GCC 16 and clang with `-Werror` and run
+  under the sanitizers (`doc -test`, vet over the IPL's 275 programs,
+  lsp sessions). icon95's own suites need no move: they were stage 1's
+  and are gcon's, as `.icn`.
+
+Stage 6 (icon95's repository) stays Sean's, as do the versions.

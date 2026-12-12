@@ -6,7 +6,8 @@ tools/ipl/update.sh:
   incl, gincl     the include files, which $include finds
   gprogs, gpacks  the programs Arizona's ipl/BuildBin builds into its bin
                   (colrbook, colrpick, fontpick, palette, wevents,
-                  xgamma; vib): gcon build builds them as they are
+                  xgamma; vib): ./build.sh --gicon builds them as they
+                  are (./build.sh, Gcon's ports in progs)
   cfuncs          the C functions, which build.sh builds into the
                   root's lib/libcfunc.so; procs/cfunc.icn, their Icon
                   interface, is made by cfuncs/mkfunc.sh
@@ -27,7 +28,7 @@ here, or add a change to tools/ipl/patch.sh.
 A few files are changed for Gcon, made by tools/ipl/patch.sh, marked
 "gcon:" in the files, and listed in UPSTREAM: the key names, since
 Gcon predefines _GCON_GRAPHICS, not _X_WINDOW_SYSTEM, and its keys are
-X keysyms (icon-sdl's changes); vib's prototypes, built by gcon build;
+X keysyms (icon-sdl's changes); vib's prototypes, built by gicon build;
 and fpoll.c on Haiku.
 
 These files are in the public domain, as the reference implementation's

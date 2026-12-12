@@ -66,8 +66,8 @@ $ifndef BUILDPROTO				# build command
    $ifdef _JAVA
       $define BUILDPROTO ("jcont -s -o" || PROTOEXE || " " || PROTOFILE)
    $else  # _JAVA
-# gcon: prototypes are built by gcon build (tools/ipl/patch.sh)
-      $define BUILDPROTO ("gcon build -o " || PROTOEXE || " " || PROTOFILE)
+# gcon: prototypes are built by gicon build (tools/ipl/patch.sh)
+      $define BUILDPROTO ("gicon build -o " || PROTOEXE || " " || PROTOFILE)
    $endif  # _JAVA
 $endif
 

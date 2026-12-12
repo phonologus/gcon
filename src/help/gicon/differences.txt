@@ -1,0 +1,16 @@
+gicon's language is Icon 9.5's: a 9.5 program behaves under gicon as it
+does under iconx. The differences:
+
+	graphics run in a display server (Cocoa on macOS, Wayland or X11
+	elsewhere, headless without a display), not in the runtime;
+	_GCON_GRAPHICS is predefined, not _X_WINDOW_SYSTEM (gicon help graphics)
+	there is no separate translator and linker: gicon run and gicon
+	build translate and link from source, writing no ucode
+	memory is one collected heap, not iconx's regions: &allocated
+	counts the bytes allocated, &regions gives iconx's initial
+	sizes, &storage gives zeros, and BLKSIZE, STRSIZE and the
+	other memory variables have no effect
+	&version is "gicon vX.Y.Z (Icon Language Version 9.5)", naming
+	the implementation, as iconx's names Arizona's release
+
+See also: gicon help graphics, gicon doc differences.

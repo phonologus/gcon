@@ -1,5 +1,7 @@
 // VS Code extension for Gcon (.gcn) and Icon 9.5 (.icn): starts gcon's language
 // server, `gcon lsp`.
+import * as fs from "fs";
+import * as path from "path";
 import * as vscode from "vscode";
 import {
   LanguageClient,
@@ -45,10 +47,30 @@ export function deactivate(): Promise<void> {
   return serialise(stop);
 }
 
+// onPath reports whether name is an executable in a directory of PATH.
+function onPath(name: string): boolean {
+  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+    if (!dir) continue;
+    try {
+      fs.accessSync(path.join(dir, name), fs.constants.X_OK);
+      return true;
+    } catch {
+      // not here
+    }
+  }
+  return false;
+}
+
+// defaultCommand is gcon, or gicon where only it is on PATH (a root
+// built by ./build.sh --gicon: Icon 9.5 alone).
+function defaultCommand(): string {
+  return !onPath("gcon") && onPath("gicon") ? "gicon" : "gcon";
+}
+
 function settings(): { command: string; ipath: string[]; icon95: boolean } {
   const config = vscode.workspace.getConfiguration("gcon");
   return {
-    command: config.get<string>("path") || "gcon",
+    command: config.get<string>("path") || defaultCommand(),
     ipath: config.get<string[]>("ipath") ?? [],
     icon95: config.get<boolean>("icon95") ?? false,
   };

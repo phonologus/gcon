@@ -44,7 +44,7 @@ code --install-extension gcon-0.13.3.vsix
 
 | Setting | Description |
 |---|---|
-| `gcon.path` | Path to `gcon` (default: found on the `PATH`). |
+| `gcon.path` | Path to `gcon` (default: found on the `PATH`, else `gicon`, the command of a root built by `./build.sh --gicon`). |
 | `gcon.icon95` | Also warn of Gcon's additions that Icon 9.5 lacks, as `gcon vet -icon95` does, for code that must also run under Arizona Icon. |
 | `gcon.ipath` | More directories in which to find the sources of linked files. Gcon already searches the current directory, `$IPATH` and its own Icon Program Library. |
 | `gcon.trace.server` | Trace the protocol in the Output panel. |

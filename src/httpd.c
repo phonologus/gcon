@@ -6,6 +6,7 @@
 #else
 #define _DEFAULT_SOURCE
 #endif
+#include "cmd.h"
 #include "httpd.h"
 
 #include <arpa/inet.h>
@@ -52,7 +53,7 @@ bool http_isloopback(const char *addr) {
 int http_listen(const char *addr, char **bound) {
 	char *host, *port;
 	if (!splithost(addr, &host, &port)) {
-		fprintf(stderr, "gcon doc: %s: the address is not host:port\n", addr);
+		fprintf(stderr, CMD " doc: %s: the address is not host:port\n", addr);
 		return -1;
 	}
 	struct addrinfo hints = {0}, *ai;
@@ -61,7 +62,7 @@ int http_listen(const char *addr, char **bound) {
 	hints.ai_flags = AI_PASSIVE;
 	int e = getaddrinfo(*host ? host : NULL, port, &hints, &ai);
 	if (e) {
-		fprintf(stderr, "gcon doc: %s: %s\n", addr, gai_strerror(e));
+		fprintf(stderr, CMD " doc: %s: %s\n", addr, gai_strerror(e));
 		return -1;
 	}
 	int fd = -1;
@@ -78,7 +79,7 @@ int http_listen(const char *addr, char **bound) {
 	}
 	freeaddrinfo(ai);
 	if (fd < 0) {
-		fprintf(stderr, "gcon doc: listen %s: %s\n", addr, strerror(errno));
+		fprintf(stderr, CMD " doc: listen %s: %s\n", addr, strerror(errno));
 		return -1;
 	}
 	struct sockaddr_storage ss;
@@ -240,7 +241,7 @@ _Noreturn void http_serve(int fd, void (*h)(HttpReq *r, void *arg), void (*tick)
 	signal(SIGPIPE, SIG_IGN);
 	int np[2];
 	if (pipe(np) != 0) {
-		perror("gcon doc: pipe");
+		perror(CMD " doc: pipe");
 		exit(1);
 	}
 	notifyfd = np[1];
@@ -272,7 +273,7 @@ _Noreturn void http_serve(int fd, void (*h)(HttpReq *r, void *arg), void (*tick)
 		int c = accept(fd, NULL, NULL);
 		if (c < 0) {
 			if (errno != EINTR && errno != ECONNABORTED)
-				perror("gcon doc: accept");
+				perror(CMD " doc: accept");
 			continue;
 		}
 		pid_t pid = fork();
