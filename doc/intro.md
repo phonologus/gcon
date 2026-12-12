@@ -92,7 +92,8 @@ character: the second "naïve" spells its "ï" as an "i" and a combining
 diaeresis, two code points but one grapheme. `&bytes` is Icon 9.5's
 own byte. The step is lexical: it applies to the code written in e,
 not to the procedures e calls, so a library written for bytes still
-reads bytes.
+reads bytes. Where to put a `with`, so that it governs what you mean it
+to, is in [the tutorial](tutorial.md#where-to-put-with).
 
 ### Reversing
 

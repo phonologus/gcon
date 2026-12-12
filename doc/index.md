@@ -19,6 +19,8 @@ be edited and run where it stands.
 - [Introduction to Gcon](intro.md): Icon 9.5 at heart; what Gcon adds,
   and stepping through strings by code point, grapheme or a step
   of your own
+- [A tutorial: steps and ksets](tutorial.md): building a tokenizer from
+  a step of your own and a few ksets, and where to put `with`
 
 ## Using Gcon
 
