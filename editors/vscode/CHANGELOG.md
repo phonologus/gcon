@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.3
+
+No change to the extensions. With Gcon v0.13.3, documentation alone: a
+tutorial, "A tutorial: steps and ksets" (`gcon doc tutorial`).
+
 ## 0.13.2
 
 No change to the extensions. With Gcon v0.13.2, a patch of fixes found
