@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0
+
+With Gcon v0.14.0. Each extension now has two languages: Gcon, for
+`.gcn` files, and Icon, for Icon 9.5's `.icn` files, on the one grammar
+and the one server, which reads a `.icn` file as Icon 9.5 exactly and
+offers none of Gcon's names. In VS Code the Icon language has its own
+TextMate grammar (`source.icon`, without `$"..."` and `$'...'`; Gcon's
+is now `source.gcon`), with format on save and 3-space tabs. Both
+extensions run `gcon`, else `gicon` (a root built by `./build.sh
+--gicon`), when no path is set.
+
 ## 0.13.3
 
 No change to the extensions. With Gcon v0.13.3, documentation alone: a

@@ -4918,3 +4918,9 @@ command (the C's `GCON_ICON`, `src/cmd.h`), its pages and `build.sh`.
   and are gcon's, as `.icn`.
 
 Stage 6 (icon95's repository) stays Sean's, as do the versions.
+
+**Released (Sean, 2026-12-12): v0.14.0,** a minor version: stages 2 to
+5 (Icon 9.5 in Gcon's tree, the IPL vendored, the tools and editors for
+`.icn`, `./build.sh --gicon`), `&version`'s new form and `u'...'` gone.
+Carl is content with the `--gicon` build; Sean retires icon95 (stage 6:
+its repository closed by a notice pointing here).
