@@ -4536,3 +4536,41 @@ written afresh), and its tests; one suite run per language (as two
 repositories need now). What it buys: each fix made, tested and
 released once; Gcon with the whole IPL; and the standard library free
 to be small.
+
+**Stage 1 measured (2026-12-12): gcon-vm runs icon95's suites.** In a
+copy of icon95's built tree, `icon95-vm` was a wrapper running gcon-vm
+(icon95's variables copied to gcon's names: `ICON95GRAPHICS` to
+`GCONGRAPHICS`, ...), and its front end wrote gcon's marker line
+(`[gcon program follows]`; the format and its magic are otherwise the
+same), as one front end will. icon95's suites, unchanged, through it
+(the wrapper counted its calls, so nothing ran on icon95-vm):
+
+| Suite | Result |
+|---|---|
+| `programs.sh` | 118 pass |
+| `expected.sh` | 315 pass, 3 differ |
+| `conformance.sh` | 85 of 89 (icon95-vm: 86), 3 differ |
+| `nographics.sh`, `graphics.sh`, `cocoa.sh`, `window.sh`, `ref.sh`, `arizona.sh`, `x11.sh` | pass |
+| `headless.sh` | pixels pass; its fallback cases are the wrapper's artefact (it runs gcon-vm from beside a full set of servers; gcon's own `headless.sh` checks the same fallback, and passes) |
+
+What differs is all where an Icon 9.5 program can see Gcon, or the
+cfuncs:
+
+- `function()` generates Gcon's 15 built-ins too (`kset`, `prefix`,
+  `sha256`, `uchar`, ... `uwidth`): `ipl/progs/ifncsgen`.
+- `&features` says "Gcon graphics" (icon95-vm "icon95 graphics";
+  `kwds`, in both suites: conformance.sh's one edit to `kwds.icn`
+  tolerates icon95's name as an optional feature).
+- The run-time error texts include Gcon's (127, 128, 156, 157, 158,
+  220), which `ipl/progs/irunerr` lists by trying every number.
+- `cfuncs` and `extlvals`: gcon-vm does not put the root's `lib` on
+  `FPATH`, so `cfunc.icn` cannot find `libcfunc.so` (gcon has no
+  cfuncs): stage 3's.
+
+So the runtime needs to know a program's language: built from `.icn`,
+it hides Gcon's built-ins from `function()` and `proc`, and Gcon's
+error texts, and its `&features` and `&version` are those settled
+under "Names" above. The built program can carry it (a build
+information key), set by the front end; that belongs with stage 2.
+Nothing else in gcon-vm differs for Icon 9.5's programs, its tests or
+the IPL's.
