@@ -270,6 +270,13 @@ static long control(long ch)
 @end
 
 @implementation GWin
+/* zoomed: a window that cannot be resized is never maximal, though
+ * AppKit's isZoomed says yes for one whose size the program set */
+- (BOOL)zoomed
+{
+   return ([win styleMask] & NSWindowStyleMaskResizable) && [win isZoomed];
+}
+
 - (BOOL)windowShouldClose:(NSWindow *)w
 {
    (void)w;
@@ -282,8 +289,8 @@ static long control(long ch)
    NSSize s = view.bounds.size;
    (void)n;
    post(self, PL_RESIZE, 0, (int)lround(s.width), (int)lround(s.height), 0, 0);
-   if ([win isZoomed] != (state == PL_MAXIMAL)) {
-      state = [win isZoomed] ? PL_MAXIMAL : PL_NORMAL;
+   if ([self zoomed] != (state == PL_MAXIMAL)) {
+      state = [self zoomed] ? PL_MAXIMAL : PL_NORMAL;
       post(self, PL_STATE, state, 0, 0, 0, 0);
    }
 }
@@ -306,7 +313,7 @@ static long control(long ch)
 - (void)windowDidDeminiaturize:(NSNotification *)n
 {
    (void)n;
-   state = [win isZoomed] ? PL_MAXIMAL : PL_NORMAL;
+   state = [self zoomed] ? PL_MAXIMAL : PL_NORMAL;
    post(self, PL_STATE, state, 0, 0, 0, 0);
    post(self, PL_EXPOSE, 0, 0, 0, 0, 0);
 }

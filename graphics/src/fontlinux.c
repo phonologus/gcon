@@ -17,8 +17,15 @@
 int font_lookup(const char *family, int bold, int italic,
    char *path, int pathlen, char *psname, int pslen, char *name, int namelen);
 
+/* MONOSTANDIN names the monospaced families that stand in for a
+ * monospace alias that finds a proportional font: the system defines
+ * none (Haiku, whose fontconfig then gives Noto Sans) */
+#define MONOSTANDIN "\001mono"
+
 static const char *generic(const char *f)
 {
+   if (!strcmp(f, MONOSTANDIN))
+      return "Noto Sans Mono,DejaVu Sans Mono,Liberation Mono,Cousine";
    if (!strcmp(f, "mono") || !strcmp(f, "fixed")) return "monospace";
    if (!strcmp(f, "typewriter"))
       return "Nimbus Mono PS,Liberation Mono,Courier New,Courier,monospace";
@@ -97,6 +104,15 @@ static int lookup(const char *family, const char *style, int bold, int italic,
    FcPatternDestroy(p);
    if (!m)
       return 0;
+   if (g && (!strcmp(family, "mono") || !strcmp(family, "fixed")
+             || !strcmp(family, "typewriter"))) {
+      int sp;
+      if (FcPatternGetInteger(m, FC_SPACING, 0, &sp) != FcResultMatch || sp < FC_DUAL) {
+         FcPatternDestroy(m);
+         return lookup(MONOSTANDIN, NULL, bold, italic, path, pathlen,
+            psname, pslen, name, namelen);
+      }
+   }
    if ((style ? named(m, FC_FAMILY, family) && named(m, FC_STYLE, style)
               : g || named(m, FC_FAMILY, family) || named(m, FC_FULLNAME, family))
        && FcPatternGetString(m, FC_FILE, 0, &file) == FcResultMatch

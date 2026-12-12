@@ -248,27 +248,41 @@ static Fnt *font(uint32_t id)
    return NULL;
 }
 
+/* unshown is set by a drawing request and cleared by a present: what
+ * was drawn and not yet shown. */
+static int unshown;
+
 static void present(int full)
 {
+   unshown = 0;
    for (Canvas *c = canvases; c; c = c->next)
       if (c->win)
          pl_present(c->win, c->cv, c->w, c->h, full);
 }
 
-/* pace shows what the platform deferred (pl_due) once it is due, while
- * no request is waiting: a program that draws and then computes still
- * sees its drawing within a frame. */
+enum { IDLE_MS = 16 };		/* a frame */
+
+/* pace shows what the platform deferred (pl_due) once it is due, and
+ * what was drawn and not shown once no request has come for a frame,
+ * while no request is waiting: a program that draws and then computes
+ * or sleeps (delay) still sees its drawing within a frame, as under X,
+ * though it never asks for a show. */
 static void pace(void)
 {
-   int due;
-   while ((due = pl_due()) >= 0) {
+   for (;;) {
+      int due = pl_due(), wait;
       if (due == 0) {
          present(0);
          continue;
       }
+      if (due < 0 && !unshown)
+         return;
+      wait = due < 0 || (unshown && due > IDLE_MS) ? IDLE_MS : due;
       struct pollfd p = { fd, POLLIN, 0 };
-      if (poll(&p, 1, due) != 0)
+      if (poll(&p, 1, wait) != 0)
          return;			/* a request (or the end): read it */
+      if (unshown)
+         present(0);
    }
 }
 
@@ -819,6 +833,12 @@ static int serve(int argc, char **argv)
       }
       default:
          fatal("unknown request");
+      }
+      switch (op) {
+      case CANVAS: case RESIZE: case POINTS: case LINES: case FILLPOLY:
+      case SEGMENTS: case RECTS: case FILLRECTS: case ARCS: case ERASE:
+      case COPY: case WRITE: case TEXT: case OVERLAY: case MAP:
+         unshown = 1;
       }
       if (msgpos != msglen)
          fatal("message too long");

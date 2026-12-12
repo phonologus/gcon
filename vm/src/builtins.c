@@ -555,6 +555,7 @@ FN(f_delay) {
 	(void)b;
 	int64_t k = mustint(ARG(0));
 	flush_output();
+	gp_flush(); /* the drawing so far: the server shows it while we sleep */
 	if (k > 0) {
 		struct timespec ts = {(time_t)(k / 1000), (long)(k % 1000) * 1000000};
 		nanosleep(&ts, NULL);

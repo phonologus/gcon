@@ -161,6 +161,22 @@ functions.
   drawing within a frame. 800 lines, each with a `WAttrib`, in an 1800
   by 1100 window: 12.5 s before, 0.49 s after (SDL's server 0.54,
   Cocoa's without the `WAttrib`s 0.16).
+  Drawing that no show follows (a program that draws, then sleeps in
+  `delay` or computes) is shown too (2026-12-12, found by gpxtest on
+  Haiku): a drawing request marks the windows unshown, and `pace`
+  presents them once no request has come for a frame (16 ms); `delay`
+  sends gcon-vm's buffered requests before it sleeps. Before, only
+  X11's server showed such drawing, and only once gcon-vm's buffer
+  reached it.
+- A program's own resizes are reported back by the window system, and
+  SDL's on Haiku reports them late: `size=80,40` then `height=80`
+  brought the 80x40 report after the program had drawn at 80x80, and
+  gcon-vm, taking it for the user's, cut the canvas (gpxtest's first
+  cell). gcon-vm keeps the last four sizes the program gave a window
+  and drops a report of one it has since replaced, within 2 s
+  (`stalesize`); a size the window manager imposes is none of them,
+  and stands. The server could not tell: its main thread had not yet
+  applied the program's second size when the first's report came.
 - Fonts and their metrics are the SDL server's on macOS (the same
   families, through CoreText), so `vm/tests/graphics.std` holds.
 - Images through ImageIO: PNG, JPEG, BMP (and reading what ImageIO

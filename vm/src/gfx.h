@@ -128,6 +128,11 @@ typedef struct WState {
 	int initw, inith;
 	unsigned *iconpx;       /* iconimage=: 0xAARRGGBB, sent to the window */
 	int iconw, iconh;
+	/* the sizes the program last gave the window, and when: a resize
+	 * the window reports late, after the program has set another, is
+	 * one of them (stalesize) */
+	struct { int w, h; uint64_t at; } asked[4];
+	int nasked;
 	struct WState *next;
 } WState;
 

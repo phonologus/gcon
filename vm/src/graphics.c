@@ -820,6 +820,7 @@ static uint32_t wgc(WBinding *w) {
 enum { TempGc = 0xFFFFFFFF };
 
 static void show(bool full);
+static bool stalesize(WState *ws, int w, int h);
 
 /* drawn counts drawing requests; every so often the windows are shown
  * and events collected, as iconx's pollevent does. */
@@ -1242,7 +1243,7 @@ static int process_events(int timeout) {
 			break;
 		case PL_RESIZE: {
 			WBinding *wb = bindingof(ws);
-			if (!wb)
+			if (!wb || stalesize(ws, x, y))
 				break;
 			if (ws->x > x - FWIDTH(wb))
 				ws->x = x - FWIDTH(wb);
@@ -1591,6 +1592,27 @@ static int setsize(WBinding *w, const char *s) {
 	return setgeometry(w, tmp);
 }
 
+enum { StaleMs = 2000 };
+
+/* stalesize reports a resize from the window of a size the program
+ * gave it, before the size it gave it since: a report the window
+ * system sent late (Haiku's SDL), not the user's, which would undo
+ * the program's resize. A size the window manager imposed is none
+ * of the program's, and stands. */
+static bool stalesize(WState *ws, int w, int h) {
+	uint64_t now = millisec();
+	if (ws->nasked == 0)
+		return false;
+	int last = (ws->nasked - 1) % 4;
+	if (w == ws->asked[last].w && h == ws->asked[last].h)
+		return false;
+	for (int i = 0; i < 4 && i < ws->nasked; i++)
+		if (i != last && ws->asked[i].w == w && ws->asked[i].h == h
+		    && now - ws->asked[i].at < StaleMs)
+			return true;
+	return false;
+}
+
 /* do_config applies a new size (and, for windows, position): the canvas
  * grows as needed, never shrinks, like X's backing pixmap. */
 static int do_config(WBinding *w, int status) {
@@ -1605,6 +1627,14 @@ static int do_config(WBinding *w, int status) {
 	if (ws->win) {
 		int x = (status == 2 || ws->posx == -MaxInt) ? NOPOS : ws->posx;
 		int y = (status == 2 || ws->posy == -MaxInt) ? NOPOS : ws->posy;
+		if (status != 1) {
+			int k = ws->nasked++ % 4;
+			if (ws->nasked == 8)
+				ws->nasked = 4; /* the ring stays full */
+			ws->asked[k].w = ws->width;
+			ws->asked[k].h = ws->height;
+			ws->asked[k].at = millisec();
+		}
 		gp_begin(P_GEOMETRY);
 		gp_u32(ws->id);
 		gp_i32(x);

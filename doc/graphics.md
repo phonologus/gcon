@@ -118,7 +118,9 @@ uses libdecor where it was found when built.
   leaves them to the compositor alone.
 - **Fonts** are fontconfig's, their outlines drawn by stb_truetype, as
   the SDL server's are off macOS: `sans` is the system's sans-serif
-  (DejaVu Sans, say), `serif` and `mono` likewise. Any other font is
+  (DejaVu Sans, say), `serif` and `mono` likewise (`mono` a monospaced
+  family, Noto Sans Mono, say, where the system's monospace is not, as
+  on Haiku). Any other font is
   named by its family (`Unifont`), its full name, or its family and
   style as font pickers show them (`Unifont Regular`, `DejaVu Sans
   Mono Bold`); a font not found fails, as in X, but for the classic
