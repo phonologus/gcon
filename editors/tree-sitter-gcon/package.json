@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-gcon",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "description": "Gcon grammar for tree-sitter: Gcon, a dialect of Icon 9.5",
   "license": "MIT",
   "repository": {
