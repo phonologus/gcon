@@ -312,7 +312,7 @@ static int vet(int argc, char **argv) {
 					strmap_put(&seen, line.b, line.n, &seen);
 					fputs(line.b, stdout);
 				}
-				found = found || !out.v[m].doc; /* a doc comment's warning: not a mistake */
+				found = found || !out.v[m].warning; /* a doc comment's or unused local's warning: not a mistake */
 			}
 		}
 	}

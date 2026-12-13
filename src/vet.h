@@ -22,6 +22,10 @@
  * mode "u", which is 9.5's too). The checks of the whole program
  * (fields, string invocation) are made only for a complete program
  * that declares main.
+ *
+ * It also warns, without changing the exit status, of doc comments
+ * that will not read as meant and of locals and statics declared and
+ * never used.
  */
 #ifndef GCON_VET_H
 #define GCON_VET_H
@@ -32,8 +36,11 @@ typedef struct VetFinding {
 	SemaFile *file;
 	size_t offset, end; /* byte span in file->syn */
 	char *msg;
-	bool doc; /* a doc comment's warning (doccomment.h), which does not
-		     * change vet's exit status */
+	bool warning; /* a warning, not a mistake: a doc comment's (doccomment.h)
+		       * or an unused local's, which does not change vet's exit
+		       * status */
+	bool unused;  /* an unused local's: the language server marks it
+		       * unnecessary, as editors fade it */
 } VetFinding;
 typedef VEC(VetFinding) VetFindings;
 

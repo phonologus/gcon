@@ -1,0 +1,5 @@
+unused.gcn:4: local "b" declared and never used
+unused.gcn:4: local "c" declared and never used
+unused.gcn:5: static "m" declared and never used
+unused.gcn:31: local "x" declared and never used
+status 0

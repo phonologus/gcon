@@ -1,0 +1,33 @@
+# Locals and statics declared and never used: warnings, which do not
+# change the exit status.
+procedure main()
+   local a, b, c               # b and c reported
+   static n, m                 # m reported
+   initial n := 0
+   a := 1
+   write(a, n)
+   write(onlyassigned(), p(1, 2), byname(), fields())
+end
+
+procedure onlyassigned()
+   local x
+   x := 1                      # assigned: used
+   return 0
+end
+
+procedure p(x, y)              # parameters: never reported
+   return x
+end
+
+procedure byname()
+   local z, w                  # variable reaches locals by name: not reported
+   z := 1
+   return variable("z")
+end
+
+record point(x, y)
+
+procedure fields()
+   local x                     # reported: .x is a field, not the local
+   return point(1, 2).x
+end

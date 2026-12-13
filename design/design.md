@@ -180,6 +180,28 @@ it (one file and what it links), the field is no record's. With
 findings as golden files, checks that the language server reports
 the probes' findings, and that vet never crashes on the corpus.
 
+**Built (Sean's request, 2026-12-13): unused locals.** Vet warns of a
+local or static that its procedure declares and never names again,
+left on the `local` line as the code changed. Not a mistake (the
+program runs the same), so a warning, as the doc comments' are
+(`VetFinding.warning`): printed, without changing the exit status;
+the language server marks it unnecessary (`DiagnosticTag` 1), which
+editors fade. A local only assigned counts as used (Go's compiler
+would object; the assignment is the leftover's tell, and a common
+one, so a later check could take it). Not reported: parameters (a
+procedure called through a value, a step's `i`, may need none), and
+the locals of a procedure that calls `variable`, which reaches one by
+its name. A name only in code the preprocessor leaves out is unused
+in that build, and reported. In the corpus, 692 warnings over the
+809 programs; those read (a dozen, from ten files) are all real,
+`icn/treeform.icn`'s `h` used only as a field, `.h`
+(`src/tests/vet/unused.gcn`).
+
+The language server shows more than vet prints: also the front end's
+own diagnostics, syntax errors and the resolver's, whose one warning,
+"undeclared identifier" (icont's `-u`), vet does not print, and `gcon
+build` does not either (it prints the resolver's errors alone).
+
 ### Decision (2026-11-26): editor support is forked into Gcon
 
 **Decision (Sean): Gcon carries its own editor support, in `editors/`,

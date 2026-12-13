@@ -1064,6 +1064,8 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 			jrange(b, &d->m, vf.v[i].offset, vf.v[i].end);
 			bufputs(b, ",\"severity\":2,\"source\":\"" CMD " vet\",\"message\":");
 			json_stringz(b, vf.v[i].msg);
+			if (vf.v[i].unused) /* DiagnosticTag.Unnecessary: editors fade it */
+				bufputs(b, ",\"tags\":[1]");
 			bufputc(b, '}');
 		}
 		bufputc(b, ']');

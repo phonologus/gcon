@@ -51,8 +51,13 @@ Vet also warns of doc comments that will not read as their authors
 meant (gcon doc comments): one that begins with the name of another
 declaration, as a copied comment does; a line indented a little after
 text, which is shown as code; a line after a list item that is not
-indented, which ends the list. These are warnings, not mistakes: they
-do not change the exit status.
+indented, which ends the list. It warns too of a local or static that
+its procedure declares and never uses (one only assigned is used),
+left on the declaration as the code changed: not of a parameter, nor
+in a procedure that calls variable, which reaches a local by its name.
+A local used only in code the preprocessor leaves out ($ifdef) is
+reported. These are warnings, not mistakes: they do not change the
+exit status. gcon lsp shows them all, an unused local faded.
 
 The exit status is 1 if there are findings (other than doc comment
 warnings), 2 if a program cannot be translated, and 0 otherwise.

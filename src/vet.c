@@ -70,7 +70,7 @@ static size_t tokidx(Vet *v, Token *t) { return (size_t)(t - v->syn->toks.v); }
 static const char *ttext(Vet *v, Token *t) { return v->syn->src + t->offset; }
 
 static void report(Vet *v, Token *t, char *msg) {
-	VetFinding f = {v->info->file, t->offset, t->offset + t->len, msg, false};
+	VetFinding f = {v->info->file, t->offset, t->offset + t->len, msg, false, false};
 	VPUSH(*v->out, f);
 }
 
@@ -537,7 +537,7 @@ static void docwarnings(Vet *v) {
 		size_t end = off;
 		while (end < v->syn->n && v->syn->src[end] != '\n')
 			end++;
-		VetFinding f = {v->info->file, off, end, ws.v[i].msg, true};
+		VetFinding f = {v->info->file, off, end, ws.v[i].msg, true, false};
 		VPUSH(*v->out, f);
 	}
 }
@@ -698,6 +698,70 @@ static void replaces(Vet *v) {
 	}
 }
 
+/* symkey is the bytes of the pointer s, a key of a StrMap of symbols. */
+typedef struct SymKey {
+	char b[sizeof(Symbol *)];
+} SymKey;
+static SymKey symkey(Symbol *s) {
+	SymKey k;
+	memcpy(k.b, &s, sizeof k.b);
+	return k;
+}
+
+/* callsvariable reports whether the procedure proc of the file calls
+ * the built-in variable, which reaches a local by its name as a string,
+ * so that a local the procedure never names may still be used. */
+static bool callsvariable(Vet *v, Node *proc) {
+	size_t lo = (size_t)(proc->proc.name - v->syn->toks.v), hi = v->syn->toks.n;
+	if (proc->proc.end)
+		hi = (size_t)(proc->proc.end - v->syn->toks.v) + 1;
+	for (size_t k = lo; k < hi; k++) {
+		Symbol *s = v->info->uses[k];
+		if (s && s->kind == S_BUILTIN && !strcmp(s->name, "variable"))
+			return true;
+	}
+	return false;
+}
+
+/* unusedlocals warns of each local and static a procedure declares and
+ * never names again: left on the declaration as the code changed (Sean,
+ * 2026-12-13). A warning, not a mistake: it does not change the exit
+ * status. A parameter is not reported (a procedure called through a
+ * value, a step's i, may have no use for one), nor a local of a
+ * procedure that calls variable. A local only assigned is used. */
+static void unusedlocals(Vet *v) {
+	StrMap used = {0}; /* symkey -> the symbol, named other than where declared */
+	for (size_t k = 0; k < v->syn->toks.n; k++) {
+		Symbol *s = v->info->uses[k];
+		if (s && (s->kind == S_LOCAL || s->kind == S_STATIC) && s->decl != &v->syn->toks.v[k]) {
+			SymKey key = symkey(s);
+			strmap_put(&used, key.b, sizeof key.b, s);
+		}
+	}
+	for (size_t i = 0; i < v->info->locals.n; i++) {
+		ProcLocals *pl = v->info->locals.v[i];
+		int checked = 0; /* 1: the procedure calls variable */
+		for (size_t j = 0; j < pl->syms.n; j++) {
+			Symbol *s = pl->syms.v[j];
+			if ((s->kind != S_LOCAL && s->kind != S_STATIC) || !s->decl || s->file != v->info->file)
+				continue;
+			SymKey key = symkey(s);
+			if (strmap_get(&used, key.b, sizeof key.b))
+				continue;
+			if (!checked)
+				checked = pl->proc->proc.name && callsvariable(v, pl->proc) ? 1 : -1;
+			if (checked > 0)
+				break;
+			Buf b = {0};
+			bufprintf(&b, "%s \"%s\" declared and never used", sym_kind_name(s->kind), s->name);
+			Token *t = s->decl;
+			VetFinding f = {v->info->file, t->offset, t->offset + t->len, b.b, true, true};
+			VPUSH(*v->out, f);
+		}
+	}
+	strmap_free(&used);
+}
+
 void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOptions opts, VetFindings *out) {
 	Vet v = {0};
 	v.p = p, v.info = info, v.syn = info->file->syn, v.opts = opts, v.resolve = resolve, v.ctx = ctx;
@@ -776,6 +840,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	twofiles(&v);
 	replaces(&v);
 	docwarnings(&v);
+	unusedlocals(&v);
 	if (!v.icon) /* Gcon's advice: Icon has no \[hex] */
 		uescapes(&v);
 	if (opts.icon95)
