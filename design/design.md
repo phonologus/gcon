@@ -5081,3 +5081,10 @@ excluded files. The tests read `lib/ipl/progs` instead of
 iconx. To check before building: whether `fmt.sh`'s rule (a new `.icn`
 needs its golden) reaches `lib/ipl`, which would add some 450 goldens,
 and whether lsp or vet index `lib/ipl` wholesale.
+
+**Decided (Sean, 2026-12-13): `lib/ipl` stays as it is.** Not taken:
+Gcon is not a new Icon distribution but a new way of using Arizona's.
+`lib/ipl` holds what an installation holds (the library, BuildBin's
+programs, `cfuncs`); the rest of the IPL stays in Arizona's
+repository, where the tests read it. The audit above stands as a
+record, should the question come back.
