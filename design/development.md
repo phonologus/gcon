@@ -226,7 +226,11 @@ the VS Code extension (`editors/README.md`), skipping, and saying so, any
 part whose tools are missing: the tree-sitter CLI (`npm install` in
 `editors/tree-sitter-gcon`), cargo with the `wasm32-wasip2` target, and
 the VS Code extension's packages (`npm install` in `editors/vscode`).
-`-vscode` adds VS Code's integration tests, which open VS Code. Run it
+The tree-sitter CLI's install script downloads its binary, and npm
+runs a package's install script only where `package.json` approves it:
+the grammar's `allowScripts` names `tree-sitter-cli` at the version it
+pins, so a change of that version changes both (`npm install-scripts
+approve tree-sitter-cli` writes the entry). `-vscode` adds VS Code's integration tests, which open VS Code. Run it
 when touching `editors/`, and after changing the built-in functions
 (`editors/gen.sh` carries their names into the highlight queries). After
 changing the grammar, commit it and pin that commit in
