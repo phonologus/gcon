@@ -192,7 +192,10 @@ a cset or uset, or `kset(x)` of a string ([kset](unicode.md#kset)).
 | 216 | external function not found |
 
 **Gcon:** `with` adds 220, position not on a boundary: a position that
-falls inside an element of the step in force.
+falls inside an element of the step in force; and 221, step does not
+segment the string: a step written in Gcon that fails before the end
+of a string, or produces an end that is not after the last or past
+the string's end (the offending value is the string).
 
 ### Category 3: Capacity Exceeded
 

@@ -628,7 +628,7 @@ int64_t step_at(Bounds b, int64_t p);  /* the element position of byte position 
 bool step_member(const char *p, int64_t n, const Cset *c, const Uset *u, const Kset *k); /* an element in a cset, uset or kset */
 void step_alphabet(int st, Value step); /* error 157 unless st has an alphabet (bytes, code points) */
 void step_mark(void);                 /* the collector: the procedures used as steps */
-void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 205 */
+void step_install(Value step, Value s, Value list); /* the boundaries _stepfill made, or error 221 */
 void step_check(Value step);          /* &pos on a boundary of step in &subject, or error 220 */
 /* curstep: the step of the operation running (vm.step, interp.c) */
 static inline int curstep(void) { return ISNULL(vm.step) ? StepBytes : step_kind(vm.step); }

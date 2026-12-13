@@ -68,6 +68,57 @@ tokens too: `find("then")` matches only where a match begins and ends
 on token boundaries, so it finds the word "then" at the ninth token
 and not the start of "thence".
 
+## A step covers the whole string
+
+A step is not a matching procedure. A matching procedure fails where
+what it looks for is not there; a step says where each element ends,
+and every part of the string is in some element. The first time an
+operation reads a string by the step, Gcon calls the step at position
+1, then at each position it returns, until it returns `*s + 1`, the
+end. So a step must not fail before the end, whatever it finds: if it
+does, part of the string is in no element, and the operation is
+run-time error 221 (step does not segment the string), with the string
+as its offending value. That is why `token` ends with `return unext(s,
+i)`: whatever is not a blank, a name, a number or an operator is still
+an element, one character. Gcon calls the step on the whole string
+even when the program only uses part of it.
+
+```gcon
+# letters is not a step: at a character that is not a letter it fails.
+procedure letters(s, i)
+   s ? {
+      tab(i)
+      return many(&letters)
+   }
+end
+
+# words is: a run of letters, or else one character.
+procedure words(s, i)
+   s ? {
+      tab(i)
+      return many(&letters) | unext(s, i)
+   }
+end
+
+procedure main()
+   s := "two words"
+   &error := 1
+   with letters do write(*s)
+   write("error ", &errornumber, ": ", &errortext, ": ", image(&errorvalue))
+   with words do write(*s)
+end
+```
+
+Output:
+
+```
+error 221: step does not segment the string: "two words"
+3
+```
+
+A step decides where elements end. Which elements are interesting is
+for ksets to say, as the next section shows.
+
 ## Telling tokens apart with ksets
 
 A step cuts the text up; a kset says what each piece is. `kset(L)` is

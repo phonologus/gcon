@@ -44,7 +44,7 @@
 # _stepfill(p, s) is the list of the positions where the elements of s
 # end under the user's step p: gcon-vm calls it where a built-in under
 # `with p do` reads a string whose boundaries it does not yet have
-# (vm/src/step.c), and checks the list (run-time error 205 unless the
+# (vm/src/step.c), and checks the list (run-time error 221 unless the
 # positions increase to *s + 1). Here s is read by byte.
 procedure _stepfill(p, s)
    local L, i, j

@@ -1083,9 +1083,9 @@ the stepper derives from the array: the back step is a binary search
 (no mirror to register), the casts are lookups, the cache is the
 array, the `&pos` check is membership in it, and a step's contract
 (pure, increasing) is what a segmentation is, checked on the array
-(error 205). One O(n) pass per new string and step, 4 bytes an
-element; a step in Gcon costs a call per element (about 0.3 µs), once
-per string.
+(error 205; 221 since 2026-12-13, below). One O(n) pass per new string
+and step, 4 bytes an element; a step in Gcon costs a call per element
+(about 0.3 µs), once per string.
 
 **Built in to graphemes (Sean).** Icon is still seen as a
 text-processing language and the mailing list's interest is
@@ -1116,7 +1116,17 @@ Unicon (`data.r`: 1xx to 192, 2xx to 218, 224, 240) and Object Icon
 (1xx to 179, 2xx to 219), so that `&errornumber` means one thing
 across the Icons where it can; 129/130 and 217/218, next in sequence,
 are taken by both. (Gcon's own 127/128 already clash; not worth
-moving.)
+moving.) 221 (step does not segment the string; Sean, 2026-12-13),
+free in all three too, replaced 205 (invalid value), whose offending
+value was the position where the step stopped: met in Sean's first
+user step (a syllable step for Cornish hyphenation, which failed on
+the word list's counts and tabs), "invalid value: 1", in a traceback
+that ended in `many`, said nothing of the step. A step written as a
+matching procedure, failing where it finds nothing it wants, is the
+natural mistake; 221 names it, and its offending value is the string,
+which shows what the step met (the position is found by calling the
+step by hand). The tutorial says so in "A step covers the whole
+string".
 
 **Parked.** Porting the IPL to steps: `lib/ipl` stays as it is
 (grandfathered, bytes, tracked from upstream); procedures worth a
@@ -4323,7 +4333,8 @@ eleven languages instead.
   suspended across generators, error 157 for sets of letters under
   segmenting steps, ksets and prefixes of a thousand words), linear in
   their size; seven user steps that are not segmentations, each its
-  run-time error (205; 301 for a step that segments under itself).
+  run-time error (205, 221 since 2026-12-13; 301 for a step that
+  segments under itself).
   All passed as written, under ASan and UBSan too.
 - `vm/tests/stepbench.sh`: nine kernels under `&bytes`, `&codepoints`,
   `&graphemes` and the word step on 13 texts. Finding a string's

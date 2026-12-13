@@ -16,9 +16,9 @@ brown
  
 fox
 157 procedure word
-procedure stuck: 205 invalid value 1
-procedure short: 205 invalid value 3
-procedure bad: 205 invalid value 1
+procedure stuck: 221 step does not segment the string "abcdef"
+procedure short: 221 step does not segment the string "abcdef"
+procedure bad: 221 step does not segment the string "abcdef"
 [one two][ three four][ five]
 alpha. .beta. .gamma. .delta.
 15000 , 99

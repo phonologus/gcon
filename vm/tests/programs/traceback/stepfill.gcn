@@ -1,6 +1,6 @@
 # A step written in Gcon that is not a segmentation of the string (it
-# makes no progress) is run-time error 205, at the operation that read
-# the string by it.
+# makes no progress) is run-time error 221, at the operation that read
+# the string by it, with the string as the offending value.
 
 procedure stuck(s, i)
    return i

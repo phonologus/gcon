@@ -242,12 +242,16 @@ int64_t step_count(String s, int kind) {
 /* step_install takes the boundaries of the string sv under the user's
  * step, the list gcon._stepfill made of the positions where its
  * elements end: integers, increasing, the last the end of the string,
- * else run-time error 205 (the step is not a segmentation of it). */
+ * else run-time error 221 (the step does not segment it). Its offending
+ * value is the string, not the value or position at fault: the string
+ * is what the operation's traceback may not show, and what a step that
+ * stops short (the usual mistake: it fails on a character it does not
+ * expect) is understood from. */
 void step_install(Value step, Value sv, Value lv) {
 	String s = vstr(sv);
 	int kind = step_kind(step), slot;
 	if (VKIND(lv) != KList)
-		runerrv(205, lv);
+		runerrv(221, sv);
 	List *l = lv.w.p;
 	int64_t *off = xmalloc((size_t)(l->n + 1) * sizeof *off), prev = 1;
 	off[0] = 0;
@@ -255,13 +259,13 @@ void step_install(Value step, Value sv, Value lv) {
 		Value v = *list_at(l, k);
 		if (VKIND(v) != KInt || v.w.i <= prev || v.w.i > s.n + 1) {
 			free(off);
-			runerrv(205, v);
+			runerrv(221, sv);
 		}
 		off[k + 1] = (prev = v.w.i) - 1;
 	}
 	if (prev != s.n + 1) {
 		free(off);
-		runerrv(205, intval(prev));
+		runerrv(221, sv);
 	}
 	if (lookup(s, kind, &slot) >= 0) { /* already (a step that fills a string under itself) */
 		free(off);

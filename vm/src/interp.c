@@ -54,6 +54,7 @@ static const struct {
 	{213, "attempt to write file not open for writing"}, {214, "input/output error"},
 	{215, "attempt to refresh &main"}, {216, "external function not found"},
 	{220, "position not on a boundary"}, /* gcon: a step's */
+	{221, "step does not segment the string"}, /* gcon: a user's step */
 	{300, "interrupted"}, {301, "evaluation stack overflow"}, {302, "memory violation"},
 	{303, "inadequate space for evaluation stack"}, {304, "inadequate space in qualifier list"},
 	{305, "inadequate space for static allocation"}, {306, "inadequate space in string region"},
@@ -66,7 +67,7 @@ static const struct {
  * which Icon 9.5 has not: an Icon 9.5 program sees no text for it, as
  * under iconx (iconprogram). */
 static bool gconerror(int num) {
-	return num == 127 || num == 128 || (num >= 156 && num <= 158) || num == 220;
+	return num == 127 || num == 128 || (num >= 156 && num <= 158) || num == 220 || num == 221;
 }
 
 const char *errtext(int num) {
@@ -1564,7 +1565,7 @@ static Frame *fillframe(void) {
 
 /* unfill leaves the fill frame f, which returned v (NONE if it failed),
  * for its caller, installing the boundaries; the caller's instruction
- * runs again, or raises error 205 for the step (step_install). */
+ * runs again, or raises error 221 for the step (step_install). */
 static Frame *unfill(Frame *f, Value v) {
 	Frame *c = f->caller;
 	Value step = f->locals[0], s = f->locals[1];

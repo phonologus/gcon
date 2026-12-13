@@ -215,9 +215,13 @@ string by it, and keeps the boundaries it gives, so it is called about
 once per element, but each call is a procedure call: a step in Gcon is
 markedly slower than the built-in ones, there only on a string's first
 reading. Within p, strings are read by bytes, unless p says otherwise.
-It must be a segmentation of s: each end after the last, the last
-`*s + 1`, the same for the same string, else run-time error 205, at the
-operation that read the string.
+It must be a segmentation of s: called at 1 and then at each end it
+produces, each end after the last, the last `*s + 1`, the same for the
+same string. So p must not fail before the end of s, whatever it finds
+there (a step that has no other element to give gives one character,
+`unext(s, i)`). Otherwise run-time error 221 (step does not segment
+the string) occurs at the operation that read the string, with the
+string as the offending value.
 
 ```gcon
 # word: a run of letters, or one other character

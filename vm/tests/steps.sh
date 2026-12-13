@@ -59,12 +59,12 @@ while IFS='|' read -r name body want; do
 		fail=1
 	fi
 done <<'EOF'
-goes back|return i|205
-goes past the end|return *s + 5|205
-fails|fail|205
-is not an integer|return "x"|205
-is zero|return 0|205
-is huge|return 2^70|205
+goes back|return i|221
+goes past the end|return *s + 5|221
+fails|fail|221
+is not an integer|return "x"|221
+is zero|return 0|221
+is huge|return 2^70|221
 segments under itself|with bad do *s; return i + 1|301
 EOF
 echo "steps: $n steps that do not segment, each its error"
