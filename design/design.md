@@ -4980,3 +4980,7 @@ code). It touches both builds equally: the runtime is one.
 (step does not segment the string, "Error numbers" above) and the
 tutorial's "A step covers the whole string". Sean: it tripped him up
 early in learning `with`, so it should not wait for a minor version.
+
+**Released (Sean, 2026-12-13): v0.14.2,** a patch: vet's warnings of
+unused locals and statics, and the resolver's warnings printed by vet
+("gcon vet", above). Warnings alone: no exit status changes.

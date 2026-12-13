@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2
+
+No change to the extensions. With Gcon v0.14.2, whose `gcon lsp` warns of
+a local or static declared and never used, faded as unnecessary; `gcon
+vet` prints that warning and the translator's own (an undeclared
+identifier, an assignment to a built-in function), as the editors
+already showed them.
+
 ## 0.14.1
 
 No change to the extensions. With Gcon v0.14.1, a patch: a step written
