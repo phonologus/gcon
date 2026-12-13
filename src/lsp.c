@@ -1051,9 +1051,9 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		 * another file uses the name, and every other file is one the
 		 * document links, which links it back only in a cycle. */
 #ifdef GCON_ICON /* Gcon's additions and library: none in gicon */
-		VetOptions vo = {false, wslink, &lc, NULL, NULL, NULL, NULL};
+		VetOptions vo = {false, wslink, &lc, NULL, NULL, NULL, NULL, false};
 #else
-		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL};
+		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL, false};
 #endif
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {

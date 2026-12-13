@@ -1,3 +1,4 @@
+numcmp.gcn:3: "x": undeclared identifier
 numcmp.gcn:4: numeric comparison with "yes", which is not a number: run-time error 102
 numcmp.gcn:8: numeric comparison with '', which is not a number: run-time error 102
 numcmp.gcn:10: numeric comparison with "abc", which is not a number: run-time error 102

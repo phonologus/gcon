@@ -1,2 +1,3 @@
 needunicode.gcn:7: call of "uclass", here an undeclared local, never assigned: run-time error 106 (Gcon's uclass needs link unicode)
+needunicode.gcn:7: "uclass": undeclared identifier
 status 1

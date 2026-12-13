@@ -841,6 +841,14 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	replaces(&v);
 	docwarnings(&v);
 	unusedlocals(&v);
+	if (opts.resolver) /* the resolver's warnings, as the language server shows them */
+		for (size_t i = 0; i < info->diags.n; i++) {
+			Diagnostic *d = &info->diags.v[i];
+			if (d->severity != SEV_WARNING)
+				continue;
+			VetFinding f = {info->file, d->offset, d->end, (char *)d->msg, true, false};
+			VPUSH(mine, f);
+		}
 	if (!v.icon) /* Gcon's advice: Icon has no \[hex] */
 		uescapes(&v);
 	if (opts.icon95)

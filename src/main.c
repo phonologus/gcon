@@ -208,6 +208,7 @@ static bool inlib(const char *path) {
  * if a program cannot be translated. */
 static int vet(int argc, char **argv) {
 	VetOptions opts = {0};
+	opts.resolver = true; /* the resolver's warnings too, as the language server shows them */
 	int i = 0;
 	for (; i < argc; i++) {
 		char *a = argv[i];

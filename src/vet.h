@@ -70,6 +70,11 @@ typedef struct VetOptions {
 	 * declaration in b is then a's to use, meant); relatedctx is its
 	 * ctx. NULL: not known, every other file is taken not to. */
 	bool (*links)(void *ctx, SemaFile *a, SemaFile *b);
+	/* also the resolver's warnings (sema.h: an undeclared identifier,
+	 * an assignment to a built-in function), as warnings: gcon vet
+	 * prints them; the language server shows them itself, and leaves
+	 * this false */
+	bool resolver;
 } VetOptions;
 
 /* VetResolver returns the resolution of a file of the program; vet

@@ -1,2 +1,3 @@
 selflink.gcn:5: link selflink: this is the program's own file, so nothing is linked
+selflink.gcn:8: "selflink2": undeclared identifier
 status 1

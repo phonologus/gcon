@@ -197,10 +197,19 @@ in that build, and reported. In the corpus, 692 warnings over the
 `icn/treeform.icn`'s `h` used only as a field, `.h`
 (`src/tests/vet/unused.gcn`).
 
-The language server shows more than vet prints: also the front end's
-own diagnostics, syntax errors and the resolver's, whose one warning,
-"undeclared identifier" (icont's `-u`), vet does not print, and `gcon
-build` does not either (it prints the resolver's errors alone).
+**Built (Sean, 2026-12-13): vet prints the resolver's warnings.** The
+language server showed more than vet printed: the front end's own
+diagnostics, whose warnings, "undeclared identifier" (icont's `-u`)
+and an assignment to a built-in function, vet did not print, nor
+`gcon build` (the resolver's errors alone). Vet now prints them too,
+as warnings that do not change the exit status (`VetOptions.resolver`,
+which `gcon vet` sets and the language server, which shows them
+itself, does not), so the two agree. The resolver reports an
+undeclared identifier once in each procedure, at its first use, and
+only in a complete program. In the corpus, 2,635 of them, almost all
+the IPL's implicit locals; those read are real, `icn/bbox.icn`'s
+`scale` and `mscale` among them, declared in `icn/common.icn`, which
+it does not link.
 
 ### Decision (2026-11-26): editor support is forked into Gcon
 

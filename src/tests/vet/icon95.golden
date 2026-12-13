@@ -7,4 +7,7 @@ icon95.gcn:7: &uset: a Gcon keyword, not in Icon 9.5
 icon95.gcn:8: $"..." string: not in Icon 9.5
 icon95.gcn:9: with: a Gcon control structure, not in Icon 9.5
 icon95.gcn:9: &codepoints: a Gcon keyword, not in Icon 9.5
+icon95.gcn:9: "s": undeclared identifier
+icon95.gcn:10: "f": undeclared identifier
+icon95.gcn:11: "g": undeclared identifier
 status 1
