@@ -1741,3 +1741,52 @@ bug-for-bug faithful to Arizona"):
   a file and reads the directory in each round: 68 MB a 2000 rounds
   before. Then macOS's `leaks` found the last: `open` of a directory
   never freed its list of names once copied (640 bytes here).
+
+## Jcon's joins, flags and cuts (Todd Proebsting, 2026-12-13)
+
+Todd wrote (2026-12-13) that he has reworked two things in Jcon's IR
+that gcon's translation shares: the resumption of generators and the
+indirect jumps (Jcon 5bbf7dd, 2026-12-08, and the hand-over note
+`proto/seq/DESIGN.md`, 2026-12-11). Noted, not taken.
+
+**What changed in Jcon.** An alternation, `if`, `case`, or a loop left
+by `break` can produce its result in several places, and resuming it
+must go back to the one that did. Jcon said this, as gcon still does,
+with a label stored in a temporary and an indirect jump through it
+(gcon's `setlabel` and `igoto`). Its IR now says it as a call and a
+return: `Deliver(join, resumeLabel)` goes to the join's one success
+label, `ResumeJoin(join)` goes back to the resume label of the
+`Deliver` that last reached it; repeated alternation keeps a flag (a
+two-way branch, not a label); and `Cut` names the joins and suspended
+generators abandoned where a bounded expression succeeds, at `break`
+and `next`, at a `case` selection and at a limitation's limit. The
+code from a join's success label to its resumption is then entered
+only at that label, and nests: a back end may treat it as a nested
+function. The prototype in `proto/seq` does, an interpreter in which
+every generator takes a `yield` function, in the shape of Go's
+`iter.Seq`. Jcon's own code generator lowers joins back to label
+temporaries and indirect jumps, so it is no faster (Todd: not faster,
+but the code reflects the source's structure).
+
+**For gcon-vm.**
+
+- *Joins:* in a bytecode interpreter `ResumeJoin` is still a jump
+  through a stored label, so nothing is gained in speed. Their
+  structure serves a recursive or callback back end, which gcon-vm is
+  not (non-recursive, frames on the heap), and analysis such as the
+  parked `infer`'s.
+- *Flags* for `|e`: a conditional branch for an indirect one;
+  negligible.
+- *Cuts:* the one with a run-time use. A dead activation's handle
+  stays in its temporary until overwritten (above, "A recycled frame's
+  temporaries are left as they were"), so the collector may keep what
+  it refers to. A cut says where it could be released or its generator
+  recycled. Worth it only if a measurement shows the retention matters.
+- *Jcon's open TODO, "results":* a branch that can produce at most one
+  result needs no resume label, and a construct all of whose branches
+  are so needs no join. `optimise` (`src/compile.c`) already drops a
+  `setlabel` whose `igoto` cannot be reached (a bounded context); the
+  unbounded case would drop more `setlabel`/`igoto` pairs. The only
+  candidate for gcon, and only if a count over the corpus (the IPL,
+  `bmark`, `shootout`) finds enough of them to matter: low-hanging
+  fruit or nothing.
