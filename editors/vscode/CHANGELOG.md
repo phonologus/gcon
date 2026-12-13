@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3
+
+No change to the extensions. With Gcon v0.14.3, whose `gcon vet` (and so
+`gcon lsp`) reports `\[hex]` in a plain string or cset, which is the text
+`[hex]`, as in Icon 9.5: the escape is Gcon's only in `$"..."` and `$'...'`.
+
 ## 0.14.2
 
 No change to the extensions. With Gcon v0.14.2, whose `gcon lsp` warns of

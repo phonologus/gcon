@@ -4993,3 +4993,7 @@ early in learning `with`, so it should not wait for a minor version.
 **Released (Sean, 2026-12-13): v0.14.2,** a patch: vet's warnings of
 unused locals and statics, and the resolver's warnings printed by vet
 ("gcon vet", above). Warnings alone: no exit status changes.
+
+**Released (Sean, 2026-12-13): v0.14.3,** a patch: vet's report of
+`\[hex]` in a plain string or cset ("`\[hex]` in a plain literal",
+above).
