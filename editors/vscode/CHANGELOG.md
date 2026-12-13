@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.1
+
+No change to the extensions. With Gcon v0.14.1, a patch: a step written
+in Gcon that does not segment a string is now run-time error 221, step
+does not segment the string, with the string as the offending value
+(it was 205, invalid value, with a position), and the tutorial says
+that a step must cover the whole string.
+
 ## 0.14.0
 
 With Gcon v0.14.0. Each extension now has two languages: Gcon, for

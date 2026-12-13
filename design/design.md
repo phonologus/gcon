@@ -4944,3 +4944,8 @@ unhurried. Nothing waits on it; until his outline comes and Sean
 decides, the interface stays as it is, and a change to it is a
 decision for then, not a side effect of other work (design before
 code). It touches both builds equally: the runtime is one.
+
+**Released (Sean, 2026-12-13): v0.14.1,** a patch: run-time error 221
+(step does not segment the string, "Error numbers" above) and the
+tutorial's "A step covers the whole string". Sean: it tripped him up
+early in learning `with`, so it should not wait for a minor version.
