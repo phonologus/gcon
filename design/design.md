@@ -197,6 +197,15 @@ in that build, and reported. In the corpus, 692 warnings over the
 `icn/treeform.icn`'s `h` used only as a field, `.h`
 (`src/tests/vet/unused.gcn`).
 
+**Built (Sean, 2026-12-13): `\[hex]` in a plain literal.** Beside
+`\u` and `\U`, vet reports `\[hex]` in a plain string or cset (not
+`$"..."` or `$'...'`): read as Icon 9.5 reads it, the text `[hex]`,
+silently, where Gcon's escape was meant (met twice in a day, in
+`hyphenate.gcn`'s plumed j, `"j\[309]"`). Only `\[` followed by one
+to six hex digits and `]` is reported; another `\[` is a bracket
+escaped, as Icon 9.5 means it. A finding, as `\u` is (exit status 1);
+not in a `.icn` file (`src/tests/vet/uescape.gcn`).
+
 **Built (Sean, 2026-12-13): vet prints the resolver's warnings.** The
 language server showed more than vet printed: the front end's own
 diagnostics, whose warnings, "undeclared identifier" (icont's `-u`)

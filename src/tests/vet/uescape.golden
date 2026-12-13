@@ -1,3 +1,5 @@
 uescape.gcn:6: \u in a string is the letter u, as in Icon 9.5: a code point is written \[hex], in $"..." or $'...'
 uescape.gcn:7: \U in a cset is the letter U, as in Icon 9.5: a code point is written \[hex], in $"..." or $'...'
+uescape.gcn:11: \[309] in a string is the text [309], as in Icon 9.5: \[hex] is an escape only in $"..." or $'...'
+uescape.gcn:12: \[1F600] in a cset is the text [1F600], as in Icon 9.5: \[hex] is an escape only in $"..." or $'...'
 status 1

@@ -426,6 +426,20 @@ static void uescapes(Vet *v) {
 					report(v, t, m.b);
 					break;
 				}
+				/* \[hex] as Gcon writes a code point, which a plain
+				 * literal reads as Icon 9.5 does: "\[e9]" is "[e9]",
+				 * silently. A \[ not so followed (a bracket escaped)
+				 * is not reported. */
+				size_t k = j + 2;
+				while (k < t->len && k - (j + 2) < 6 && s[k] && strchr("0123456789abcdefABCDEF", s[k]))
+					k++;
+				if (s[j + 1] == '[' && k > j + 2 && k < t->len && s[k] == ']') {
+					Buf m = {0};
+					bufprintf(&m, "\\[%.*s] in a %s is the text [%.*s], as in Icon 9.5: \\[hex] is an escape only in $\"...\" or $'...'",
+						(int)(k - j - 2), s + j + 2, t->kind == T_STRINGLIT ? "string" : "cset", (int)(k - j - 2), s + j + 2);
+					report(v, t, m.b);
+					break;
+				}
 				j++; /* the escaped character */
 			}
 		}
