@@ -4997,3 +4997,87 @@ unused locals and statics, and the resolver's warnings printed by vet
 **Released (Sean, 2026-12-13): v0.14.3,** a patch: vet's report of
 `\[hex]` in a plain string or cset ("`\[hex]` in a plain literal",
 above).
+
+**Proposed (Sean, 2026-12-13): the rest of the IPL, audited.**
+`lib/ipl` is what an installed Arizona Icon holds (stage 3): `make
+Install` copies the library (`procs`, `gprocs`, `incl`, `gincl`) and
+the programs `ipl/BuildBin` builds. Neither icon95 nor stage 3 decided
+against the rest; they copied an installation. With `--gicon` standing
+as an implementation of Icon 9.5, and `expected.sh`, `gicon.sh` and
+`vet.sh` reading `../icon/ipl/progs` from a sibling clone, the question
+is open again. What is not vendored, at `UPSTREAM`'s commit:
+
+| Directory | Files | Size |
+|---|---|---|
+| progs | 275 | 1.7M |
+| gprogs (but BuildBin's six) | 171 | 1.2M |
+| data, gdata | 52, 26 | 0.5M, 1.3M |
+| docs, gdocs | 10, 2 | 60K |
+| packs | 261 | 2.0M |
+| gpacks (but vib) | 137 | 1.3M |
+
+The licence audit (Claude, 2026-12-13), of `progs`, `gprogs`, `data`,
+`gdata`, `docs` and `gdocs`, by every file's header and a search for
+copyright, licence and permission notices:
+
+- *The programs are clean.* Every one of the 275 files of `progs` and
+  176 of the 177 of `gprogs` says "This file is in the public domain."
+  The exception, `gprogs/isd2xgrid.icn` (Griswold, 2002), says nothing,
+  as `gprocs/isdxplot.icn`, already vendored, says nothing: both fall
+  under the tree's README ("This material is in the public domain").
+  Notices that turned up are not licences: `hcal4unx.icn` prints
+  "Copyright (c) Alan D. Corre, 1990" in its banner, its header public
+  domain by the same author; `solit.icn` was "inspired by" a game
+  Allyn Wade copyrighted, nothing copied.
+- *`data`: one file out, one to decide.* `dylan.txt` is Bob Dylan's
+  "11 Outlined Epitaphs" (1964), in copyright: leave it out (no
+  program names it; it is sample text). `joyce3.txt` is from
+  *Finnegans Wake* (1939), in copyright in the US until the end of
+  2034, public domain in the EU since 2012: leave it out too, to be
+  safe. `joyce1.txt` and `joyce2.txt` (*Ulysses*, 1922), Dickens, Poe,
+  Carroll, Gilbert, Darwin and Spencer are public domain. The rest is
+  the IPL's own (grammars, word lists, `farber.sen`'s collected
+  sayings, `palin.sen`'s palindromes) or facts (`termcap.dos`).
+- *`gdata`: one file out, three in doubt.* `cl32.ims` is 241 icons
+  from an old XPM collection, among them Batman, Betty Boop, Bart
+  Simpson, Calvin, Hobbes, Snoopy, Tintin, Kermit, Goofy, Donald Duck,
+  007 and the Macintosh logo: characters and marks owned by others,
+  leave it out (only `imgpaper`, `imstogif` and `giftoims` read `.ims`
+  files, from the command line). The portraits `babbage.gif`,
+  `vneumann.gif` and `brennan.gif` (with their `.pts`, for
+  `facebend.icn`) have no provenance: Babbage's photograph is public
+  domain by age; von Neumann's may be a US government photograph but
+  is not known to be; Brennan's is likely from Susan Brennan's
+  caricature work (`facebend.icn` cites her 1985 paper). Leave the
+  three out unless a source is found; `facebend` then runs on a
+  portrait the user supplies. `rgb.txt` is X11's colour names (facts;
+  the X Consortium's file); the other images (`bulb`, `cat`,
+  `maryland`, `plaid`, `claude`, `unicorn`, the `.ims` patterns) carry
+  no notice, from the IPL's own authors as far as the tree says.
+- *`docs`: one notice.* `mr.man` says "copyright 1991 Ronald
+  Florence" with no licence, though `progs/mr.icn`, by him, is public
+  domain: leave it out, or carry its line in `NOTICE`. The rest are
+  Arizona's.
+- *`packs` and the other `gpacks`, not audited further,* because they
+  are where the problems are: `packs/euler/parsell1.icn` is "All
+  rights reserved ... conditions similar to GNU Copyleft", pointing at
+  files not present; `packs/itweak` a permissive licence whose notice
+  must travel with every copy; `gpacks/htetris` "Copyright © 1999
+  Henrik Sandin, all rights reserved", then "freely distributed";
+  `packs/loadfuncpp` C++ against iconx's internals (`rstructs.h`),
+  meaningless under gcon-vm.
+
+The proposal: `tools/ipl/update.sh` copies `progs`, all of `gprogs`,
+`data`, `gdata`, `docs` and `gdocs`, but an exclusion list kept in the
+script with each file's reason (`dylan.txt`, `joyce3.txt`, `cl32.ims`,
+the three portraits and their `.pts`, `mr.man`), recorded in
+`UPSTREAM` as excluded so `check.sh` knows the gap is meant. `packs`
+and `gpacks` stay in Arizona's repository. `build.sh` still builds
+only BuildBin's seven; the rest is source, to read, run and `gcon doc`
+(`gcon doc ipl` gaining the programs, from their headers). `README`'s
+"the rest of the IPL" paragraph then names only the packages and the
+excluded files. The tests read `lib/ipl/progs` instead of
+`../icon/ipl/progs`; they still need `../icon` for `tests/general` and
+iconx. To check before building: whether `fmt.sh`'s rule (a new `.icn`
+needs its golden) reaches `lib/ipl`, which would add some 450 goldens,
+and whether lsp or vet index `lib/ipl` wholesale.
