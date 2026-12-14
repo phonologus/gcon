@@ -807,6 +807,27 @@ static void do_window(int op)
    }
 }
 
+/* rescale: canvas c remade at a window's scale, its pixels kept. A
+ * hidden canvas is made at scale 1, having no display; shown on one at
+ * 2 its pixels would fill a quarter of the window. */
+static void rescale(Canvas *c, int scale)
+{
+   size_t n = (size_t)c->w * c->h;
+   unsigned *px = malloc(n * sizeof *px);
+   void *cv = cv_new(c->w, c->h, scale, 0xffffff);
+   sdlgc g = {0};
+   if (!px || !cv)
+      fatal("out of memory");
+   g.drawop = 3;
+   g.linewidth = 1;
+   g.clipw = -1;
+   cv_read(c->cv, 0, 0, c->w, c->h, 0xffffff, px);
+   cv_write(cv, &g, 0, 0, c->w, c->h, px, NULL);
+   cv_free(c->cv);
+   c->cv = cv;
+   free(px);
+}
+
 /* MAP gives a hidden canvas its window (canvas=normal) */
 static void do_map(void)
 {
@@ -817,6 +838,8 @@ static void do_map(void)
    if (!c->win) {
       c->win = pl_open(title, x, y, c->w, c->h, state, resizable, &scale);
       ok = c->win != NULL;
+      if (ok && scale != cv_scale(c->cv))
+         rescale(c, scale);
       if (ok) {
          pl_present(c->win, c->cv, c->w, c->h, 1);
          pl_state(c->win, state);
