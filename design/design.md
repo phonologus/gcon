@@ -5104,3 +5104,33 @@ is to be heeded; Gcon does not diverge from Icon gratuitously, and
 a parameterised `create` would invite programming patterns alien to
 Icon's own. Parameterised steps and callbacks keep Icon's means: a
 record of state, or a global.
+
+**Proposed (2026-12-14): images scaled and toned.** For a manuscript
+transcription tool in Gcon (Sean's; `cornish/design.md` in the
+workspace, "The transcription tool"): a photograph of a folio (3024 x
+4032, 12 megapixels) shown zoomed and scrolled, and corrected for
+reading (gamma, contrast or levels, invert, one channel alone: the
+red, for faded iron-gall ink). Icon 9.5 cannot draw an image scaled
+(`CopyArea` copies at one size), and toning by `Pixel` and `DrawPoint`
+over 12 megapixels is far too slow in an interpreter. Not gratuitous:
+Icon has no means to do either. For discussion, nothing decided:
+
+- **Scaling is the server's.** The full image lives on a hidden
+  canvas (`ReadImage` there, once); the view is a copy of a region of
+  it, scaled to the window's. So `CopyArea` with a destination size,
+  `CopyArea(W1, W2, x, y, w, h, x2, y2, w2, h2)` in Gcon (two more
+  arguments; Icon's eight unchanged), a new protocol request (version
+  6), each server scaling: area-averaged when shrinking, and when
+  enlarging either nearest (pixels visible, a palaeographer's choice)
+  or bilinear, by an attribute. Sending the scaled pixels from gcon-vm
+  instead would cross the pipe at every scroll.
+- **Toning is gcon-vm's.** A function over a canvas's region, the
+  pixels read (`READ`), transformed in C, written back (`WRITE`): a
+  second hidden canvas holds the toned copy, the view copies from it.
+  Name and form open: one function and a spec string (`"gamma=1.4
+  contrast=1.2 invert channel=r"`), or attributes on the copy.
+- **Not Icon 9.5's**: Gcon only, hidden from `.icn` programs and
+  gicon as Gcon's other functions are (`iconprogram`); doc/ref entries
+  marked Gcon.
+- Tests: the headless server's rasterizer (`graphics/raster`) scales
+  as the others; `graphics.sh` and `ref.sh` compare.
