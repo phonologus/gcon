@@ -106,7 +106,8 @@ see:
   and `&features` includes `Gcon graphics` in place of `X Windows`, so
   programs that test for X take their portable path. Keys are still
   reported as X keysyms.
-- **More image formats:** PNG, JPEG, BMP and QOI as well as GIF.
+- **More image formats:** PNG, JPEG, BMP and QOI as well as GIF; a PNG
+  or JPEG turned upright as its EXIF orientation says.
 - **Antialiasing**, Gcon's `antialias` attribute, on by default except
   in the X11 server.
 - **Images scaled and toned:** the functions `ScaleArea`, `CopyArea` to

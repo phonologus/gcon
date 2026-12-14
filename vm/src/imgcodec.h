@@ -8,8 +8,9 @@
 #include <stdint.h>
 
 /* img_decode decodes a PNG, JPEG, BMP or QOI file's bytes into w * h
- * pixels 0xAARRGGBB (straight alpha), malloc'd; NULL if the bytes are
- * none of these, or broken. */
+ * pixels 0xAARRGGBB (straight alpha), malloc'd, turned upright as a
+ * PNG's or JPEG's EXIF orientation says (*w and *h those turned);
+ * NULL if the bytes are none of these, or broken. */
 uint32_t *img_decode(const unsigned char *data, size_t n, int *w, int *h);
 
 /* img_encode encodes w * h pixels 0x00RRGGBB as the format the file

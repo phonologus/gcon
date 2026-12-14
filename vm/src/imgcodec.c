@@ -209,6 +209,113 @@ static void qoi_encode(Out *o, const uint32_t *px, int w, int h) {
 	put(o, "\0\0\0\0\0\0\0\1", QOI_END);
 }
 
+/* ---------- EXIF orientation ---------- */
+
+/* A camera stores its pixels as the sensor saw them and says in EXIF's
+ * Orientation tag (0x0112) how to turn them to be seen upright: 1 as
+ * stored, 2 mirrored left to right, 3 turned a half, 4 mirrored top to
+ * bottom, 5 transposed, 6 turned a quarter clockwise, 7 transversed, 8
+ * a quarter anticlockwise. The tag lives in a TIFF structure, in a
+ * PNG's eXIf chunk or a JPEG's APP1 segment ("Exif\0\0"). */
+
+static unsigned tiff16(const unsigned char *p, int be) { return be ? (unsigned)p[0] << 8 | p[1] : (unsigned)p[1] << 8 | p[0]; }
+static uint32_t tiff32(const unsigned char *p, int be) { return be ? be32(p) : (uint32_t)p[3] << 24 | (uint32_t)p[2] << 16 | (uint32_t)p[1] << 8 | p[0]; }
+
+/* tifforient finds the Orientation in IFD0 of a TIFF structure: 1 to
+ * 8, or 1 where there is none or it is broken. */
+static int tifforient(const unsigned char *t, size_t n) {
+	if (n < 8)
+		return 1;
+	int be;
+	if (memcmp(t, "MM\0*", 4) == 0)
+		be = 1;
+	else if (memcmp(t, "II*\0", 4) == 0)
+		be = 0;
+	else
+		return 1;
+	uint32_t ifd = tiff32(t + 4, be);
+	if (ifd > n - 2)
+		return 1;
+	unsigned count = tiff16(t + ifd, be);
+	for (unsigned i = 0; i < count; i++) {
+		size_t e = ifd + 2 + (size_t)i * 12;
+		if (e + 12 > n)
+			return 1;
+		if (tiff16(t + e, be) == 0x0112) {
+			unsigned v = tiff16(t + e + 2, be) == 3 ? tiff16(t + e + 8, be) : 0;
+			return v >= 1 && v <= 8 ? (int)v : 1;
+		}
+	}
+	return 1;
+}
+
+/* exiforient finds a PNG's or JPEG's orientation: 1 if it has none. */
+static int exiforient(const unsigned char *d, size_t n) {
+	if (n >= 8 && memcmp(d, "\x89PNG\r\n\x1a\n", 8) == 0) {
+		for (size_t p = 8; p + 12 <= n;) {
+			uint32_t len = be32(d + p);
+			if (len > n - p - 12)
+				return 1;
+			if (memcmp(d + p + 4, "eXIf", 4) == 0)
+				return tifforient(d + p + 8, len);
+			if (memcmp(d + p + 4, "IEND", 4) == 0)
+				return 1;
+			p += 12 + (size_t)len;
+		}
+		return 1;
+	}
+	if (n >= 4 && d[0] == 0xFF && d[1] == 0xD8) {
+		for (size_t p = 2; p + 4 <= n;) {
+			if (d[p] != 0xFF)
+				return 1;
+			int m = d[p + 1];
+			if (m == 0xFF) { /* fill */
+				p++;
+				continue;
+			}
+			if (m == 0xD9 || m == 0xDA) /* the end, or the image data */
+				return 1;
+			if (m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { /* no length */
+				p += 2;
+				continue;
+			}
+			size_t len = (size_t)d[p + 2] << 8 | d[p + 3];
+			if (len < 2 || len > n - p - 2)
+				return 1;
+			if (m == 0xE1 && len >= 8 && memcmp(d + p + 4, "Exif\0\0", 6) == 0)
+				return tifforient(d + p + 10, len - 8);
+			p += 2 + len;
+		}
+	}
+	return 1;
+}
+
+/* orient turns w * h pixels as orientation o says, into a new buffer
+ * (its width and height swapped for 5 to 8); NULL if out of memory. */
+static uint32_t *orient(const uint32_t *px, int *w, int *h, int o) {
+	int W = *w, H = *h, ow = o >= 5 ? H : W, oh = o >= 5 ? W : H;
+	uint32_t *out = malloc((size_t)W * H * sizeof *out + 1);
+	if (!out)
+		return NULL;
+	for (int y = 0; y < oh; y++)
+		for (int x = 0; x < ow; x++) {
+			int sx, sy;
+			switch (o) {
+			case 2: sx = W - 1 - x, sy = y; break;
+			case 3: sx = W - 1 - x, sy = H - 1 - y; break;
+			case 4: sx = x, sy = H - 1 - y; break;
+			case 5: sx = y, sy = x; break;
+			case 6: sx = y, sy = H - 1 - x; break;
+			case 7: sx = W - 1 - y, sy = H - 1 - x; break;
+			case 8: sx = W - 1 - y, sy = x; break;
+			default: sx = x, sy = y; break;
+			}
+			out[(size_t)y * ow + x] = px[(size_t)sy * W + sx];
+		}
+	*w = ow, *h = oh;
+	return out;
+}
+
 /* ---------- the interface ---------- */
 
 uint32_t *img_decode(const unsigned char *data, size_t n, int *w, int *h) {
@@ -227,6 +334,12 @@ uint32_t *img_decode(const unsigned char *data, size_t n, int *w, int *h) {
 			out[i] = (uint32_t)p[3] << 24 | (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
 		}
 	stbi_image_free(rgba);
+	int o = out ? exiforient(data, n) : 1;
+	if (o != 1) { /* turned upright, as the camera says (Gcon, 2026-12-14) */
+		uint32_t *t = orient(out, w, h, o);
+		free(out);
+		out = t;
+	}
 	return out;
 }
 

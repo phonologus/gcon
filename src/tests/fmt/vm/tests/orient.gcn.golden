@@ -1,0 +1,110 @@
+# orient.gcn: images read upright by their EXIF orientation (run by
+# graphics.sh, against orient.std). A 32 x 16 image, a white square in
+# its top left corner, written as PNG and JPEG; then each of the eight
+# orientations spliced in (a PNG's eXIf chunk, a JPEG's APP1 segment),
+# big-endian and little-endian, and read back: its size, and the corner
+# the square is in.
+
+global crctab
+
+procedure crc32(s)
+   local c, i, k
+   if /crctab then {
+      crctab := list(256)
+      every i := 0 to 255 do {
+         c := i
+         every 1 to 8 do
+            c := if iand(c, 1) = 1 then ixor(16rEDB88320, ishift(c, -1)) else ishift(c, -1)
+         crctab[i + 1] := c
+      }
+   }
+   c := 16rFFFFFFFF
+   every k := ord(!s) do
+      c := ixor(crctab[iand(ixor(c, k), 255) + 1], ishift(c, -8))
+   return ixor(c, 16rFFFFFFFF)
+end
+
+procedure be(n, k)
+   local s
+   s := ""
+   every 1 to k do {
+      s := char(iand(n, 255)) || s
+      n := ishift(n, -8)
+   }
+   return s
+end
+
+# tiff: a TIFF structure whose IFD0 holds Orientation o
+procedure tiff(o, little)
+   local s
+   s := "MM\x00*" || be(8, 4) || be(1, 2) || be(16r0112, 2) || be(3, 2) ||
+      be(1, 4) || be(o, 2) || be(0, 2) || be(0, 4)
+   if \little then
+      s := "II*\x00" || reverse(s[5:9]) || reverse(s[9:11]) ||
+         reverse(s[11:13]) || reverse(s[13:15]) || reverse(s[15:19]) ||
+         reverse(s[19:21]) || s[21:23] || s[23:27]
+   return s
+end
+
+procedure readall(name)
+   local f, s
+   f := open(name, "ru") | stop("cannot open ", name)
+   s := ""
+   while s ||:= reads(f, 65536)
+   close(f)
+   return s
+end
+
+procedure writeall(name, s)
+   local f
+   f := open(name, "wu") | stop("cannot write ", name)
+   writes(f, s)
+   close(f)
+end
+
+# corner: where the white square is
+procedure corner(w)
+   local wd, ht, c, x, y
+   wd := WAttrib(w, "width")
+   ht := WAttrib(w, "height")
+   every c := ["TL", 2, 2] | ["TR", wd - 3, 2] | ["BL", 2, ht - 3] | ["BR", wd - 3, ht - 3] do {
+      Pixel(w, c[2], c[3], 1, 1) ? (x := integer(tab(upto(','))))
+      if x > 32768 then
+         return wd || "x" || ht || " " || c[1]
+   }
+   return wd || "x" || ht || " none"
+end
+
+procedure main()
+   local w, png, jpg, o, t, r, little
+
+   w := open("o", "g", "canvas=hidden", "size=32,16", "bg=black", "fg=white", "gamma=1")
+   FillRectangle(w, 0, 0, 8, 8)
+   WriteImage(w, "base.png") | stop("cannot write base.png")
+   WriteImage(w, "base.jpg") | stop("cannot write base.jpg")
+   close(w)
+   png := readall("base.png")
+   jpg := readall("base.jpg")
+
+   every little := &null | 1 do
+      every o := 1 to 8 do {
+         t := tiff(o, little)
+         # PNG: eXIf after IHDR (8 bytes of signature, 25 of IHDR)
+         writeall("t.png", png[1:34] || be(*t, 4) || "eXIf" || t ||
+            be(crc32("eXIf" || t), 4) || png[34:0])
+         # JPEG: APP1 after SOI
+         writeall("t.jpg", jpg[1:3] || "\xff\xe1" || be(*t + 8, 2) ||
+            "Exif\x00\x00" || t || jpg[3:0])
+         r := (if \little then "II " else "MM ") || o || ":"
+         every w := open("t", "g", "canvas=hidden", "image=t.png" | "image=t.jpg", "gamma=1") do {
+            r ||:= " " || corner(w)
+            close(w)
+         }
+         write(r)
+      }
+   remove("base.png")
+   remove("base.jpg")
+   remove("t.png")
+   remove("t.jpg")
+end
+status 0

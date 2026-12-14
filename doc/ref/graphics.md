@@ -1983,7 +1983,11 @@ ReadImage() loads an image from file s1, placing its upper-left corner at x,y. I
 | 101 | x or y not integer |
 | 103 | s1 or s2 not string |
 
-**Gcon:** the file may be GIF, PNG, JPEG, BMP or QOI.
+**Gcon:** the file may be GIF, PNG, JPEG, BMP or QOI. A PNG or JPEG is
+turned upright as its EXIF orientation says (a camera's photograph,
+stored as the sensor saw it): its size is the turned one, so a
+photograph taken upright reads upright. The same for an `image=`
+attribute.
 
 ```gcon
 procedure main()

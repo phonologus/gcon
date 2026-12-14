@@ -10,7 +10,8 @@
 # SDL server off macOS and the Wayland server, tests/graphics-fontconfig.std;
 # GRAPHICSSTD names other expected output. Then tests/leak.gcn: closed
 # windows, clones and all, freed in gcon-vm and the server; and
-# tests/scale.gcn, ScaleArea and ToneArea, against tests/scale.std.
+# tests/scale.gcn, ScaleArea and ToneArea, against tests/scale.std; and
+# tests/orient.gcn, images turned upright by EXIF, against orient.std.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 vm=${VM:-$here/bin/gcon-vm}
@@ -62,6 +63,14 @@ cp "$here/tests/scale.gcn" "$tmp"
 (cd "$tmp" && "$vm" ./scale >scale.out 2>&1) || true
 if ! diff "$here/tests/scale.std" "$tmp/scale.out"; then
 	echo "graphics: scale: FAIL"
+	fail=1
+fi
+# orient.gcn: images read upright by their EXIF orientation (2026-12-14)
+cp "$here/tests/orient.gcn" "$tmp"
+(cd "$tmp" && "$GCON" build -o orient orient.gcn)
+(cd "$tmp" && "$vm" ./orient >orient.out 2>&1) || true
+if ! diff "$here/tests/orient.std" "$tmp/orient.out"; then
+	echo "graphics: orient: FAIL"
 	fail=1
 fi
 if diff "${GRAPHICSSTD:-$here/tests/graphics.std}" "$tmp/out"; then

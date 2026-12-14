@@ -5165,3 +5165,19 @@ from `.icn` programs by the catalogue's flag as the others are.
   defaults, a window to itself; each tone word; the errors), the same
   under the Cocoa, X11, SDL and headless servers; the reference
   entries' examples (`gcon doc -test`).
+
+**Decided and built (Sean, 2026-12-14): images upright by EXIF.** A
+camera stores a photograph's pixels as the sensor saw them and says in
+EXIF's Orientation tag how to turn them; Sean's iPhone photographs of
+manuscripts carry it (a PNG's `eXIf` chunk: of Tregear's first 40, 31
+turned a quarter, one a half). Sean: `ReadImage` honours it. gcon-vm's
+`img_decode` (`vm/src/imgcodec.c`) finds the tag in a PNG's `eXIf`
+chunk or a JPEG's APP1 `Exif` segment (TIFF, either byte order, IFD0's
+0x0112) and turns the pixels, all eight orientations, the size the
+turned one; so `ReadImage` and the `image=` attribute alike.
+No oracle conflict: Arizona's Icon reads only GIF; PNG and JPEG are
+Gcon's already. Checked against ImageMagick's `-auto-orient` on the
+photographs (orientations 1, 3, 8: identical pixels), and
+`vm/tests/orient.gcn` (graphics.sh): each orientation spliced into a
+PNG and a JPEG in both byte orders, the size and the corner of a
+marker read back.
