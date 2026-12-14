@@ -1170,6 +1170,7 @@ static void btn_back(int b) {
 
 static WBinding *bindingof(WState *ws); /* a binding of ws, for its context */
 static void putpixels(WBinding *w, int x, int y, int wd, int ht, const unsigned *px, const unsigned char *op);
+static unsigned *getpixels(WBinding *w, int x, int y, int wd, int ht);
 static bool loadimage(WBinding *w, const char *name, int p, unsigned **px, unsigned char **op, int *iw, int *ih);
 static void sendicon(WState *ws);
 static void opened(File *f);
@@ -3029,6 +3030,198 @@ FN(f_CopyArea) {
 	return true;
 }
 
+/* ScaleArea(W1, W2, x, y, w, h, x2, y2, w2, h2): Gcon's. CopyArea to a
+ * destination of another size, the server resampling (protocol 8's
+ * SCALE: area-averaged where it shrinks, bilinear where it grows).
+ * Source pixels off W1's canvas count as W2's background, as
+ * CopyArea's are erased to it. */
+FN(f_ScaleArea) {
+	(void)b;
+	int warg;
+	WBinding *w = optwindow(a, n, &warg), *w2 = w;
+	if (n > warg && VKIND(a[warg]) == KFile) {
+		File *f = a[warg].w.p;
+		if (!f->gfx)
+			runerrv(140, a[warg]);
+		if (f->closed || ISCLOSED((WBinding *)f->gfx))
+			runerrv(142, a[warg]);
+		w2 = f->gfx;
+		warg++;
+	}
+	int x, y, wd, ht, x2, y2, wd2, ht2;
+	int r = rectargs(w, n, a, warg, &x, &y, &wd, &ht);
+	if (r >= 0)
+		runerrv(101, a[r]);
+	r = rectargs(w2, n, a, warg + 4, &x2, &y2, &wd2, &ht2);
+	if (r >= 0)
+		runerrv(101, a[r]);
+	if (!w->window->id || !w2->window->id)
+		return false;
+	GcState g;
+	mkgc(w2, &g);
+	g.drawop = DRAWOP_COPY;
+	g.reverse = 0;
+	g.fillstyle = FS_SOLID;
+	uint32_t gc = usegc(TempGc, &g);
+	gp_begin(P_SCALE);
+	gp_u32(w->window->id);
+	gp_u32(w2->window->id);
+	gp_u32(gc);
+	gp_i32(x);
+	gp_i32(y);
+	gp_i32(wd);
+	gp_i32(ht);
+	gp_i32(x2);
+	gp_i32(y2);
+	gp_i32(wd2);
+	gp_i32(ht2);
+	gp_end();
+	drawing();
+	*out = retwindow(a, warg > 1 ? 1 : warg);
+	return true;
+}
+
+/* tonespec reads ToneArea's specification into a table of 256 levels
+ * and the channel taken (0 none, else 'r', 'g', 'b' or 'y', luma):
+ * false if it is not one. Words separated by blanks or commas:
+ * channel=r|g|b|gray, black=N, white=N (0 to 255, black < white),
+ * gamma=F (> 0), invert; applied in that order. */
+static bool tonespec(String s, unsigned char lut[256], int *chan) {
+	double black = 0, white = 255, gamma = 1;
+	bool invert = false;
+	*chan = 0;
+	int64_t i = 0;
+	while (i < s.n) {
+		while (i < s.n && (s.s[i] == ' ' || s.s[i] == ',' || s.s[i] == '\t'))
+			i++;
+		if (i >= s.n)
+			break;
+		int64_t j = i;
+		while (j < s.n && s.s[j] != ' ' && s.s[j] != ',' && s.s[j] != '\t')
+			j++;
+		char wd[64];
+		if (j - i >= (int64_t)sizeof wd)
+			return false;
+		memcpy(wd, s.s + i, (size_t)(j - i));
+		wd[j - i] = 0;
+		i = j;
+		char *eq = strchr(wd, '='), *end;
+		if (!eq) {
+			if (strcmp(wd, "invert") != 0)
+				return false;
+			invert = true;
+			continue;
+		}
+		*eq++ = 0;
+		if (strcmp(wd, "channel") == 0) {
+			if (strcmp(eq, "r") == 0 || strcmp(eq, "g") == 0 || strcmp(eq, "b") == 0)
+				*chan = eq[0];
+			else if (strcmp(eq, "gray") == 0 || strcmp(eq, "grey") == 0)
+				*chan = 'y';
+			else
+				return false;
+			continue;
+		}
+		if (!*eq)
+			return false;
+		double v = strtod(eq, &end);
+		if (*end || v != v)
+			return false;
+		if (strcmp(wd, "black") == 0)
+			black = v;
+		else if (strcmp(wd, "white") == 0)
+			white = v;
+		else if (strcmp(wd, "gamma") == 0)
+			gamma = v;
+		else
+			return false;
+	}
+	if (black < 0 || white > 255 || black >= white || !(gamma > 0) || gamma > 1e6)
+		return false;
+	for (int k = 0; k < 256; k++) {
+		double v = (k - black) / (white - black);
+		v = v < 0 ? 0 : v > 1 ? 1 : v;
+		v = pow(v, 1 / gamma);
+		if (invert)
+			v = 1 - v;
+		lut[k] = (unsigned char)(v * 255 + 0.5);
+	}
+	return true;
+}
+
+/* ToneArea(W, x, y, w, h, s): Gcon's. Corrects the tone of a region
+ * in place, by the specification s (tonespec): the pixels read, mapped
+ * through a table of levels, written back. For reading a photograph:
+ * tone the scaled view, not the full image. */
+FN(f_ToneArea) {
+	(void)b;
+	int warg;
+	WBinding *w = optwindow(a, n, &warg);
+	int x, y, wd, ht;
+	int r = rectargs(w, n < warg + 4 ? n : warg + 4, a, warg, &x, &y, &wd, &ht);
+	if (r >= 0)
+		runerrv(101, a[r]);
+	if (n <= warg + 4)
+		runerrv(103, NULLV);
+	String s;
+	if (!cvstr(a[warg + 4], &s))
+		runerrv(103, a[warg + 4]);
+	unsigned char lut[256];
+	int chan;
+	if (!tonespec(s, lut, &chan))
+		runerrv(205, a[warg + 4]);
+	WState *ws = w->window;
+	if (!ws->id)
+		return false;
+	/* only what is on the canvas */
+	if (x < 0)
+		wd += x, x = 0;
+	if (y < 0)
+		ht += y, y = 0;
+	if (x + wd > ws->pixwidth)
+		wd = ws->pixwidth - x;
+	if (y + ht > ws->pixheight)
+		ht = ws->pixheight - y;
+	if (wd > 0 && ht > 0) {
+		unsigned *px = getpixels(w, x, y, wd, ht);
+		size_t k = (size_t)wd * (size_t)ht;
+		for (size_t i = 0; i < k; i++) {
+			unsigned v = px[i], cr = v >> 16 & 0xFF, cg = v >> 8 & 0xFF, cb = v & 0xFF;
+			switch (chan) {
+			case 'r': cg = cb = cr; break;
+			case 'g': cr = cb = cg; break;
+			case 'b': cr = cg = cb; break;
+			case 'y': cr = cg = cb = (299 * cr + 587 * cg + 114 * cb + 500) / 1000; break;
+			}
+			px[i] = (unsigned)lut[cr] << 16 | (unsigned)lut[cg] << 8 | lut[cb];
+		}
+		unsigned char *op = xmalloc(k + 1);
+		memset(op, 1, k);
+		GcState g;
+		mkgc(w, &g);
+		g.drawop = DRAWOP_COPY;
+		g.reverse = 0;
+		g.fillstyle = FS_SOLID;
+		uint32_t gc = usegc(TempGc, &g);
+		gp_begin(P_WRITE);
+		gp_u32(ws->id);
+		gp_u32(gc);
+		gp_i32(x);
+		gp_i32(y);
+		gp_i32(wd);
+		gp_i32(ht);
+		for (size_t i = 0; i < k; i++)
+			gp_u32(px[i]);
+		gp_bytes(op, k);
+		gp_end();
+		drawing();
+		free(px);
+		free(op);
+	}
+	*out = retwindow(a, warg);
+	return true;
+}
+
 FN(f_Event) {
 	(void)b;
 	int warg;
@@ -4315,6 +4508,7 @@ static Builtin fns[] = {
 	{.name = "Lower", .fn = f_Lower}, {.name = "Pending", .fn = f_Pending},
 	{.name = "Pixel", .gen = f_Pixel}, {.name = "QueryPointer", .gen = f_QueryPointer},
 	{.name = "Raise", .fn = f_Raise}, {.name = "TextWidth", .fn = f_TextWidth},
+	{.name = "ScaleArea", .fn = f_ScaleArea}, {.name = "ToneArea", .fn = f_ToneArea},
 	{.name = "Uncouple", .fn = f_Uncouple}, {.name = "WAttrib", .gen = f_WAttrib},
 	{.name = "WFlush", .fn = f_WFlush}, {.name = "WSync", .fn = f_WSync},
 	{.name = "Pattern", .fn = f_Pattern}, {.name = "ColorValue", .fn = f_ColorValue},

@@ -33,7 +33,7 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
 - [Control structures](control.md): `every`, `if`, `while`, ..., and the
   generators
 - [Graphics](graphics.md): opening windows, the attributes, the graphics
-  functions and keywords
+  functions and keywords; `ScaleArea`, `ToneArea` (Gcon's)
 
 ## Reading an entry
 

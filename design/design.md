@@ -5134,3 +5134,34 @@ Icon has no means to do either. For discussion, nothing decided:
   marked Gcon.
 - Tests: the headless server's rasterizer (`graphics/raster`) scales
   as the others; `graphics.sh` and `ref.sh` compare.
+
+**Built (2026-12-14; Sean: "go ahead"): `ScaleArea` and `ToneArea`.**
+As proposed, but two new functions rather than `CopyArea` with more
+arguments: an Icon 9.5 function keeps its arity, and Gcon's are hidden
+from `.icn` programs by the catalogue's flag as the others are.
+
+- `ScaleArea(W1, W2, x, y, w, h, x2, y2, w2, h2)`: `CopyArea`'s
+  arguments with a destination size, defaulting, as each rectangle's
+  does, to the edge of W2 (so `ScaleArea(src, win, x, y, w, h, 0, 0)`
+  fills the window). Protocol 8's `SCALE` (40), done once in the
+  shared protocol reader (`graphics/src/main.c`, `do_scale`) by
+  `cv_read` and `cv_write`, so every server scales alike and none
+  changed: separable, each axis area-averaged where it shrinks and
+  bilinear where it grows, exact where unchanged; only the
+  destination's pixels on its canvas computed, and only the source
+  pixels they need read. Resampling is in logical pixels: on a
+  Retina window an enlarged image is drawn at the logical, not the
+  device, resolution (later, if a reader wants the finer).
+- `ToneArea(W, x, y, w, h, s)`: gcon-vm reads the region (`READ`),
+  maps each channel through a table of 256 levels built from s
+  (`channel=r|g|b|gray`, `black=N`, `white=N`, `gamma=F`, `invert`,
+  in that order; error 205 for anything else), and writes it back in
+  copy mode. Meant for the scaled view, a window's few megapixels, not
+  the 12 of the image.
+- Not done: nearest-neighbour enlarging (pixels shown as squares);
+  bilinear only, until a reader asks.
+- Tests: `vm/tests/scale.gcn` (run by `graphics.sh`, `scale.std`:
+  identity, shrinking, growing, a destination off its canvas, the
+  defaults, a window to itself; each tone word; the errors), the same
+  under the Cocoa, X11, SDL and headless servers; the reference
+  entries' examples (`gcon doc -test`).

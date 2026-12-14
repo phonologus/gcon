@@ -109,6 +109,12 @@ see:
 - **More image formats:** PNG, JPEG, BMP and QOI as well as GIF.
 - **Antialiasing**, Gcon's `antialias` attribute, on by default except
   in the X11 server.
+- **Images scaled and toned:** the functions `ScaleArea`, `CopyArea` to
+  a destination of another size, and `ToneArea`, an area's tone
+  corrected (a channel alone, levels, gamma, invert): to read a large
+  photograph zoomed and scrolled ([ScaleArea](ref/graphics.md#scalearea),
+  [ToneArea](ref/graphics.md#tonearea)). Icon 9.5 has no means to do
+  either.
 - **Not supported:** the colour forms `rgb:r/g/b` and `RGBi:...`.
 
 ## Running

@@ -165,6 +165,7 @@ Builtin applyop = {.name = "!", .key = "", .table = BuiltinApply, .arity = -1};
 static const char *const gconfns[] = {
 	"gnext", "gprev", "kset", "prefix", "sha256", "uchar", "ufull", "uimage",
 	"umember", "unext", "uord", "uprev", "uset", "uvalid", "uwidth",
+	"ScaleArea", "ToneArea",
 };
 
 /* ---- Arity and argument adjustment (names.go) ---- */
@@ -206,6 +207,7 @@ static const struct {
 	{"QueryPointer", 1}, {"Raise", -1}, {"ReadImage", -1}, {"TextWidth", -1},
 	{"Uncouple", 1}, {"WAttrib", -1}, {"WDefault", -1}, {"WFlush", -1}, {"WSync", 1},
 	{"WriteImage", -1},
+	{"ScaleArea", -1}, {"ToneArea", -1}, /* Gcon's */
 };
 
 /* opsbyname: an operator's spelling and its implementations for 0, 1, 2

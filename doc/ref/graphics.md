@@ -2007,6 +2007,55 @@ cannot read
 
 **See also:** [DrawImage()](#drawimage) and [WriteImage()](#writeimage)
 
+## ScaleArea
+
+```
+ScaleArea(W1, W2, x1, y1, w1, h1, x2, y2, w2, h2) : W1  copy rectangle, scaled
+```
+
+ScaleArea() copies a rectangular region (x1, y1, w1, h1) of window W1
+to the region (x2, y2, w2, h2) of window W2, scaled to fit: averaged
+over the area where it shrinks, blended between the nearest pixels
+(bilinear) where it grows, exact where its size is unchanged. If W2
+is omitted, W1 is used as both source and destination. If W1 is
+omitted, the subject window is used. Pixels of the source off W1's
+canvas count as W2's background colour. A Gcon addition, not in
+Icon 9.5: to show an image larger than the window, zoomed and
+scrolled, read it once into a hidden canvas (`ReadImage`) and copy
+the part in view.
+
+| Defaults | |
+|---|---|
+| `x1, y1` | upper-left pixel |
+| `w1, h1` | to edge of W1 |
+| `x2, y2` | upper-left pixel |
+| `w2, h2` | to edge of W2 |
+
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
+
+```gcon
+procedure main()
+   w := open("demo", "g", "canvas=hidden", "size=60,60", "bg=black", "gamma=1")
+   v := open("view", "g", "canvas=hidden", "size=20,20", "gamma=1")
+   Fg(w, "white")
+   FillRectangle(w, 0, 0, 31, 60)
+   ScaleArea(w, v, 0, 0, 60, 60, 0, 0, 20, 20)
+   every write(Pixel(v, 9, 0, 3, 1))
+end
+```
+
+Output:
+
+```
+65535,65535,65535
+21845,21845,21845
+0,0,0
+```
+
+**See also:** [CopyArea()](#copyarea), [ToneArea()](#tonearea)
+
 ## TextWidth
 
 ```
@@ -2033,6 +2082,59 @@ Output:
 ```
 
 **See also:** [DrawString()](#drawstring)
+
+## ToneArea
+
+```
+ToneArea(W, x, y, w, h, s) : W                 correct tone of area
+```
+
+ToneArea() corrects the tone of a rectangular region of window W in
+place, as s specifies: words separated by blanks or commas, applied
+in this order:
+
+| Word | |
+|---|---|
+| `channel=r`, `g`, `b` or `gray` | that channel alone (gray: the luma, 0.299 r + 0.587 g + 0.114 b), shown as gray |
+| `black=n`, `white=n` | levels: n from 0 to 255, black below white; values below black become 0 and above white 255, those between spread across the whole range |
+| `gamma=f` | each level v of 0 to 1 becomes v^(1/f): f above 1 lightens the middle tones, below 1 darkens them |
+| `invert` | each level v becomes 255 - v |
+
+A Gcon addition, not in Icon 9.5: to read a photograph of a
+manuscript, faded ink brought up by its red channel and levels, say.
+It reads the region's pixels and writes them back, so on a large image
+tone the scaled view (`ScaleArea`), not the whole.
+
+| Defaults | |
+|---|---|
+| `x, y` | upper-left pixel |
+| `w, h` | to edge of window |
+
+| Error | |
+|---|---|
+| 101 | a coordinate not integer |
+| 103 | s not string, or missing |
+| 205 | s not a tone specification |
+
+```gcon
+procedure main()
+   w := open("demo", "g", "canvas=hidden", "size=20,20", "gamma=1")
+   Fg(w, "#ff8000")
+   FillRectangle(w, 0, 0, 20, 20)
+   ToneArea(w, 0, 0, 10, 20, "invert")
+   ToneArea(w, 10, 0, 10, 20, "channel=g, gamma=2")
+   every write(Pixel(w, 9, 0, 2, 1))
+end
+```
+
+Output:
+
+```
+0,32639,65535
+46517,46517,46517
+```
+
+**See also:** [ScaleArea()](#scalearea), [Pixel()](#pixel)
 
 ## Uncouple
 

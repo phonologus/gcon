@@ -1,0 +1,97 @@
+# scale.gcn: Gcon's ScaleArea and ToneArea on hidden canvases (run by
+# graphics.sh). Scaling is the shared server reader's (main.c's SCALE),
+# so every server gives the same pixels: scale.std. gamma=1, so that
+# Pixel reports device values (each 8-bit level times 257).
+
+procedure row(w, x, y, n)
+   local s
+   s := ""
+   every s ||:= " " || Pixel(w, x, y, n, 1)
+   write(s[2:0])
+end
+
+procedure main()
+   local a, b
+
+   a := open("a", "g", "canvas=hidden", "size=8,8", "bg=black", "gamma=1")
+   b := open("b", "g", "canvas=hidden", "size=8,8", "bg=black", "gamma=1")
+
+   # the same size: as CopyArea
+   Fg(a, "red")
+   FillRectangle(a, 1, 0, 1, 1)
+   ScaleArea(a, b, 0, 0, 3, 1, 0, 0, 3, 1)
+   writes("same: ")
+   row(b, 0, 0, 3)
+
+   # shrinking by two: each 2x2 block averaged
+   EraseArea(a)
+   Fg(a, "white")
+   DrawPoint(a, 0, 0, 2, 0, 3, 0, 2, 1, 3, 1)
+   EraseArea(b)
+   ScaleArea(a, b, 0, 0, 4, 2, 0, 0, 2, 1)
+   writes("shrink: ")
+   row(b, 0, 0, 2)
+
+   # growing by two: bilinear between centres, edges held
+   EraseArea(a)
+   DrawPoint(a, 1, 0)
+   EraseArea(b)
+   ScaleArea(a, b, 0, 0, 2, 1, 0, 0, 4, 1)
+   writes("grow: ")
+   row(b, 0, 0, 4)
+
+   # a destination partly off its canvas: the rest drawn
+   EraseArea(b)
+   ScaleArea(a, b, 0, 0, 2, 1, -2, 0, 4, 1)
+   writes("off: ")
+   row(b, 0, 0, 3)
+
+   # the destination's size defaults to the edge of W2
+   EraseArea(a)
+   FillRectangle(a, 0, 0, 1, 1)
+   EraseArea(b)
+   ScaleArea(a, b, 0, 0, 1, 1, 6, 7)
+   writes("default: ")
+   row(b, 5, 7, 3)
+
+   # a window to itself
+   ScaleArea(a, 0, 0, 1, 1, 4, 4, 2, 2)
+   writes("self: ")
+   row(a, 4, 4, 3)
+
+   # ToneArea
+   EraseArea(a)
+   Fg(a, "#402080")
+   FillRectangle(a, 0, 0, 2, 1)
+   ToneArea(a, 0, 0, 1, 1, "invert")
+   writes("invert: ")
+   row(a, 0, 0, 2)
+   ToneArea(a, 1, 0, 1, 1, "channel=b")
+   writes("channel: ")
+   row(a, 1, 0, 1)
+   Fg(a, "#404040")
+   FillRectangle(a, 0, 0, 1, 1)
+   ToneArea(a, 0, 0, 1, 1, "gamma=2")
+   writes("gamma: ")
+   row(a, 0, 0, 1)
+   FillRectangle(a, 0, 0, 1, 1)
+   ToneArea(a, 0, 0, 1, 1, "black=64, white=128")
+   writes("levels: ")
+   row(a, 0, 0, 1)
+   Fg(a, "#ff8000")
+   FillRectangle(a, 0, 0, 1, 1)
+   ToneArea(a, 0, 0, 1, 1, "channel=gray")
+   writes("gray: ")
+   row(a, 0, 0, 1)
+
+   # errors
+   &error := -1
+   ToneArea(a, 0, 0, 1, 1, "gamma=0")
+   write("gamma=0: ", &errornumber)
+   ToneArea(a, 0, 0, 1, 1, "sepia")
+   write("sepia: ", &errornumber)
+   ToneArea(a, 0, 0, 1, 1)
+   write("none: ", &errornumber)
+   ScaleArea(a, b, "x")
+   write("ScaleArea x: ", &errornumber)
+end

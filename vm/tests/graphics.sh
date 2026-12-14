@@ -9,7 +9,8 @@
 # fontconfig's (DejaVu Sans for sans: Debian's fonts-dejavu-core) for the
 # SDL server off macOS and the Wayland server, tests/graphics-fontconfig.std;
 # GRAPHICSSTD names other expected output. Then tests/leak.gcn: closed
-# windows, clones and all, freed in gcon-vm and the server.
+# windows, clones and all, freed in gcon-vm and the server; and
+# tests/scale.gcn, ScaleArea and ToneArea, against tests/scale.std.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 vm=${VM:-$here/bin/gcon-vm}
@@ -52,6 +53,15 @@ fail=0
 if [ "$(cat "$tmp/leak.out")" != "leak: done" ]; then
 	echo "graphics: leak: FAIL"
 	cat "$tmp/leak.out"
+	fail=1
+fi
+# scale.gcn: Gcon's ScaleArea and ToneArea (2026-12-14), the same pixels
+# from every server
+cp "$here/tests/scale.gcn" "$tmp"
+(cd "$tmp" && "$GCON" build -o scale scale.gcn)
+(cd "$tmp" && "$vm" ./scale >scale.out 2>&1) || true
+if ! diff "$here/tests/scale.std" "$tmp/scale.out"; then
+	echo "graphics: scale: FAIL"
 	fail=1
 fi
 if diff "${GRAPHICSSTD:-$here/tests/graphics.std}" "$tmp/out"; then

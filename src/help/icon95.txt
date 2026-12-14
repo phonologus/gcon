@@ -37,6 +37,11 @@ integer, constant through the run; Icon 9.5 has no way to know it.
 The function sha256(s) is the SHA-256 digest of the bytes of s, as
 64 lower-case hex digits, as shasum -a 256 writes it.
 
+The graphics functions ScaleArea and ToneArea copy an area to one of
+another size, scaled, and correct an area's tone (a channel alone,
+levels, gamma, invert): to read a large photograph zoomed and
+scrolled. Icon 9.5 has no means to do either.
+
 The other differences:
 
 	graphics run in a display server (Cocoa on macOS, Wayland or X11

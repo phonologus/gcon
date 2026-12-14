@@ -11,7 +11,7 @@ Another display server can take gcon-graphics's place: it speaks this
 protocol on the socket it is given, and `GCONGRAPHICS` names it (`gcon
 help environment`).
 
-Version 7. Everything here is implemented unless marked *(later)*.
+Version 8. Everything here is implemented unless marked *(later)*.
 
 ## Transport and framing
 
@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 7 (version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 8 (version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -164,6 +164,15 @@ y, w, h, f64 start, f64 extent` (radians, as Icon's).
 bg.
 
 `COPY` (13): `u32 src, u32 dst, u32 gc, i32 x, y, w, h, x2, y2`.
+
+`SCALE` (40): `u32 src, u32 dst, u32 gc, i32 x, y, w, h, x2, y2, w2,
+h2`. Draws the region x, y, w, h of src into the region x2, y2, w2, h2
+of dst, scaled (`ScaleArea`, Gcon's): each axis area-averaged where it
+shrinks, bilinear between pixel centres where it grows (the edge
+pixels held), exact where unchanged. Source pixels off src read as
+the gc's bg. Only the destination's pixels on dst are computed. Done in
+the protocol reader, by `cv_read` and `cv_write`, so every server
+scales alike.
 
 `WRITE` (14): `u32 canvas, u32 gc, i32 x, y, w, h, u32 px[w*h], u8
 opaque[w*h]`: pixels 0xRRGGBB, drawn where opaque is nonzero.

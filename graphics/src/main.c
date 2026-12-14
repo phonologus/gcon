@@ -8,6 +8,7 @@
  * pl_main starts, while SDL keeps the main thread (plat.c).
  */
 #include <errno.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +18,7 @@
 #include <unistd.h>
 #include "sdlgfx.h"
 
-enum { VERSION = 7 };
+enum { VERSION = 8 };
 
 enum {
    HELLO, CANVAS, FREE, RESIZE, GC, POINTS, LINES, FILLPOLY, SEGMENTS,
@@ -25,7 +26,7 @@ enum {
    FONT, TEXT, WIDTH, TITLE, GEOMETRY, STATE, MAP, RESIZABLE, POSITION,
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
-   ICON, FREEGC, NOPS
+   ICON, FREEGC, SCALE, NOPS
 };
 
 static int fd = -1;
@@ -480,6 +481,125 @@ static void do_copy(void)
    cv_copy(s->cv, d->cv, &g->g, a[0], a[1], a[2], a[3], a[4], a[5]);
 }
 
+/*
+ * SCALE: a region of one canvas drawn into a region of another of a
+ * different size (ScaleArea). Done here, once for every server, by
+ * reading the source's pixels and writing the destination's: each axis
+ * area-averaged where it shrinks and bilinear where it grows, which
+ * leaves an unscaled axis exact. Only the destination's pixels on its
+ * canvas are computed, and only the source pixels they need are read.
+ */
+
+/* taps finds, for each destination index i of [lo, hi), the source
+ * indices first[i-lo] .. first[i-lo]+n[i-lo]-1 of n source pixels
+ * that make it, and their weights, k to an index. */
+static void taps(int src, int dst, int lo, int hi, int k, int *first, int *n, float *wt)
+{
+   double s = (double)src / dst;
+   for (int i = lo; i < hi; i++) {
+      int t = i - lo, m = 0;
+      float *w = wt + (size_t)t * k;
+      if (src > dst) {			/* shrinking: the area covered */
+         double a = i * s, b = (i + 1) * s;
+         int j0 = (int)a, j1 = (int)ceil(b);
+         if (j1 > src)
+            j1 = src;
+         first[t] = j0;
+         for (int j = j0; j < j1 && m < k; j++) {
+            double lo2 = a > j ? a : j, hi2 = b < j + 1 ? b : j + 1;
+            w[m++] = (float)((hi2 - lo2) / s);
+         }
+      } else {				/* growing: between two centres */
+         double c = (i + 0.5) * s - 0.5;
+         int j0 = (int)floor(c);
+         double f = c - j0;
+         if (j0 < 0)
+            j0 = 0, f = 0;
+         if (j0 >= src - 1)
+            j0 = src - 1, f = 0;
+         first[t] = j0;
+         w[m++] = (float)(1 - f);
+         if (f > 0)
+            w[m++] = (float)f;
+      }
+      n[t] = m;
+   }
+}
+
+static void do_scale(void)
+{
+   Canvas *s = canvas(u32()), *d = canvas(u32());
+   Gc *g = gc(u32());
+   int *a = ints(8);
+   int x = a[0], y = a[1], w = a[2], h = a[3];
+   int x2 = a[4], y2 = a[5], w2 = a[6], h2 = a[7];
+   if (w <= 0 || h <= 0 || w2 <= 0 || h2 <= 0)
+      return;
+   /* the destination's part on its canvas */
+   int dx0 = x2 < 0 ? -x2 : 0, dy0 = y2 < 0 ? -y2 : 0;
+   int dx1 = d->w - x2 < w2 ? d->w - x2 : w2;
+   int dy1 = d->h - y2 < h2 ? d->h - y2 : h2;
+   if (dx0 >= dx1 || dy0 >= dy1)
+      return;
+   int dw = dx1 - dx0, dh = dy1 - dy0;
+   int kx = w > w2 ? (int)ceil((double)w / w2) + 1 : 2;
+   int ky = h > h2 ? (int)ceil((double)h / h2) + 1 : 2;
+   int *fx = malloc((size_t)dw * sizeof *fx), *nx = malloc((size_t)dw * sizeof *nx);
+   int *fy = malloc((size_t)dh * sizeof *fy), *ny = malloc((size_t)dh * sizeof *ny);
+   float *wx = malloc((size_t)dw * kx * sizeof *wx);
+   float *wy = malloc((size_t)dh * ky * sizeof *wy);
+   if (!fx || !nx || !fy || !ny || !wx || !wy)
+      fatal("out of memory");
+   taps(w, w2, dx0, dx1, kx, fx, nx, wx);
+   taps(h, h2, dy0, dy1, ky, fy, ny, wy);
+   /* the source pixels they need */
+   int sx0 = fx[0], sx1 = fx[dw - 1] + nx[dw - 1];
+   int sy0 = fy[0], sy1 = fy[dh - 1] + ny[dh - 1];
+   int sw = sx1 - sx0, sh = sy1 - sy0;
+   if ((size_t)sw * sh > (1u << 28) || (size_t)dw * dh > (1u << 28))
+      fatal("scaled area too large");
+   unsigned *src = malloc((size_t)sw * sh * sizeof *src + 1);
+   float *row = malloc((size_t)sh * dw * 3 * sizeof *row + 1);
+   unsigned *out = malloc((size_t)dw * dh * sizeof *out + 1);
+   unsigned char *op = malloc((size_t)dw * dh + 1);
+   if (!src || !row || !out || !op)
+      fatal("out of memory");
+   cv_read(s->cv, x + sx0, y + sy0, sw, sh, g->g.bg, src);
+   /* across, each source row */
+   for (int r = 0; r < sh; r++)
+      for (int i = 0; i < dw; i++) {
+         float cr = 0, cg = 0, cb = 0, *wt = wx + (size_t)i * kx;
+         const unsigned *p = src + (size_t)r * sw + (fx[i] - sx0);
+         for (int t = 0; t < nx[i]; t++) {
+            unsigned v = p[t];
+            cr += wt[t] * (v >> 16 & 0xFF);
+            cg += wt[t] * (v >> 8 & 0xFF);
+            cb += wt[t] * (v & 0xFF);
+         }
+         float *o = row + ((size_t)r * dw + i) * 3;
+         o[0] = cr, o[1] = cg, o[2] = cb;
+      }
+   /* then down */
+   for (int j = 0; j < dh; j++)
+      for (int i = 0; i < dw; i++) {
+         float c[3] = {0, 0, 0}, *wt = wy + (size_t)j * ky;
+         for (int t = 0; t < ny[j]; t++) {
+            const float *p = row + ((size_t)(fy[j] - sy0 + t) * dw + i) * 3;
+            c[0] += wt[t] * p[0], c[1] += wt[t] * p[1], c[2] += wt[t] * p[2];
+         }
+         unsigned v = 0;
+         for (int q = 0; q < 3; q++) {
+            int b = (int)(c[q] + 0.5f);
+            v = v << 8 | (unsigned)(b < 0 ? 0 : b > 255 ? 255 : b);
+         }
+         out[(size_t)j * dw + i] = v;
+      }
+   memset(op, 1, (size_t)dw * dh);
+   cv_write(d->cv, &g->g, x2 + dx0, y2 + dy0, dw, dh, out, op);
+   free(fx), free(nx), free(fy), free(ny), free(wx), free(wy);
+   free(src), free(row), free(out), free(op);
+}
+
 static void do_write(void)
 {
    Canvas *c = canvas(u32());
@@ -821,6 +941,7 @@ static int serve(int argc, char **argv)
       case MAP: do_map(); break;
       case ICON: do_icon(); break;
       case FREEGC: do_freegc(); break;
+      case SCALE: do_scale(); break;
       case BEEP: pl_beep(i32()); break;
       case GLOBALMOUSE: {
          int x = 0, y = 0, ok = pl_global_mouse(&x, &y);
@@ -837,7 +958,7 @@ static int serve(int argc, char **argv)
       switch (op) {
       case CANVAS: case RESIZE: case POINTS: case LINES: case FILLPOLY:
       case SEGMENTS: case RECTS: case FILLRECTS: case ARCS: case ERASE:
-      case COPY: case WRITE: case TEXT: case OVERLAY: case MAP:
+      case COPY: case WRITE: case TEXT: case OVERLAY: case MAP: case SCALE:
          unshown = 1;
       }
       if (msgpos != msglen)
