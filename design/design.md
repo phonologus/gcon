@@ -5088,3 +5088,19 @@ Gcon is not a new Icon distribution but a new way of using Arizona's.
 programs, `cfuncs`); the rest of the IPL stays in Arizona's
 repository, where the tests read it. The audit above stands as a
 record, should the question come back.
+
+**Decided (Sean, 2026-12-14): no procedure literals.** Asked whether
+anonymous procedures, closures as Go's `func` literals, would fit
+Gcon. Icon's own equivalents were surveyed: co-expressions capture by
+value (`create` copies the locals, `^c` starts again from that copy),
+and in gcon-vm they are cheap (frame chains, about 78 ns made and
+activated: vm/design/design.md); a procedure value with a record of
+its state; `proc` and string invocation; the IPL's programmer-defined
+control operations, `p{e1, e2}`. What these lack is a closure called
+as a procedure, with arguments, where `with p do e`, `sortf` or a
+callback takes one: in effect `create` with a parameter list. Not
+taken: Griswold's group surely considered lambdas, and their absence
+is to be heeded; Gcon does not diverge from Icon gratuitously, and
+a parameterised `create` would invite programming patterns alien to
+Icon's own. Parameterised steps and callbacks keep Icon's means: a
+record of state, or a global.
