@@ -5181,3 +5181,8 @@ photographs (orientations 1, 3, 8: identical pixels), and
 `vm/tests/orient.gcn` (graphics.sh): each orientation spliced into a
 PNG and a JPEG in both byte orders, the size and the corner of a
 marker read back.
+
+**Released (Sean, 2026-12-14): v0.14.4,** a patch: `ScaleArea` and
+`ToneArea` (protocol 8), `ReadImage` upright by EXIF (both above), and
+the display servers' fix for a hidden canvas shown on a display of
+scale 2 (it kept its 1x pixels, drawn in a quarter of the window).

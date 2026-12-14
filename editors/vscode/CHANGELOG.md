@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.4
+
+No change to the extensions. With Gcon v0.14.4, whose `gcon lsp` offers
+the new graphics functions `ScaleArea` and `ToneArea` in completion and
+hover.
+
 ## 0.14.3
 
 No change to the extensions. With Gcon v0.14.3, whose `gcon vet` (and so
