@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.5
+
+No change to the extensions. With Gcon v0.14.5, a patch to the graphics:
+a hidden canvas keeps a position given it, and the macOS display server
+shows a placed window where it was placed.
+
 ## 0.14.4
 
 No change to the extensions. With Gcon v0.14.4, whose `gcon lsp` offers

@@ -5186,3 +5186,9 @@ marker read back.
 `ToneArea` (protocol 8), `ReadImage` upright by EXIF (both above), and
 the display servers' fix for a hidden canvas shown on a display of
 scale 2 (it kept its 1x pixels, drawn in a quarter of the window).
+
+**Released (Sean, 2026-12-15): v0.14.5,** a patch: a hidden canvas
+keeps a position given it, shown there (graphics design notes,
+"Decision (Sean, 2026-12-15): a hidden canvas keeps its position"),
+and the Cocoa server's fix for a placed window shown a title bar's
+height above its place.
