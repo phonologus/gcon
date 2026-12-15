@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.6
+
+No change to the extensions. With Gcon v0.14.6, a patch to the macOS
+display server's text: glyphs a font moves up or down are placed
+right, and text is drawn without ligatures or contextual alternates.
+
 ## 0.14.5
 
 No change to the extensions. With Gcon v0.14.5, a patch to the graphics:

@@ -5192,3 +5192,9 @@ keeps a position given it, shown there (graphics design notes,
 "Decision (Sean, 2026-12-15): a hidden canvas keeps its position"),
 and the Cocoa server's fix for a placed window shown a title bar's
 height above its place.
+
+**Released (Sean, 2026-12-15): v0.14.6,** a patch to the Cocoa server's
+text (graphics design notes, "Fixed (Sean, 2026-12-15): the Cocoa
+server's text, as the others draw it"): a glyph the font moves up or
+down is placed as the font says (it was moved the other way), and no
+ligatures or contextual alternates, as the other servers draw.
