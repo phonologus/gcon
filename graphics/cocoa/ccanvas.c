@@ -672,23 +672,33 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 
 /* ---------- text ---------- */
 
+/* s as a CoreText line in font: ligatures but those a script requires off
+ * (and, by cfont.c's plain, contextual alternates), as the raster
+ * servers draw */
 static CTLineRef textline(void *font, const char *s, int n)
 {
    CFStringRef str = CFStringCreateWithBytes(NULL, (const UInt8 *)s, n, kCFStringEncodingISOLatin1, false);
-   const void *keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName };
-   const void *vals[] = { c_font(font), kCFBooleanTrue };
+   int none = 0;
+   CFNumberRef lig = CFNumberCreate(NULL, kCFNumberIntType, &none);
+   const void *keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName,
+      kCTLigatureAttributeName };
+   const void *vals[] = { c_font(font), kCFBooleanTrue, lig };
    CFDictionaryRef attrs;
    CFAttributedStringRef as;
    CTLineRef line;
-   if (!str)
+   if (!str || !lig) {
+      if (str) CFRelease(str);
+      if (lig) CFRelease(lig);
       return NULL;
-   attrs = CFDictionaryCreate(NULL, keys, vals, 2, &kCFTypeDictionaryKeyCallBacks,
+   }
+   attrs = CFDictionaryCreate(NULL, keys, vals, 3, &kCFTypeDictionaryKeyCallBacks,
       &kCFTypeDictionaryValueCallBacks);
    as = CFAttributedStringCreate(NULL, str, attrs);
    line = CTLineCreateWithAttributedString(as);
    CFRelease(as);
    CFRelease(attrs);
    CFRelease(str);
+   CFRelease(lig);
    return line;
 }
 
@@ -701,6 +711,23 @@ int ft_width(void *f, const char *s, int n)
    w = (int)lround(CTLineGetTypographicBounds(line, NULL, NULL, NULL));
    CFRelease(line);
    return w;
+}
+
+/* line drawn in k with its origin at x, y: in a space of its own, y up
+ * as CoreText's, since k is flipped (y down) and the glyphs' positions
+ * within a line are not turned by the text matrix: a glyph the font
+ * moves up (PragmataPro's + before a letter) came out moved down. The
+ * text matrix is not in the graphics state: it is put back as set up. */
+static void drawline(CGContextRef k, CTLineRef line, int x, int y)
+{
+   CGContextSaveGState(k);
+   CGContextTranslateCTM(k, x, y);
+   CGContextScaleCTM(k, 1, -1);
+   CGContextSetTextMatrix(k, CGAffineTransformIdentity);
+   CGContextSetTextPosition(k, 0, 0);
+   CTLineDraw(line, k);
+   CGContextSetTextMatrix(k, CGAffineTransformMakeScale(1, -1));
+   CGContextRestoreGState(k);
 }
 
 /* DrawString (image 0), or write()'s text (image 1: the text's cell is
@@ -729,15 +756,13 @@ int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, 
       CGContextSetShouldAntialias(c->ctx, gc->antialias != 0);
       clipto(c->ctx, gc);
       colour(c->ctx, gc->fg, 0);
-      CGContextSetTextPosition(c->ctx, x, y);
-      CTLineDraw(line, c->ctx);
+      drawline(c->ctx, line, x, y);
       CGContextRestoreGState(c->ctx);
       c->changed = 1;
    }
    else {
       mask_clear(c, r);
-      CGContextSetTextPosition(c->mctx, x, y);
-      CTLineDraw(line, c->mctx);
+      drawline(c->mctx, line, x, y);
       apply(c, gc, r, 0);
    }
    CFRelease(line);

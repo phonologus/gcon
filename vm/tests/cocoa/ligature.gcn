@@ -1,0 +1,16 @@
+# ligature.gcn: the Cocoa server draws no ligatures (CoreText's are
+# turned off, as the raster servers have none): Times's fi, ffl and fl
+# are as wide as their letters apart. Run by tests/cocoa.sh.
+link graphics
+
+procedure main()
+   local w, s, n, c
+   w := WOpen("canvas=hidden", "size=100,50") | stop("cannot open a window")
+   Font(w, "Times,28") | stop("no Times")
+   every s := "fi" | "ffl" | "fl" do {
+      n := 0
+      every c := !s do
+         n +:= TextWidth(w, c)
+      write(s, if TextWidth(w, s) = n then " letters" else " a ligature")
+   }
+end
