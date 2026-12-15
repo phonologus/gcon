@@ -641,6 +641,8 @@ pos                                     position of window on display screen
 
 The canvas attribute pos specifies the window position as a string containing comma-separated x- and y-coordinates. Attempts to read or write the position fail if the canvas is hidden.
 
+**Gcon:** a hidden canvas keeps a position given it, and the window is shown there (`canvas=normal`); reading it gives that position, and fails only if none was given. (Arizona's Icon accepts the position and ignores it: its hidden canvas has no window to place.)
+
 **See also:** posx and posy
 
 ### posx
@@ -651,6 +653,8 @@ posx                                    x-coordinate of window position
 
 The canvas attribute posx specifies the horizontal window position. Attempts to read or write the position fail if the canvas is hidden.
 
+**Gcon:** a hidden canvas keeps a position given it, and the window is shown there (`canvas=normal`); reading it gives that position, and fails only if none was given. (Arizona's Icon accepts the position and ignores it: its hidden canvas has no window to place.)
+
 **See also:** pos and posy
 
 ### posy
@@ -660,6 +664,8 @@ posy                                    y-coordinate of window position
 ```
 
 The canvas attribute posy specifies the vertical window position. Attempts to read or write the position fail if the canvas is hidden.
+
+**Gcon:** a hidden canvas keeps a position given it, and the window is shown there (`canvas=normal`); reading it gives that position, and fails only if none was given. (Arizona's Icon accepts the position and ignores it: its hidden canvas has no window to place.)
 
 **See also:** pos and posx
 

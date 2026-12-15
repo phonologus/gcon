@@ -475,3 +475,30 @@ Arizona's `tryfont`. `GCONFONTS=log` makes `main.c` report every FONT
 and what it found, for the `Font(a) | Font(b)` that quietly fell back
 (phwbi's, asking for `Unifont Regular`, which fontconfig had only by
 family and style, and getting `mono`: Sean).
+
+## Decision (Sean, 2026-12-15): a hidden canvas keeps its position
+
+`pos`, `posx` and `posy` given a hidden canvas were accepted and
+dropped, as iconx drops them ("can't set position on hidden windows":
+Arizona's hidden canvas is a pixmap, with no window to place; the
+Icon graphics book says such reads and writes fail). So a program that
+opens its windows hidden, sizes and places them, then shows them, got
+them centred (mstools' zone: its two windows, side by side as placed,
+opened one over the other). Gcon's servers make a real window when a
+hidden canvas is shown, and the map request has always carried a
+position: `setgeometry` (`vm/src/graphics.c`) now keeps one given a
+hidden canvas, and the window is shown there. Reading a hidden canvas's
+position gives it, and fails if none was given (it gave a garbage
+minimum integer). `doc/ref/graphics.md`'s `pos`, `posx`, `posy` say so
+in their Gcon notes; `vm/tests/window/hiddenpos.gcn`.
+
+Found with it, in the Cocoa server: showing a window as normal unzoomed
+it if AppKit called it zoomed, and AppKit calls a window just opened at
+a given place zoomed (the quirk `GWin`'s `zoomed` already guards
+against), so every window opened at a position, hidden or not, was
+shown a title bar's height (20 points) above it, and one restored from
+maximal moved again. `pl_state` now unzooms only a window that was made
+maximal and is zoomed by `GWin`'s test (a window that cannot be resized
+never zooms). Checked by hand: a window opened at 200,300 reads 200,300
+(was 200,280); maximal and back, resizable or not, returns there (was
+200,260).

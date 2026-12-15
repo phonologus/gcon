@@ -1545,7 +1545,11 @@ static int setgeometry(WBinding *w, const char *geo) {
 		ws->width = width;
 		ws->height = height;
 	}
-	if ((ws->win || !ws->id) && (status & 2)) {
+	/* kept even for a hidden canvas, which iconx ignores ("can't set
+	 * position on hidden windows": its hidden canvas is a pixmap): the
+	 * map request takes it to the server, which shows the window there
+	 * (Sean, 2026-12-15; design.md) */
+	if (status & 2) {
 		ws->posx = x;
 		ws->posy = y;
 	}
@@ -1663,8 +1667,9 @@ static int allowresize(WBinding *w, bool on) {
 
 static int getpos(WBinding *w) {
 	WState *ws = w->window;
+	/* a hidden canvas: the position it was given, if any */
 	if (!ws->win)
-		return Succeeded;
+		return ws->posx == -MaxInt ? Failed : Succeeded;
 	gp_begin(P_POSITION);
 	gp_u32(ws->id);
 	gp_end();

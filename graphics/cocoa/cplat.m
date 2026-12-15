@@ -589,7 +589,11 @@ void pl_state(void *win, int state)
       case PL_NORMAL:
          if (w->win.miniaturized)
             [w->win deminiaturize:nil];
-         if (w->win.zoomed)
+         /* only a window made maximal is unzoomed: AppKit calls a
+          * window just opened at a given place zoomed (and one that
+          * cannot be resized, which never zoomed), and zoom:
+          * moves it (by the title bar, Sean's windows, 2026-12-15) */
+         if (w->state == PL_MAXIMAL && [w zoomed])
             [w->win zoom:nil];
          show(w);
          break;

@@ -1,0 +1,18 @@
+# Window test: a position given a hidden canvas is kept, and the window
+# is shown there (Gcon: iconx ignores it, its hidden canvas a pixmap); a
+# hidden canvas given none has none to read. Wayland's compositor
+# places windows itself, and a position cannot be read there: "as given".
+procedure main()
+   local w, p
+   w := open("hiddenpos", "g", "canvas=hidden", "size=240,160") |
+      stop("cannot open window")
+   write("hidden, none given: ", WAttrib(w, "pos") | "fails")
+   WAttrib(w, "pos=37,153") | write("pos= failed")
+   write("hidden, given: ", WAttrib(w, "pos"))
+   WAttrib(w, "posx=41") | write("posx= failed")
+   write("hidden, posx given: ", WAttrib(w, "pos"))
+   WAttrib(w, "canvas=normal")
+   delay(300)
+   p := WAttrib(w, "pos") | "as given"
+   write("shown: ", if p == "41,153" then "as given" else p)
+end

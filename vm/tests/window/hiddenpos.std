@@ -1,0 +1,4 @@
+hidden, none given: fails
+hidden, given: 37,153
+hidden, posx given: 41,153
+shown: as given
