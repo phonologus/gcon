@@ -5198,3 +5198,9 @@ text (graphics design notes, "Fixed (Sean, 2026-12-15): the Cocoa
 server's text, as the others draw it"): a glyph the font moves up or
 down is placed as the font says (it was moved the other way), and no
 ligatures or contextual alternates, as the other servers draw.
+
+**Released (Sean, 2026-12-15): v0.14.7,** a patch: the Cocoa server's
+text shaped by CoreText again (ligatures and contextual alternates,
+turned off in v0.14.6, back: graphics design notes, "Reverted (Sean,
+2026-12-15), the offset fix kept"); v0.14.6's placing of glyphs a font
+moves vertically stays.

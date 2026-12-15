@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.7
+
+No change to the extensions. With Gcon v0.14.7, a patch to the macOS
+display server: text is shaped by macOS again (ligatures and contextual
+alternates, turned off in 0.14.6).
+
 ## 0.14.6
 
 No change to the extensions. With Gcon v0.14.6, a patch to the macOS
