@@ -532,3 +532,12 @@ by cells (a code editor, a terminal) draws a character at a time.
 `plain`, the ligature attribute and `tests/cocoa/ligature.gcn` are gone;
 `drawline` stays, since a glyph placed against the font's offset is
 wrong under any shaping.
+
+Seen with v0.14.6 (Sean, on a Retina display): the image window's
+status line in Menlo had "too much air" between its glyphs, tight again
+in v0.14.7. Not reproduced here: the canvases dumped at scale 1 were
+the same pixels under both. Likely cause, unconfirmed: `plain` replaced
+each font by `CTFontCreateCopyWithAttributes` with new feature
+settings, and a copy so made may lose a font's size-dependent tracking,
+whose effect only shows at 2x. A change to how fonts are opened should
+be looked at on a Retina display, not only by the tests.
