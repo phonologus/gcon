@@ -10,8 +10,7 @@
  * fallback silently, where X fails the request. The metrics are the SDL
  * server's (../raster/rfont.c): ascent and descent rounded up, and the
  * maximum width over the printable Latin-1 characters, as X's
- * max_bounds.width over a core font's repertoire. Text is drawn without
- * OpenType layout but kerning, as theirs is (plain).
+ * max_bounds.width over a core font's repertoire.
  */
 #include <math.h>
 #include <stdio.h>
@@ -37,61 +36,6 @@ static void cfstr(CFStringRef s, char *buf, size_t n)
 }
 
 CTFontRef c_font(void *f) { return f ? ((Fnt *)f)->f : NULL; }
-
-/* plain: f without the OpenType layout CoreText would otherwise apply by
- * default, as the raster servers have none (../raster/rfont.c): no
- * contextual alternates and no ligatures, so a character is drawn the
- * same whatever its neighbours (PragmataPro's calt lowered a + before a
- * letter at a string's start). Kerning stays, as theirs does. f itself
- * if the copy cannot be made. */
-static CTFontRef plain(CTFontRef f)
-{
-   static const char *off[] = { "calt", "liga", "clig", "dlig", "hlig" };
-   CFMutableArrayRef feats = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
-   CFDictionaryRef attrs;
-   CTFontDescriptorRef d;
-   CTFontRef t;
-   int zero = 0;
-   CFNumberRef z = CFNumberCreate(NULL, kCFNumberIntType, &zero);
-   if (!feats || !z) {
-      if (feats) CFRelease(feats);
-      if (z) CFRelease(z);
-      return f;
-   }
-   for (size_t i = 0; i < sizeof off / sizeof off[0]; i++) {
-      CFStringRef tag = CFStringCreateWithCString(NULL, off[i], kCFStringEncodingASCII);
-      const void *k[] = { kCTFontOpenTypeFeatureTag, kCTFontOpenTypeFeatureValue };
-      const void *v[] = { tag, z };
-      CFDictionaryRef one = CFDictionaryCreate(NULL, k, v, 2, &kCFTypeDictionaryKeyCallBacks,
-         &kCFTypeDictionaryValueCallBacks);
-      if (one) {
-         CFArrayAppendValue(feats, one);
-         CFRelease(one);
-      }
-      if (tag)
-         CFRelease(tag);
-   }
-   CFRelease(z);
-   {
-      const void *k[] = { kCTFontFeatureSettingsAttribute };
-      const void *v[] = { feats };
-      attrs = CFDictionaryCreate(NULL, k, v, 1, &kCFTypeDictionaryKeyCallBacks,
-         &kCFTypeDictionaryValueCallBacks);
-   }
-   CFRelease(feats);
-   if (!attrs)
-      return f;
-   d = CTFontDescriptorCreateWithAttributes(attrs);
-   CFRelease(attrs);
-   if (!d)
-      return f;
-   t = CTFontCreateCopyWithAttributes(f, 0.0, NULL, d);
-   CFRelease(d);
-   if (!t)
-      return f;
-   CFRelease(f);
-   return t;
-}
 
 static const char *generic(const char *f)
 {
@@ -139,7 +83,6 @@ void *ft_open(const char *family, int bold, int italic, int size)
       CFRelease(f);
       f = t;
    }
-   f = plain(f);
    if (!(r = calloc(1, sizeof *r))) {
       CFRelease(f);
       return NULL;

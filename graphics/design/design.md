@@ -503,7 +503,7 @@ never zooms). Checked by hand: a window opened at 200,300 reads 200,300
 (was 200,280); maximal and back, resizable or not, returns there (was
 200,260).
 
-## Fixed (Sean, 2026-12-15): the Cocoa server's text, as the others draw it
+## Fixed (Sean, 2026-12-15): the Cocoa server's glyphs placed as the font says
 
 Found in mstools' zone, whose transcript window draws a line in runs
 of colour, PragmataPro Mono 16: a run `+r` came out with its glyphs
@@ -519,12 +519,16 @@ of the graphics state). Checked by a probe with PragmataPro (not in the
 tests: it is commercial); ref.sh's text is as before (its fonts move no
 glyph).
 
-With it (Sean): the Cocoa server draws without OpenType layout, as the
-raster servers do ("no OpenType layout, but kerning", above): CoreText
-applied the font's defaults, contextual alternates and ligatures
-among them. `cfont.c`'s `plain` turns off `calt`, `liga`, `clig`,
-`dlig` and `hlig` in each font opened, and `textline` sets
-`kCTLigatureAttributeName` to 0 (only the ligatures a script requires;
-Apple's AAT fonts too). Kerning stays, as theirs does. So Times's `fi`
-is two glyphs, as wide as `f` and `i` apart (was one, 16 against 17):
-`vm/tests/cocoa/ligature.gcn`, run by `cocoa.sh`.
+With it, in v0.14.6 (Sean): the Cocoa server drew without OpenType
+layout, as the raster servers do: contextual alternates and ligatures
+off in each font (`cfont.c`'s `plain`), the ligature attribute 0.
+
+**Reverted (Sean, 2026-12-15), the offset fix kept.** Sean: "MacOS
+provides nice things that we should enjoy where we can. If parity with
+Arizona is required, an X11, Wayland, or SDL3 build can be used." The
+Cocoa server shapes text as CoreText does by default, ligatures,
+contextual alternates and kerning; a program that wants text strictly
+by cells (a code editor, a terminal) draws a character at a time.
+`plain`, the ligature attribute and `tests/cocoa/ligature.gcn` are gone;
+`drawline` stays, since a glyph placed against the font's offset is
+wrong under any shaping.

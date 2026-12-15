@@ -672,33 +672,23 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 
 /* ---------- text ---------- */
 
-/* s as a CoreText line in font: ligatures but those a script requires off
- * (and, by cfont.c's plain, contextual alternates), as the raster
- * servers draw */
 static CTLineRef textline(void *font, const char *s, int n)
 {
    CFStringRef str = CFStringCreateWithBytes(NULL, (const UInt8 *)s, n, kCFStringEncodingISOLatin1, false);
-   int none = 0;
-   CFNumberRef lig = CFNumberCreate(NULL, kCFNumberIntType, &none);
-   const void *keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName,
-      kCTLigatureAttributeName };
-   const void *vals[] = { c_font(font), kCFBooleanTrue, lig };
+   const void *keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName };
+   const void *vals[] = { c_font(font), kCFBooleanTrue };
    CFDictionaryRef attrs;
    CFAttributedStringRef as;
    CTLineRef line;
-   if (!str || !lig) {
-      if (str) CFRelease(str);
-      if (lig) CFRelease(lig);
+   if (!str)
       return NULL;
-   }
-   attrs = CFDictionaryCreate(NULL, keys, vals, 3, &kCFTypeDictionaryKeyCallBacks,
+   attrs = CFDictionaryCreate(NULL, keys, vals, 2, &kCFTypeDictionaryKeyCallBacks,
       &kCFTypeDictionaryValueCallBacks);
    as = CFAttributedStringCreate(NULL, str, attrs);
    line = CTLineCreateWithAttributedString(as);
    CFRelease(as);
    CFRelease(attrs);
    CFRelease(str);
-   CFRelease(lig);
    return line;
 }
 
