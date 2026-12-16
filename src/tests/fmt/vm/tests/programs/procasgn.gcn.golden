@@ -1,0 +1,23 @@
+# Assignments as values: proc(":=", 2) and the others take the variables
+# they are given, as string invocation does (icon-tests' conformance
+# check proc.assignment); /x and \x give theirs (correctness test
+# opvalue).
+procedure main()
+   local x, y, L, p
+   x := 1; y := 5; proc(":=:", 2)(x, y); write("proc :=: ", x, " ", y)
+   x := 1; proc(":=", 2)(x, 3); write("proc := ", x)
+   x := 1; proc("<-", 2)(x, 7); write("proc <- ", x)
+   L := [1]; p := proc(":=", 2); p(L[1], 6); write("proc := element ", L[1])
+   x := 1
+   every proc("<-", 2)(x, 1 to 3) do write("  in <- ", x)
+   write("after <- ", x)
+   x := 1; y := 2
+   every proc("<->", 2)(x, y) do write("  in <-> ", x, " ", y)
+   write("after <-> ", x, " ", y)
+   x := 1; ":="(x, 9); write("string := ", x)
+   x := &null; "/"(x) := 1; write("string / ", x)
+   "\\"(x) := 2; write("string \\ ", x)
+   p := proc("/", 1); x := &null; every p(x) := 3; write("proc / ", x)
+   write("proc \\ ", image(proc("\\", 1)(&null)) | "fails")
+end
+status 0

@@ -193,3 +193,16 @@ icont linker first discards procedures unreachable from `main` or an
 Verified with `icont -s -u` on the 561 corpus files that stand alone (no
 `link`), comparing only reachable procedures, and ignoring graphics
 functions (the oracle's icont is built without graphics).
+
+## Loops: `next`, `break` and `suspend` (`tcode.c`, `N_Loop`)
+
+icont compiles `suspend e1 do e2` as `every e1 do e2` (its loop type is
+`EVERY`, "like every ... do for next"): it is the context of `break` and
+`next` in both e1 and e2. `next` resumes e1; `break e` leaves the
+suspend, which then produces e's results; exhausted, it fails. In the
+control expression of `every` or `suspend`, `next` is icont's `efail`
+with no `unmark`: the same as `&fail` there (`every write((1 to 2) |
+next)` ends after 2; `if next then 1 else 2` is 2). In a body, and in
+the control expression of `while` and `until`, `next` goes on to the
+loop's next value or test. Found by icon-tests' `jcon/nextctl`
+(2026-12-16); gcon's tests `vm/tests/programs/nextloop`.

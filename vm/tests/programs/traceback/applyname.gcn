@@ -1,0 +1,8 @@
+#STDERR
+# A string under ! naming a function or operator is shown in the
+# traceback as that function, as iconx shows it.
+procedure main()
+   local s
+   s := "-"
+   s ! ["a"]
+end

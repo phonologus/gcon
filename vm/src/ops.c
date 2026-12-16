@@ -576,8 +576,10 @@ GENFN(o_nrevswap) {
 	return &g->g;
 }
 
-FN(o_null) { (void)b; (void)n; *out = a[0]; return ISNULL(a[0]); }
-FN(o_nonnull) { (void)b; (void)n; *out = a[0]; return !ISNULL(a[0]); }
+/* /x and \x as values (proc("/", 1), "/"(x)) produce the variable they are
+ * given, as iconx's: reffirst. The compiler makes OpIsNull of them. */
+FN(o_null) { (void)b; (void)n; *out = a[0]; return ISNULL(deref(a[0])); }
+FN(o_nonnull) { (void)b; (void)n; *out = a[0]; return !ISNULL(deref(a[0])); }
 FN(o_dot) { (void)b; (void)n; *out = a[0]; return true; }
 
 /* ---- Co-expressions ---- */
@@ -613,8 +615,8 @@ static Builtin ops[] = {
 	{.name = ":=:", .key = "n:=:", .fn = o_nswap, .noderef = true},
 	{.name = "<-", .key = "n<-", .gen = o_nrevassign, .noderef = true},
 	{.name = "<->", .key = "n<->", .gen = o_nrevswap, .noderef = true},
-	{.name = "/", .key = "u/", .fn = o_null},
-	{.name = "\\", .key = "u\\", .fn = o_nonnull},
+	{.name = "/", .key = "u/", .fn = o_null, .reffirst = true},
+	{.name = "\\", .key = "u\\", .fn = o_nonnull, .reffirst = true},
 	{.name = ".", .key = "u.", .fn = o_dot},
 	{.name = "^", .key = "u^", .fn = o_refresh},
 	{.name = "&current", .key = "&current", .fn = k_current},

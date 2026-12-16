@@ -1,0 +1,15 @@
+proc :=: 5 1
+proc := 3
+proc <- 7
+proc := element 6
+  in <- 1
+  in <- 2
+  in <- 3
+after <- 1
+  in <-> 2 1
+after <-> 1 2
+string := 9
+string / 1
+string \ 2
+proc / 3
+proc \ fails

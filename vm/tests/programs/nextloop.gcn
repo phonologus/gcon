@@ -1,0 +1,34 @@
+# next and break in the control expression of every and of suspend,
+# which icont compiles as every: there next is &fail; in a body it goes
+# on to the next value. break leaves the suspend with its results.
+procedure gen()
+   suspend (1 to 2) | next
+   write("gen: after suspend")
+   suspend 3 do next
+   write("gen: after suspend do")
+end
+
+procedure upto3()
+   local i
+   every i := 1 to 5 do
+      suspend (if i = 2 then next else i) do if i = 3 then break
+   write("upto3: after break")
+end
+
+procedure broke()
+   return suspend 1 | 2 | break "broke"
+end
+
+procedure main()
+   local i
+   every write("a ", (1 to 2) | next)
+   every (writes("b ") & i := (1 to 3) & writes(i, " ") & next) do write("body")
+   write()
+   every write("c ", if next then 1 else 2)
+   every i := 1 to 2 do
+      "abc@def" ? every (tab(upto('@')) | next) do write("d ", i, " ", &pos)
+   every write("e ", gen())
+   every write("f ", upto3())
+   every write("g ", broke())
+   write("h ", every (1 to 2) | break "broke")
+end

@@ -223,6 +223,7 @@ typedef struct Loop {
 	Operand gate;   /* resume label of the break expression that produced the result */
 	Label resume;   /* where resuming the loop goes */
 	bool broken;    /* the loop has a break */
+	bool incond;    /* every's or suspend's control expression is being compiled */
 	size_t scans;   /* depth of enclosing scans at the loop */
 } Loop;
 
@@ -513,7 +514,8 @@ static bool isop(const Builtin *b, const char *key) { return b && b->kind == Bui
  * (reffirst, vm/src/ops.c), and those it gives all of them so
  * (noderef). The two lists are gcon-vm's. */
 static bool reffirstop(const Builtin *b) {
-	return isop(b, "[]") || isop(b, "[:]") || isop(b, "[].") || isop(b, "[:].") || isop(b, "u!") || isop(b, "u?");
+	return isop(b, "[]") || isop(b, "[:]") || isop(b, "[].") || isop(b, "[:].") || isop(b, "u!") || isop(b, "u?") ||
+	       isop(b, "u/") || isop(b, "u\\");
 }
 
 static bool noderefop(const Builtin *b) {
@@ -1377,6 +1379,37 @@ static void restoreloopsscans(PComp *p, Frame *f) {
 	p->scans = f->savedscans;
 }
 
+/* pushloop makes a loop, the context of break and next, for a loop
+ * expression or suspend (which icont compiles as every), and pushes it. */
+static Loop *pushloop(PComp *p, Label fail, Label succ) {
+	Loop *l = xcalloc(1, sizeof *l);
+	l->next = newlabel(p);
+	l->fail = fail;
+	l->succ = succ;
+	l->result = temp(p);
+	l->gate = temp(p);
+	l->resume = newlabel(p);
+	l->scans = nscans(p);
+	LoopNode *ln = xmalloc(sizeof *ln);
+	ln->l = l;
+	ln->next = p->loops;
+	p->loops = ln;
+	return l;
+}
+
+/* poploop pops loop l, compiling its deferred code: resuming the loop
+ * resumes the break expression that ended it. */
+static void poploop(PComp *p, Loop *l) {
+	p->loops = p->loops->next;
+	if (l->broken) {
+		place(p, l->resume);
+		Instr in = instr(OpIGoto);
+		in.x = l->gate;
+		emit(p, in);
+	} else
+		bind(p, l->resume, l->fail);
+}
+
 static void step(PComp *p) {
 	Frame *f = top(p);
 	Res r = p->ret;
@@ -1510,6 +1543,10 @@ static void step(PComp *p) {
 			}
 			{
 				Loop *l = p->loops->l;
+				if (l->incond) { /* icont's efail with no unmarks: &fail */
+					done(p, res3(fail, fail, null(p)));
+					return;
+				}
 				Label lv = leave(p, l->next, l->scans);
 				done(p, res3(lv, fail, null(p)));
 			}
@@ -2150,21 +2187,9 @@ static void step(PComp *p) {
 		Res out;
 		switch (f->st) {
 		case 0:
-			l = f->loop = xcalloc(1, sizeof *l);
-			l->next = newlabel(p);
-			l->fail = f->fail;
-			l->succ = f->succ;
-			l->result = temp(p);
-			l->gate = temp(p);
-			l->resume = newlabel(p);
-			l->scans = nscans(p);
-			{
-				LoopNode *ln = xmalloc(sizeof *ln);
-				ln->l = l;
-				ln->next = p->loops;
-				p->loops = ln;
-			}
+			l = f->loop = pushloop(p, f->fail, f->succ);
 			if (k == T_EVERY) {
+				l->incond = true;
 				f->L[0] = newlabel(p);
 				call(p, 1, fexpr(e->loop.cond, f->fail, f->L[0]));
 				return;
@@ -2191,6 +2216,7 @@ static void step(PComp *p) {
 			out = res3(f->fail, f->fail, null(p));
 			break;
 		case 1: /* every: after the control expression */
+			l->incond = false;
 			f->R[0] = r;
 			bind(p, l->next, r.resume);
 			call(p, 2, fexpr(e->loop.body, r.resume, r.resume));
@@ -2210,16 +2236,7 @@ static void step(PComp *p) {
 		default:
 			return;
 		}
-		/* deferred: resuming the loop resumes the break expression that
-		 * ended it */
-		p->loops = p->loops->next;
-		if (l->broken) {
-			place(p, l->resume);
-			in = instr(OpIGoto);
-			in.x = l->gate;
-			emit(p, in);
-		} else
-			bind(p, l->resume, l->fail);
+		poploop(p, l);
 		done(p, out);
 		return;
 	}
@@ -2293,6 +2310,8 @@ static void step(PComp *p) {
 				return;
 			}
 			if (kw->kind == T_SUSPEND) {
+				f->loop = pushloop(p, f->fail, f->succ); /* as icont, a loop: every */
+				f->loop->incond = true;
 				f->L[0] = newlabel(p);
 				call(p, 2, fexpr(e->ret.x, f->fail, f->L[0]));
 				return;
@@ -2311,6 +2330,8 @@ static void step(PComp *p) {
 			done(p, res3(r.start, f->fail, null(p)));
 			return;
 		case 2: /* suspend: after the value */
+			bind(p, f->loop->next, r.resume); /* next resumes the value */
+			f->loop->incond = false;
 			f->R[0] = r;
 			f->R[1].start = r.resume; /* the resume */
 			if (e->ret.body) {
@@ -2333,7 +2354,8 @@ static void step(PComp *p) {
 		place(p, back);
 		reenter(p);
 		jump(p, f->R[1].start);
-		done(p, res3(f->R[0].start, f->fail, null(p)));
+		poploop(p, f->loop); /* exhausted, it fails; by break, break's results */
+		done(p, res3(f->R[0].start, f->loop->resume, f->loop->result));
 		return;
 	}
 

@@ -1144,10 +1144,13 @@ static void loop(Frame *f) {
 				break;
 			default:
 				fv = callable(fv, n);
-				if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->noderef)
-					for (int i = 0; i < in->nargs; i++)
-						args[i] = ref(f, in->args[i]);
 			}
+			/* An assignment takes its variables, by string invocation
+			 * (":="(x, 1)) or as the value proc gives (proc(":=", 2)),
+			 * but not by p ! L, whose elements are values, as iconx's. */
+			if (VKIND(fv) == KBuiltin && ((Builtin *)fv.w.p)->noderef && !apply)
+				for (int i = 0; i < in->nargs; i++)
+					args[i] = ref(f, in->args[i]);
 			switch (VKIND(fv)) {
 			case KProc: {
 				Proc *p = fv.w.p;
