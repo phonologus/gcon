@@ -345,9 +345,13 @@ Four changes, measured one at a time with `tests/bench.sh`:
   fails without ever having suspended goes on a free list by its number
   of slots, and the next call of that size reuses it at once. Nothing
   else can refer to it: arguments are dereferenced, `return`
-  dereferences locals, co-expressions copy values. The one escape, a
-  substring of a local returned (`return s[2]`), is detected and left
-  to the collector, as are frames that have suspended. A collection
+  dereferences locals and substrings of them (`return s[2]`, as
+  iconx's `retderef`, 2026-12-16; before, a substring of a local
+  escaped, and recycling still checks for it), co-expressions copy
+  values, and what a co-expression transmits or returns is
+  dereferenced by the same rule (a global stays a variable: `(@c) :=
+  10` assigns it, as in iconx). Frames that have suspended are left
+  to the collector. A collection
   forgets the free lists (the sweep frees those frames). Allocation
   finds a block's chunk by masking its address (each chunk begins with
   a pointer to its header), and frames are initialised directly, not

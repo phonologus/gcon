@@ -325,13 +325,17 @@ static int adjust(Builtin *b, Value *args, int n) {
 	return n;
 }
 
-/* retderef: a local of the returning frame is dereferenced; other
- * variables are produced as variables. */
+/* retderef: a local of the returning frame, or a substring of one, is
+ * dereferenced; other variables are produced as variables (iconx's
+ * retderef, which tests a substring's ssvar). */
 static Value retderef(Frame *f, Value v) {
-	if (VKIND(v) == KRef) {
-		Value *p = v.w.p;
+	Value b = v;
+	if (VKIND(b) == KSubstr)
+		b = ((Substr *)b.w.p)->v;
+	if (VKIND(b) == KRef) {
+		Value *p = b.w.p;
 		if (p >= f->locals && p < f->locals + f->proc->nlocals)
-			return *p;
+			return deref(v);
 	}
 	return v;
 }
@@ -1378,12 +1382,12 @@ static void loop(Frame *f) {
 			NEXT;
 		}
 		CASE(OpActivate) {
-			Value v = in->nargs > 0 ? deref(get(f, in->args[0])) : NULLV;
+			Value v = in->nargs > 0 ? retderef(f, ref(f, in->args[0])) : NULLV;
 			f = activate(f, in, deref(get(f, in->x)), v);
 			NEXT;
 		}
 		CASE(OpCoRet)
-			f = coret(f, deref(get(f, in->x)), in->l1);
+			f = coret(f, retderef(f, ref(f, in->x)), in->l1);
 			NEXT;
 		CASE(OpCoFail)
 			f = cofail();

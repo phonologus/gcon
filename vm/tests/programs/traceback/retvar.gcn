@@ -1,0 +1,29 @@
+#STDERR
+record r(a, b)
+global g, t, L, R, s
+procedure main()
+   t := table(); t["x"] := 1; L := [1, 2]; R := r(1, 2); g := 5; s := "hello"
+   &trace := -1
+   p1(); p2(); p3(); p4(); p5(); p6(); p7(); p8(); p9(); p10(); p11(); p12()
+   every p13()
+   p14("arg")
+   x := create (g | t["x"] | 3)
+   @x; @x; @x
+   y := create 1
+   y @ g
+   main @ x
+end
+procedure p1(); return t["x"]; end
+procedure p2(); return t["new"]; end
+procedure p3(); return t["z"] := 4; end
+procedure p4(); return L[1]; end
+procedure p5(); return R.a; end
+procedure p6(); return g; end
+procedure p7(); return s[2:4]; end
+procedure p8(); local l; l := "abc"; return l[2]; end
+procedure p9(); return &pos; end
+procedure p10(); return &subject; end
+procedure p11(); return "abc" ? tab(2); end
+procedure p12(); static st; st := 3; return st; end
+procedure p13(); local l; l := "xyz"; suspend l[1 to 2] | g | L[2]; end
+procedure p14(a); return a[1]; end

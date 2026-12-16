@@ -1,0 +1,15 @@
+#STDERR
+global g
+procedure main()
+   local l
+   g := 1; l := 2
+   x := create (g | l)
+   (@x) := 10
+   write(g)
+   (@x) := 20 | write("not a variable")
+   write(l)
+   s := "abc"
+   y := create s[2]
+   (@y) := "Z"
+   write(s)
+end

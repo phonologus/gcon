@@ -127,10 +127,18 @@ void outimage(Buf *b, Value v, int noimage) {
 		case VRandom: kw = "&random = "; break;
 		case VTrace: kw = "&trace = "; break;
 		case VError: kw = "&error = "; break;
+		case VDump: kw = "&dump = "; break;
 		}
 		if (kw) {
 			bufputs(b, kw);
 			outimage(b, deref(v), noimage);
+			return;
+		}
+		if (x->kind == VTableElem) { /* as iconx's tvtbl: t[k] */
+			outimage(b, ptrval(KTable, x->t), noimage);
+			bufputc(b, '[');
+			outimage(b, x->k, noimage);
+			bufputc(b, ']');
 			return;
 		}
 	}
