@@ -1,0 +1,8 @@
+
+Run-time error 126
+File applyvar.gcn; Line 6
+list or record expected
+offending value: 3
+Traceback:
+main()
+(variable = function write) ! 3 from line 6 in applyvar.gcn

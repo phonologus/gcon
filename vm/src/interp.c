@@ -408,6 +408,16 @@ static Frame *activate(Frame *f, Instr *in, Value target, Value v) {
 		runerrv(118, target);
 	Coexp *c = target.w.p;
 	if (c->state == CoDone) {
+		/* As iconx: it is activated, and fails again where it
+		 * failed (the frame cofail kept). */
+		if (tracing())
+			traceco(f, f->pc, "activate", v, c);
+		if (tracing()) {
+			Coexp *cur = vm.co;
+			vm.co = c;
+			traceco(c->frame, c->frame->pc, "fail", NONE, cur);
+			vm.co = cur;
+		}
 		f->pc = in->l2;
 		return f;
 	}
@@ -436,6 +446,7 @@ static Frame *cofail(void) {
 	if (tracing())
 		traceco(vm.cur, vm.cur->pc, "fail", NONE, c->activator);
 	c->state = CoDone;
+	c->frame = vm.cur; /* for tracing its activation again; iconx keeps its stack too */
 	return transfer(c->activator, NONE, false);
 }
 

@@ -1,0 +1,7 @@
+#STDERR
+# A callee under ! is shown as a variable if it is one, where the
+# right operand is not a list (error 126), as iconx shows it.
+procedure main()
+   local p
+   p := write; p ! 3
+end

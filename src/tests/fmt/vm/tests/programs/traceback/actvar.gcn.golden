@@ -1,0 +1,9 @@
+#STDERR
+# The value transmitted by @ is shown as a variable if it is one, as
+# iconx shows it: {(variable = 5) @ &null}.
+procedure main()
+   local x, c
+   x := 5
+   x @ c
+end
+status 0

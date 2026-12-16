@@ -502,7 +502,7 @@ static void offending(Buf *b, Frame *f, int pc) {
 	case OpActivate:
 		bufputc(b, '{');
 		if (in->nargs > 0)
-			val(b, f, in->args[0]);
+			vari(b, f, in->args[0]); /* as iconx: (variable = 5) @ c */
 		else
 			bufputs(b, "&null");
 		bufputs(b, " @ ");
@@ -532,17 +532,21 @@ static void offending(Buf *b, Frame *f, int pc) {
 		break;
 	case OpCall: {
 		if (in->fnp == &applyop) {
-			/* A string naming a function or operator is shown as
-			 * that, as iconx shows it; one naming a procedure, as
-			 * the string. */
-			Value xv = deref(get(f, in->x)), lv = deref(get(f, in->args[0]));
-			if (VKIND(xv) == KString && (VKIND(lv) == KList || VKIND(lv) == KRecord)) {
+			/* As iconx shows it. Where L is not a list or record (error
+			 * 126), the callee as a variable if it is one, (variable =
+			 * function write) ! 3. Otherwise iconx has dereferenced it in
+			 * place, and a string naming a function or operator has
+			 * become the function: function - ! list_1 = ["a"]. */
+			Value xv = ref(f, in->x), lv = deref(get(f, in->args[0]));
+			if (VKIND(lv) == KList || VKIND(lv) == KRecord) {
+				xv = deref(xv);
 				String s;
-				cvstr(xv, &s);
-				int n = VKIND(lv) == KList ? (int)((List *)lv.w.p)->n : ((Record *)lv.w.p)->t->nfields;
-				Value p = strproc(s, n);
-				if (VKIND(p) == KBuiltin)
-					xv = p;
+				if (VKIND(xv) == KString && cvstr(xv, &s)) {
+					int n = VKIND(lv) == KList ? (int)((List *)lv.w.p)->n : ((Record *)lv.w.p)->t->nfields;
+					Value p = strproc(s, n);
+					if (VKIND(p) == KBuiltin)
+						xv = p;
+				}
 			}
 			outimage(b, xv, 0);
 			bufputs(b, " ! ");

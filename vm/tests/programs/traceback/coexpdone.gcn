@@ -1,0 +1,14 @@
+#STDERR
+# Activating a co-expression that has failed: &trace shows the
+# activation and the failure again, as iconx does, each counted.
+procedure main()
+   local b
+   &trace := -1
+   b := create 21 to 21
+   write(@b)
+   write(@b | "b failed")
+   write(@b | "b failed again")
+   &trace := 1
+   write(@b | "b failed a third time")
+   write(&trace)
+end
