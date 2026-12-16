@@ -274,6 +274,10 @@ typedef struct PComp {
 	ScanNode *scans; /* environments of the scans enclosing the code being compiled */
 	Operand step;    /* the step of the code being compiled: the enclosing `with`'s hidden local, or none */
 	int32_t line;
+	/* the instructions [pendlo, pendhi] of the operation whose line
+	 * iconx reports is the next line icont marks, if no other op
+	 * comes first (opline); pendhi < pendlo: none */
+	int32_t pendlo, pendhi;
 	VEC(struct Frame) stk; /* the machine's */
 	Res ret;               /* the result of the frame that last returned */
 } PComp;
@@ -354,6 +358,22 @@ static Operand *ops2(Operand a, Operand b) {
 	return v;
 }
 
+/* fileindex is the instruction's file for the current one: 0, the
+ * procedure's, or k, an $include's, its files[k-1]. */
+static int32_t fileindex(PComp *p) {
+	if (strcmp(p->file, p->proc->file) == 0 || !p->proc->file[0])
+		return 0;
+	size_t k = 0;
+	for (size_t i = 0; i < p->proc->files.n; i++)
+		if (!strcmp(p->proc->files.v[i], p->file))
+			k = i + 1;
+	if (k == 0) {
+		VPUSH(p->proc->files, p->file);
+		k = p->proc->files.n;
+	}
+	return (int32_t)k;
+}
+
 static void emit(PComp *p, Instr in) {
 	in.line = p->line;
 	/* Inside a `with`, an operator or a call (of a built-in, if it is
@@ -361,20 +381,31 @@ static void emit(PComp *p, Instr in) {
 	 * lexically, so generators and co-expressions need nothing more (gcon-vm, vm.step). */
 	if ((in.op == OpOper || in.op == OpCall || in.op == OpScanEnter) && in.step.kind == NoOperand)
 		in.step = p->step;
-	if (strcmp(p->file, p->proc->file) != 0 && p->proc->file[0]) {
-		/* Code from another file (an $include within the procedure). */
-		size_t k = 0;
-		for (size_t i = 0; i < p->proc->files.n; i++)
-			if (!strcmp(p->proc->files.v[i], p->file))
-				k = i + 1;
-		if (k == 0) {
-			VPUSH(p->proc->files, p->file);
-			k = p->proc->files.n;
-		}
-		in.file = (int32_t)k;
-	}
+	in.file = fileindex(p);
 	VPUSH(p->code, in);
 }
+
+/* Lines as iconx reports them (design/syntax.md, "Lines"). icont marks a
+ * line (setloc) only before certain operations, at a token of their own;
+ * iconx reports a call, an error and &line at the ipc after the
+ * operation, which is the next mark's line if one comes straight after
+ * it, with no other op between, and else the operation's own. opline is
+ * icont's setloc: the line becomes t's, and the pending operation's
+ * instructions take it; pending(p, lo) makes the instructions from lo to
+ * the last emitted the pending operation; plain is any other op icont emits
+ * (var, pnull, mark, unmark, pop, ...): the pending one keeps its own. */
+static void opline(PComp *p, Token *t) {
+	if (!t)
+		return;
+	setline(p, t);
+	for (int32_t i = p->pendlo; i <= p->pendhi; i++)
+		p->code.v[i].line = p->line, p->code.v[i].file = fileindex(p);
+	p->pendhi = -1;
+}
+
+static void pending(PComp *p, size_t lo) { p->pendlo = (int32_t)lo, p->pendhi = (int32_t)p->code.n - 1; }
+
+static void plain(PComp *p) { p->pendhi = -1; }
 
 static void jump(PComp *p, Label l) {
 	Instr in = instr(OpGoto);
@@ -981,7 +1012,10 @@ static Label callinstr(PComp *p, Operand fn, Operand *args, int nargs, Label fai
 	Operand t = temp(p), h = temp(p);
 	Instr in = instr(OpCall);
 	in.dst = t, in.x = fn, in.h = h.index, in.args = args, in.nargs = nargs, in.l1 = succ, in.l2 = fail;
+	size_t lo = p->code.n;
 	emit(p, in);
+	if (in.op == OpCall)
+		pending(p, lo); /* the call reports the line after it (opline) */
 	Label res = newlabel(p);
 	place(p, res);
 	in = instr(OpResume);
@@ -1045,6 +1079,7 @@ static const struct {
 };
 
 static Res keyword(PComp *p, Node *e, Label fail, Label succ) {
+	opline(p, e->keyword.amp); /* icont's setloc for every keyword */
 	Token *t = e->keyword.name;
 	char *name = xstrndup(p->sf->syn->src + t->offset, t->len);
 	Compiler *c = p->c;
@@ -1152,13 +1187,14 @@ static Label leave(PComp *p, Label target, size_t depth) {
  * procedure, with the line of t, and returns its label. */
 static Label failat(PComp *p, Token *t) {
 	int32_t save = p->line;
+	const char *savefile = p->file;
 	setline(p, t);
 	Label l = newlabel(p);
 	place(p, l);
 	for (ScanNode *n = p->scans; n; n = n->next)
 		scanswap(p, n->env);
 	emit(p, instr(OpFail));
-	p->line = save;
+	p->line = save, p->file = savefile;
 	return l;
 }
 
@@ -1223,6 +1259,12 @@ typedef struct Frame {
 	LoopNode *savedloops;
 	ScanNode *savedscans;
 	Node *x, *y; /* F_ACTIVATE, F_SCAN, F_LIMIT */
+	/* the token whose line the operation is emitted with, as icont's
+	 * setloc (F_OPER, F_GENOP, F_ACTIVATE, F_SCAN, F_LIMIT) */
+	Token *loc;
+	uint32_t pmask;    /* F_SEQ: bit i, plain before element i; bit 31, after them (plain) */
+	int32_t sline;     /* F_RET: a saved line and file */
+	const char *sfile;
 } Frame;
 
 static Frame frame(int fn) {
@@ -1258,6 +1300,7 @@ static Frame fstmt(Node *e, Label next) { return fenter(fexpr(e, next, next)); }
 static Frame foper(Builtin *b, Node **es, int n, Label fail, Label succ) {
 	Frame f = frame(F_OPER);
 	f.b = b, f.es = es, f.nes = n, f.fail = fail, f.succ = succ;
+	f.pmask = 1; /* each of its icont nodes begins with pnull */
 	return f;
 }
 
@@ -1379,6 +1422,83 @@ static void restoreloopsscans(PComp *p, Frame *f) {
 	p->scans = f->savedscans;
 }
 
+/* iconloc is the token whose position icont's parse tree gives e (its
+ * grammar's treeN(type, loc, ...), tgrammar.c): an operator's, a
+ * keyword's, a call's "(", but for limitation, not, and repeated
+ * alternation, the position of an operand, and for (e), e's. The line of
+ * a limitation is its left operand's (setloc(t) in tcode.c). */
+static Token *iconloc(Node *e) {
+	while (e) {
+		switch (e->kind) {
+		case N_IDENT:
+			return e->ident.name;
+		case N_LITERAL:
+			return e->literal.tok;
+		case N_KEYWORD:
+			return e->keyword.amp;
+		case N_UNARY: {
+			Token *op = e->unary.op;
+			if (op->kind == T_NOT || op->kind == T_BAR || op->kind == T_CONCAT || op->kind == T_LCONCAT) {
+				e = e->unary.x; /* Unot, Ubar, Uconcat, Ulconcat: the operand's */
+				continue;
+			}
+			return op;
+		}
+		case N_BINARY:
+			if (e->binary.op->kind == T_BACKSLASH) { /* Blim: the left operand's */
+				e = e->binary.x;
+				continue;
+			}
+			return e->binary.op;
+		case N_TOBY:
+			return e->toby.to;
+		case N_PAREN:
+			if (e->group.list.elems.n == 1) { /* Paren: the expression's */
+				e = e->group.list.elems.v[0];
+				continue;
+			}
+			return e->group.open;
+		case N_BLOCK: /* Brace: the statements', a ; if several */
+			if (e->group.list.elems.n == 1) {
+				e = e->group.list.elems.v[0];
+				continue;
+			}
+			if (e->group.list.seps.n && e->group.list.seps.v[e->group.list.seps.n - 1])
+				return e->group.list.seps.v[e->group.list.seps.n - 1];
+			return e->group.open;
+		case N_LISTLIT:
+			return e->group.open;
+		case N_INDEX:
+			return e->index.lbrack;
+		case N_SECTION:
+			return e->section.op;
+		case N_CALL: case N_PDCO:
+			return e->call.open;
+		case N_FIELD:
+			return e->field.dot;
+		case N_CREATE:
+			return e->create.create;
+		case N_IF:
+			return e->if_.if_;
+		case N_LOOP:
+			return e->loop.keyword;
+		case N_WITH:
+			return e->with.with;
+		case N_RETURN:
+			return e->ret.keyword;
+		case N_BREAK:
+			return e->break_.break_;
+		case N_NEXT:
+			return e->next.next;
+		case N_CASE:
+			return e->case_.case_;
+		default:
+			return NULL;
+		}
+	}
+	return NULL;
+}
+
 /* pushloop makes a loop, the context of break and next, for a loop
  * expression or suspend (which icont compiles as every), and pushes it. */
 static Loop *pushloop(PComp *p, Label fail, Label succ) {
@@ -1420,19 +1540,19 @@ static void step(PComp *p) {
 	case F_EXPR: {
 		Node *e = f->e;
 		if (!e) {
+			plain(p); /* icont: pnull */
 			done(p, res3(f->succ, f->fail, null(p)));
 			return;
 		}
-		if (f->st == 0) {
-			long s = start(p->c, e);
-			if (s >= 0)
-				setpos(p, (size_t)s);
-		}
+		/* No line here: the operations set theirs, as icont's
+		 * setloc (design/syntax.md, "Lines"). */
 		Label fail = f->fail, succ = f->succ;
 		switch (f->st) {
 		case 0:
 			break;
-		case 1: /* Paren of several: after seq */
+		case 1: /* Paren of several: after seq; icont invokes -1(e1, ...) at "(" */
+			opline(p, e->group.open);
+			plain(p); /* the invoke: no instruction here */
 			done(p, res3(r.start, r.resume, r.nvs == 0 ? null(p) : r.vs[r.nvs - 1]));
 			return;
 		default:
@@ -1442,19 +1562,30 @@ static void step(PComp *p) {
 		}
 		switch (e->kind) {
 		case N_IDENT:
+			plain(p); /* icont: var */
 			done(p, res3(succ, fail, ident(p, e->ident.name)));
 			return;
 		case N_LITERAL:
+			plain(p); /* icont: str, int, ... */
 			done(p, res3(succ, fail, literal(p, e)));
 			return;
 		case N_KEYWORD:
-			done(p, keyword(p, e, fail, succ));
+			{
+				size_t lo = p->code.n;
+				Res k = keyword(p, e, fail, succ);
+				if (p->code.n > lo)
+					pending(p, lo); /* &line: the line after */
+				else
+					plain(p); /* a constant: no instruction */
+				done(p, k);
+			}
 			return;
 		case N_PAREN:
 			if (e->group.list.elems.n == 1) {
 				f->e = e->group.list.elems.v[0]; /* expr again */
 				return;
 			}
+			plain(p); /* icont: pushn1, for -1(e1, ...) */
 			call(p, 1, fseq(e->group.list.elems.v, (int)e->group.list.elems.n, fail, succ));
 			return;
 		case N_BLOCK: {
@@ -1480,9 +1611,13 @@ static void step(PComp *p) {
 				*f = fgenop(op_builtin("to"), nodes3(e->toby.x, e->toby.y, e->toby.z), 3, fail, succ);
 			else
 				*f = fgenop(op_builtin("to"), nodes2(e->toby.x, e->toby.y), 2, fail, succ);
+			f->loc = e->toby.to;
+			if (!e->toby.z) /* icont: push1 for the by, then toby */
+				f->pmask |= 1u << 31;
 			return;
 		case N_LISTLIT:
 			*f = foper(op_builtin("[...]"), e->group.list.elems.v, (int)nargs(&e->group.list), fail, succ);
+			f->loc = e->group.open;
 			return;
 		case N_INDEX: {
 			Frame x = frame(F_INDEX);
@@ -1494,6 +1629,7 @@ static void step(PComp *p) {
 			if (e->section.op->kind == T_COLON) {
 				*f = foper(op_builtin("[:]"), nodes3(e->section.x, e->section.lo, e->section.hi), 3, fail,
 					succ);
+				f->loc = e->section.op;
 				return;
 			}
 			Frame s = frame(F_SECTION);
@@ -1536,6 +1672,7 @@ static void step(PComp *p) {
 			return;
 		}
 		case N_NEXT:
+			plain(p); /* icont: unmarks, goto */
 			if (!p->loops) {
 				perrorf(p, e, "invalid context for next");
 				done(p, res3(fail, fail, null(p)));
@@ -1560,7 +1697,10 @@ static void step(PComp *p) {
 			list->group.close = e->call.close;
 			for (size_t i = 0; i < e->call.args.elems.n; i++) {
 				Node *cr = synth(N_CREATE);
-				cr->create.create = e->call.open;
+				/* icont's Pdcolist: the first at its expression's place,
+				 * the others at the comma before them */
+				Token *at = i == 0 ? iconloc(e->call.args.elems.v[0]) : e->call.args.seps.v[i - 1];
+				cr->create.create = at ? at : e->call.open;
 				cr->create.x = e->call.args.elems.v[i];
 				VPUSH(list->group.list.elems, cr);
 			}
@@ -1576,6 +1716,7 @@ static void step(PComp *p) {
 			Token *t = e->field.name;
 			Builtin *b = builtin_ref(BuiltinField, p->sf->syn->src + t->offset, t->len);
 			*f = foper(b, nodes1(e->field.x), 1, fail, succ);
+			f->loc = e->field.dot;
 			return;
 		}
 		default:
@@ -1608,6 +1749,8 @@ static void step(PComp *p) {
 			VPUSH(f->vs, r.v);
 			f->i++;
 			if (f->i == f->nes) {
+				if (f->pmask & (1u << 31))
+					plain(p);
 				bind(p, f->L[3], f->succ);
 				Res x = res3(f->L[2], f->L[0], NoOp);
 				x.vs = f->vs.v, x.nvs = (int)f->vs.n;
@@ -1615,6 +1758,8 @@ static void step(PComp *p) {
 				return;
 			}
 		}
+		if (f->i < 31 && (f->pmask & (1u << f->i)))
+			plain(p);
 		f->L[1] = newlabel(p);
 		call(p, 1, fexpr(f->es[f->i], f->L[0], f->L[1]));
 		return;
@@ -1637,10 +1782,12 @@ static void step(PComp *p) {
 	case F_STMTS:
 		if (f->st == 1) {
 			place(p, f->L[0]);
+			plain(p); /* icont: unmark */
 			f->i++;
 		}
 		if (f->i < f->nes) {
 			f->L[0] = newlabel(p);
+			plain(p); /* icont: mark */
 			call(p, 1, fstmt(f->es[f->i], f->L[0]));
 			return;
 		}
@@ -1663,6 +1810,7 @@ static void step(PComp *p) {
 			break;
 		case 1:
 			place(p, f->L[1]);
+			plain(p); /* icont: unmark */
 			f->i++;
 			break;
 		case 2:
@@ -1671,6 +1819,7 @@ static void step(PComp *p) {
 		}
 		if (f->i < f->nes - 1) {
 			f->L[1] = newlabel(p);
+			plain(p); /* icont: mark */
 			call(p, 1, fstmt(f->es[f->i], f->L[1]));
 			return;
 		}
@@ -1682,15 +1831,22 @@ static void step(PComp *p) {
 	case F_OPER:
 		if (f->st == 0) {
 			f->L[0] = newlabel(p);
-			call(p, 1, fseq(f->es, f->nes, f->fail, f->L[0]));
+			if (f->pmask & 1) /* icont: pnull first */
+				plain(p);
+			Frame s = fseq(f->es, f->nes, f->fail, f->L[0]);
+			s.pmask = f->pmask & ~1u;
+			call(p, 1, s);
 			return;
 		}
 		place(p, f->L[0]);
 		{
+			opline(p, f->loc);
+			size_t lo = p->code.n;
 			Operand t = temp(p);
 			in = instr(OpOper);
 			in.fn = f->b, in.dst = t, in.args = r.vs, in.nargs = r.nvs, in.l1 = f->succ, in.l2 = r.resume;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(r.start, r.resume, t));
 		}
 		return;
@@ -1699,11 +1855,16 @@ static void step(PComp *p) {
 	case F_GENOP:
 		if (f->st == 0) {
 			f->L[0] = newlabel(p);
-			call(p, 1, fseq(f->es, f->nes, f->fail, f->L[0]));
+			if (f->pmask & 1) /* icont: pnull first */
+				plain(p);
+			Frame s = fseq(f->es, f->nes, f->fail, f->L[0]);
+			s.pmask = f->pmask & ~1u;
+			call(p, 1, s);
 			return;
 		}
 		place(p, f->L[0]);
 		{
+			opline(p, f->loc);
 			Operand fn = constz(p->c, catname("op", f->b->name), builtinv(f->b));
 			Label res = callinstr(p, fn, r.vs, r.nvs, r.resume, f->succ);
 			done(p, res3(r.start, res, lasttemp(p, 2)));
@@ -1741,34 +1902,40 @@ static void step(PComp *p) {
 				: streq(op, "~") ? "u~" : NULL;
 			if (uop) {
 				*f = foper(op_builtin(uop), nodes1(e->unary.x), 1, fail, succ);
+				f->loc = e->unary.op;
 				return;
 			}
 			if (streq(op, "!") || streq(op, "=")) {
 				*f = fgenop(op_builtin(streq(op, "!") ? "u!" : "u="), nodes1(e->unary.x), 1, fail, succ);
+				f->loc = e->unary.op;
 				return;
 			}
 			if (streq(op, "/") || streq(op, "\\")) {
 				f->L[0] = newlabel(p);
+				plain(p); /* icont: pnull */
 				call(p, 1, fexpr(e->unary.x, fail, f->L[0]));
 				return;
 			}
 			if (streq(op, "not")) {
 				f->L[0] = newlabel(p);
+				plain(p); /* icont: mark */
 				call(p, 2, fexpr(e->unary.x, f->L[0], fail));
 				return;
 			}
 			if (streq(op, "@")) {
 				Frame a = frame(F_ACTIVATE);
-				a.x = NULL, a.y = e->unary.x, a.fail = fail, a.succ = succ;
+				a.x = NULL, a.y = e->unary.x, a.fail = fail, a.succ = succ, a.loc = e->unary.op;
 				*f = a;
 				return;
 			}
 			if (streq(op, "^") || streq(op, "?")) {
 				*f = foper(op_builtin(streq(op, "^") ? "u^" : "u?"), nodes1(e->unary.x), 1, fail, succ);
+				f->loc = e->unary.op;
 				return;
 			}
 			if (streq(op, ".")) {
 				f->L[0] = newlabel(p);
+				plain(p); /* icont: pnull */
 				call(p, 3, fexpr(e->unary.x, fail, f->L[0]));
 				return;
 			}
@@ -1779,6 +1946,10 @@ static void step(PComp *p) {
 			return;
 		}
 		place(p, f->L[0]);
+		if (f->st != 2) /* not has no line in icont: unmark, efail, pnull */
+			opline(p, e->unary.op);
+		else
+			plain(p);
 		switch (f->st) {
 		case 1: /* / or \ */
 			in = instr(OpIsNull);
@@ -1814,10 +1985,13 @@ static void step(PComp *p) {
 		if (f->st == 0) {
 			if (isbinaryop(op)) {
 				*f = foper(op_builtin(op), nodes2(X, Y), 2, fail, succ);
+				f->loc = e->binary.op;
 				return;
 			}
 			if (streq(op, "&")) {
-				call(p, 1, fseq(nodes2(X, Y), 2, fail, succ));
+				Frame s = fseq(nodes2(X, Y), 2, fail, succ);
+				s.pmask = 1u << 1; /* icont: pop between */
+				call(p, 1, s);
 				return;
 			}
 			if (streq(op, "|")) {
@@ -1828,19 +2002,19 @@ static void step(PComp *p) {
 			}
 			if (streq(op, "@")) {
 				Frame a = frame(F_ACTIVATE);
-				a.x = X, a.y = Y, a.fail = fail, a.succ = succ;
+				a.x = X, a.y = Y, a.fail = fail, a.succ = succ, a.loc = e->binary.op;
 				*f = a;
 				return;
 			}
 			if (streq(op, "\\")) {
 				Frame l = frame(F_LIMIT);
-				l.x = X, l.y = Y, l.fail = fail, l.succ = succ;
+				l.x = X, l.y = Y, l.fail = fail, l.succ = succ, l.loc = iconloc(X);
 				*f = l;
 				return;
 			}
 			if (streq(op, "?") || streq(op, "?:=")) {
 				Frame s = frame(F_SCAN);
-				s.x = X, s.y = Y, s.flag = streq(op, "?:="), s.fail = fail, s.succ = succ;
+				s.x = X, s.y = Y, s.flag = streq(op, "?:="), s.fail = fail, s.succ = succ, s.loc = e->binary.op;
 				*f = s;
 				return;
 			}
@@ -1852,21 +2026,31 @@ static void step(PComp *p) {
 			}
 			if (streq(op, ":=") || streq(op, ":=:") || streq(op, "!") || streq(op, "&:=") || aug) {
 				f->L[0] = newlabel(p);
-				call(p, 2, fseq(nodes2(X, Y), 2, fail, f->L[0]));
+				if (!streq(op, "!")) /* icont: pnull first, but not for application */
+					plain(p);
+				Frame s = fseq(nodes2(X, Y), 2, fail, f->L[0]);
+				if (aug)
+					s.pmask = 1u << 1; /* icont: dup between */
+				call(p, 2, s);
 				return;
 			}
 			if (streq(op, "@:=")) {
 				f->L[0] = newlabel(p), f->L[1] = newlabel(p);
-				call(p, 2, fseq(nodes2(X, Y), 2, fail, f->L[0]));
+				plain(p); /* icont: pnull first, sdup between */
+				Frame s = fseq(nodes2(X, Y), 2, fail, f->L[0]);
+				s.pmask = 1u << 1;
+				call(p, 2, s);
 				return;
 			}
 			if (streq(op, "<-")) {
 				f->L[0] = newlabel(p), f->L[2] = newlabel(p);
+				plain(p); /* icont: pnull first */
 				call(p, 2, fseq(nodes2(X, Y), 2, fail, f->L[0]));
 				return;
 			}
 			if (streq(op, "<->")) {
 				f->L[0] = newlabel(p), f->L[1] = newlabel(p), f->L[2] = newlabel(p), f->L[3] = newlabel(p);
+				plain(p); /* icont: pnull first */
 				call(p, 2, fseq(nodes2(X, Y), 2, fail, f->L[0]));
 				return;
 			}
@@ -1884,12 +2068,18 @@ static void step(PComp *p) {
 		Operand *vs = r.vs;
 		Label st = r.start, rs = r.resume;
 		place(p, f->L[0]);
+		if (!streq(op, "!")) /* icont gives application no line of its own */
+			opline(p, e->binary.op);
+		else
+			plain(p);
+		size_t lo = p->code.n; /* the operation's instructions, pending */
 		if (streq(op, ":=") || streq(op, "&:=")) {
 			/* x &:= y is x := (x & y), which is x := y with x
 			 * evaluated first. */
 			in = instr(OpAssign);
 			in.dst = vs[0], in.x = vs[1], in.l1 = succ, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, rs, vs[0]));
 			return;
 		}
@@ -1909,6 +2099,7 @@ static void step(PComp *p) {
 			in = instr(OpAssign);
 			in.dst = vs[1], in.x = t, in.args = ops1(vs[0]), in.nargs = 1, in.l1 = succ, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, rs, vs[0]));
 			return;
 		}
@@ -1918,7 +2109,9 @@ static void step(PComp *p) {
 			in = instr(OpCall);
 			in.fn = apply_builtin(), in.dst = t, in.x = vs[0], in.h = h.index, in.args = vs + 1, in.nargs = 1,
 			in.l1 = succ, in.l2 = rs;
+			size_t lo0 = p->code.n;
 			emit(p, in);
+			pending(p, lo0); /* the call, not the resume */
 			Label res = newlabel(p);
 			place(p, res);
 			in = instr(OpResume);
@@ -1934,9 +2127,12 @@ static void step(PComp *p) {
 			in.dst = t, in.x = vs[1], in.args = ops1(vs[0]), in.nargs = 1, in.l1 = f->L[1], in.l2 = rs;
 			emit(p, in);
 			place(p, f->L[1]);
+			plain(p); /* icont: coact, then asgn */
+			lo = p->code.n;
 			in = instr(OpAssign);
 			in.dst = vs[0], in.x = t, in.l1 = succ, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, rs, vs[0]));
 			return;
 		}
@@ -1954,6 +2150,7 @@ static void step(PComp *p) {
 			in = instr(OpAssign);
 			in.dst = vs[0], in.x = old, in.l1 = rs, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, f->L[2], vs[0]));
 			return;
 		}
@@ -1983,6 +2180,7 @@ static void step(PComp *p) {
 			in = instr(OpAssign);
 			in.dst = vs[1], in.x = oy, in.args = ops1(vs[0]), in.nargs = 1, in.l1 = rs, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, f->L[2], vs[0]));
 			return;
 		}
@@ -1995,9 +2193,12 @@ static void step(PComp *p) {
 			in.fn = op_builtin(base), in.dst = t, in.args = vs, in.nargs = 2, in.l1 = b, in.l2 = rs;
 			emit(p, in);
 			place(p, b);
+			plain(p); /* icont: the operator, then asgn */
+			lo = p->code.n;
 			in = instr(OpAssign);
 			in.dst = vs[0], in.x = t, in.l1 = succ, in.l2 = rs;
 			emit(p, in);
+			pending(p, lo);
 			done(p, res3(st, rs, vs[0]));
 		}
 		return;
@@ -2017,10 +2218,12 @@ static void step(PComp *p) {
 			in.dst = f->O[0], in.x = f->O[1];
 			emit(p, in);
 			jump(p, f->L[1]);
+			plain(p); /* icont: mark0 */
 			call(p, 1, fexpr(f->x, f->L[3], f->L[2]));
 			return;
 		}
 		bind(p, f->L[1], r.start);
+		plain(p); /* icont: chfail, esusp */
 		place(p, f->L[3]);
 		in = instr(OpIsNull);
 		in.x = f->O[0], in.l1 = f->fail, in.l2 = f->L[4];
@@ -2051,10 +2254,12 @@ static void step(PComp *p) {
 		case 0:
 			f->O[0] = temp(p), f->O[1] = temp(p);
 			f->L[0] = newlabel(p), f->L[1] = newlabel(p), f->L[2] = newlabel(p);
+			plain(p); /* icont: mark */
 			call(p, 1, fexpr(f->e->binary.x, f->L[0], f->L[1]));
 			return;
 		case 1:
 			f->R[0] = r;
+			plain(p); /* icont: esusp, goto */
 			call(p, 2, fexpr(f->e->binary.y, f->fail, f->L[2]));
 			return;
 		}
@@ -2082,11 +2287,13 @@ static void step(PComp *p) {
 			f->L[1] = f->fail;
 			if (!omitted(e->if_.alt)) /* icont: else {} is no else */
 				f->L[1] = newlabel(p);
+			plain(p); /* icont: mark */
 			call(p, 1, fexpr(e->if_.cond, f->L[1], f->L[0]));
 			return;
 		case 1:
 			f->R[0] = r;
 			f->L[2] = newlabel(p);
+			plain(p); /* icont: unmark */
 			call(p, 2, fexpr(e->if_.body, f->fail, f->L[2]));
 			return;
 		case 2:
@@ -2094,6 +2301,7 @@ static void step(PComp *p) {
 			produce(p, f->L[2], f->O[1], r.resume, f->O[0], r.v, f->succ);
 			if (!omitted(e->if_.alt)) {
 				f->L[3] = newlabel(p);
+				plain(p); /* icont: goto */
 				call(p, 3, fexpr(e->if_.alt, f->fail, f->L[3]));
 				return;
 			}
@@ -2188,6 +2396,7 @@ static void step(PComp *p) {
 		switch (f->st) {
 		case 0:
 			l = f->loop = pushloop(p, f->fail, f->succ);
+			plain(p); /* icont: mark, mark0 */
 			if (k == T_EVERY) {
 				l->incond = true;
 				f->L[0] = newlabel(p);
@@ -2219,18 +2428,22 @@ static void step(PComp *p) {
 			l->incond = false;
 			f->R[0] = r;
 			bind(p, l->next, r.resume);
+			plain(p); /* icont: pop, mark0 */
 			call(p, 2, fexpr(e->loop.body, r.resume, r.resume));
 			return;
 		case 2:
 			bind(p, f->L[0], r.start);
+			plain(p); /* icont: unmark, efail */
 			out = res3(f->R[0].start, l->resume, l->result);
 			break;
 		case 3: /* while, until: after the control expression */
 			bind(p, f->L[2], r.start);
+			plain(p); /* icont: unmark, efail, mark */
 			call(p, 4, fexpr(e->loop.body, f->L[1], f->L[1]));
 			return;
 		case 4:
 			bind(p, f->L[0], r.start);
+			plain(p); /* icont: unmark, goto */
 			out = res3(f->L[1], l->resume, l->result);
 			break;
 		default:
@@ -2259,12 +2472,14 @@ static void step(PComp *p) {
 			p->loops = p->loops->next;
 			while (nscans(p) > l->scans)
 				p->scans = p->scans->next;
+			plain(p); /* icont: unmark */
 			call(p, 1, fexpr(e->break_.x, l->fail, f->L[0]));
 			return;
 		}
 		Loop *l = f->loop;
 		restoreloopsscans(p, f);
 		place(p, f->L[0]);
+		plain(p); /* icont: goto */
 		in = instr(OpSetLabel);
 		in.dst = l->gate, in.l1 = r.resume;
 		emit(p, in);
@@ -2299,12 +2514,16 @@ static void step(PComp *p) {
 				return;
 			}
 			if (kw->kind == T_FAIL) {
+				opline(p, kw); /* icont: setloc, pfail; the line stands after */
 				Label l = failat(p, kw);
+				setline(p, kw);
+				plain(p);
 				done(p, res3(l, f->fail, null(p)));
 				return;
 			}
 			if (kw->kind == T_RETURN) {
 				f->L[0] = newlabel(p);
+				plain(p); /* icont: mark */
 				Label fl = failat(p, kw);
 				call(p, 1, fexpr(e->ret.x, fl, f->L[0]));
 				return;
@@ -2313,6 +2532,7 @@ static void step(PComp *p) {
 				f->loop = pushloop(p, f->fail, f->succ); /* as icont, a loop: every */
 				f->loop->incond = true;
 				f->L[0] = newlabel(p);
+				plain(p); /* icont: mark0 */
 				call(p, 2, fexpr(e->ret.x, f->fail, f->L[0]));
 				return;
 			}
@@ -2323,13 +2543,16 @@ static void step(PComp *p) {
 			place(p, f->L[0]);
 			for (ScanNode *n = p->scans; n; n = n->next)
 				scanswap(p, n->env);
-			setline(p, kw);
+			opline(p, kw); /* icont: setloc, pret, setloc, pfail */
 			in = instr(OpReturn);
 			in.x = r.v;
 			emit(p, in);
+			plain(p);
 			done(p, res3(r.start, f->fail, null(p)));
 			return;
 		case 2: /* suspend: after the value */
+			opline(p, kw); /* icont: setloc, psusp, pop, then the body */
+			plain(p);
 			bind(p, f->loop->next, r.resume); /* next resumes the value */
 			f->loop->incond = false;
 			f->R[0] = r;
@@ -2341,6 +2564,8 @@ static void step(PComp *p) {
 			break;
 		case 3:
 			f->R[1].start = r.start;
+			plain(p); /* icont: unmark, efail */
+			f->sline = p->line, f->sfile = p->file; /* the body's last line stands after */
 			break;
 		}
 		place(p, f->L[0]);
@@ -2354,6 +2579,9 @@ static void step(PComp *p) {
 		place(p, back);
 		reenter(p);
 		jump(p, f->R[1].start);
+		if (e->ret.body)
+			p->line = f->sline, p->file = f->sfile;
+		plain(p); /* icont: efail */
 		poploop(p, f->loop); /* exhausted, it fails; by break, break's results */
 		done(p, res3(f->R[0].start, f->loop->resume, f->loop->result));
 		return;
@@ -2371,9 +2599,11 @@ static void step(PComp *p) {
 		case 0:
 			f->O[0] = temp(p), f->O[1] = temp(p), f->O[2] = temp(p);
 			f->L[0] = newlabel(p);
+			plain(p); /* icont: mark0 */
 			call(p, 1, fexpr(e->case_.x, f->fail, f->L[0]));
 			return;
 		case 1:
+			plain(p); /* icont: eret */
 			f->R[0] = r;
 			place(p, f->L[0]);
 			in = instr(OpMove);
@@ -2388,17 +2618,20 @@ static void step(PComp *p) {
 			bind(p, f->L[1], r.start);
 			place(p, f->L[3]);
 			f->L[4] = newlabel(p);
+			opline(p, cls->v[f->i]->clause.colon); /* icont: setloc, eqv */
 			in = instr(OpOper);
 			Operand t = temp(p);
 			in.fn = op_builtin("==="), in.dst = t, in.args = ops2(f->O[2], r.v), in.nargs = 2,
 			in.l1 = f->L[4], in.l2 = r.resume;
 			emit(p, in);
+			plain(p); /* icont: unmark, pop */
 			/* body(cl) */
 			f->L[5] = newlabel(p);
 			call(p, 3, fexpr(cls->v[f->i]->clause.body, f->fail, f->L[5]));
 			return;
 		}
 		case 3: /* after a clause's body */
+			plain(p); /* icont: goto */
 			produce(p, f->L[5], f->O[1], r.resume, f->O[0], r.v, f->succ);
 			bind(p, f->L[4], r.start);
 			f->L[1] = f->L[2];
@@ -2418,15 +2651,18 @@ static void step(PComp *p) {
 				continue;
 			}
 			f->L[2] = newlabel(p), f->L[3] = newlabel(p);
+			plain(p); /* icont: mark, ccase */
 			call(p, 2, fexpr(cl->clause.label, f->L[2], f->L[3]));
 			return;
 		}
 		if (f->x) {
 			f->L[5] = newlabel(p);
+			plain(p); /* icont: pop */
 			call(p, 4, fexpr(f->x->clause.body, f->fail, f->L[5]));
 			return;
 		}
 		bind(p, f->L[1], f->fail);
+		plain(p); /* icont: efail */
 	caseend: {
 		Label rl = newlabel(p);
 		place(p, rl);
@@ -2449,17 +2685,20 @@ static void step(PComp *p) {
 			p->scans = NULL;
 			p->inco++;
 			f->L[0] = newlabel(p), f->L[1] = newlabel(p);
+			plain(p); /* icont: goto, pop, mark */
 			call(p, 1, fexpr(f->e->create.x, f->L[1], f->L[0]));
 			return;
 		}
 		p->inco--;
 		restoreloopsscans(p, f);
 		place(p, f->L[0]);
+		opline(p, f->e->create.create); /* icont: setloc, coret, after the body */
 		in = instr(OpCoRet);
 		in.x = r.v, in.l1 = r.resume;
 		emit(p, in);
 		place(p, f->L[1]);
 		emit(p, instr(OpCoFail));
+		plain(p); /* icont: efail, cofail, goto, create */
 		{
 			Label s = newlabel(p);
 			place(p, s);
@@ -2479,13 +2718,17 @@ static void step(PComp *p) {
 			f->L[0] = newlabel(p);
 			if (f->x)
 				call(p, 1, fseq(nodes2(f->x, f->y), 2, f->fail, f->L[0]));
-			else
+			else {
+				plain(p); /* icont: pnull, the &null @c transmits */
 				call(p, 1, fseq(nodes1(f->y), 1, f->fail, f->L[0]));
+			}
 			return;
 		}
 		place(p, f->L[0]);
 		{
 			Operand t = temp(p);
+			/* its trace reports its own line (iconx: ipc - 1): not pending */
+			opline(p, f->loc);
 			in = instr(OpActivate);
 			in.dst = t, in.x = r.vs[r.nvs - 1], in.l1 = f->succ, in.l2 = r.resume;
 			if (f->x)
@@ -2504,6 +2747,8 @@ static void step(PComp *p) {
 	case F_SCAN:
 		if (f->st == 0) {
 			f->L[0] = newlabel(p);
+			if (f->flag)
+				plain(p); /* icont: pnull */
 			call(p, 1, fexpr(f->x, f->fail, f->L[0]));
 			return;
 		}
@@ -2512,9 +2757,14 @@ static void step(PComp *p) {
 			f->O[0] = temp(p);
 			f->L[1] = newlabel(p), f->L[2] = newlabel(p), f->L[3] = newlabel(p);
 			place(p, f->L[0]);
+			if (f->flag)
+				plain(p); /* icont: sdup */
+			opline(p, f->loc); /* icont: setloc, bscan */
+			size_t lo = p->code.n;
 			in = instr(OpScanEnter);
 			in.dst = f->O[0], in.x = r.v, in.l2 = r.resume;
 			emit(p, in);
+			pending(p, lo);
 			pushscan(p, f->O[0]);
 			call(p, 2, fenter(fexpr(f->y, f->L[2], f->L[1])));
 			return;
@@ -2522,10 +2772,13 @@ static void step(PComp *p) {
 		p->scans = p->scans->next;
 		/* y succeeded: back to the outer environment. */
 		place(p, f->L[1]);
+		opline(p, f->loc); /* icont: setloc, escan */
 		scanswap(p, f->O[0]);
 		{
 			Operand v = r.v;
 			if (f->flag) {
+				plain(p); /* icont: escan, then asgn */
+				size_t lo = p->code.n;
 				Operand t = temp(p);
 				in = instr(OpMove);
 				in.dst = t, in.x = r.v;
@@ -2533,6 +2786,7 @@ static void step(PComp *p) {
 				in = instr(OpAssign);
 				in.dst = f->R[0].v, in.x = t, in.l1 = f->succ, in.l2 = f->L[3];
 				emit(p, in);
+				pending(p, lo);
 				v = f->R[0].v;
 			} else
 				jump(p, f->succ);
@@ -2565,9 +2819,12 @@ static void step(PComp *p) {
 			f->L[1] = newlabel(p), f->L[2] = newlabel(p), f->L[3] = newlabel(p);
 			place(p, f->L[0]);
 			in = instr(OpOper);
+			opline(p, f->loc); /* icont: setloc, limit */
+			size_t lo = p->code.n;
 			in.fn = op_builtin("limit"), in.dst = f->O[0], in.args = ops1(r.v), in.nargs = 1, in.l1 = f->L[1],
 			in.l2 = r.resume;
 			emit(p, in);
+			pending(p, lo);
 			place(p, f->L[1]);
 			in = instr(OpMove);
 			in.dst = f->O[1], in.x = intconst(p->c, 0);
@@ -2577,6 +2834,7 @@ static void step(PComp *p) {
 		}
 		/* e produced a result: count it. */
 		place(p, f->L[2]);
+		plain(p); /* icont: lsusp */
 		in = instr(OpOper);
 		in.fn = op_builtin("+"), in.dst = f->O[1];
 		{
@@ -2605,18 +2863,23 @@ static void step(PComp *p) {
 				n = 1;
 			}
 			f->L[0] = newlabel(p);
+			plain(p); /* icont: pnull */
 			call(p, 1, fseq(prepend(e->index.x, subs, n), (int)n + 1, f->fail, f->L[0]));
 			return;
 		}
 		place(p, f->L[0]);
+
 		Operand x = r.vs[0];
 		for (int i = 1; i < r.nvs; i++) {
 			Operand t = temp(p);
 			Label next = newlabel(p);
+			opline(p, e->index.lbrack); /* icont: setloc, subsc, for each */
+			size_t lo = p->code.n;
 			in = instr(OpOper);
 			in.fn = op_builtin("[]"), in.dst = t, in.args = ops2(x, r.vs[i]), in.nargs = 2, in.l1 = next,
 			in.l2 = r.resume;
 			emit(p, in);
+			pending(p, lo);
 			place(p, next);
 			x = t;
 		}
@@ -2631,22 +2894,31 @@ static void step(PComp *p) {
 		Node *e = f->e;
 		if (f->st == 0) {
 			f->L[0] = newlabel(p), f->L[1] = newlabel(p);
-			call(p, 1, fseq(nodes3(e->section.x, e->section.lo, e->section.hi), 3, f->fail, f->L[0]));
+			plain(p); /* icont: pnull; dup between lo and hi */
+			Frame s = fseq(nodes3(e->section.x, e->section.lo, e->section.hi), 3, f->fail, f->L[0]);
+			s.pmask = 1u << 2;
+			call(p, 1, s);
 			return;
 		}
 		place(p, f->L[0]);
+		opline(p, e->section.op); /* icont: setloc, plus or minus */
+		size_t lo = p->code.n;
 		Operand hi = temp(p);
 		in = instr(OpOper);
 		in.fn = op_builtin(e->section.op->kind == T_MCOLON ? "-" : "+"), in.dst = hi,
 		in.args = ops2(r.vs[1], r.vs[2]), in.nargs = 2, in.l1 = f->L[1], in.l2 = r.resume;
 		emit(p, in);
+		pending(p, lo);
 		place(p, f->L[1]);
+		opline(p, e->section.op); /* icont: setloc, sect */
+		lo = p->code.n;
 		Operand t = temp(p);
 		in = instr(OpOper);
 		Operand *a3 = xmalloc(3 * sizeof *a3);
 		a3[0] = r.vs[0], a3[1] = r.vs[1], a3[2] = hi;
 		in.fn = op_builtin("[:]"), in.dst = t, in.args = a3, in.nargs = 3, in.l1 = f->succ, in.l2 = r.resume;
 		emit(p, in);
+		pending(p, lo);
 		done(p, res3(r.start, r.resume, t));
 		return;
 	}
@@ -2661,7 +2933,7 @@ static void step(PComp *p) {
 			return;
 		}
 		place(p, f->L[0]);
-		setline(p, e->call.open); /* the call's line, for &trace */
+		opline(p, e->call.open); /* icont: setloc, invoke; callinstr makes it pending */
 		Label res = callinstr(p, r.vs[0], r.vs + 1, r.nvs - 1, r.resume, f->succ);
 		done(p, res3(r.start, res, lasttemp(p, 2)));
 		return;
@@ -2716,6 +2988,7 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 	proc->file = "";
 	p->proc = proc;
 	setline(p, d->proc.name);
+	p->pendlo = 0, p->pendhi = -1;
 	proc->file = p->file;
 
 	/* Parameters first, then the other locals in name order; statics
@@ -2772,14 +3045,16 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 		Instr in = instr(OpOnce);
 		in.x.kind = GlobalOp, in.x.index = flag, in.l1 = after;
 		emit(p, in);
+		plain(p); /* icont: mark */
 		run(p, fstmt(d->proc.initial->initial.x, after));
+		plain(p); /* icont: unmark */
 		place(p, after);
 	}
 	Frame body = frame(F_STMTS);
 	body.es = d->proc.body.elems.v, body.nes = (int)d->proc.body.elems.n, body.succ = p->pfail;
 	run(p, body);
 	place(p, p->pfail);
-	setline(p, d->proc.end); /* falling off the end fails at "end", for &trace */
+	opline(p, d->proc.end); /* icont: pnull, setloc, pfail: falling off the end fails at "end" */
 	emit(p, instr(OpFail));
 
 	proc->code = link(p);

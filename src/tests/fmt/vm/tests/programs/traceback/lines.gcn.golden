@@ -1,0 +1,40 @@
+#STDERR
+# Lines as iconx reports them: a call, an error and &line take the
+# line after the operation when the next marked line follows at once
+# (design/syntax.md, "Lines").
+record r(a, b)
+procedure main()
+   local x, y, s
+   &trace := -1
+   x := f(1) ||
+      f(2)
+   write(&line,
+      &line)
+   every y := f(3) |
+      f(4) do
+      f(5)
+   s := "ab" ?
+      (move(1) ||
+      f(6))
+   x := r(1, 2)
+   y := x.
+      a +
+      f(7)
+   case f(8) of {
+      1: f(9)
+      8:
+         f(10)
+   }
+   x := 1
+   x +:=
+      f(11)
+   every f(12 to
+      13)
+   y := "abc"[
+      2+:
+      "a"]
+end
+procedure f(x)
+   return x
+end
+status 0

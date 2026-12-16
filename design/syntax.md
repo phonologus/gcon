@@ -206,3 +206,43 @@ next)` ends after 2; `if next then 1 else 2` is 2). In a body, and in
 the control expression of `while` and `until`, `next` goes on to the
 loop's next value or test. Found by icon-tests' `jcon/nextctl`
 (2026-12-16); gcon's tests `vm/tests/programs/nextloop`.
+
+## Lines (`tcode.c`, `setloc`; iconx's `findline`)
+
+icont marks a line (`setloc`: ucode's `line` and `colm`) only before
+certain operations, at a token of their own: an operator's token
+(unary, binary, augmented, `to`, the section's `:`, `+:` or `-:`), a
+call's `(`, a subscript's `[`, a list's `[`, a field's `.`, a
+keyword's `&`, a case clause's `:` (its `===`), `create` (before
+`coret`, after the body), limitation (the left operand's location,
+after the count), scanning (the `?`, before `bscan` and before
+`escan`), `return` (before `pret` and before `pfail`), `fail`,
+`suspend` (after e1, before `psusp`), and `end` (before the final
+`pfail`). Identifiers, literals, `!` (application), `|`, `&`, `not`,
+`if` and the loops have none. A node's location is the grammar's
+(`tgrammar.c`'s `treeN(..., loc, ...)`): unary `not`, `|`, `||`, `|||`
+and limitation take the operand's; a parenthesis of one expression the
+expression's, of several the `(`; a block of several its last `;`. The
+line table has an entry per mark, at its pc.
+
+iconx reports a call (`&trace`), an error ("Line N"), a traceback's
+"from line" and `&line` at the ipc after the instruction: the line of
+the mark that comes straight after it, if one does (no other op
+between), and else the instruction's own. So `write(&line,` / `&line)`
+on lines 11 and 12 writes 12 then 11: the first `&line` takes the second
+one's mark, the second the call's `(`. Returns, failures,
+suspensions and co-expression traces use ipc - 1, the instruction's
+own line; "resumed" is the line of the instruction that failed (iconx
+traces before restoring the ipc).
+
+Gcon keeps an instruction's line in the instruction. The compiler
+(`src/compile.c`) follows icont: `opline(t)` is `setloc` (the line
+becomes t's), `pending(lo)` marks the operation's instructions just
+emitted, and `plain` is any other op icont emits between (`var`,
+`pnull`, `mark`, `unmark`, `pop`, ...). An `opline` that comes while
+an operation is still pending gives it the new line, as iconx's ipc
+after it would find. Checked against iconx by icon-tests' `messages`,
+icon/tests/general traced (`TRACE=-1`), and
+`vm/tests/programs/traceback/lines` (2026-12-16).
+Open: a "resumed" trace's line, which is dynamic (the failing
+instruction's), is not yet iconx's.

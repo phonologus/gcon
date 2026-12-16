@@ -1,0 +1,34 @@
+lines.gcn    :    9  | f(1)
+lines.gcn    :   38  | f returned 1
+lines.gcn    :    9  | f(2)
+lines.gcn    :   38  | f returned 2
+lines.gcn    :   13  | f(3)
+lines.gcn    :   38  | f returned 3
+lines.gcn    :   15  | f(5)
+lines.gcn    :   38  | f returned 5
+lines.gcn    :   13  | f(4)
+lines.gcn    :   38  | f returned 4
+lines.gcn    :   15  | f(5)
+lines.gcn    :   38  | f returned 5
+lines.gcn    :   17  | f(6)
+lines.gcn    :   38  | f returned 6
+lines.gcn    :   21  | f(7)
+lines.gcn    :   38  | f returned 7
+lines.gcn    :   23  | f(8)
+lines.gcn    :   38  | f returned 8
+lines.gcn    :   26  | f(10)
+lines.gcn    :   38  | f returned 10
+lines.gcn    :   29  | f(11)
+lines.gcn    :   38  | f returned 11
+lines.gcn    :   31  | f(12)
+lines.gcn    :   38  | f returned 12
+lines.gcn    :   31  | f(13)
+lines.gcn    :   38  | f returned 13
+
+Run-time error 102
+File lines.gcn; Line 34
+numeric expected
+offending value: "a"
+Traceback:
+main()
+{2 + "a"} from line 34 in lines.gcn
