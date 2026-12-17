@@ -131,7 +131,7 @@ and `()` that vanish"):
   - `"\8"` is `"8"` and `"\9"` is `"9"`;
   - each capital letter stands for itself (`"\N"` is `"N"`).
 
-  Status: proposed.
+  Ruled (Sean, 2026-12-17), as proposed. Status: ruled.
 
 ## Where the book is silent: icont kept
 

@@ -5260,7 +5260,8 @@ loses an icont they rely on.
    - R2: `()` and `{}` are expressions, `&null` everywhere: ruled
      (Sean, 2026-12-17), failure considered and set aside; the
      sharpest consequence, `{}(...)`, is error 106.
-   - R3: escapes the book does not list (`\8`, `\9`, the capitals).
+   - R3: escapes the book does not list (`\8`, `\9`, the capitals):
+     ruled (Sean, 2026-12-17), each the character itself.
 4. *vet warns* on every construct a ruling covers, in both builds,
    naming both meanings. For example: "`[()]`: icont makes it `[]`,
    the book a list of one `&null`". This helps anyone whose code must
