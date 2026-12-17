@@ -73,9 +73,9 @@ A ruling that needs reading between the lines says so.
   - Chapter 4 defines the notation, and Appendix D's "between i1 and
     i1 + i2" is its shorthand. icont contradicts Chapter 4 in exactly
     the cases where the arithmetic crosses an end.
-  - Informed opinion: Jcon's authors judged icont's behaviour
-    "arguably an implementation error" in 1998 (below), and Todd
-    holds the same. Overruling that would need a compelling reason,
+  - Informed opinion: Jcon's authors, Gregg Townsend and Todd
+    Proebsting, judged icont's behaviour "arguably an implementation
+    error" in 1998 (below), and Todd holds the same today. Overruling that would need a compelling reason,
     and there is none: no real program reaches the case (measured,
     below).
 
@@ -86,8 +86,7 @@ A ruling that needs reading between the lines says so.
   compiler emits its own operation for `+:` and `-:` (the survey build
   showed how), gicon's compiler the present `[:]`.
 - **History**: Jcon has failed these sections since 1998 (`81ed7e5`,
-  by "gmt", presumably Gregg Townsend of Arizona's Icon project: not
-  confirmed). Its `doc/diffs.md`: "Version 9 of Icon allows
+  by "gmt", Gregg Townsend; Jcon is his and Todd Proebsting's). Its `doc/diffs.md`: "Version 9 of Icon allows
   wrap-around subscripting of strings and lists, for example
   `s[-3+:5]`. This is arguably an implementation error, and such
   expressions fail in Jcon." Arizona's own `tests/general/substring.icn`
