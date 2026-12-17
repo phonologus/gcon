@@ -29,6 +29,12 @@ A ruling that needs reading between the lines says so.
   substring of x1 between i1 and i1 + i2 ... In either case, i1 and i2
   may be nonpositive. In either case, the subscripting operation fails
   if a subscript is out of range." `x1[i1-:i2]` has the same words.
+  Chapter 4, pp. 57-58, where the book defines the notation rather
+  than listing it: "Range specifications also can be given by a
+  position and an offset from that position. The range specification
+  i+:j specifies a substring starting at i of length j. The offset can
+  be negative: i-:j specifies a substring starting at i but consisting
+  of the j characters to the left of i, rather than to the right."
 - **icont**: does the arithmetic before converting `i1` to a position:
   - `"abc"[-3+:5]` is `"abc"[-3:2]`, which is `"a"`;
   - `"abc"[2-:3]` is `"abc"[2:-1]`, which is `"b"`;
@@ -41,14 +47,44 @@ A ruling that needs reading between the lines says so.
   nonpositive `i1`, is icont's arithmetic. The ruling rests on "fails
   if a subscript is out of range" and on "may be nonpositive" meaning
   a position counted from the right, not a number added to.
-- **Ruling (Sean, 2026-12-17)**: icont's, which here is the book's.
-  The `5` is not a subscript but a difference between subscripts. It
-  is applied to the subscript as written, `-3`, which is in range.
-  The result, `2`, is in range too. So both subscripts are in range,
-  and nothing fails. gcon and gicon alike give `"a"` and `"b"`, and
-  both fail Todd's two checks, as icont does. This is a difference of
-  reading, to raise with the list, not a departure from the book.
-  Status: ruled; nothing to build.
+- **What icont gives**, against Chapter 4's words, for `s := "abc"`:
+
+  | Expression | Chapter 4 | icont |
+  |---|---|---|
+  | `s[0+:1]` | 1 character starting at the end: fails | `"abc"` |
+  | `s[-1+:2]` | 2 characters starting at the last: fails | `"ab"` |
+  | `s[3-:3]` | 3 characters to the left of position 3: fails | `"c"` |
+  | `s[-3+:5]` | 5 characters from the start: fails | `"a"` |
+
+  A nonpositive subscript is a notation for counting from the right.
+  Where icont's arithmetic crosses zero, the count switches ends, and
+  the section is neither "of length j" nor "the j characters to the
+  left".
+- **First ruling (Sean, 2026-12-17, morning), since reversed**:
+  icont's. The `5` is not a subscript but a difference between
+  subscripts, applied to the subscript as written (`-3`, in range),
+  giving `2`, also in range, so nothing is out of range. That is the
+  literal reading of Appendix D's "between i1 and i1 + i2", and the
+  case for icont: `s[i+:j]` is exactly `s[i:i+j]`, as icont compiles
+  it, and has been for 30 years.
+- **Ruling (Sean, 2026-12-17)**: the book's reading. `i1` is converted
+  to a position first; the section runs `i2` from there and fails if
+  it runs past either end. Two reasons:
+  - Chapter 4 defines the notation, and Appendix D's "between i1 and
+    i1 + i2" is its shorthand. icont contradicts Chapter 4 in exactly
+    the cases where the arithmetic crosses an end.
+  - Informed opinion: Jcon's authors judged icont's behaviour
+    "arguably an implementation error" in 1998 (below), and Todd
+    holds the same. Overruling that would need a compelling reason,
+    and there is none: no real program reaches the case (measured,
+    below).
+
+  gicon keeps icont's behaviour. The reference (`doc/ref`, `gicon/doc/ref`,
+  operators, `x1[i1+:i2]` and `x1[i1-:i2]`) now quotes Chapter 4, and
+  notes icont's behaviour under "Icon 9.5:".
+  Status: ruled; to build. The only ruling with work in gcon-vm: the
+  compiler emits its own operation for `+:` and `-:` (the survey build
+  showed how), gicon's compiler the present `[:]`.
 - **History**: Jcon has failed these sections since 1998 (`81ed7e5`,
   by "gmt", presumably Gregg Townsend of Arizona's Icon project: not
   confirmed). Its `doc/diffs.md`: "Version 9 of Icon allows
@@ -188,8 +224,8 @@ and `()` that vanish"):
 Todd's suite added 57 checks from our list (2630f73, 334 in all).
 gcon fails 10 of them, icont 13:
 - **R1**: `section.string.plus-past-end` and `minus-before-start`,
-  class required. Both gcon and icont fail them; ruled a difference
-  of reading.
+  class required. Both gcon and icont fail them today; R1, as
+  ruled, passes them.
 - **R2**: `empty.paren-in-list`, `paren-argument`, `brace-else` and
   `brace-invoked`, class sensible (his class for what the documents do
   not settle, where icont does something odd). Each expects what R2
@@ -198,7 +234,8 @@ gcon fails 10 of them, icont 13:
 - **R4**: `syntax.end-after-expression`, class required.
 - **icont alone**: `bits.large.*`, where Gcon is already correct.
 
-When R2 to R4 are built, gcon fails only R1's two.
+When R1 to R4 are built, gcon passes every one of them; gicon fails
+the 10 as icont does (not the `bits.large.*` three).
 
 ## Where the book is silent: icont kept
 

@@ -603,12 +603,16 @@ If x1 is a list, x1\[i1+:i2] produces a list consisting of the values of x1 in t
 
 In either case, i1 and i2 may be nonpositive.
 
+That is, in the words of the book's Chapter 4, "The range specification i+:j specifies a substring starting at i of length j": i1 is the position the section starts at, and i2 is how many characters (or values) it takes from there. For example, line\[1+:60] is the first 60 characters of line, and line\[-1+:1] is its last character.
+
 In either case, the subscripting operation fails if a subscript is out of range.
 
 | Errors | |
 |---|---|
 | 101 | i1 or i2 not integer |
 | 114 | x1 not string or list |
+
+**Icon 9.5:** icont adds i2 to i1 as written, before converting either to a position, so a section that would run past an end is counted from the other end instead: "abc"\[-3+:5] is "abc"\[-3:2], which is "a", and "abc"\[0+:1] is all of "abc". The book's reading fails in both cases, since each runs past the end of the string.
 
 **See also:** x1\[x2], x\[i1:i2], and x\[i1-:i2]
 
@@ -624,12 +628,16 @@ If x1 is a list, x1\[i1-:i2] produces a list consisting of the values of x1 in t
 
 In either case, i1 and i2 may be nonpositive.
 
+That is, in the words of the book's Chapter 4, "i-:j specifies a substring starting at i but consisting of the j characters to the left of i, rather than to the right". For example, line\[61-:60] is the first 60 characters of line, as line\[1+:60] is.
+
 In either case, the subscripting operation fails if a subscript is out of range.
 
 | Errors | |
 |---|---|
 | 101 | i1 or i2 not integer |
 | 114 | x1 not string or list |
+
+**Icon 9.5:** icont subtracts i2 from i1 as written, before converting either to a position, so a section that would run past the start is counted from the other end instead: "abc"\[2-:3] is "abc"\[2:-1], which is "b". The book's reading fails, since the section runs before the start of the string.
 
 **See also:** x1\[x2], x\[i1:i2], and x\[i1+:i2]
 

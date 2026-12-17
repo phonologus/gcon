@@ -5255,13 +5255,15 @@ loses an icont they rely on.
    status (proposed, ruled, built with its test). That list is the
    testbed's product. To start it:
    - R1: sections that run off the end (`"abc"[-3+:5]`): ruled
-     (Sean, 2026-12-17) as icont, which is the book read as Sean
-     reads it: `+:` adds a difference to a subscript in range.
+     (Sean, 2026-12-17) as the book reads, Chapter 4: "starting at i
+     of length j"; a section past an end fails (first ruled as icont).
    - R2: `()` and `{}` are expressions, `&null` everywhere: ruled
      (Sean, 2026-12-17), failure considered and set aside; the
      sharpest consequence, `{}(...)`, is error 106.
    - R3: escapes the book does not list (`\8`, `\9`, the capitals):
      ruled (Sean, 2026-12-17), each the character itself.
+   - R4: `end` after an expression on one line, which the grammar
+     allows and icont refuses: ruled (Sean, 2026-12-17), accepted.
 4. *vet warns* on every construct a ruling covers, in both builds,
    naming both meanings. For example: "`[()]`: icont makes it `[]`,
    the book a list of one `&null`". This helps anyone whose code must
@@ -5276,10 +5278,12 @@ How it would be built, sketched only:
 - R2 and R3 live in the front end, so the build decides them: the
   `omitted` rule in `src/compile.c`, and the escape table in
   `src/lit.c`, under `GCON_ICON`.
-- R1 needs nothing: icont's sections are the ruling (`book.md`).
+- R1 lives in gcon-vm, which both builds share: the compiler emits
+  its own operation for `+:` and `-:` in gcon, the present `[:]` in
+  gicon (the survey build showed how). No test at run time.
 - Tests: gicon's recordings stay iconx's. gcon gets the book's runs
-  for the ruled constructs. Under icon-tests, gcon fails the same
-  two section checks as icont, by R1, a difference of reading.
+  for the ruled constructs, and passes all of icon-tests'
+  conformance checks; gicon fails what icont fails.
 
 A minor version, since it changes meaning, though only in corners. In
 public, the framing is the testbed and nothing more (Sean): the
