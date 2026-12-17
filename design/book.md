@@ -49,6 +49,33 @@ A ruling that needs reading between the lines says so.
   both fail Todd's two checks, as icont does. This is a difference of
   reading, to raise with the list, not a departure from the book.
   Status: ruled; nothing to build.
+- **History**: Jcon has failed these sections since 1998 (`81ed7e5`,
+  by "gmt", presumably Gregg Townsend of Arizona's Icon project: not
+  confirmed). Its `doc/diffs.md`: "Version 9 of Icon allows
+  wrap-around subscripting of strings and lists, for example
+  `s[-3+:5]`. This is arguably an implementation error, and such
+  expressions fail in Jcon." Arizona's own `tests/general/substring.icn`
+  records icont's sections. Its comment "#some SHOULD fail" is true
+  under either reading, so it settles nothing.
+- **Measured (2026-12-17)**: a survey build (in scratch, never
+  committed) logged each `+:` or `-:` section where the two readings
+  differ. The corpora that ran on it were:
+  - Arizona's `tests/general` and IPL programs (`expected.sh`,
+    `conformance.sh`);
+  - gcon's `vm/tests/programs`, `bmark.sh` and `shootout.sh`;
+  - icon-tests' correctness, messages and performance programs;
+  - troff in Gcon's whole suite (555 lines with sections, thousands of
+    pages set);
+  - `self/`'s workload.
+
+  Only tests written to probe this behaviour differ:
+  - `tests/general/substring.icn` (and its copies in Jcon and
+    icon-tests), cases F and G;
+  - Jcon's `lists.icn` (`x[-3+:6]`, `x[3-:6]`, "# should fail");
+  - Todd's two checks.
+
+  No program that does real work reaches the case, under either
+  reading.
 
 ## R2. `()` and `{}` are expressions
 
@@ -132,6 +159,46 @@ and `()` that vanish"):
   - each capital letter stands for itself (`"\N"` is `"N"`).
 
   Ruled (Sean, 2026-12-17), as proposed. Status: ruled.
+
+## R4. `end` after an expression on the same line
+
+`procedure main(); write("hi") end`, all on one line.
+
+- **Book**: Appendix A, pp. 248-249 and 256:
+  - procedure-declaration: `header locals`<sub>opt</sub>
+    `initial-clause`<sub>opt</sub> `expression-sequence`<sub>opt</sub>
+    `end`, with no separator before `end`;
+  - expression-sequence: `expression`<sub>opt</sub>, or
+    `expression`<sub>opt</sub> `; expression-sequence`;
+  - p. 256: a semicolon is inserted "at the end of a line if an
+    expression ends on that line and the next line begins with
+    another expression". `end` does not begin an expression, so no
+    semicolon is needed or inserted.
+- **icont**: refuses the program ("missing semicolon or operator").
+  Its grammar makes a procedure body `{ nexpr ; }`, so the last
+  expression needs a `;`, or a line break, which inserts one
+  (`design/syntax.md`, "Statement separators").
+- **Proposed**: accept it, as the grammar does. Gcon would accept more
+  programs than icont, and change none that icont accepts. Todd's
+  `syntax.end-after-expression` (required) checks it. Status:
+  proposed (found by icon-tests, 2026-12-17).
+
+## How icon-tests classes these (2026-12-17)
+
+Todd's suite added 57 checks from our list (2630f73, 334 in all).
+gcon fails 10 of them, icont 13:
+- **R1**: `section.string.plus-past-end` and `minus-before-start`,
+  class required. Both gcon and icont fail them; ruled a difference
+  of reading.
+- **R2**: `empty.paren-in-list`, `paren-argument`, `brace-else` and
+  `brace-invoked`, class sensible (his class for what the documents do
+  not settle, where icont does something odd). Each expects what R2
+  rules.
+- **R3**: `escape.eight-nine`, `capitals` and `cset`, class required.
+- **R4**: `syntax.end-after-expression`, class required.
+- **icont alone**: `bits.large.*`, where Gcon is already correct.
+
+When R2 to R4 are built, gcon fails only R1's two.
 
 ## Where the book is silent: icont kept
 

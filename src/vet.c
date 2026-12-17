@@ -74,6 +74,88 @@ static void report(Vet *v, Token *t, char *msg) {
 	VPUSH(*v->out, f);
 }
 
+/* vanishes reports e, () or {} written where icont takes it for an
+ * omitted expression (syn_omitted), with what icont makes of it and what
+ * the Icon book does (design/book.md, R2: () and {} are expressions,
+ * &null). Its span is e's outer brackets. */
+static void vanishes(Vet *v, const Node *e, const char *msg) {
+	Token *a = e->group.open, *b = e->group.close ? e->group.close : a;
+	if (!a)
+		return;
+	VetFinding f = {v->info->file, a->offset, b->offset + b->len, xstrndup(msg, strlen(msg)), true, false}; /* a warning */
+	VPUSH(*v->out, f);
+}
+
+/* bookforms reports the four forms in which icont makes () or {}
+ * vanish. */
+static void bookforms(Vet *v, Node *n) {
+	switch (n->kind) {
+	case N_LISTLIT:
+		if (n->group.list.elems.n == 1 && n->group.list.elems.v[0] && syn_omitted(n->group.list.elems.v[0]))
+			vanishes(v, n->group.list.elems.v[0],
+				"() or {} as a list's only element: icont makes the list [], the Icon book a list of one &null");
+		break;
+	case N_CALL:
+		if (n->call.fun && syn_omitted(n->call.fun))
+			vanishes(v, n->call.fun,
+				n->call.args.elems.n ? "() or {} invoked: icont makes {}(e1, ..., en) (e1, ..., en), the Icon book invokes &null: run-time error 106"
+						     : "() or {} invoked: icont makes {}() fail, the Icon book invokes &null: run-time error 106");
+		if (n->call.args.elems.n == 1 && n->call.args.elems.v[0] && syn_omitted(n->call.args.elems.v[0]))
+			vanishes(v, n->call.args.elems.v[0],
+				"() or {} as the only argument: icont passes no argument, the Icon book one, &null");
+		break;
+	case N_IF:
+		if (n->if_.alt && syn_omitted(n->if_.alt))
+			vanishes(v, n->if_.alt,
+				"else () or else {}: icont takes it for no else clause, so the if fails when its condition fails; the Icon book gives &null");
+		break;
+	default:
+		break;
+	}
+}
+
+/* bookescapes reports, once a literal, an escape that icont reads as its
+ * escape table has it and the Icon book does not list (design/book.md,
+ * R3): \8 and \9, which icont makes the characters 8 and 9, and the
+ * capitals \B \D \E \F \L \N \R \T \V, which it makes the lower case
+ * escapes. The book: the backslash is ignored. */
+static void bookescapes(Vet *v) {
+	static const char caps[] = "BDEFLNRTV";
+	static const char *const what[] = {"a backspace", "a delete", "an escape", "a formfeed", "a linefeed",
+		"a newline", "a return", "a tab", "a vertical tab"};
+	for (size_t i = 0; i < v->syn->toks.n; i++) {
+		Token *t = &v->syn->toks.v[i];
+		if (t->implicit || (t->kind != T_STRINGLIT && t->kind != T_CSETLIT) || ttext(v, t)[0] == '$')
+			continue;
+		const char *s = ttext(v, t);
+		const char *kind = t->kind == T_STRINGLIT ? "string" : "cset";
+		for (size_t j = 1; j + 1 < t->len; j++) {
+			if (s[j] != '\\')
+				continue;
+			char c = s[++j];
+			const char *cap = strchr(caps, c);
+			Buf m = {0};
+			if (c == '8' || c == '9')
+				bufprintf(&m, "\\%c in a %s: icont makes it the character \\x0%c, the Icon book the digit %c", c, kind, c, c);
+			else if (c && cap)
+				bufprintf(&m, "\\%c in a %s: icont makes it %s, as \\%c, the Icon book the letter %c", c, kind,
+					what[cap - caps], c + ('a' - 'A'), c);
+			else if (c >= '0' && c <= '7') { /* octal: up to three digits */
+				for (int k = 1; k < 3 && j + 1 < t->len - 1 && s[j + 1] >= '0' && s[j + 1] <= '7'; k++)
+					j++;
+				continue;
+			} else if (c == '^') { /* a control escape: the next character is its */
+				j++;
+				continue;
+			} else
+				continue; /* \x's digits are hex, never 8, 9 or a capital that matters */
+			VetFinding f = {v->info->file, t->offset, t->offset + t->len, m.b, true, false}; /* a warning */
+			VPUSH(*v->out, f);
+			break;
+		}
+	}
+}
+
 /* quoted gives a literal as written, shortened if long. */
 static char *quoted(Vet *v, Token *t) {
 	Buf b = {0};
@@ -289,6 +371,7 @@ static void setmix(Vet *v, Node *n) {
 static void visit(void *ctx, Node *n) {
 	Vet *v = ctx;
 	setmix(v, n);
+	bookforms(v, n);
 	switch (n->kind) {
 	case N_LINK:
 		if (!v->opts.link)
@@ -863,6 +946,7 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 			VetFinding f = {info->file, d->offset, d->end, (char *)d->msg, true, false};
 			VPUSH(mine, f);
 		}
+	bookescapes(&v); /* where icont and the Icon book differ: both builds, both languages */
 	if (!v.icon) /* Gcon's advice: Icon has no \[hex] */
 		uescapes(&v);
 	if (opts.icon95)

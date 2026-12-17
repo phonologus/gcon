@@ -1514,18 +1514,8 @@ static Node *synth(NodeKind k) {
 	return n;
 }
 
-/* omitted says whether e is what icont takes for an omitted expression:
- * none, or () or {}, or one of those in parentheses or braces. icont
- * cannot tell them apart, so in four places {} and () vanish: if e1
- * then e2 else {} has no else clause (and fails if e1 fails); [{}] is
- * []; f({}) passes no argument; {}(e1, ..., en) is (e1, ..., en), and
- * {}() fails. Elsewhere {} and () are &null. (Jcon's parser marks the
- * four "dubious", and follows icont too.) */
-static bool omitted(const Node *e) {
-	while (e && (e->kind == N_PAREN || e->kind == N_BLOCK) && e->group.list.elems.n <= 1)
-		e = e->group.list.elems.n ? e->group.list.elems.v[0] : NULL;
-	return !e;
-}
+/* omitted: syn_omitted (syntax.h), the forms icont makes vanish */
+static bool omitted(const Node *e) { return syn_omitted(e); }
 
 /* nargs is the number of arguments of a call or list e, none if its one
  * argument is omitted (icont: f({}) and [{}]) */

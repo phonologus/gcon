@@ -5284,3 +5284,27 @@ How it would be built, sketched only:
 A minor version, since it changes meaning, though only in corners. In
 public, the framing is the testbed and nothing more (Sean): the
 rulings list is what to show, and Todd's suite says the rest.
+
+**Built (2026-12-17): the vet warnings, and the corpus measured.**
+`gcon vet` warns, in both builds and both languages, where icont and
+the Icon book differ:
+- R2's four forms (`syn_omitted`, now shared with the compiler);
+- R3's escapes, once a literal.
+
+They are warnings, which leave the exit status as it was (probe
+`src/tests/vet/book.icn`). Over every corpus in the workspace (the
+IPL, `icon/tests`, Jcon, icon-tests, Sean's `icn`, gcon's `lib`,
+`progs`, `self` and tests, troff in Gcon, mstools, grammar):
+- Real programs: two `else {}` in the IPL (`gpacks/ged/textedit.icn`
+  991, `procs/getmail.icn` 264), both statements whose value nothing
+  uses. Nothing else.
+- Tests written to probe the quirks: Jcon's `test/emptyexp.icn` and
+  `test/icont/quirk-*`, `esc-*`; icon-tests' copies; one argument in
+  icon-tests' `struct.icn`; and gcon's own `omitted.gcn`,
+  `escapes.gcn`, `strings.gcn`.
+
+Jcon's `test/icont` is Todd's (ac1a112, 2026-12-09, "Make the
+translator agree with icont"): Jcon had read `"\N"` as `"N"`, the
+book's reading, before then. The sections of R1, surveyed at run time:
+`book.md`. Building R2 to R4 changes the recorded runs of tests only,
+no program's.

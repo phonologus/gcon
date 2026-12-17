@@ -1,0 +1,21 @@
+# Where icont and the Icon book differ (design/book.md, R2 and R3):
+# warnings, which leave the exit status 0.
+procedure main()
+   local x, y, s, c
+   x := [()]
+   x := [{}, 1]
+   f(({}))
+   f()
+   x := if 1 = 2 then 3 else {}
+   y := if 1 = 2 then 3 else 4
+   {}(1, 2)
+   ()()
+   (f)(1)
+   s := "\8 \N \n \x8D \^N \101 \0389 \X41 a\\N"
+   c := '\L'
+   s := "\9" || "\T"
+end
+
+procedure f(a[])
+   return *a
+end

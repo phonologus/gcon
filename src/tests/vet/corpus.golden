@@ -284,6 +284,7 @@ icon/ipl/gpacks/ged/textedit.icn:287: local "i" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "cmd" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "f" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "s" declared and never used
+icon/ipl/gpacks/ged/textedit.icn:991: else () or else {}: icont takes it for no else clause, so the if fails when its condition fails; the Icon book gives &null
 icon/ipl/gpacks/ged/textedit.icn:1367: local "dw" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:1367: local "help" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:1367: local "lines" declared and never used
@@ -295,6 +296,7 @@ icon/ipl/gpacks/ged/textedit.icn:287: local "i" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "cmd" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "f" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:852: local "s" declared and never used
+icon/ipl/gpacks/ged/textedit.icn:991: else () or else {}: icont takes it for no else clause, so the if fails when its condition fails; the Icon book gives &null
 icon/ipl/gpacks/ged/textedit.icn:1339: "Tabs": undeclared identifier
 icon/ipl/gpacks/ged/textedit.icn:1367: local "dw" declared and never used
 icon/ipl/gpacks/ged/textedit.icn:1367: local "help" declared and never used

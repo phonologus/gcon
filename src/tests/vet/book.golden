@@ -1,0 +1,10 @@
+book.icn:5: () or {} as a list's only element: icont makes the list [], the Icon book a list of one &null
+book.icn:7: () or {} as the only argument: icont passes no argument, the Icon book one, &null
+book.icn:9: else () or else {}: icont takes it for no else clause, so the if fails when its condition fails; the Icon book gives &null
+book.icn:11: () or {} invoked: icont makes {}(e1, ..., en) (e1, ..., en), the Icon book invokes &null: run-time error 106
+book.icn:12: () or {} invoked: icont makes {}() fail, the Icon book invokes &null: run-time error 106
+book.icn:14: \8 in a string: icont makes it the character \x08, the Icon book the digit 8
+book.icn:15: \L in a cset: icont makes it a linefeed, as \l, the Icon book the letter L
+book.icn:16: \9 in a string: icont makes it the character \x09, the Icon book the digit 9
+book.icn:16: \T in a string: icont makes it a tab, as \t, the Icon book the letter T
+status 0

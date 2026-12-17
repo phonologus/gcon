@@ -169,4 +169,15 @@ void syn_file_children(File *file, SynVisit *f, void *ctx);
  * Go's syntax.Tokens), without recursion. */
 void syn_tokens(File *file, void (*f)(void *ctx, Token *t), void *ctx);
 
+/* syn_omitted says whether e is what icont takes for an omitted
+ * expression: none, or () or {}, or one of those in parentheses or
+ * braces. icont cannot tell them apart, so in four places {} and ()
+ * vanish: if e1 then e2 else {} has no else clause (and fails if e1
+ * fails); [{}] is []; f({}) passes no argument; {}(e1, ..., en) is
+ * (e1, ..., en), and {}() fails. Elsewhere {} and () are &null. (Jcon's
+ * parser marks the four "dubious", and follows icont too.) The
+ * compiler follows icont; vet warns where the book differs
+ * (design/book.md, R2). */
+bool syn_omitted(const Node *e);
+
 #endif

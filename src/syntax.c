@@ -1221,3 +1221,9 @@ void syn_tokens(File *file, void (*f)(void *ctx, Token *t), void *ctx) {
 	free(stk.v);
 	free(kids.v);
 }
+
+bool syn_omitted(const Node *e) {
+	while (e && (e->kind == N_PAREN || e->kind == N_BLOCK) && e->group.list.elems.n <= 1)
+		e = e->group.list.elems.n ? e->group.list.elems.v[0] : NULL;
+	return !e;
+}

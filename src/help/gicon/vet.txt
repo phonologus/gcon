@@ -31,10 +31,17 @@ Vet also warns of doc comments that will not read as their authors
 meant (gicon doc comments): one that begins with the name of another
 declaration, as a copied comment does; a line indented a little after
 text, which is shown as code; a line after a list item that is not
-indented, which ends the list. These are warnings, not mistakes: they
-do not change the exit status.
+indented, which ends the list. And it warns where Arizona's icont,
+which gicon follows, and the Icon book (The Icon Programming
+Language, third edition) give a program different meanings: () or {}
+as a list's only element, a call's only argument, an else clause, or
+what is called, which icont takes for an omitted expression and the
+book for an expression whose value is &null; and \8, \9, \B, \D, \E,
+\F, \L, \N, \R, \T or \V in a string or cset, which icont reads as
+escapes and the book as the character after the backslash. These are
+warnings, not mistakes: they do not change the exit status.
 
-The exit status is 1 if there are findings (other than doc comment
+The exit status is 1 if there are findings (other than these
 warnings), 2 if a program cannot be translated, and 0 otherwise.
 
 See also: gicon help fmt, gicon doc comments.
