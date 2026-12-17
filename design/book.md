@@ -75,9 +75,9 @@ A ruling that needs reading between the lines says so.
     the cases where the arithmetic crosses an end.
   - Informed opinion: Jcon's authors, Gregg Townsend and Todd
     Proebsting, judged icont's behaviour "arguably an implementation
-    error" in 1998 (below), and Todd holds the same today. Overruling that would need a compelling reason,
-    and there is none: no real program reaches the case (measured,
-    below).
+    error" in 1998 (below), and Todd holds the same today.
+    Overruling that would need a compelling reason, and there is none:
+    no real program reaches the case (measured, below).
 
   gicon keeps icont's behaviour. The reference (`doc/ref`, `gicon/doc/ref`,
   operators, `x1[i1+:i2]` and `x1[i1-:i2]`) now quotes Chapter 4, and
@@ -86,7 +86,8 @@ A ruling that needs reading between the lines says so.
   compiler emits its own operation for `+:` and `-:` (the survey build
   showed how), gicon's compiler the present `[:]`.
 - **History**: Jcon has failed these sections since 1998 (`81ed7e5`,
-  by "gmt", Gregg Townsend; Jcon is his and Todd Proebsting's). Its `doc/diffs.md`: "Version 9 of Icon allows
+  by "gmt", Gregg Townsend; Jcon is his and Todd Proebsting's). Its
+  `doc/diffs.md`: "Version 9 of Icon allows
   wrap-around subscripting of strings and lists, for example
   `s[-3+:5]`. This is arguably an implementation error, and such
   expressions fail in Jcon." Arizona's own `tests/general/substring.icn`
