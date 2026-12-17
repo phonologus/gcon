@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+No change to the extensions. With Gcon v0.16.0, which follows the
+Icon book where it and Arizona's icont differ (sections past an end
+fail, `()` and `{}` are `&null`, `\N` is `N`, `end` may follow an
+expression on its line); gicon keeps icont's behaviour.
+
 ## 0.15.0
 
 No change to the extensions. With Gcon v0.15.0, which retires the
