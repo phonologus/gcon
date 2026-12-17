@@ -118,6 +118,36 @@ see:
   either.
 - **Not supported:** the colour forms `rgb:r/g/b` and `RGBi:...`.
 
+## Where the book and icont differ
+
+Icon 9.5 is defined by its book, *The Icon Programming Language*, third
+edition, with the 9.5 release notes; icont, Arizona's implementation,
+differs from the book in a few corners. Gcon follows the book there, in
+`.gcn` and `.icn` files alike; gicon follows icont. `gcon vet` warns of
+each of these in a `.icn` file, where a program may count on icont's
+reading.
+
+- **`x[i+:j]` starts at position i and is j long**, and `x[i-:j]` is the
+  j characters (or values) to the left of i, as the book's Chapter 4
+  says; a section that would run past either end fails. icont adds `i`
+  and `j` as numbers first, so `"abc"[-3+:5]` is `"a"` there and fails
+  in Gcon, and `"abc"[0+:1]` is `"abc"` there and fails in Gcon
+  ([x1\[i1+:i2\]](ref/operators.md#x1i1i2-1)).
+- **`()` and `{}` are expressions whose value is `&null`**, wherever
+  they are. icont takes them for an omitted expression in four places:
+  `[()]` is an empty list there and a list of one `&null` in Gcon;
+  `f(())` passes no argument there and one in Gcon; `if e1 then e2 else
+  {}` fails there when `e1` fails, and produces `&null` in Gcon; and
+  `{}(e1, e2)` produces `e2` there and is run-time error 106 in Gcon.
+- **A backslash before a character that is not an escape gives that
+  character.** icont's table also reads `\8` and `\9` as `\b` and `\t`,
+  and the capitals `\B`, `\D`, `\E`, `\F`, `\L`, `\N`, `\R`, `\T` and
+  `\V` as the lower-case escapes; in Gcon `"\N"` is `"N"`, as the book's
+  list of escapes has it.
+- **`end` may follow the last expression on its line**, as the book's
+  grammar allows: `procedure main(); write(1) end` is a program. icont
+  wants a `;` or a newline before `end`.
+
 ## Running
 
 - **`i to j by k` stops at the largest and smallest integers.** iconx

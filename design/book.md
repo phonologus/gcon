@@ -81,10 +81,17 @@ A ruling that needs reading between the lines says so.
 
   gicon keeps icont's behaviour. The reference (`doc/ref`, `gicon/doc/ref`,
   operators, `x1[i1+:i2]` and `x1[i1-:i2]`) now quotes Chapter 4, and
-  notes icont's behaviour under "Icon 9.5:".
-  Status: ruled; to build. The only ruling with work in gcon-vm: the
-  compiler emits its own operation for `+:` and `-:` (the survey build
-  showed how), gicon's compiler the present `[:]`.
+  notes the difference: under "Gcon:" in gcon's, "Icon 9.5:" in gicon's.
+  Status: built (2026-12-17). The only ruling with work in gcon-vm:
+  gcon's compiler emits the operation `+:` or `-:` (`vm/src/ops.c`,
+  `offset`: i converted to a position, j added or subtracted, failure
+  past either end) where gicon's emits icont's `+` or `-`, and `[:]`
+  follows both. A bad i or j is error 101 in gcon (icont's `+` gives
+  102); the traceback shows `{"abc"[2+:"a"]}`. Tests:
+  `vm/tests/programs/book.gcn` (every i and j from -4 to 4),
+  `traceback/lines` and `psect` (`.book.std`, `.book.err`), Arizona's
+  `lists` and `substring` (`vm/tests/book/general`, and
+  `expected/tests-general/*.book.out`).
 - **History**: Jcon has failed these sections since 1998 (`81ed7e5`,
   by "gmt", Gregg Townsend; Jcon is his and Todd Proebsting's). Its
   `doc/diffs.md`: "Version 9 of Icon allows
@@ -152,7 +159,9 @@ and `()` that vanish"):
   Appendix D, p. 305, `x(x1, ..., xn)`: "Errors: 106 x not procedure
   or integer".
 - **Ruling (Sean, 2026-12-17)**: as the table's last column: `()` and
-  `{}` are `&null` wherever they appear. Status: ruled.
+  `{}` are `&null` wherever they appear. Status: built (2026-12-17):
+  `omitted` in `src/compile.c` is `syn_omitted` only under `GCON_ICON`;
+  tests `omitted.book.std`, `book.gcn`.
 - **Considered: that `()` and `{}` fail.** That would match icont in
   two of the four forms (`else {}` and `{}()` fail), but it would
   change every other use, all `&null` under icont today:
@@ -194,7 +203,9 @@ and `()` that vanish"):
   - `"\8"` is `"8"` and `"\9"` is `"9"`;
   - each capital letter stands for itself (`"\N"` is `"N"`).
 
-  Ruled (Sean, 2026-12-17), as proposed. Status: ruled.
+  Ruled (Sean, 2026-12-17), as proposed. Status: built (2026-12-17):
+  `esc` in `src/lit.c`, icont's extra entries under `GCON_ICON`; tests
+  `escapes.book.std`, `strings.book.std`, `book.gcn`.
 
 ## R4. `end` after an expression on the same line
 
@@ -217,7 +228,9 @@ and `()` that vanish"):
 - **Ruling (Sean, 2026-12-17)**: accept it, as the grammar does. Gcon
   would accept more programs than icont, and change none that icont
   accepts. Todd's `syntax.end-after-expression` (required) checks it.
-  Found by icon-tests. Status: ruled.
+  Found by icon-tests. Status: built (2026-12-17): `src/syntax.c`'s
+  procedure body, `end` a separator in gcon; tests `bookend.gcn`, and
+  in `src/tests/gicon.sh` gicon's refusal.
 
 ## How icon-tests classes these (2026-12-17)
 
@@ -234,8 +247,14 @@ gcon fails 10 of them, icont 13:
 - **R4**: `syntax.end-after-expression`, class required.
 - **icont alone**: `bits.large.*`, where Gcon is already correct.
 
-When R1 to R4 are built, gcon passes every one of them; gicon fails
-the 10 as icont does (not the `bits.large.*` three).
+Built (2026-12-17): gcon passes all 330 checks that pass or fail (the
+other 4 are sysdef, information); gicon fails the 10 as icont does,
+and passes the `bits.large.*` three. In the correctness suite,
+which compares with icont's output, gcon differs where these
+programs try the ruled corners: `jcon/emptyexp`, `jcon/lists`,
+`jcon/substring` and `language/more` (`s[3+:i]` for i below 0);
+`jcon/nargs` as before (`open` as icont without graphics). messages:
+81 of 81.
 
 ## Where the book is silent: icont kept
 

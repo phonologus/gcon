@@ -5312,3 +5312,32 @@ translator agree with icont"): Jcon had read `"\N"` as `"N"`, the
 book's reading, before then. The sections of R1, surveyed at run time:
 `book.md`. Building R2 to R4 changes the recorded runs of tests only,
 no program's.
+
+**Built (2026-12-17): R1 to R4, in gcon; gicon keeps icont.** As the
+sketch above, each under `GCON_ICON` in the front end: R1 in
+`compile.c` (`F_SECTION` emits `+:` or `-:` with x, i and j, an
+operation of gcon-vm's, `ops.c` `offset`, which gives the section's
+end as a position or fails; gicon's compiler emits icont's `+` or
+`-`), R2 in `compile.c` (`omitted`), R3 in `lit.c` (`esc`), R4 in
+`syntax.c` (the procedure body takes `end` as a separator). gcon-vm
+serves both builds, so the operation costs gicon nothing.
+
+The tests keep iconx's recordings and add gcon's beside them, where
+the two differ:
+- `vm/tests/programs`: `NAME.book.std` (`.book.err`, `.book.exit`) is
+  gcon's run, `NAME.std` iconx's. With `GCON` naming gicon,
+  `programs.sh` runs only the programs that have both, built as
+  `.icn`, against iconx's (gicon.sh does so). New: `book.gcn`, every
+  ruling and every section from -4 to 4 of `"abc"`, its `.std` from
+  iconx; `bookend.gcn`, R4.
+- `expected.sh`: `NAME.book.out` and `.book.err`, for gcon only
+  (Arizona's `lists` and `substring`).
+- `conformance.sh`: `tests/book/general/NAME.std` replaces iconx's
+  for gcon (the same two).
+
+Todd's icon-tests: gcon passes every conformance check (330, and 4
+sysdef); gicon and icont fail the same 10 (`book.md`, "How icon-tests
+classes these"). Documentation: `doc/icon95.md`, "Where the book and
+icont differ", `gcon help icon95`, `doc/checking.md`, the README,
+`design/syntax.md`, the reference's `+:` and `-:` entries, and vet's
+help (both builds).

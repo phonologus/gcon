@@ -16,7 +16,9 @@ platform, and there is no `make Configure` step. Gcon:
 
 - **Runs Icon 9.5 programs** as they are: `gcon build` and `gcon run`
   take a `.icn` program whole and compile it as Icon 9.5. They give
-  iconx's output on Icon's own test suite, and the Icon Program
+  iconx's output on Icon's own test suite (but where Gcon follows the
+  book of the language over icont: [Differences from Icon
+  9.5](doc/icon95.md)), and the Icon Program
   Library runs, graphics included.
 - **Runs two and a half to three and a half times as fast** as iconx:
   Icon's and Jcon's benchmark programs in 0.42 of its time, the

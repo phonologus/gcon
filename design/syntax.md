@@ -64,6 +64,13 @@ Confirmed against icont's own lexer on the whole corpus (see
   - A backslash takes the next character literally, *including a newline*,
     which continues the literal onto the next line.
   - `\^c` takes one more character, so `"\^""` is a complete literal.
+  - Escapes (decoded by `src/lit.c`, `esc`): the book's are `\b \d \e
+    \f \l \n \r \t \v`, `\'`, `\"`, `\\`, `\ddd` (octal), `\xdd` and
+    `\^c`, and any other character after a backslash is itself (Appendix
+    A). icont's table also takes the capitals `\B ... \V` as the lower
+    case letters and `\8`, `\9` as `\b`, `\t`; gicon keeps that, gcon
+    follows the book (2026-12-17, `design/book.md` R3). In both `\X41`
+    is `X41`: only `\x` is hex.
   - `_` as the last non-blank on a line continues the literal at the first
     non-blank of the next line (blank lines are skipped too).
   - Otherwise an unescaped newline ends the literal with "unclosed quote".
@@ -123,10 +130,13 @@ stream, following `grammar.h`.
 - **Unary forms of binary-only tokens** (`||x`, `--x`, `==x`, ...) parse as
   unary operators. icont treats `|`, `||` and `|||` prefixes all as
   repeated alternation.
-- **Statement separators**: a procedure body is `{ nexpr ; }`, so the last
-  expression before `end` needs `;` or a newline: `return 1 end` on one
-  line is an error. Case clauses are separated (not terminated) by `;`, so
-  `{ 1: a; }` is an error too.
+- **Statement separators**: icont's procedure body is `{ nexpr ; }`, so
+  the last expression before `end` needs `;` or a newline: `return 1 end`
+  on one line is an error, in gicon too. The book's grammar (Appendix A)
+  has no separator there, and gcon follows it (2026-12-17, `design/book.md`
+  R4; `syntax.c`): `procedure main(); write(1) end` is a program. Case
+  clauses are separated (not terminated) by `;`, so `{ 1: a; }` is an
+  error, in both.
 - **Empty lists**: `f()`, `f{}`, `[]`, `{}` have no elements in the tree;
   `f(a,,b)` has a nil middle element.
 - **`{}` and `()` that vanish.** icont cannot tell `{}` and `()` (or one
@@ -135,11 +145,14 @@ stream, following `grammar.h`.
   else clause, and fails if `e1` fails; `[{}]` is `[]`; `f({})` passes
   no argument; `{}(e1, ..., en)` is `(e1, ..., en)`, and `{}()` fails.
   Elsewhere they are `&null`. The tree keeps them (fmt and lsp need
-  them); the compiler applies the rule (`omitted`, `src/compile.c`;
-  test `vm/tests/programs/omitted.gcn`, recorded from iconx). gcon took
-  them for `&null` everywhere until 2026-12-10, when Jcon's `ast_sem`,
-  which marks the four "dubious" and follows icont, showed it
-  (the branch `infer`'s design.md, "Step 1 built").
+  them); gicon's compiler applies the rule (`omitted`, `src/compile.c`,
+  `syn_omitted`; test `vm/tests/programs/omitted.gcn`, recorded from
+  iconx). gcon took them for `&null` everywhere until 2026-12-10, when
+  Jcon's `ast_sem`, which marks the four "dubious" and follows icont,
+  showed it (the branch `infer`'s design.md, "Step 1 built"); since
+  2026-12-17 gcon takes them for `&null` everywhere again, as the book
+  does (`design/book.md` R2; `omitted.book.std`), and `gcon vet` warns of
+  the four places in `.icn` files.
 - **Not checked by the parser** (icont reports these from its symbol
   table): redeclared identifiers, inconsistent redeclaration of globals,
   unknown `&keywords`. These belong in a later semantic pass.

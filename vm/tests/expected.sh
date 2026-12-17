@@ -26,6 +26,10 @@
 # "Macintosh" in &features) is marked NAME.macos with the reason, and
 # skipped elsewhere.
 #
+# Where gcon follows the Icon book and icont does not (design/book.md),
+# NAME.book.out and NAME.book.err record gcon's run; with GCON naming
+# gicon, which follows icont, iconx's are compared.
+#
 # Needs gcon ($GCON, or built from $GCONSRC, default this checkout).
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -44,6 +48,8 @@ if [ -z "${GCON:-}" ]; then
 	GCON=$tmp/gcon
 	export GCONROOT="${GCONROOT:-$src}"
 fi
+book=1 # gcon follows the book (design/book.md); gicon, icont
+[ "$(basename "$GCON")" = gicon ] && book=
 t=${TIMEOUT:-10}
 src=$(cd "${GCONSRC:-$here/..}" && pwd) || exit 2
 ipl=$here/../../icon/ipl
@@ -114,6 +120,10 @@ while read -r f; do
 			continue
 		fi
 		eo=$e.out ee=$e.err
+		if [ "$book" ]; then # gcon's run, where it follows the book
+			[ -f "$e.book.out" ] && eo=$e.book.out
+			[ -f "$e.book.err" ] && ee=$e.book.err
+		fi
 		if cmp -s "$eo" "$tmp/c.out" && cmp -s "$ee" "$tmp/c.err"; then
 			pass=$((pass + 1))
 		else

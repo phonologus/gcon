@@ -41,6 +41,22 @@ another size, scaled, and correct an area's tone (a channel alone,
 levels, gamma, invert): to read a large photograph zoomed and
 scrolled. Icon 9.5 has no means to do either.
 
+Where Arizona's icont differs from the Icon book (The Icon Programming
+Language, third edition), Gcon follows the book, in .gcn and .icn
+files alike (gicon follows icont; "gcon vet" warns of these in .icn
+files):
+
+	x[i+:j] starts at position i and is j long, and x[i-:j] is the j
+	to the left of i; one that runs past an end fails, where icont
+	adds i and j first: "abc"[-3+:5] fails ("a" in icont)
+	() and {} are &null everywhere: [()] is a list of one &null,
+	f(()) passes one argument, "else {}" gives &null, and {}(...) is
+	run-time error 106, where icont takes them for nothing at all
+	a backslash before anything not an escape is that character:
+	"\8\N" is "8N", where icont reads "\b\n"
+	end may follow an expression on its line:
+	"procedure main(); write(1) end" is a program
+
 The other differences:
 
 	graphics run in a display server (Cocoa on macOS, Wayland or X11

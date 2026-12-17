@@ -183,6 +183,52 @@ FN(o_section) {
 	return true;
 }
 
+/* offset gives the end of x[i+:j] (sign 1) or x[i-:j] (sign -1) as a
+ * position, for the section [:] that follows it: i is converted to a
+ * position of x first, and j counted from there, so the section is the
+ * book's (Chapter 4: "a substring starting at i of length j"; and "the j
+ * characters to the left of i"). It fails if i is out of range, or the
+ * end is past either end of x (design/book.md, R1). gicon's compiler
+ * emits icont's + or - instead, whose sum a section past an end counts
+ * from the other end. Positions are elements under a `with`'s step, as
+ * for [:]. */
+static bool offset(Value *a, int sign, Value *out) {
+	Value x = deref(a[0]);
+	int64_t len;
+	String s;
+	if (VKIND(x) == KList)
+		len = ((List *)x.w.p)->n;
+	else {
+		if (!cvstr(x, &s))
+			runerrv(110, x);
+		len = s.n;
+		int k;
+		if (VKIND(x) != KCset && (k = curstep()) != StepBytes)
+			len = step_bounds(s, k).n;
+	}
+	int64_t i, j = mustint(a[2]), end;
+	if (!cvpos(mustint(a[1]), len, &i))
+		return false;
+	if (sign < 0 ? __builtin_sub_overflow(i, j, &end) : __builtin_add_overflow(i, j, &end))
+		return false;
+	if (end < 1 || end > len + 1)
+		return false;
+	*out = intval(end);
+	return true;
+}
+
+FN(o_plusoffset) {
+	(void)b;
+	(void)n;
+	return offset(a, 1, out);
+}
+
+FN(o_minusoffset) {
+	(void)b;
+	(void)n;
+	return offset(a, -1, out);
+}
+
 
 bool tonext(Gen *gg, Value *out) {
 	ToGen *g = (ToGen *)gg;
@@ -607,6 +653,8 @@ static Builtin ops[] = {
 	{.name = "[:]", .key = "[:]", .fn = o_section, .reffirst = true},
 	{.name = "[]", .key = "[].", .fn = o_indexv, .reffirst = true, .intop = OpIndex},
 	{.name = "[:]", .key = "[:].", .fn = o_sectionv, .reffirst = true},
+	{.name = "+:", .key = "+:", .fn = o_plusoffset}, /* x[i+:j]'s end, the book's (offset) */
+	{.name = "-:", .key = "-:", .fn = o_minusoffset},
 	{.name = "...", .key = "to", .gen = o_to}, /* iconx names it "..." */
 	{.name = "!", .key = "u!", .gen = o_bang, .reffirst = true},
 	{.name = "?", .key = "u?", .fn = o_random, .reffirst = true},

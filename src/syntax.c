@@ -911,7 +911,10 @@ static Node *proc(Parser *p) {
 		d->proc.initial = in;
 	}
 
-	/* procbody: { nexpr ; } */
+	/* procbody: { nexpr ; }; in gcon the last needs no ";" before end,
+	 * as the book's grammar has it (Appendix A: header locals
+	 * initial-clause expression-sequence end; design/book.md, R4).
+	 * gicon, as icont, wants the separator. */
 	while (kind(p) != T_END && kind(p) != T_EOF && !isdeclstart(kind(p))) {
 		size_t start = p->pos;
 		Node *x = run(p, stmtframe(T_SEMICOL));
@@ -921,7 +924,11 @@ static Node *proc(Parser *p) {
 			errfound(p, "unexpected ");
 			x = newnode(N_BADEXPR);
 			elemtok(&x->bad.elems, next(p));
-		} else if (!semi && kind(p) != T_EOF && !isdeclstart(kind(p))) {
+		} else if (!semi && kind(p) != T_EOF && !isdeclstart(kind(p))
+#ifndef GCON_ICON
+			   && kind(p) != T_END
+#endif
+		) {
 			/* (At EOF or a declaration, "missing end" is reported below.) */
 			errfound(p, "expected \";\" or newline, found ");
 		}

@@ -38,7 +38,8 @@ as a list's only element, a call's only argument, an else clause, or
 what is called, which icont takes for an omitted expression and the
 book for an expression whose value is &null; and \8, \9, \B, \D, \E,
 \F, \L, \N, \R, \T or \V in a string or cset, which icont reads as
-escapes and the book as the character after the backslash. These are
+escapes and the book as the character after the backslash. gicon
+follows icont, as Gcon follows the book. These are
 warnings, not mistakes: they do not change the exit status.
 
 The exit status is 1 if there are findings (other than these

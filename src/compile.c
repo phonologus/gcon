@@ -1514,8 +1514,17 @@ static Node *synth(NodeKind k) {
 	return n;
 }
 
-/* omitted: syn_omitted (syntax.h), the forms icont makes vanish */
-static bool omitted(const Node *e) { return syn_omitted(e); }
+/* omitted says whether e stands for an omitted expression. In gcon only
+ * a missing one does: () and {} are expressions, &null, as the book's
+ * grammar has them (design/book.md, R2). gicon follows icont, for which
+ * () and {} are omitted too, in four places (syn_omitted, syntax.h). */
+static bool omitted(const Node *e) {
+#ifdef GCON_ICON
+	return syn_omitted(e);
+#else
+	return !e;
+#endif
+}
 
 /* nargs is the number of arguments of a call or list e, none if its one
  * argument is omitted (icont: f({}) and [{}]) */
@@ -3050,8 +3059,20 @@ static void step(PComp *p) {
 		size_t lo = p->code.n;
 		Operand hi = temp(p);
 		in = instr(OpOper);
+#ifdef GCON_ICON
+		/* icont's: i+j or i-j as numbers, so a section that runs past
+		 * an end is counted from the other one */
 		in.fn = op_builtin(e->section.op->kind == T_MCOLON ? "-" : "+"), in.dst = hi,
 		in.args = ops2(r.vs[1], r.vs[2]), in.nargs = 2, in.l1 = f->L[1], in.l2 = r.resume;
+#else
+		/* the book's (Chapter 4: "starting at i of length j";
+		 * design/book.md, R1): x's position i, plus or minus j, which
+		 * fails past an end (vm/src/ops.c, offset) */
+		Operand *a3x = xmalloc(3 * sizeof *a3x);
+		a3x[0] = r.vs[0], a3x[1] = r.vs[1], a3x[2] = r.vs[2];
+		in.fn = op_builtin(e->section.op->kind == T_MCOLON ? "-:" : "+:"), in.dst = hi,
+		in.args = a3x, in.nargs = 3, in.l1 = f->L[1], in.l2 = r.resume;
+#endif
 		emit(p, in);
 		pending(p, lo);
 		place(p, f->L[1]);

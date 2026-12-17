@@ -1,11 +1,17 @@
 # How Gcon is checked
 
-Icon's own C sources are the authority on the language, so Gcon is
-checked against Arizona's icont and iconx:
+Icon's own C sources are the authority on the language, but in the
+few corners where they differ from its book, Gcon follows the book
+([where the book and icont differ](icon95.md#where-the-book-and-icont-differ));
+gicon follows icont throughout. So Gcon is checked against Arizona's
+icont and iconx:
 
-- **The language:** 88 of the 89 programs in Icon's test suite give
-  iconx's output exactly (`vm/tests/conformance.sh`); the other,
-  `ilib`, differs only in a line that depends on the clock.
+- **The language:** 86 of the 89 programs in Icon's test suite give
+  iconx's output exactly under Gcon (`vm/tests/conformance.sh`), and 88
+  under gicon; the other, `ilib`, differs only in a line that depends
+  on the clock. The two between, `lists` and `substring`, try sections
+  that run past an end, where Gcon follows the book: Gcon's own output
+  is recorded for them.
 - **The front end** (preprocessor, parser and name resolution) is
   compared with icont itself on every Icon file in Arizona's source tree
   (`src/tests/oracle.sh`).

@@ -1,0 +1,8 @@
+
+Run-time error 101
+File psect.gcn; Line 3
+integer expected or out of range
+offending value: "z"
+Traceback:
+main()
+{"abc"[2+:"z"]} from line 3 in psect.gcn

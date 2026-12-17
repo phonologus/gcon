@@ -37,21 +37,34 @@ static LitError *errtok(const char *prefix, const char *tok, size_t n) {
 	return e;
 }
 
-/* esc: the character after a backslash for the one-character escapes
- * (icont's esctab), 0 if it stands for itself. \8 and \9 are backspace
- * and tab: esctab's entries for them follow its octal digits. */
+/* esc: the character after a backslash for the one-character escapes,
+ * -1 if the backslash is ignored and the character stands for itself.
+ * gcon has the book's escapes, the lower-case letters alone (Appendix A;
+ * design/book.md, R3). gicon has icont's esctab, in which the capitals
+ * are escapes too, and \8 and \9 are backspace and tab: esctab's entries
+ * for them follow its octal digits. */
 static int esc(unsigned char e) {
 	switch (e) {
-	case 'b': case 'B': return '\b';
-	case 'd': case 'D': return 0177;
-	case 'e': case 'E': return 033;
-	case 'f': case 'F': return '\f';
-	case 'l': case 'L': case 'n': case 'N': return '\n';
-	case 'r': case 'R': return '\r';
-	case 't': case 'T': return '\t';
-	case 'v': case 'V': return '\v';
+	case 'b': return '\b';
+	case 'd': return 0177;
+	case 'e': return 033;
+	case 'f': return '\f';
+	case 'l': case 'n': return '\n';
+	case 'r': return '\r';
+	case 't': return '\t';
+	case 'v': return '\v';
+#ifdef GCON_ICON
+	case 'B': return '\b';
+	case 'D': return 0177;
+	case 'E': return 033;
+	case 'F': return '\f';
+	case 'L': case 'N': return '\n';
+	case 'R': return '\r';
+	case 'T': return '\t';
+	case 'V': return '\v';
 	case '8': return 010;
 	case '9': return 011;
+#endif
 	}
 	return -1;
 }

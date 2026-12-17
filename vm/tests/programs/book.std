@@ -1,0 +1,29 @@
++: -4: - - - - - - - - -
++: -3: - - - - "" "a" "ab" "abc" ""
++: -2: - - - "a" "" "b" "bc" "a" ""
++: -1: - - "ab" "b" "" "c" "ab" "b" ""
++: 0: - "abc" "bc" "c" "" "abc" "bc" "c" ""
++: 1: "" "a" "ab" "abc" "" "a" "ab" "abc" -
++: 2: "" "b" "bc" "a" "" "b" "bc" - -
++: 3: "" "c" "ab" "b" "" "c" - - -
++: 4: "" "abc" "bc" "c" "" - - - -
+-: -4: - - - - - - - - -
+-: -3: "" "abc" "ab" "a" "" - - - -
+-: -2: "" "a" "bc" "b" "" "a" - - -
+-: -1: "" "b" "ab" "c" "" "b" "ab" - -
+-: 0: "" "c" "bc" "abc" "" "c" "bc" "abc" -
+-: 1: - "abc" "ab" "a" "" "abc" "ab" "a" ""
+-: 2: - - "bc" "b" "" "a" "bc" "b" ""
+-: 3: - - - "c" "" "b" "ab" "c" ""
+-: 4: - - - - "" "c" "bc" "abc" ""
+lists: 3 1 1 3
+assigned: aXc
+[()]: 0 [{}]: 0 [({})]: 0 []: 0
+f(()): 0 f({}): 0 f(): 0
+else {}: fails
+else (): fails
+{}(1, 2): 2 (error none)
+{}(): fails
+()(): fails
+escapes: "\b\t\b\d\e\f\n\n\r\t\vX41" '\b\n'
+lower: "\b\d\e\f\n\n\r\t\vA"

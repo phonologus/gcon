@@ -437,6 +437,14 @@ static void operator(Buf *b, Frame *f, Builtin *bt, Operand *ops, int n) {
 		bufputc(b, ':');
 		val(b, f, ops[2]);
 		bufputs(b, "]}");
+	} else if ((!strcmp(name, "+:") || !strcmp(name, "-:")) && n == 3) { /* gcon's x[i+:j] (ops.c, offset) */
+		bufputc(b, '{');
+		vari(b, f, ops[0]);
+		bufputc(b, '[');
+		val(b, f, ops[1]);
+		bufputs(b, name);
+		val(b, f, ops[2]);
+		bufputs(b, "]}");
 	} else if (!strcmp(name, "limit")) {
 		bufputs(b, "limit counter: ");
 		val(b, f, ops[0]);

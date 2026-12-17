@@ -69,7 +69,8 @@ an else clause, or what is called, which icont takes for an omitted
 expression and the book for an expression whose value is &null; and
 \8, \9, \B, \D, \E, \F, \L, \N, \R, \T or \V in a string or cset,
 which icont reads as escapes and the book as the character after the
-backslash. These are warnings, not mistakes: they do not change the
+backslash. Gcon follows the book (gcon help icon95). These are
+warnings, not mistakes: they do not change the
 exit status. gcon lsp shows them all, an unused local faded.
 
 The exit status is 1 if there are findings (other than these

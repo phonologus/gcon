@@ -612,7 +612,7 @@ In either case, the subscripting operation fails if a subscript is out of range.
 | 101 | i1 or i2 not integer |
 | 114 | x1 not string or list |
 
-**Icon 9.5:** icont adds i2 to i1 as written, before converting either to a position, so a section that would run past an end is counted from the other end instead: "abc"\[-3+:5] is "abc"\[-3:2], which is "a", and "abc"\[0+:1] is all of "abc". The book's reading fails in both cases, since each runs past the end of the string.
+**Gcon:** as the book reads it, i1 is converted to a position first and i2 counted from there, so the section fails if it would run past either end: "abc"\[-3+:5] and "abc"\[0+:1] fail. icont (and gicon) adds i2 to i1 as written, before converting either to a position, so such a section is counted from the other end instead: "abc"\[-3+:5] is "abc"\[-3:2], which is "a", and "abc"\[0+:1] is all of "abc".
 
 **See also:** x1\[x2], x\[i1:i2], and x\[i1-:i2]
 
@@ -637,7 +637,7 @@ In either case, the subscripting operation fails if a subscript is out of range.
 | 101 | i1 or i2 not integer |
 | 114 | x1 not string or list |
 
-**Icon 9.5:** icont subtracts i2 from i1 as written, before converting either to a position, so a section that would run past the start is counted from the other end instead: "abc"\[2-:3] is "abc"\[2:-1], which is "b". The book's reading fails, since the section runs before the start of the string.
+**Gcon:** as the book reads it, i1 is converted to a position first and i2 counted back from there, so the section fails if it would run past either end: "abc"\[2-:3] fails. icont (and gicon) subtracts i2 from i1 as written, before converting either to a position, so such a section is counted from the other end instead: "abc"\[2-:3] is "abc"\[2:-1], which is "b".
 
 **See also:** x1\[x2], x\[i1:i2], and x\[i1+:i2]
 

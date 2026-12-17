@@ -16,7 +16,9 @@
 #   - fmt formats the Icon tree beside the checkout as gcon fmt does.
 #   - The runtime under gicon: Icon's own test suite against iconx's
 #     output (vm/tests/conformance.sh) and the recorded runs of the
-#     IPL's programs (vm/tests/expected.sh), GCON naming gicon.
+#     IPL's programs (vm/tests/expected.sh), GCON naming gicon; and
+#     where gcon follows the book (design/book.md), gicon follows icont:
+#     gcon's programs that record both (vm/tests/programs.sh), and R4.
 #
 #   src/tests/gicon.sh
 set -u
@@ -97,6 +99,11 @@ Run 'gicon help vet' for details." -- vet -icon95 a.icn
 expect 1 'File k.icn; Line 2 # "uset": invalid keyword' -- run k.icn
 expect 1 "File l.icn; Line 1 # cannot resolve reference to file 'gcon.icn'" -- run l.icn
 expect 0 none -- run f.icn
+# Where gcon follows the book (design/book.md), gicon follows icont: R4,
+# end after an expression on its line, is refused, as icont refuses it.
+# (R1 to R3: vm/tests/programs.sh under gicon, below.)
+printf 'procedure main(); write(1) end\n' >"$tmp/t/e.icn"
+expect 1 'File e.icn; Line 1 # expected ";" or newline, found "end"' -- run e.icn
 case $("$G" env) in
 *lib/gcon*) problem "gicon env: a search path names lib/gcon" ;;
 esac
@@ -146,6 +153,9 @@ GCON=$G sh "$here/vm/tests/conformance.sh" >"$tmp/conf.out" 2>&1 || { problem "c
 tail -1 "$tmp/conf.out"
 GCON=$G sh "$here/vm/tests/expected.sh" >"$tmp/exp.out" 2>&1 || { problem "expected.sh under gicon"; tail -5 "$tmp/exp.out"; }
 tail -1 "$tmp/exp.out"
+# gcon's programs where gcon follows the book, under gicon as icont
+GCON=$G sh "$here/vm/tests/programs.sh" >"$tmp/prog.out" 2>&1 || { problem "programs.sh under gicon"; tail -5 "$tmp/prog.out"; }
+tail -1 "$tmp/prog.out"
 
 echo "gicon: $fail problems"
 [ "$fail" = 0 ]

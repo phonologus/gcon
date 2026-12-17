@@ -37,6 +37,12 @@ unset BLKSIZE STRSIZE MSTKSIZE COEXPSIZE QLSIZE
 IPATH=$(cd "$icon/ipl/procs" && pwd) LPATH=$(cd "$icon/ipl/incl" && pwd)
 export IPATH LPATH
 cp -R "$icon/tests/general" "$tmp/general"
+# Where gcon follows the Icon book and icont does not (design/book.md),
+# tests/book/general holds gcon's output, in place of iconx's; gicon,
+# which follows icont, is compared with iconx's.
+if [ "$(basename "$GCON")" != gicon ]; then
+	cp "$here"/tests/book/general/*.std "$tmp/general/"
+fi
 # the one change to the suite, for gcon's graphics: "Gcon graphics"
 # is, like "X Windows", a feature that may be absent. The line must occur
 # once, or upstream has changed and this needs looking at again.

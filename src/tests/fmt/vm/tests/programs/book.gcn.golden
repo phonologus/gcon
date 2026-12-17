@@ -1,0 +1,40 @@
+# Where gcon follows the Icon book and icont does not (design/book.md):
+# book.book.std is gcon's run, book.std iconx's (and gicon's).
+# R1: x[i+:j] starts at position i and runs j from there (Chapter 4),
+# failing past either end; icont adds i and j as numbers first.
+# R2: () and {} are expressions, &null; icont omits them in four places.
+# R3: \8, \9 and capital letters after a backslash are themselves.
+procedure main()
+   local s, L, i, j
+   &error := -1 # error 106 from {}(...) fails, so the rest runs
+   s := "abc"
+   every i := -4 to 4 do {
+      writes("+: ", i, ":")
+      every j := -4 to 4 do writes(" ", image(s[i+:j]) | "-")
+      write()
+   }
+   every i := -4 to 4 do {
+      writes("-: ", i, ":")
+      every j := -4 to 4 do writes(" ", image(s[i-:j]) | "-")
+      write()
+   }
+   L := [1, 2, 3]
+   write("lists: ", *L[0+:1] | "-", " ", *L[-3+:5] | "-", " ", *L[3-:3] | "-", " ", *L[-3+:3] | "-")
+   s[2+:1] := "X"
+   write("assigned: ", s)
+   write("[()]: ", *[()], " [{}]: ", *[{}], " [({})]: ", *[({})], " []: ", *[])
+   write("f(()): ", f(()), " f({}): ", f({}), " f(): ", f())
+   write("else {}: ", image(if &fail then 1 else {}) | "fails")
+   write("else (): ", image(if &fail then 1 else ()) | "fails")
+   write("{}(1, 2): ", image({}(1, 2)) | "fails", " (error ", &errornumber | "none", ")")
+   &error := -1
+   write("{}(): ", image({}()) | "fails")
+   write("()(): ", image(()()) | "fails")
+   write("escapes: ", image("\8\9\B\D\E\F\L\N\R\T\V\X41"), " ", image('\N\8'))
+   write("lower: ", image("\b\d\e\f\l\n\r\t\v\x41"))
+end
+
+procedure f(a[])
+   return *a
+end
+status 0
