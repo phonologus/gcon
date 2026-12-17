@@ -178,10 +178,10 @@ and `()` that vanish"):
   Its grammar makes a procedure body `{ nexpr ; }`, so the last
   expression needs a `;`, or a line break, which inserts one
   (`design/syntax.md`, "Statement separators").
-- **Proposed**: accept it, as the grammar does. Gcon would accept more
-  programs than icont, and change none that icont accepts. Todd's
-  `syntax.end-after-expression` (required) checks it. Status:
-  proposed (found by icon-tests, 2026-12-17).
+- **Ruling (Sean, 2026-12-17)**: accept it, as the grammar does. Gcon
+  would accept more programs than icont, and change none that icont
+  accepts. Todd's `syntax.end-after-expression` (required) checks it.
+  Found by icon-tests. Status: ruled.
 
 ## How icon-tests classes these (2026-12-17)
 
