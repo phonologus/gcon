@@ -340,6 +340,22 @@ static Value retderef(Frame *f, Value v) {
 	return v;
 }
 
+/* viaigoto notes, when tracing, that the igoto at f->pc goes to to: a
+ * resume of a suspended procedure traces "resumed" at the line the chain
+ * of igotos that reached it carries (vm.viaf; compile.c, resumecopies):
+ * the first igoto's, or the last marked one's. A resume or igoto with an
+ * argument (its own temporary) is marked: a suspended alternative's,
+ * whose line stands. What viaigoto notes runs next, and takes it. */
+static void viaigoto(Frame *f, int to) {
+	int from = vm.viaf == f && vm.viato == f->pc ? vm.viafrom : f->pc;
+	if (f->proc->code[f->pc].nargs > 0)
+		from = f->pc;
+	vm.viaf = NULL;
+	Instr *t = &f->proc->code[to];
+	if (t->nargs == 0 && (t->op == OpIGoto || (t->op == OpResume && VKIND(f->temps[t->h]) == KFrame)))
+		vm.viaf = f, vm.viato = to, vm.viafrom = from;
+}
+
 static int64_t framecost(Proc *p) { return 9 + p->nlocals; }
 
 /* deepen: f, called by caller, is as deep as its caller and its own
@@ -1003,9 +1019,13 @@ static void loop(Frame *f) {
 		CASE(OpGoto)
 			f->pc = in->l1;
 			NEXT;
-		CASE(OpIGoto)
-			f->pc = (int)f->temps[in->x.index].w.i;
+		CASE(OpIGoto) {
+			int to = (int)f->temps[in->x.index].w.i;
+			if (__builtin_expect(vm.trace != 0, 0)) /* not tracing(): it counts */
+				viaigoto(f, to);
+			f->pc = to;
 			NEXT;
+		}
 		CASE(OpSetLabel)
 			f->temps[in->dst.index] = intval(in->l1);
 			f->pc = in->l2; /* the next, past gotos (threadjumps) */
@@ -1264,8 +1284,10 @@ static void loop(Frame *f) {
 					Buf b = {0};
 					bufstr(&b, h->proc->name);
 					bufputs(&b, " resumed");
-					traceat(f, f->pc, b.b, b.n);
-				free(b.b);
+					int at = vm.viaf == f && vm.viato == f->pc ? vm.viafrom : f->pc;
+					vm.viaf = NULL;
+					traceat(f, at, b.b, b.n);
+					free(b.b);
 				}
 				vm.level++;
 				h->caller = f;

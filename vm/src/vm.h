@@ -298,6 +298,12 @@ typedef struct VM {
 	struct Proc *fillproc; /* gcon._stepfill, which fills them in Gcon, once found */
 	int64_t trace;
 	int64_t level;
+	/* tracing: an igoto that went to a resume of a suspended procedure,
+	 * or to another igoto, at viato in frame viaf, which runs next and
+	 * takes it; "resumed" is traced at viafrom's line, the line of the
+	 * instruction that failed into it (interp.c, viaigoto) */
+	void *viaf;
+	int32_t viato, viafrom;
 	int64_t dump;
 	int64_t collections[4];
 	String progname;

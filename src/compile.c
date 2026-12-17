@@ -278,6 +278,19 @@ typedef struct PComp {
 	 * iconx reports is the next line icont marks, if no other op
 	 * comes first (opline); pendhi < pendlo: none */
 	int32_t pendlo, pendhi;
+	/* each instruction's own line and file, as emitted, before an
+	 * opline gives it the next mark's: iconx's ipc - 1 (resumecopies) */
+	VEC(int32_t) ownline, ownfile;
+	/* how many of icont's mark0 frames enclose the code being compiled,
+	 * and each instruction (ownm0): a failure that leaves one reaches a
+	 * generator with no ipc, and iconx traces "resumed" with no line */
+	int32_t m0;
+	VEC(int32_t) ownm0;
+	/* an alternative suspended (icont's esusp: all but an alternation's
+	 * last): the line and file of its esusp, or -1 (esline, esfile; for
+	 * each setlabel, ownesline, ownesfile; resumecopies) */
+	int32_t esline, esfile;
+	VEC(int32_t) ownesline, ownesfile;
 	VEC(struct Frame) stk; /* the machine's */
 	Res ret;               /* the result of the frame that last returned */
 } PComp;
@@ -383,6 +396,11 @@ static void emit(PComp *p, Instr in) {
 		in.step = p->step;
 	in.file = fileindex(p);
 	VPUSH(p->code, in);
+	VPUSH(p->ownline, in.line);
+	VPUSH(p->ownfile, in.file);
+	VPUSH(p->ownm0, p->m0);
+	VPUSH(p->ownesline, in.op == OpSetLabel ? p->esline : -1);
+	VPUSH(p->ownesfile, p->esfile);
 }
 
 /* Lines as iconx reports them (design/syntax.md, "Lines"). icont marks a
@@ -427,14 +445,8 @@ static Operand lasttemp(PComp *p, int n) {
 
 static Operand null(PComp *p) { return constz(p->c, "n", nullv()); }
 
-/* resolve returns the code index of label l, following aliases and
- * jumps to jumps. */
-static int32_t resolvenothread(PComp *p, Label l) {
-	while (p->alias.v[l] >= 0)
-		l = p->alias.v[l];
-	return p->pos.v[l];
-}
-
+/* resolve returns the code index of label l, following aliases (link
+ * threads jumps to jumps after, threadjump). */
 static int32_t resolve(PComp *p, Label l) {
 	for (size_t n = 0;; n++) {
 		if (p->alias.v[l] >= 0 && n < p->alias.n) {
@@ -448,8 +460,14 @@ static int32_t resolve(PComp *p, Label l) {
 		fprintf(stderr, "compile: label %d not placed\n", (int)l);
 		abort();
 	}
-	for (int n = 0; n < 8 && p->code.v[i].op == OpGoto; n++) {
-		int32_t j = resolvenothread(p, p->code.v[i].l1);
+	return i;
+}
+
+/* threadjump follows gotos from code index i, at most 8 of them: a
+ * jump to a goto goes where the goto goes. */
+static int32_t threadjump(const InstrVec *code, int32_t i) {
+	for (int n = 0; n < 8 && code->v[i].op == OpGoto; n++) {
+		int32_t j = code->v[i].l1;
 		if (j == i)
 			break;
 		i = j;
@@ -786,7 +804,9 @@ static void optimise(InstrVec *code) {
 		Instr in = code->v[i];
 		switch (in.op) {
 		case OpGoto: case OpSetLabel: case OpSuspend: case OpOnce: case OpCreate: case OpCoRet:
-			in.l1 = to[in.l1];
+			/* a setlabel's label no reachable igoto uses (a copy of
+			 * resumecopies' left unreachable) is never used: 0 */
+			in.l1 = in.op == OpSetLabel && !r[in.l1] ? 0 : to[in.l1];
 			break;
 		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
 			in.l1 = to[in.l1];
@@ -802,6 +822,89 @@ static void optimise(InstrVec *code) {
 	free(r);
 	free(dead);
 	free(to);
+}
+
+/* resumecopies gives a resume the line iconx traces "resumed" at
+ * (design/syntax.md, "Lines"): the line of the instruction that failed
+ * into it (iconx traces before it restores the ipc), as emitted (ownline:
+ * iconx's ipc - 1); no line (0) where the failure leaves one of icont's
+ * mark0 frames on its way (m0: iconx's efail finds ipc 0 there); and the
+ * esusp's line where an alternation resumes an alternative it suspended
+ * (all but its last). gcon-vm traces a resume at its own line, so each
+ * jump to a resume from an instruction of another line goes instead to a
+ * copy of the resume with that line. An igoto (an alternation's or an
+ * if's resume) is copied so too, and gcon-vm, tracing, says the igoto's
+ * line for the resume it goes to (interp.c, viaigoto: the one cost at run
+ * time). A suspended alternative's setlabel goes to a copy with the
+ * esusp's line marked as standing (one argument, its own temporary, which
+ * gcon-vm reads as the mark only): gcon-vm traces it at that line, not
+ * the igoto's. A copy runs as the resume does; copies are made once per
+ * line and placed after the code, and a resume no jump reaches any longer
+ * is removed by optimise. Other setlabels keep their resumes (reach counts
+ * a setlabel's label only through an igoto). */
+static void resumecopies(PComp *p, InstrVec *code) {
+	size_t n = code->n;
+	VEC(int32_t) orig = {0}; /* a copy's resume: its own line, for its jumps */
+	for (size_t i = 0; i < code->n; i++) {
+		size_t o = i < n ? i : (size_t)orig.v[i - n];
+		int op = code->v[i].op;
+		bool es = op == OpSetLabel && i < n && p->ownesline.v[i] >= 0;
+		int fields[2], k = 0; /* 1: l1, 2: l2 */
+		switch (op) {
+		case OpSetLabel:
+			if (es)
+				fields[k++] = 1;
+			break;
+		case OpGoto: case OpSuspend: case OpOnce: case OpCreate: case OpCoRet:
+			fields[k++] = 1;
+			break;
+		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
+			fields[k++] = 1, fields[k++] = 2;
+			break;
+		case OpScanEnter:
+			fields[k++] = 2;
+			break;
+		}
+		for (int j = 0; j < k; j++) {
+			int32_t *lp = fields[j] == 1 ? &code->v[i].l1 : &code->v[i].l2;
+			int32_t t = *lp;
+			if (t >= 0 && (size_t)t >= n && (size_t)t < code->n)
+				t = orig.v[t - n]; /* a copy already: its resume */
+			if (t < 0 || (size_t)t >= n || (code->v[t].op != OpResume && code->v[t].op != OpIGoto))
+				continue;
+			int32_t line, file;
+			if (es)
+				line = p->ownesline.v[i], file = p->ownesfile.v[i];
+			else {
+				line = p->ownline.v[o], file = p->ownfile.v[o];
+				if (p->ownm0.v[o] > p->ownm0.v[t]) /* out through a mark0: iconx's ipc 0 */
+					line = 0, file = code->v[t].file;
+				if (code->v[t].line == line && code->v[t].file == file) {
+					*lp = t;
+					continue;
+				}
+			}
+			size_t c = n;
+			for (; c < code->n; c++) /* a copy of t for this line already */
+				if (orig.v[c - n] == t && code->v[c].line == line && code->v[c].file == file &&
+				    (code->v[c].nargs > 0) == es)
+					break;
+			if (c == code->n) {
+				Instr cp = code->v[t];
+				cp.line = line, cp.file = file;
+				if (es) {
+					cp.args = xmalloc(sizeof *cp.args);
+					cp.args[0] = cp.op == OpResume ? (Operand){TempOp, cp.h} : cp.x;
+					cp.nargs = 1;
+				}
+				VPUSH(*code, cp);
+				VPUSH(orig, t);
+				lp = fields[j] == 1 ? &code->v[i].l1 : &code->v[i].l2; /* the vector may have moved */
+			}
+			*lp = (int32_t)c;
+		}
+	}
+	free(orig.v);
 }
 
 /* link resolves labels to code indices. */
@@ -821,6 +924,24 @@ static InstrVec link(PComp *p) {
 			break;
 		case OpScanEnter:
 			in->l2 = resolve(p, in->l2);
+			break;
+		default:
+			break;
+		}
+	}
+	resumecopies(p, &code); /* before threading: it sees the gotos */
+	for (size_t i = 0; i < code.n; i++) {
+		Instr *in = &code.v[i];
+		switch (in->op) {
+		case OpGoto: case OpSetLabel: case OpSuspend: case OpOnce: case OpCreate: case OpCoRet:
+			in->l1 = threadjump(&code, in->l1);
+			break;
+		case OpOper: case OpCall: case OpResume: case OpIsNull: case OpActivate: case OpAssign:
+			in->l1 = threadjump(&code, in->l1);
+			in->l2 = threadjump(&code, in->l2);
+			break;
+		case OpScanEnter:
+			in->l2 = threadjump(&code, in->l2);
 			break;
 		default:
 			break;
@@ -2219,10 +2340,12 @@ static void step(PComp *p) {
 			emit(p, in);
 			jump(p, f->L[1]);
 			plain(p); /* icont: mark0 */
+			p->m0++; /* icont: mark0, the first time */
 			call(p, 1, fexpr(f->x, f->L[3], f->L[2]));
 			return;
 		}
 		bind(p, f->L[1], r.start);
+		p->m0--;
 		plain(p); /* icont: chfail, esusp */
 		place(p, f->L[3]);
 		in = instr(OpIsNull);
@@ -2259,12 +2382,21 @@ static void step(PComp *p) {
 			return;
 		case 1:
 			f->R[0] = r;
+			f->sline = p->line, f->sfile = p->file; /* icont: esusp, here */
 			plain(p); /* icont: esusp, goto */
 			call(p, 2, fexpr(f->e->binary.y, f->fail, f->L[2]));
 			return;
 		}
 		bind(p, f->L[0], r.start);
+		p->esline = f->sline;
+		{
+			const char *at = p->file;
+			p->file = f->sfile;
+			p->esfile = fileindex(p);
+			p->file = at;
+		}
 		produce(p, f->L[1], f->O[1], f->R[0].resume, f->O[0], f->R[0].v, f->succ);
+		p->esline = -1;
 		produce(p, f->L[2], f->O[1], r.resume, f->O[0], r.v, f->succ);
 		{
 			Label res = newlabel(p);
@@ -2288,9 +2420,13 @@ static void step(PComp *p) {
 			if (!omitted(e->if_.alt)) /* icont: else {} is no else */
 				f->L[1] = newlabel(p);
 			plain(p); /* icont: mark */
+			if (omitted(e->if_.alt))
+				p->m0++; /* icont: mark0, the condition */
 			call(p, 1, fexpr(e->if_.cond, f->L[1], f->L[0]));
 			return;
 		case 1:
+			if (omitted(e->if_.alt))
+				p->m0--;
 			f->R[0] = r;
 			f->L[2] = newlabel(p);
 			plain(p); /* icont: unmark */
@@ -2399,6 +2535,7 @@ static void step(PComp *p) {
 			plain(p); /* icont: mark, mark0 */
 			if (k == T_EVERY) {
 				l->incond = true;
+				p->m0++; /* icont: mark0, the control and the body */
 				f->L[0] = newlabel(p);
 				call(p, 1, fexpr(e->loop.cond, f->fail, f->L[0]));
 				return;
@@ -2410,6 +2547,7 @@ static void step(PComp *p) {
 				bind(p, l->next, f->L[1]);
 				f->L[0] = newlabel(p);
 				if (k == T_WHILE) {
+					p->m0++; /* icont: mark0, the control */
 					call(p, 3, fexpr(e->loop.cond, f->fail, f->L[0]));
 					return;
 				}
@@ -2427,17 +2565,25 @@ static void step(PComp *p) {
 		case 1: /* every: after the control expression */
 			l->incond = false;
 			f->R[0] = r;
-			bind(p, l->next, r.resume);
+			f->L[3] = newlabel(p); /* the body's end: icont's unmark, efail */
+			bind(p, l->next, f->L[3]);
 			plain(p); /* icont: pop, mark0 */
-			call(p, 2, fexpr(e->loop.body, r.resume, r.resume));
+			p->m0++; /* icont: mark0, the body */
+			call(p, 2, fexpr(e->loop.body, r.resume, f->L[3]));
 			return;
 		case 2:
 			bind(p, f->L[0], r.start);
 			plain(p); /* icont: unmark, efail */
+			p->m0--;
+			place(p, f->L[3]);
+			jump(p, f->R[0].resume);
+			p->m0--;
 			out = res3(f->R[0].start, l->resume, l->result);
 			break;
 		case 3: /* while, until: after the control expression */
 			bind(p, f->L[2], r.start);
+			if (k == T_WHILE)
+				p->m0--;
 			plain(p); /* icont: unmark, efail, mark */
 			call(p, 4, fexpr(e->loop.body, f->L[1], f->L[1]));
 			return;
@@ -2533,6 +2679,7 @@ static void step(PComp *p) {
 				f->loop->incond = true;
 				f->L[0] = newlabel(p);
 				plain(p); /* icont: mark0 */
+				p->m0++; /* icont: mark0, the control and the body */
 				call(p, 2, fexpr(e->ret.x, f->fail, f->L[0]));
 				return;
 			}
@@ -2553,18 +2700,23 @@ static void step(PComp *p) {
 		case 2: /* suspend: after the value */
 			opline(p, kw); /* icont: setloc, psusp, pop, then the body */
 			plain(p);
-			bind(p, f->loop->next, r.resume); /* next resumes the value */
+			f->L[1] = newlabel(p); /* the body's end: icont's unmark, efail */
+			bind(p, f->loop->next, e->ret.body ? f->L[1] : r.resume); /* next resumes the value */
 			f->loop->incond = false;
 			f->R[0] = r;
 			f->R[1].start = r.resume; /* the resume */
 			if (e->ret.body) {
-				call(p, 3, fexpr(e->ret.body, r.resume, r.resume));
+				p->m0++; /* icont: mark0, the body */
+				call(p, 3, fexpr(e->ret.body, r.resume, f->L[1]));
 				return;
 			}
 			break;
 		case 3:
 			f->R[1].start = r.start;
 			plain(p); /* icont: unmark, efail */
+			p->m0--;
+			place(p, f->L[1]);
+			jump(p, f->R[0].resume);
 			f->sline = p->line, f->sfile = p->file; /* the body's last line stands after */
 			break;
 		}
@@ -2582,6 +2734,7 @@ static void step(PComp *p) {
 		if (e->ret.body)
 			p->line = f->sline, p->file = f->sfile;
 		plain(p); /* icont: efail */
+		p->m0--;
 		poploop(p, f->loop); /* exhausted, it fails; by break, break's results */
 		done(p, res3(f->R[0].start, f->loop->resume, f->loop->result));
 		return;
@@ -2600,9 +2753,11 @@ static void step(PComp *p) {
 			f->O[0] = temp(p), f->O[1] = temp(p), f->O[2] = temp(p);
 			f->L[0] = newlabel(p);
 			plain(p); /* icont: mark0 */
+			p->m0++; /* icont: mark0, the control */
 			call(p, 1, fexpr(e->case_.x, f->fail, f->L[0]));
 			return;
 		case 1:
+			p->m0--;
 			plain(p); /* icont: eret */
 			f->R[0] = r;
 			place(p, f->L[0]);
@@ -2988,7 +3143,7 @@ static Proc *compileproc(Compiler *c, Node *d, CompileFile *cf) {
 	proc->file = "";
 	p->proc = proc;
 	setline(p, d->proc.name);
-	p->pendlo = 0, p->pendhi = -1;
+	p->pendlo = 0, p->pendhi = -1, p->esline = -1;
 	proc->file = p->file;
 
 	/* Parameters first, then the other locals in name order; statics

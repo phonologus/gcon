@@ -1,0 +1,47 @@
+#STDERR
+# "resumed" at iconx's line: the instruction that failed into the
+# resume; none where the failure left a mark0 frame (an every's body,
+# an if's condition); an alternative's esusp, but for the last
+# (compile.c, resumecopies; design/syntax.md, "Lines").
+procedure main()
+   local x, y
+   &trace := -1
+   every x := g() do
+      write(x)
+   y := g() &
+      y = 2
+   every x := g() do {
+      if x > 2 then break
+      if x = 0 then fail
+      }
+   every x := !["a"] | g() | -g() do
+      write(x)
+   every x := g() do {
+      if x = 2 then next
+      write(x)
+      }
+   every x := (g() | h()) |
+      (h() | g()) do
+      write(x)
+   every x := g() do
+      case x of {
+         1: write("one")
+         5: 2
+      }
+   every x := |g() \ 4 do
+      write(x)
+   every x := g() + (h() | 1) do
+      write(x)
+   every write(k())
+end
+procedure g()
+   suspend 1 | 2 | 3
+end
+procedure h()
+   suspend 5 | 6
+end
+procedure k()
+   suspend g() |
+      h() do
+      write("k")
+end

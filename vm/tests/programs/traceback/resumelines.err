@@ -1,0 +1,141 @@
+sumelines.gcn:    9  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   10  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   10  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   10  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   11  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   12  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   13  | g()
+sumelines.gcn:   38  | g suspended 1
+             :       | g resumed
+sumelines.gcn:   38  | g suspended 2
+             :       | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   17  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   17  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   17  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   17  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   17  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   18  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   18  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   18  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   19  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   21  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   21  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   21  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   23  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   23  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   23  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   23  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   23  | h()
+sumelines.gcn:   41  | h suspended 5
+sumelines.gcn:   23  | h resumed
+sumelines.gcn:   41  | h suspended 6
+sumelines.gcn:   23  | h resumed
+sumelines.gcn:   42  | h failed
+sumelines.gcn:   24  | h()
+sumelines.gcn:   41  | h suspended 5
+sumelines.gcn:   24  | h resumed
+sumelines.gcn:   41  | h suspended 6
+sumelines.gcn:   24  | h resumed
+sumelines.gcn:   42  | h failed
+sumelines.gcn:   23  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   25  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   25  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   25  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   26  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   29  | g resumed
+sumelines.gcn:   38  | g suspended 2
+             :       | g resumed
+sumelines.gcn:   38  | g suspended 3
+             :       | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   31  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   31  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   31  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   31  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   31  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   33  | g()
+sumelines.gcn:   38  | g suspended 1
+sumelines.gcn:   33  | h()
+sumelines.gcn:   41  | h suspended 5
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   41  | h suspended 6
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   42  | h failed
+sumelines.gcn:   34  | g resumed
+sumelines.gcn:   38  | g suspended 2
+sumelines.gcn:   33  | h()
+sumelines.gcn:   41  | h suspended 5
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   41  | h suspended 6
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   42  | h failed
+sumelines.gcn:   34  | g resumed
+sumelines.gcn:   38  | g suspended 3
+sumelines.gcn:   33  | h()
+sumelines.gcn:   41  | h suspended 5
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   41  | h suspended 6
+sumelines.gcn:   33  | h resumed
+sumelines.gcn:   42  | h failed
+sumelines.gcn:   34  | g resumed
+sumelines.gcn:   39  | g failed
+sumelines.gcn:   35  | k()
+sumelines.gcn:   44  | | g()
+sumelines.gcn:   38  | | g suspended 1
+sumelines.gcn:   44  | k suspended 1
+sumelines.gcn:   35  | k resumed
+sumelines.gcn:   44  | | g resumed
+sumelines.gcn:   38  | | g suspended 2
+sumelines.gcn:   44  | k suspended 2
+sumelines.gcn:   35  | k resumed
+sumelines.gcn:   44  | | g resumed
+sumelines.gcn:   38  | | g suspended 3
+sumelines.gcn:   44  | k suspended 3
+sumelines.gcn:   35  | k resumed
+sumelines.gcn:   44  | | g resumed
+sumelines.gcn:   39  | | g failed
+sumelines.gcn:   44  | | h()
+sumelines.gcn:   41  | | h suspended 5
+sumelines.gcn:   44  | k suspended 5
+sumelines.gcn:   35  | k resumed
+sumelines.gcn:   46  | | h resumed
+sumelines.gcn:   41  | | h suspended 6
+sumelines.gcn:   44  | k suspended 6
+sumelines.gcn:   35  | k resumed
+sumelines.gcn:   46  | | h resumed
+sumelines.gcn:   42  | | h failed
+sumelines.gcn:   47  | k failed
+sumelines.gcn:   36  main failed

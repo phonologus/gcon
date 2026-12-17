@@ -233,7 +233,7 @@ on lines 11 and 12 writes 12 then 11: the first `&line` takes the second
 one's mark, the second the call's `(`. Returns, failures,
 suspensions and co-expression traces use ipc - 1, the instruction's
 own line; "resumed" is the line of the instruction that failed (iconx
-traces before restoring the ipc).
+traces before restoring the ipc; below).
 
 Gcon keeps an instruction's line in the instruction. The compiler
 (`src/compile.c`) follows icont: `opline(t)` is `setloc` (the line
@@ -244,5 +244,23 @@ an operation is still pending gives it the new line, as iconx's ipc
 after it would find. Checked against iconx by icon-tests' `messages`,
 icon/tests/general traced (`TRACE=-1`), and
 `vm/tests/programs/traceback/lines` (2026-12-16).
-Open: a "resumed" trace's line, which is dynamic (the failing
-instruction's), is not yet iconx's.
+
+"resumed" (2026-12-17). iconx traces it at the ipc - 1 of the failure
+that reaches the suspended procedure: the line of the instruction that
+failed into it; none (an empty location) where the failure first left
+one of icont's `mark0` frames, whose failure ipc is 0 (an `every`'s
+control and body, a `suspend`'s, an `if`'s condition with no `else`, a
+`while`'s condition, a `case`'s control, `|e`'s first evaluation); and
+where an alternation resumes an alternative it suspended (`esusp`: all
+but its last), the line of that `esusp`, where the alternative ends.
+Gcon does the same at no cost at run time: the compiler gives each jump
+to a resume from an instruction of another line a copy of the resume
+with that line (`resumecopies`, which counts the `mark0` frames as icont
+emits them), an `every`'s or `suspend`'s body ends in a goto (the
+loader threads it away) as icont's `unmark`, `efail`, and a suspended
+alternative's label is a copy whose line stands. An alternation's
+resume, an igoto, goes where a label held in a temporary says, so
+gcon-vm, tracing, notes the igoto that failed into a resume (`viaigoto`)
+and traces "resumed" at its line: one test of `&trace` per igoto, which
+runs only when an alternation or an `if` is resumed. Checked by
+`vm/tests/programs/traceback/resumelines` and icon/tests/general traced.
