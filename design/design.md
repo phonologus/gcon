@@ -5228,3 +5228,8 @@ mode, with the `.gcn.out` runs it compared (`ifncsgen` and `irunerr`,
 which had drifted since). The history keeps it (to 4247bdd).
 Found the same day: `"\X41"` was `"A"`, as though `\X` were `\x`;
 icont and the book make it `"X41"` (`vm/tests/programs/escapes.gcn`).
+
+**Released (Sean, 2026-12-17): v0.15.0,** a minor version (Sean: a
+command removed breaks scripts that call it, though the language and
+the VM are unchanged): `gcon cvt` retired (above); `"\X41"` is
+`"X41"`, as in icont and the book, not `"A"`.

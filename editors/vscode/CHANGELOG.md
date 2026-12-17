@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+No change to the extensions. With Gcon v0.15.0, which retires the
+command `gcon cvt` (Gcon builds and links Icon 9.5 source as it is)
+and reads `\X` in a string or cset as Icon does, as the letter X.
+
 ## 0.14.8
 
 No change to the extensions. With Gcon v0.14.8, a patch found by Todd
