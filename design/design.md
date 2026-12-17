@@ -5257,8 +5257,9 @@ loses an icont they rely on.
    - R1: sections that run off the end (`"abc"[-3+:5]`): ruled
      (Sean, 2026-12-17) as icont, which is the book read as Sean
      reads it: `+:` adds a difference to a subscript in range.
-   - R2: `()` and `{}` as expressions; the sharpest consequence,
-     `{}(...)`, is error 106.
+   - R2: `()` and `{}` are expressions, `&null` everywhere: ruled
+     (Sean, 2026-12-17), failure considered and set aside; the
+     sharpest consequence, `{}(...)`, is error 106.
    - R3: escapes the book does not list (`\8`, `\9`, the capitals).
 4. *vet warns* on every construct a ruling covers, in both builds,
    naming both meanings. For example: "`[()]`: icont makes it `[]`,

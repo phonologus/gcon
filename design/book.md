@@ -88,7 +88,26 @@ and `()` that vanish"):
 - **The sharpest consequence**: `{}(e1, ..., en)` invokes `&null`.
   Appendix D, p. 305, `x(x1, ..., xn)`: "Errors: 106 x not procedure
   or integer".
-- **Ruling**: as the table's last column. Status: proposed.
+- **Ruling (Sean, 2026-12-17)**: as the table's last column: `()` and
+  `{}` are `&null` wherever they appear. Status: ruled.
+- **Considered: that `()` and `{}` fail.** That would match icont in
+  two of the four forms (`else {}` and `{}()` fail), but it would
+  change every other use, all `&null` under icont today:
+  - `x := ()` would leave `x` as it was;
+  - `if c then {}` would fail exactly when `c` succeeds;
+  - `case 1 of { 1: {} }` would fail.
+
+  `&null` changes only the four forms where icont is inconsistent with
+  itself, and gives `()` and `{}` one meaning everywhere. Failure would
+  also need a rule the book does not have: it gives every omitted
+  expression it speaks of the value `&null`.
+- **The corpus** (IPL and `icon/tests`): seven empty `{}` and no
+  `[()]`, `f(())` or `({})`. All seven are in statement position,
+  meaning "do nothing", where neither choice changes what the program
+  does:
+  - `procs/datetime.icn` 574 and `procs/io.icn` 522: `0: {}`;
+  - `progs/conman.icn` 223 and 226: `then { }`;
+  - `gpacks/ged/textedit.icn`: `else {}`, `"r" | "\r": {}`, `then {}`.
 
 ## R3. Escapes the book does not list
 
