@@ -135,7 +135,7 @@ static LitError *decode(const char *tok, size_t tn, bool uni, Pieces *out) {
 				}
 				v &= 0377;
 				add1(&ps, v, true);
-			} else if (e == 'x' || e == 'X') {
+			} else if (e == 'x') {
 				/* up to two hex digits; none gives NUL, as in icont */
 				int v = 0, d;
 				for (int k = 0; k < 2 && i < n; k++) {

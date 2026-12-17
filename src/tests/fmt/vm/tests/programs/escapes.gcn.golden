@@ -1,0 +1,21 @@
+# Escapes in string and cset literals, as icont reads them (the book,
+# Appendix A, and its escape table, src/h/esctab.h): only a lower-case
+# \x is hexadecimal ("\X41" is "X41"); \8 and \9, and the capitals
+# \B \D \E \F \L \N \R \T \V, are escapes too, though the book does not
+# list them; \ddd keeps three digits at most, and its low eight bits;
+# \x two at most, none giving NUL; \^c is c's low five bits.
+# Recorded from iconx.
+procedure main()
+   every show("\X41" | "\x41" | "\xa" | "\x412" | "\xg" | "\43" | "\0439" |
+      "\777" | "\400" | "\8" | "\9" | "\^A" | "\^a" | "\^?" | "\^[" |
+      "\B" | "\D" | "\E" | "\F" | "\L" | "\N" | "\R" | "\T" | "\V" |
+      "\b" | "\d" | "\e" | "\f" | "\l" | "\n" | "\r" | "\t" | "\v" |
+      "\z" | "\a" | "\'" | "\"" | "\\" | '\X41' | '\8\9\N')
+end
+
+procedure show(s)
+   writes(*s, ":")
+   every writes(" ", ord(!s))
+   write()
+end
+status 0
