@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.8
+
+No change to the extensions. With Gcon v0.14.8, a patch found by Todd
+Proebsting's icon-tests: line numbers, trace and error messages as
+Arizona Icon's, and fixes to `next`, `suspend` and co-expressions.
+
 ## 0.14.7
 
 No change to the extensions. With Gcon v0.14.7, a patch to the macOS

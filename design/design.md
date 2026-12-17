@@ -5204,3 +5204,13 @@ text shaped by CoreText again (ligatures and contextual alternates,
 turned off in v0.14.6, back: graphics design notes, "Reverted (Sean,
 2026-12-15), the offset fix kept"); v0.14.6's placing of glyphs a font
 moves vertically stays.
+
+**Released (Sean, 2026-12-17): v0.14.8,** a patch from Todd
+Proebsting's icon-tests (2026-12-16): `next` in an `every` or `suspend`
+control is `&fail`, as icont; `suspend` is a loop for `break` and
+`next`; operators as values take and give variables; line numbers as
+Arizona's (icont's marks, iconx's line after: syntax.md, "Lines"),
+"resumed" traced at iconx's line at no cost at run time; trace and
+error images as iconx's (table elements, variables under `@` and `!`,
+failed co-expressions); a substring of a local returned is a value;
+what a co-expression transmits keeps a global as a variable.
