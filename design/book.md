@@ -1,0 +1,135 @@
+# Book conformance: rulings
+
+Each place where Gcon follows the book and icont does not (design.md,
+"Proposed (Sean, 2026-12-17): Gcon conforms to the book"). gicon keeps
+icont's behaviour in every case below.
+
+The definition is Todd Proebsting's, from icon-tests'
+`doc/CONFORMANCE.md`:
+- The book governs: *The Icon Programming Language*, third edition,
+  as amended by the 9.5 release notes.
+- Where every document is silent, icont is the guide: a difference
+  there is from the implementation, not the language.
+
+Each ruling gives:
+- the citation, with page and quotation (the book is in the public
+  domain: `books/iconbook.pdf` in the workspace);
+- what icont does and what the book requires;
+- the ruling;
+- its status: **proposed** (Sean to confirm), **ruled**, or **built**
+  (with its test).
+
+A ruling that needs reading between the lines says so.
+
+## R1. Sections that run off the string or list
+
+`"abc"[-3+:5]`, `"abc"[2-:3]`, and the same on lists.
+
+- **Book**: Appendix D, pp. 304-305, `x1[i1+:i2]`: "produces the
+  substring of x1 between i1 and i1 + i2 ... In either case, i1 and i2
+  may be nonpositive. In either case, the subscripting operation fails
+  if a subscript is out of range." `x1[i1-:i2]` has the same words.
+- **icont**: does the arithmetic before converting `i1` to a position:
+  - `"abc"[-3+:5]` is `"abc"[-3:2]`, which is `"a"`;
+  - `"abc"[2-:3]` is `"abc"[2:-1]`, which is `"b"`;
+  - `[1,2,3][-3+:5]` is a list of one element.
+- **The book's reading**: `i1` is a position, here 1, so the section
+  ends at 6, which is out of range, and the section fails. This is
+  Todd's check (`section.string.plus-past-end`, `minus-before-start`)
+  and Jcon's ("Subscripting" in Jcon's notes on its differences).
+- **Contested**: "between i1 and i1 + i2", taken literally with a
+  nonpositive `i1`, is icont's arithmetic. The ruling rests on "fails
+  if a subscript is out of range" and on "may be nonpositive" meaning
+  a position counted from the right, not a number added to.
+- **Ruling**: fail. This reverses, for gcon, the decision of
+  2026-12-16 to keep Arizona's behaviour. Status: proposed.
+
+## R2. `()` and `{}` are expressions
+
+icont gives four results the book does not (`design/syntax.md`, "`{}`
+and `()` that vanish"):
+
+| Form | icont | The book |
+|---|---|---|
+| `[()]`, `[{}]` | `[]` | a list of one `&null` |
+| `f(())`, `f({})` | no argument | one argument, `&null` |
+| `if e1 then e2 else {}` | no else clause: fails if `e1` fails | `&null` if `e1` fails |
+| `{}(e1, ..., en)` | `(e1, ..., en)`; `{}()` fails | invokes `&null`: run-time error 106 |
+
+- **Book**: Appendix A, pp. 250-252. These are all expressions:
+  - parenthesized-expression: `( expression`<sub>opt</sub>` )`;
+  - compound-expression: `{ expression-sequence }`.
+
+  The grammar's other rules take them as written expressions:
+  - list-expression: `[ expression-list ]`;
+  - invocation-expression: `expression`<sub>opt</sub>` ( expression-list )`;
+  - else-clause: `else expression`.
+
+  An omitted expression is a different thing. p. 31: "If an argument
+  is omitted, as in write(), the value of that argument is null";
+  Appendix D, p. 304: "[ ] produces an empty list".
+- **icont**: its parser makes one node, `N_Empty`, for an omitted
+  expression and for `()` or `{}` as written. `Paren` and `Brace` in
+  `src/icont/tgrammar.c` return what is inside them, unchanged. The
+  code generator then counts an `N_Empty` argument list as no elements
+  (`tcode.c`, `N_List` and `N_Invok`), and an `N_Empty` else clause as
+  none (`N_If`).
+- **Read between the lines**: the book never gives the value of `()`
+  or `{}` alone. `&null` is inferred, as follows:
+  - icont gives `&null` everywhere else;
+  - the book gives `&null` for an omitted argument (p. 31) and for an
+    omitted `return` expression.
+- **The sharpest consequence**: `{}(e1, ..., en)` invokes `&null`.
+  Appendix D, p. 305, `x(x1, ..., xn)`: "Errors: 106 x not procedure
+  or integer".
+- **Ruling**: as the table's last column. Status: proposed.
+
+## R3. Escapes the book does not list
+
+- **Book**: Appendix A, pp. 254-255. The escapes are:
+
+  ```
+  \b \d \e \f \l \n \r \t \v \' \" \\ \ddd \xdd \^c
+  ```
+
+  It says "\ddd stands for the character with octal code ddd, where d
+  is an octal digit 0, 1, ..., 7", and "If the character following a
+  backslash is not one of those in the preceding list, the backslash
+  is ignored. Therefore, \a stands for a."
+- **icont**: its escape table (`src/h/esctab.h`) has more escapes than
+  the list:
+  - `"\8"` and `"\9"` are the characters 8 and 9 (the octal digits'
+    row of the table runs on);
+  - `\B \D \E \F \L \N \R \T \V` are the escapes of the matching lower
+    case letters (`"\N"` is a newline).
+- **Ruling**:
+  - `"\8"` is `"8"` and `"\9"` is `"9"`;
+  - each capital letter stands for itself (`"\N"` is `"N"`).
+
+  Status: proposed.
+
+## Where the book is silent: icont kept
+
+Not rulings, but recorded so that no one has to look again:
+- `"\x"` with no hex digit after it is NUL.
+- An octal escape above `\377` keeps its low eight bits: `"\777"` is
+  `"\xff"`.
+- `\^c` is the low five bits of any character `c`: `"\^?"` is
+  `"\x1f"`, not DEL. The book says "the character corresponding to
+  the five low-order bits of c", so this case is in fact defined.
+
+## Before this list: iconx's bugs
+
+Already in both builds, since 2026-11-29: large-integer `iand`, `ior`
+and `ixor`, where iconx is wrong. Gcon and gicon give the correct
+values (CLAUDE.md, the working agreement). That is a different kind of
+departure: iconx contradicts arithmetic, not the book's text.
+
+## To survey
+
+- Jcon's notes on its differences from Arizona's Icon, as a
+  cross-check. The Icon website's pages are not redistributable, so
+  read them; never copy them.
+- The rest of Appendix D, entry by entry, against icont. Todd's suite
+  covers part of it.
+- The 9.5 release notes' amendments, which Todd's suite checks.

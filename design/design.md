@@ -5233,3 +5233,55 @@ icont and the book make it `"X41"` (`vm/tests/programs/escapes.gcn`).
 command removed breaks scripts that call it, though the language and
 the VM are unchanged): `gcon cvt` retired (above); `"\X41"` is
 `"X41"`, as in icont and the book, not `"A"`.
+
+**Proposed (Sean, 2026-12-17): Gcon conforms to the book; gicon keeps
+icont.** Todd Proebsting's icon-tests takes the book (*The Icon
+Programming Language*, third edition, as amended by the 9.5 release
+notes) as the definition of Icon. icont fails it in places, and Todd
+holds that the book should prevail. Nobody yet conforms to the book.
+Gcon would, as a testbed for what book conformance means in practice,
+offered to the list as that. gicon stays exactly Arizona's, so no one
+loses an icont they rely on.
+1. *Split by build, not by suffix.* gicon is Arizona's Icon. gcon is
+   the book's Icon plus Gcon's additions, for `.gcn` and `.icn` alike.
+   A Gcon program links `.icn` files, and one program must not hold
+   two meanings of `[()]`.
+2. *Todd's definition* (icon-tests, `doc/CONFORMANCE.md`): the book
+   governs, with the release notes' amendments. Where every document
+   is silent, icont is the guide and Gcon keeps it. Gcon follows the
+   book where the book speaks, and invents nothing where it does not.
+3. *The rulings* are in `design/book.md`. Each has its citation and
+   quotation, icont's behaviour and the book's, the ruling, and its
+   status (proposed, ruled, built with its test). That list is the
+   testbed's product. To start it:
+   - R1: sections that run off the end (`"abc"[-3+:5]`): contested,
+     since the book's "between i1 and i1 + i2" read literally is
+     icont's.
+   - R2: `()` and `{}` as expressions; the sharpest consequence,
+     `{}(...)`, is error 106.
+   - R3: escapes the book does not list (`\8`, `\9`, the capitals).
+4. *vet warns* on every construct a ruling covers, in both builds,
+   naming both meanings. For example: "`[()]`: icont makes it `[]`,
+   the book a list of one `&null`". This helps anyone whose code must
+   run under both.
+5. *Measure first.* Run those warnings over the IPL, `icon/tests` and
+   the other corpora before changing any semantics, to know how many
+   real programs reach a ruled corner, and so how many of gcon's
+   recorded runs (`vm/tests/expected`, `conformance.sh`) must be
+   recorded again for gcon, apart from iconx's. I expect very few.
+
+How it would be built, sketched only:
+- R2 and R3 live in the front end, so the build decides them: the
+  `omitted` rule in `src/compile.c`, and the escape table in
+  `src/lit.c`, under `GCON_ICON`.
+- R1 lives in gcon-vm, which both builds share. The compiler would
+  choose the operation (the book's section or icont's), or a header
+  flag would say so, as `iconprogram` does now. The compiler's choice
+  is better: it adds no test at run time.
+- Tests: gicon's recordings stay iconx's. gcon gets the book's runs
+  for the ruled constructs, and passes every one of icon-tests' 277
+  conformance checks, where icont fails two.
+
+A minor version, since it changes meaning, though only in corners. In
+public, the framing is the testbed and nothing more (Sean): the
+rulings list is what to show, and Todd's suite says the rest.
