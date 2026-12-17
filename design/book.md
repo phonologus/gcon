@@ -41,8 +41,14 @@ A ruling that needs reading between the lines says so.
   nonpositive `i1`, is icont's arithmetic. The ruling rests on "fails
   if a subscript is out of range" and on "may be nonpositive" meaning
   a position counted from the right, not a number added to.
-- **Ruling**: fail. This reverses, for gcon, the decision of
-  2026-12-16 to keep Arizona's behaviour. Status: proposed.
+- **Ruling (Sean, 2026-12-17)**: icont's, which here is the book's.
+  The `5` is not a subscript but a difference between subscripts. It
+  is applied to the subscript as written, `-3`, which is in range.
+  The result, `2`, is in range too. So both subscripts are in range,
+  and nothing fails. gcon and gicon alike give `"a"` and `"b"`, and
+  both fail Todd's two checks, as icont does. This is a difference of
+  reading, to raise with the list, not a departure from the book.
+  Status: ruled; nothing to build.
 
 ## R2. `()` and `{}` are expressions
 

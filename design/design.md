@@ -5254,9 +5254,9 @@ loses an icont they rely on.
    quotation, icont's behaviour and the book's, the ruling, and its
    status (proposed, ruled, built with its test). That list is the
    testbed's product. To start it:
-   - R1: sections that run off the end (`"abc"[-3+:5]`): contested,
-     since the book's "between i1 and i1 + i2" read literally is
-     icont's.
+   - R1: sections that run off the end (`"abc"[-3+:5]`): ruled
+     (Sean, 2026-12-17) as icont, which is the book read as Sean
+     reads it: `+:` adds a difference to a subscript in range.
    - R2: `()` and `{}` as expressions; the sharpest consequence,
      `{}(...)`, is error 106.
    - R3: escapes the book does not list (`\8`, `\9`, the capitals).
@@ -5274,13 +5274,10 @@ How it would be built, sketched only:
 - R2 and R3 live in the front end, so the build decides them: the
   `omitted` rule in `src/compile.c`, and the escape table in
   `src/lit.c`, under `GCON_ICON`.
-- R1 lives in gcon-vm, which both builds share. The compiler would
-  choose the operation (the book's section or icont's), or a header
-  flag would say so, as `iconprogram` does now. The compiler's choice
-  is better: it adds no test at run time.
+- R1 needs nothing: icont's sections are the ruling (`book.md`).
 - Tests: gicon's recordings stay iconx's. gcon gets the book's runs
-  for the ruled constructs, and passes every one of icon-tests' 277
-  conformance checks, where icont fails two.
+  for the ruled constructs. Under icon-tests, gcon fails the same
+  two section checks as icont, by R1, a difference of reading.
 
 A minor version, since it changes meaning, though only in corners. In
 public, the framing is the testbed and nothing more (Sean): the
