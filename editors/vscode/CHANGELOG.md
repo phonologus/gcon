@@ -2,7 +2,8 @@
 
 ## 0.16.0
 
-No change to the extensions. With Gcon v0.16.0, which follows the
+The grammar accepts `end` after an expression on its line, as Gcon
+now does. With Gcon v0.16.0, which follows the
 Icon book where it and Arizona's icont differ (sections past an end
 fail, `()` and `{}` are `&null`, `\N` is `N`, `end` may follow an
 expression on its line); gicon keeps icont's behaviour.

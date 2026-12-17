@@ -94,6 +94,9 @@ module.exports = grammar({
       repeat($.local_declaration),
       optional($.initial_clause),
       repeat($._statement),
+      // The last expression needs no separator before end: the book's
+      // grammar (Appendix A), which gcon follows (design/book.md, R4).
+      optional($._expression),
       'end',
     ),
 
