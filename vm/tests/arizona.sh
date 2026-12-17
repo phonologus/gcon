@@ -13,7 +13,7 @@
 # By default, the programs gcon ships, ported to Gcon (../progs): gcon
 # runs the port, and iconx the IPL file it was ported from (its header
 # names it), from Arizona's tree; a .icn program both run as it is (gcon
-# builds Icon 9.5 through gcon cvt). Each runs
+# builds Icon 9.5 in its front end's 9.5 mode). Each runs
 # in a copy of its directory (for iconx, its other files translated to
 # ucode, for its links). A program
 # whose output depends on the clock or chance differs from itself, and

@@ -1,4 +1,0 @@
-procedure utility()
-   return "lib/util.icn"
-end
-status 0

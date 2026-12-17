@@ -1,6 +1,0 @@
-link one, two
-
-procedure main()
-   one(); two()
-end
-status 0

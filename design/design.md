@@ -5214,3 +5214,17 @@ Arizona's (icont's marks, iconx's line after: syntax.md, "Lines"),
 error images as iconx's (table elements, variables under `@` and `!`,
 failed co-expressions); a substring of a local returned is a value;
 what a co-expression transmits keeps a global as a variable.
+
+**Decision (Sean, 2026-12-17): `cvt` is retired.** Since stage 2
+(2026-12-12) a `.icn` file is compiled as it is, in the front end's
+9.5 mode, and a Gcon program may link `.icn` files: nothing built or
+run went through `cvt` any more, and gicon never had it. It was left
+a migration tool, Icon 9.5 source rewritten as Gcon to go on editing,
+whose need linking `.icn` all but removes. Gone: `gcon cvt`
+(`src/cvt.c`, `cvt.h`), its page, `src/tests/cvt.sh` (with its check
+of the port against `cvt`'s rewriting of the IPL: `vm/tests/port.sh`
+checks the port by running it) and `vm/tests/expected.sh`'s `CVT`
+mode, with the `.gcn.out` runs it compared (`ifncsgen` and `irunerr`,
+which had drifted since). The history keeps it (to 4247bdd).
+Found the same day: `"\X41"` was `"A"`, as though `\X` were `\x`;
+icont and the book make it `"X41"` (`vm/tests/programs/escapes.gcn`).

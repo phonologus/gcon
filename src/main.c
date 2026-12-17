@@ -11,8 +11,6 @@
  *	gcon vet [-icon95] file.gcn ...
  *	                               report likely mistakes (-icon95: and
  *	                               what is not Icon 9.5)
- *	gcon cvt [-n] [-f] [-o dir] path ...
- *	                               Icon 9.5 source to Gcon (cvt.c)
  *	gcon env                       print gcon's root and library search paths
  *	gcon version                   print gcon's version
  *	gcon help [command | topic]    the manual (help.c, src/help)
@@ -21,7 +19,6 @@
  * Programs run on gcon-vm, the root's (libexec/gcon-vm) or $GCONVM's.
  */
 #include "cmd.h"
-#include "cvt.h"
 #include "doc.h"
 #include "driver.h"
 #include "format.h"
@@ -416,10 +413,6 @@ int main(int argc, char **argv) {
 		return lsp_main(argc - 1, argv + 1);
 	if (!strcmp(cmd, "vet"))
 		return vet(argc - 2, argv + 2);
-#ifndef GCON_ICON /* Icon 9.5 to Gcon: not gicon's */
-	if (!strcmp(cmd, "cvt"))
-		return cvt_main(argc - 1, argv + 1, &c);
-#endif
 	if (!strcmp(cmd, "fmt"))
 		return format_main(argc - 1, argv + 1);
 	if (!strcmp(cmd, "env") || !strcmp(cmd, "version")) {

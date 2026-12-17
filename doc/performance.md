@@ -31,7 +31,7 @@ The two whole-program suites check every system's output against
 iconx's, and take any other implementation of Icon with `-with`: the
 README's "Benchmarks" says how to rerun them, and to add yours. Their
 programs are plain Icon 9.5, `.icn` files, which Gcon builds as they
-are (through `gcon cvt`, in memory).
+are.
 
 ## Gcon and iconx
 

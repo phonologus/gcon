@@ -6,7 +6,7 @@
 #   - The root: bin/gicon and no bin/gcon; the programs Arizona builds
 #     into its bin, built from lib/ipl; gicon/doc/html.
 #   - The command is Icon 9.5's alone: a .gcn file is not a source file
-#     to run, build, fmt or vet; cvt and vet -icon95 are not commands;
+#     to run, build, fmt or vet; vet -icon95 is not a command (nor cvt);
 #     Gcon's keywords are invalid and its functions no names; links find
 #     no Gcon library; &version names gicon.
 #   - Its help (src/tests/help.sh -gicon) and documentation (gicon doc

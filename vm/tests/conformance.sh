@@ -1,9 +1,8 @@
 #!/bin/sh
 # The conformance test: Icon's own test programs (../../icon/tests/general,
 # or $ICON_SRC/tests/general), run as their Test-icon script runs them,
-# built as they are (gcon build of Icon 9.5: design/design.md, "Decision
-# (Sean, 2026-12-05): Gcon builds Icon 9.5 through gcon cvt"), in a
-# copy of their directory: FILE.dat
+# built as they are (gcon build of Icon 9.5, in the front end's 9.5
+# mode), in a copy of their directory: FILE.dat
 # (if present) as standard input, its standard output and error together
 # compared with FILE.std, iconx's.
 #

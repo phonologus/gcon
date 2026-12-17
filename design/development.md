@@ -50,7 +50,7 @@ of Icon 9.5 and nothing else (design.md, "Proposed (Sean,
 `lib/ipl`. The runtime and display servers are the same. Under
 `GCON_ICON` (`src/cmd.h` gives the names: `CMD`, `DOCDIR`, ...) the
 command reads `.icn` files only, searches no `lib/gcon`, links no
-`gcon.gcn`, has no `cvt` or `vet -icon95`, its language server gives a
+`gcon.gcn`, has no `vet -icon95`, its language server gives a
 document not named `.icn` one diagnostic and nothing else, and its
 pages are its own: `src/help/gicon` (embedded as
 `src/helppages-gicon.inc`) and `gicon/doc` (HTML in `gicon/doc/html`),

@@ -1,4 +1,0 @@
-procedure _helper(n)
-   return n * 10
-end
-status 0

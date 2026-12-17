@@ -120,9 +120,7 @@ checks=$((checks + 2))
 listed=$(awk '/^\t[a-z0-9]+  / { print $1 }' "$pages/$cmd.txt" | sort | tr '\n' ' ')
 have=$(echo $names | tr ' ' '\n' | sort | tr '\n' ' ')
 [ "$listed" = "$have" ] || problem "the overview lists [$listed], the pages are [$have]"
-# (gicon has no cvt: main.c leaves it out under GCON_ICON)
-dispatched=$(grep -o '!strcmp(cmd, "[a-z]*")' "$here/src/main.c" | sed 's/.*"\(.*\)".*/\1/' |
-	{ if [ "$cmd" = gicon ]; then grep -vx cvt; else cat; fi; } | sort -u | tr '\n' ' ')
+dispatched=$(grep -o '!strcmp(cmd, "[a-z]*")' "$here/src/main.c" | sed 's/.*"\(.*\)".*/\1/' | sort -u | tr '\n' ' ')
 cmds=$(echo $commands | tr ' ' '\n' | sort | tr '\n' ' ')
 [ "$dispatched" = "$cmds" ] || problem "main.c dispatches [$dispatched], the command pages are [$cmds]"
 

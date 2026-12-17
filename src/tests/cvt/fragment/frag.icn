@@ -1,4 +1,0 @@
-# a fragment: the body of a procedure another file includes
-   prefix := "x"
-   write(with)
-end

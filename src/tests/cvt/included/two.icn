@@ -1,5 +1,0 @@
-$include "globals.icn"
-
-procedure two()
-   write(n)
-end
