@@ -247,7 +247,7 @@ begins and ends, but fails if there is none. If x2 is given, an integer as
 the text's positions must then be, the match also ends at x2 or before,
 though `^` and `$` see the characters around it as they are. The text need not be a
 string, nor its positions integers: t is a record that says how to read
-it, `retext(data, step, after, before, part, find)`:
+it, `retext(data, step, after, before, part, rest)`:
 
 - `data`, the text, whatever holds it;
 - `step`, the step that cuts the expression as the text is cut:
@@ -257,9 +257,11 @@ it, `retext(data, step, after, before, part, find)`:
 - `before(data, x)`, the position before the character that ends at x,
   failing at the start;
 - `part(data, x1, x2)`, the text between two positions, as a string;
-- `find(data, c, x)`, the first position, x or after, at which the
-  character c, of one byte, begins, failing if there is none. It may be
-  omitted: it makes the search faster where a match must begin with c.
+- `rest(data, x)`, a list: the text from x to the end of its line, the
+  newline with it, as a string; and the position after that, null at the
+  end of the text. It fails if x is the end. Positions must then be
+  integers, and within a line count bytes. It may be omitted: it makes
+  rescan() several times faster.
 
 `retext(s, step)` is enough for a string s and one of the three steps; its
 positions are then in bytes.

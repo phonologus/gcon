@@ -5376,7 +5376,17 @@ made of zone's transcript pane. `lib/gcon/regex.gcn`, reference
   editor's list of lines is searched as it is, across lines.
   A search can stop at a place (`rescan`'s fourth argument, 2026-12-31),
   `$` still seeing the character there, as sam's `x` and `s` need in a
-  range; and a text can give its own `find`, to be quick.
+  range.
+- **A sweep before the machine** (2026-12-31, Sean: "fix the slow regex").
+  The machine took 0.6 s a megabyte, a third of it fetching characters by
+  calls. Now a text is read a line at a time (`retext`'s `rest`), and a
+  table, filled as it is met, gives the set of instructions that have
+  threads after each character (a lazy automaton, as in grep and RE2). It
+  tells that there is a match, and the last place before its end where no
+  thread was left, from which the machine is run for the extent and the
+  groups: 0.06 s a megabyte. If a match can begin with few characters, it
+  goes to the next of them by `upto()`; a plain string is found by `find()`
+  alone, 4 ms a megabyte. Not for `reback`, still 0.3 s a megabyte.
 
 The machine is sam's `regexp.c`: a list of threads, a program for each
 direction, and its order of choices, so that groups come out as sam's.

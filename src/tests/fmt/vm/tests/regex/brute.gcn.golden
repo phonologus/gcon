@@ -35,7 +35,7 @@ procedure main(a)
             }
       bad +:= differ("forward", e, s, at(s, rescan(x, t, 1)) | &null, first)
       bad +:= differ("backward", e, s, at(s, reback(x, t, *s + 1)) | &null, last)
-      # between two places, the text giving its own find
+      # between two places, the text giving its own lines
       from := ?(*T + 1)
       limit := from - 1 + ?(*T + 2 - from)
       first := &null
@@ -43,7 +43,7 @@ procedure main(a)
          if L := sort(ends(e, w)) then
             if *L > 0 then
                /first := [w, L[-1]]
-      t := retext(s, step,,,, place)
+      t := retext(s, step,,,, rest)
       bad +:= differ("from " || from || " to " || limit, e, s,
          at(s, rescan(x, t, byte(from), byte(limit))) | &null, first)
       limit := &null
@@ -59,8 +59,8 @@ procedure main(a)
    write(n, " expressions, ", if bad = 0 then "all" else bad || " not", " as defined")
 end
 
-# byte: where the text's i'th character is, in bytes; place: the first place
-# where c is a character of the text, from byte i on
+# byte: where the text's i'th character is, in bytes; rest: the text from
+# byte i to the end of its line, and where the next begins
 procedure byte(i)
    local n, j
    n := 1
@@ -69,11 +69,12 @@ procedure byte(i)
    return n
 end
 
-procedure place(s, c, i)
-   local n, j
-   every j := 1 to *T do
-      if (n := byte(j)) >= i & T[j] == c then
-         return n
+procedure rest(s, i)
+   local j
+   if i > *s then
+      fail
+   j := find("\n", s, i) + 1 | &null
+   return [s[i:\j | 0], j]
 end
 
 # at: the byte positions L of s, in characters

@@ -47,8 +47,12 @@ global regexerror # why regex() last failed
 record _regex(expr, progs, spans, strs, bystep)
 # a program: where it starts, forward and back; how many groups; whether
 # characters are compared folded (_fold); each start's character, if it
-# must be one
-record _prog(start, bstart, nsub, folds, first, bfirst)
+# must be one; for the sweep (_sweep), its states by name, its instructions'
+# numbers, whether it has a ^, and the bytes a match can begin with, if few;
+# its states with no thread, after a newline and not; and all
+# it matches, if that is one string, in a line, that find() can find
+record _prog(start, bstart, nsub, folds, first, bfirst, states, numbers, bol,
+   starts, begun, begunline, literal)
 # an instruction: what it does, with what; the next (of a branch, the
 # choice followed at once), the other choice; the thread it has in each
 # list, and the list that was
@@ -58,18 +62,21 @@ record _inst(op, arg, follow, other, lists, threads)
 record _thread(inst, n, se, run)
 record _node(op, a, b)
 
-# retext(x, p, after, before, part, find) : t  text for rescan() and reback()
+# retext(x, p, after, before, part, rest) : t  text for rescan() and reback()
 #
 # retext() makes a record that says how to read the text x: p is the step
 # that cuts an expression as x is cut (&bytes, &codepoints, &graphemes or
 # a procedure), after(x, i) produces the position after the character at i,
 # failing at the end, before(x, i) the position before the character that
 # ends at i, failing at the start, and part(x, i, j) the text from i to j,
-# as a string. find(x, c, i), which may be left out, produces the first
-# position at i or after where the character c, one byte, begins: a search
-# is then faster. A position is any value those procedures take. Where x is
-# a string and p one of the three steps, the rest may be left out.
-record retext(data, step, after, before, part, find)
+# as a string. rest(x, i), which may be left out, makes a search forward
+# several times faster: it produces a list, a string, the text from i to the
+# end of its line, the newline with it, and the position after that, null at
+# the end of the text; positions are then integers, within a line in bytes.
+# It fails if i is the end. Otherwise a position is any value those
+# procedures take. Where x is a string and p one of the three steps, all but
+# them may be left out.
+record retext(data, step, after, before, part, rest)
 
 # regex(s) : r                            compile regular expression
 #
@@ -105,7 +112,7 @@ procedure refind(r) #: find regular expression
    r := _compiled(r)
    g := _scanned(r)
    here := p := &pos
-   while m := _run(g, _scan(), p) do {
+   while p := _sweepscan(g, p) & m := _run(g, _scan(), p) do {
       _keep(r, _scan(), m)
       &pos := here
       suspend m[1]
@@ -190,6 +197,8 @@ procedure _search(r, t, p, back, limit)
    local L, folds, g, m
    r := _compiled(r)
    t := copy(t)
+   if /t.after & /t.part then
+      /t.rest := _brest
    /t.after := if /t.step then _bnext else t.step
    /t.before := if /t.step then _bprev else if t.step === unext then uprev
       else if t.step === gnext then gprev else runerr(205, t.step)
@@ -201,6 +210,14 @@ procedure _search(r, t, p, back, limit)
          folds := *$"e\[301]" = 1 | &null
       }
       g := r.bystep[t.step] := _program(r, L, folds) | runerr(205, r.expr)
+   }
+   if /back & \t.rest then {
+      p := _sweep(g, t, p, limit) | fail
+      if type(p) == "_found" then {
+         r.spans := [[p.i, p.j]]
+         r.strs := [g.literal]
+         return [p.i, p.j]
+      }
    }
    m := _run(g, t, p, back, &null, limit) | fail
    _keep(r, t, m)
@@ -217,6 +234,14 @@ end
 
 procedure _bpart(s, i, j)
    return s[i:j]
+end
+
+procedure _brest(s, i)
+   local j
+   if i > *s then
+      fail
+   j := find("\n", s, i) + 1 | &null
+   return [s[i:\j | 0], j]
 end
 
 # _compiled: r, or the string r compiled
@@ -535,7 +560,7 @@ end
 # and ends, or fails. No character from limit on is matched, if it is given.
 # The machine is run once for each character.
 procedure _run(g, t, p, back, anchored, limit)
-   local x, after, before, part, start, first, folds, scan, hop, blank, tl, nl, k,
+   local x, after, before, part, start, first, folds, hop, blank, tl, nl, k,
       n, q, c, next_, pc, th, inst, se, best, bestn, i, a, b
    x := t.data
    part := t.part
@@ -553,10 +578,9 @@ procedure _run(g, t, p, back, anchored, limit)
       start := g.start
       first := g.first
    }
-   scan := (t === _scan() & /back & /anchored & _findable(\first))
-   hop := ((\scan | \t.find) & /back & /anchored & _findable(\first))
+   hop := (t === _scan() & /back & /anchored & _findable(\first))
    if \hop then
-      p := _hop(t, scan, first, p, limit) | fail
+      p := _skip(first, p) | fail
    blank := list(2 * g.nsub + 2)
    # the character passed last, &null at the text's edge
    if q := before(x, p) then {
@@ -570,8 +594,8 @@ procedure _run(g, t, p, back, anchored, limit)
    repeat {
       # no thread: on to where one can begin
       if *tl = 0 & \hop & /best & n > 0 then {
-         q := _hop(t, scan, first, p, limit) | fail
-         if q ~=== p then {
+         q := _skip(first, p) | fail
+         if q > p then {
             p := q
             pc := part(x, before(x, p), p)
             if \folds then
@@ -658,13 +682,241 @@ procedure _run(g, t, p, back, anchored, limit)
    return best
 end
 
-# _hop: the next place at p or after where a match can begin that must begin
-# with c, found by _skip() in a scan, or by the text's own find
-procedure _hop(t, scan, c, p, limit)
-   p := (if \scan then _skip(c, p) else t.find(t.data, c, p)) | fail
-   if p >= \limit then
-      fail
-   return p
+# ---------- the sweep ----------
+#
+# The machine does the same work each time it comes to the same instructions
+# with the same character. The sweep does it once: a state is the set of
+# instructions with a thread (and whether a newline was last passed, if there
+# is a ^), and has a table, by character, of the state after it, filled as
+# they are met. Where threads began, and groups, it does not know: it finds
+# that there is a match, and the last place before its end where no thread
+# was left. No match begins before that place, so the machine, run from
+# there, finds the leftmost longest.
+
+# a state: its instructions; whether after a newline; by character, the next;
+# its kind: 1 a match has ended, 2 no thread is left, else null
+record _state(insts, newline, on, kind)
+# a sweep: its program, the state it is in, the last place no thread was
+# left, the bytes to skip to from one
+record _sweeper(g, st, mark, hop)
+
+# a match found by the sweep itself, of a string: from i to j
+record _found(i, j)
+
+# so many states are kept
+$define STATES 2000
+
+# _sweep: the place in t, p or after, from which the machine is to be run,
+# failing if there is no match from p that ends by limit; or the match, a
+# _found, if it needs no machine
+procedure _sweep(g, t, p, limit)
+   local w, x, mark, q, L, s, step, hit, k, c
+   x := t.data
+   /g.states & _survey(g)
+   c := &null
+   if \g.bol then
+      c := if c := t.part(x, t.before(x, p), p) then (c == ("\n" | "\r\n") & 1) | &null
+         else 1
+   w := _sweeper(g, if \c then g.begunline else g.begun)
+   mark := p
+   k := 0
+   repeat {
+      if p >= \limit then {
+         if c := t.part(x, p, t.after(x, p)) then
+            if not (c == ("\n" | "\r\n")) then
+               k := 2
+         break
+      }
+      L := t.rest(x, p) | break
+      s := L[1]
+      q := L[2]
+      # the limit is in this piece
+      if p + *s > \limit & not (limit >= \q) then {
+         s := s[1:limit - p + 1]
+         q := limit
+      }
+      # a string is in one piece or none
+      if \g.literal then {
+         if not (c := find(g.literal, s)) then {
+            p := \q | fail
+            next
+         }
+         if not upto(_high(), s) then
+            return _found(p + c - 1, p + c - 1 + *g.literal)
+      }
+      # a piece of ASCII is read by bytes, whatever the step
+      if upto(_high(), s) then {
+         step := t.step
+         w.hop := &null
+      }
+      else {
+         step := &null
+         w.hop := g.starts
+      }
+      w.mark := hit := &null
+      with step do {
+         s ? (hit := _drive(w))
+         if \w.mark then
+            L := s[1:w.mark]
+      }
+      if \w.mark then
+         mark := if *L = *s & \q then q else p + *L
+      if \hit then
+         return mark
+      p := \q | break
+   }
+   # at the end: 0, or 2 where a character is that is not to be matched
+   return (\w.st.on[k] | _after(g, w.st, k)).kind = 1 & mark
+end
+
+# _sweepscan: the same in a scan, unless _skip() serves
+procedure _sweepscan(g, p)
+   local w, c
+   if _findable(\g.first) then
+      return p
+   c := 1
+   if 1 < p then {
+      &pos := p - 1
+      c := (move(1) == ("\n" | "\r\n") & 1) | &null
+   }
+   &pos := p
+   /g.states & _survey(g)
+   w := _sweeper(g, if \c then g.begunline else g.begun, p)
+   if _drive(w) | (\w.st.on[0] | _after(g, w.st, 0)).kind = 1 then
+      return w.mark
+end
+
+# _drive: the subject read from &pos, by the step of its scan, to where a
+# match has ended; fails if none does
+procedure _drive(w)
+   local st, c, g
+   g := w.g
+   st := w.st
+   while c := move(1) do {
+      st := \st.on[c] | _after(g, st, c)
+      if \st.kind then {
+         if st.kind = 1 then
+            return 1
+         if \w.hop then
+            tab(upto(w.hop) | 0)
+         w.mark := .&pos
+      }
+   }
+   w.st := st
+   fail
+end
+
+# _high: the bytes of a line that is not to be read by bytes
+procedure _high()
+   static c
+   initial c := &cset -- &ascii ++ '\r'
+   return c
+end
+
+# _named: the state of these instructions, made or found made
+procedure _named(g, S, newline)
+   local L, key, i
+   if /g.bol then
+      newline := &null
+   L := []
+   every i := !S do {
+      /g.numbers[i] := *g.numbers + 1
+      put(L, g.numbers[i])
+   }
+   key := if \newline then "n" else ""
+   every key ||:= !sort(L) || " "
+   if *g.states > STATES then
+      g.states := table()
+   /g.states[key] := _state(S, newline, table(), if *S = 0 then 2 else &null)
+   return g.states[key]
+end
+
+# _after: the state after c in state st, where a match can also begin: c a
+# character, or 0, the end of the text or a newline not to be matched, or 2,
+# another character not to be matched
+procedure _after(g, st, c)
+   static hit
+   local d, S, W, seen, i, eol
+   initial hit := _state(, , , 1)
+   d := if type(c) == "integer" then &null
+      else if \g.folds & *c > 1 then _fold(c) else c
+   eol := (c === 0 | \d == "\n" & 1) | &null
+   S := set()
+   seen := set()
+   W := [g.start] ||| sort(st.insts)
+   while i := pop(W) do {
+      if member(seen, i) then
+         next
+      insert(seen, i)
+      case i.op of {
+         "char":    if i.arg === \d then insert(S, i.follow)
+         "any":     if \d ~== "\n" then insert(S, i.follow)
+         "class":   if _inset(i.arg, \d) then insert(S, i.follow)
+         "or":      push(W, i.follow, i.other)
+         "(" | ")": push(W, i.follow)
+         "bol":     if \st.newline then push(W, i.follow)
+         "eol":     if \eol then push(W, i.follow)
+         "end":     return st.on[c] := hit
+      }
+   }
+   return st.on[c] := _named(g, S, eol)
+end
+
+# _literal: the string g matches, if only one, of characters find() finds
+procedure _literal(g)
+   local i, s
+   s := ""
+   i := g.start
+   while i.op == "char" do {
+      s ||:= _findable(i.arg) | fail
+      i := i.follow
+   }
+   return i.op == "end" & *s > 0 & s
+end
+
+# _survey: whether g has a ^, and the bytes a match can begin with, if it
+# must have a character and they are few: skipping to them is then quicker.
+# In ASCII alone; a line that has more is not skipped through.
+procedure _survey(g)
+   local W, seen, i, c, all
+   g.states := table()
+   g.numbers := table()
+   seen := set()
+   W := [g.start]
+   while i := pop(W) do {
+      if member(seen, i) then
+         next
+      insert(seen, i)
+      if i.op == "bol" then
+         g.bol := 1
+      put(W, \i.follow, \i.other)
+      put(W, \i.follow | \i.other)
+   }
+   g.literal := _literal(g)
+   g.begun := _named(g, set())
+   g.begunline := _named(g, set(), 1)
+   if \g.bol then
+      return
+   c := ''
+   seen := set()
+   W := [g.start]
+   while i := pop(W) do {
+      if member(seen, i) then
+         next
+      insert(seen, i)
+      case i.op of {
+         "char":    if *i.arg = 1 then c ++:= i.arg
+         "class":   every all := !&ascii do
+            if _inset(i.arg, all) then c ++:= all
+         "or":      put(W, i.follow, i.other)
+         "(" | ")" | "eol": put(W, i.follow)
+         default:   return # any character, or none
+      }
+   }
+   # a character not ASCII is not in a line that is skipped through
+   if *c <= 16 then
+      g.starts := c
+   return
 end
 
 # _skip: the subject's position at p or after it where character c is, for
