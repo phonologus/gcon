@@ -1,0 +1,680 @@
+############################################################################
+#
+#	File:     regex.gcn
+#
+#	Subject:  Regular expressions, Plan 9's, by the step in force
+#
+############################################################################
+#
+#   link regex gives a .gcn file Plan 9's regular expressions, matched as
+#   its editor sam matches them: the leftmost match, and of those the
+#   longest, in time proportional to the text whatever the expression.
+#
+#     regex(e), the expression e compiled; regexerror says why not;
+#     refind(r) and rematch(r), matching procedures, as find() and match()
+#     are: where a match begins, and where the one here ends;
+#     resub(r, n) and respan(r, n), the last match's parts;
+#     retext(...), rescan(r, t, p) and reback(r, t, p), the search forward
+#     and back in a text that is not a string, an editor's lines, say.
+#
+#   A character is an element of the step in force where the scan is: a
+#   byte, or under with &codepoints a code point, or under with &graphemes
+#   a grapheme, a letter with its marks. Under &graphemes two spellings of
+#   a character, composed or not, are the same, and a CR LF is a newline.
+#
+#   The notation: a character is itself, but for . * + ? [ ] ( ) | \ ^ $,
+#   which \ before them makes so. A . is any character but a newline;
+#   [a-z_] one of those listed, [^a-z_] one not, nor a newline (within,
+#   \ before - ] \ and a first ^); \n a newline; ^ and $ the start and the
+#   end of a line or of the text, taking no character; e* e+ e? none or
+#   more, one or more, none or one; ef e then f; e|f either; ( ) group.
+#
+#   The method, and the choice among a group's possible matches, are those
+#   of sam's regexp.c, by Rob Pike (Plan 9, MIT licence; Copyright 2021
+#   Plan 9 Foundation): a list of threads, each somewhere in the
+#   expression, all moved on by each character.
+#
+############################################################################
+
+link unicode
+
+global regexerror # why regex() last failed
+
+# a compiled expression: its text; the programs made of it, by the way
+# the step cuts it; the last match, a pair of positions and a string for
+# the whole and for each group (&null for a group that took no part)
+record _regex(expr, progs, spans, strs)
+# a program: where it starts, forward and back; how many groups; whether
+# characters are compared folded (_fold); each start's character, if it
+# must be one
+record _prog(start, bstart, nsub, folds, first, bfirst)
+# an instruction: what it does, with what; the next (of a branch, the
+# choice followed at once), the other choice; the thread it has in each
+# list, and the list that was
+record _inst(op, arg, follow, other, lists, threads)
+# a thread: its instruction, how many characters in it began, where its
+# groups begin and end (the whole first): i1, j1, i2, j2, ...; whether run
+record _thread(inst, n, se, run)
+record _node(op, a, b)
+
+# retext(x, p, after, before, part) : t   text for rescan() and reback()
+#
+# retext() makes a record that says how to read the text x: p is the step
+# that cuts an expression as x is cut (&bytes, &codepoints, &graphemes or
+# a procedure), after(x, i) produces the position after the character at i,
+# failing at the end, before(x, i) the position before the character that
+# ends at i, failing at the start, and part(x, i, j) the text from i to j,
+# as a string. A position is any value those procedures take. Where x is a
+# string and p one of the three steps, the rest may be left out.
+record retext(data, step, after, before, part)
+
+# regex(s) : r                            compile regular expression
+#
+# regex(s) produces the regular expression s, compiled, for refind(),
+# rematch(), rescan() and reback(). It fails if s is malformed, and then
+# regexerror is a string saying how.
+#
+# Error:    103 s not string
+# See also: refind(), rematch() and resub()
+procedure regex(s) #: compile regular expression
+   local r, L
+   s := string(s) | runerr(103, s)
+   r := _regex(s, table())
+   L := []
+   with &graphemes do s ? while put(L, move(1))
+   _program(r, L, 1) | fail
+   return r
+end
+
+# refind(r) : i1, i2, ..., in             find regular expression
+#
+# refind(r) generates the positions in &subject, from &pos on, at which a
+# match of r begins, as find(s) does those of a string; r may also be a
+# string, which is compiled each time. The match at each is the longest,
+# and is what rematch(r) at that position matches and what resub(r, n)
+# gives the parts of. The subject is read by the step of its scan.
+#
+# Errors:   103 r not a regular expression
+#           205 r malformed
+# See also: rematch(), resub() and find()
+procedure refind(r) #: find regular expression
+   local g, p, here, m
+   r := _compiled(r)
+   g := _scanned(r)
+   here := p := &pos
+   while m := _run(g, _scan(), p) do {
+      _keep(r, _scan(), m)
+      &pos := here
+      suspend m[1]
+      p := _snext(&null, m[1]) | break
+   }
+   &pos := here
+   fail
+end
+
+# rematch(r) : i                          match regular expression
+#
+# rematch(r) produces the position after the longest match of r that
+# begins at &pos, as match(s) does after a string, but fails if there is
+# none; r may also be a string.
+#
+# Errors:   103 r not a regular expression
+#           205 r malformed
+# See also: refind(), resub() and match()
+procedure rematch(r) #: match regular expression
+   local g, here, m
+   r := _compiled(r)
+   g := _scanned(r)
+   here := &pos
+   if m := _run(g, _scan(), here, &null, 1) then
+      _keep(r, _scan(), m)
+   &pos := here
+   return (\m)[2]
+end
+
+# resub(r, n) : s                         part of last match
+#
+# resub(r, n) produces the string matched by the n'th group of r, counted
+# by their left parentheses, in the last match of r, or by the whole of r
+# if n is 0. It fails if the group took no part in the match, or there is
+# no such group, or r has not matched.
+#
+# Default:  n 0
+# See also: respan()
+procedure resub(r, n) #: part of last match
+   /n := 0
+   return \(\r.strs)[n + 1]
+end
+
+# respan(r, n) : L                        positions of part of last match
+#
+# respan(r, n) produces a list of two positions, where the string that
+# resub(r, n) produces begins and ends. It fails as resub() does.
+#
+# Default:  n 0
+# See also: resub()
+procedure respan(r, n) #: positions of part of last match
+   /n := 0
+   return copy(\(\r.spans)[n + 1])
+end
+
+# rescan(r, t, p) : L                     search text forward
+#
+# rescan(r, t, p) finds the first match of r in t, made by retext(), that
+# begins at position p or after, and produces a list of the positions at
+# which it begins and ends; it fails if there is none. resub() and
+# respan() give its parts.
+#
+# See also: reback() and retext()
+procedure rescan(r, t, p) #: search text forward
+   return _search(r, t, p)
+end
+
+# reback(r, t, p) : L                     search text backward
+#
+# reback(r, t, p) finds the match of r in t, made by retext(), that ends
+# last, at position p or before, and of those the longest: r is
+# matched from its end to its beginning. It produces what rescan() does.
+#
+# See also: rescan() and retext()
+procedure reback(r, t, p) #: search text backward
+   return _search(r, t, p, 1)
+end
+
+procedure _search(r, t, p, back)
+   local L, folds, g, m
+   r := _compiled(r)
+   t := copy(t)
+   /t.after := if /t.step then _bnext else t.step
+   /t.before := if /t.step then _bprev else if t.step === unext then uprev
+      else if t.step === gnext then gprev else runerr(205, t.step)
+   /t.part := _bpart
+   L := []
+   with t.step do {
+      r.expr ? while put(L, move(1))
+      folds := *$"e\[301]" = 1 | &null
+   }
+   g := _program(r, L, folds) | runerr(205, r.expr)
+   m := _run(g, t, p, back) | fail
+   _keep(r, t, m)
+   return [m[1], m[2]]
+end
+
+procedure _bnext(s, i)
+   return 0 < i <= *s & i + 1
+end
+
+procedure _bprev(s, i)
+   return 1 < i <= *s + 1 & i - 1
+end
+
+procedure _bpart(s, i, j)
+   return s[i:j]
+end
+
+# _compiled: r, or the string r compiled
+procedure _compiled(r)
+   if type(r) == "string" then
+      return regex(r) | runerr(205, r)
+   if type(r) == "_regex" then
+      return r
+   runerr(103, r)
+end
+
+# ---------- the subject, as text ----------
+#
+# &subject and &pos are the scan's, wherever they are used, and are read by
+# its step, whatever it is: so move(1) is a character, and an expression
+# put in the subject's place is cut into characters as the subject is.
+
+# _scanned: r's program for the step of the scan in progress
+procedure _scanned(r)
+   local s, p, L, folds
+   s := &subject
+   p := &pos
+   &subject := r.expr
+   L := []
+   while put(L, move(1))
+   &subject := $"e\[301]"
+   tab(0)
+   folds := &pos = 2 | &null
+   &subject := s
+   &pos := p
+   return _program(r, L, folds) | runerr(205, r.expr)
+end
+
+procedure _scan()
+   static t
+   initial t := retext(&null, &null, _snext, _sprev, _spart)
+   return t
+end
+
+procedure _snext(x, i)
+   &pos := i
+   move(1) | fail
+   return .&pos
+end
+
+procedure _sprev(x, i)
+   return 1 < i & i - 1
+end
+
+procedure _spart(x, i, j)
+   &pos := i
+   return .tab(j)
+end
+
+# _keep: the match m of r kept: its spans, and their strings
+procedure _keep(r, t, m)
+   local i
+   r.spans := []
+   r.strs := []
+   every i := 1 to *m by 2 do
+      if /m[i] | /m[i + 1] then {
+         put(r.spans, &null)
+         put(r.strs, &null)
+      }
+      else {
+         put(r.spans, [m[i], m[i + 1]])
+         put(r.strs, t.part(t.data, m[i], m[i + 1]))
+      }
+end
+
+# ---------- compiling ----------
+
+# _program: r's program, its expression cut into the characters L, made or
+# found made; folds, whether characters are compared folded
+procedure _program(r, L, folds)
+   local key, g, n, x, e
+   key := if \folds then "f" else "x"
+   every key ||:= " " || *!L
+   if g := \r.progs[key] then
+      return g
+   if \folds then
+      L := _mapfold(L)
+   x := _parser(L, 1, 0, 0)
+   n := _alt(x) | fail
+   if x.i <= *L then # only a ) stops it short
+      return _malformed("unmatched )")
+   e := _new("end")
+   g := _prog(_gen(n, e), _gen(n, e, 1), x.nsub, folds)
+   g.first := _firstchar(g.start)
+   g.bfirst := _firstchar(g.bstart)
+   return r.progs[key] := g
+end
+
+procedure _mapfold(L)
+   local M
+   M := []
+   every put(M, _fold(!L))
+   return M
+end
+
+# _fold: a grapheme as it is compared: composed (NFC), a CR LF a newline
+procedure _fold(c)
+   static t
+   initial t := table()
+   if *c = 1 then
+      return c
+   /t[c] := if c == "\r\n" then "\n" else unormal(c)
+   return t[c]
+end
+
+procedure _firstchar(n)
+   while n.op == "(" do
+      n := n.follow
+   return n.op == "char" & n.arg
+end
+
+# the characters of an expression, where in them the parser is, the groups
+# begun, those open
+record _parser(L, i, nsub, depth)
+
+procedure _malformed(s)
+   regexerror := s
+   fail
+end
+
+# _alt: e|f|...; _cat: ef...; _rep: e* e+ e?, any of them repeated; _atom:
+# a character, a class, a group. Each a tree, failing if malformed.
+procedure _alt(x)
+   local a, b
+   a := _cat(x) | fail
+   while x.L[x.i] == "|" do {
+      x.i +:= 1
+      b := _cat(x, "|") | fail
+      a := _node("|", a, b)
+   }
+   return a
+end
+
+procedure _cat(x, after)
+   local a, b, c
+   while x.i <= *x.L & not (x.L[x.i] == ("|" | ")")) do {
+      b := _rep(x) | fail
+      a := if /a then b else _node("cat", a, b)
+   }
+   if /a then {
+      c := x.L[x.i] | ""
+      if /after & x.depth = 0 & c == "" then
+         return _node("empty") # an empty expression matches ""
+      if c == ")" & x.depth = 0 then
+         return _malformed("unmatched )")
+      c := \after | ("|" == c) | "("
+      return _malformed("no operand for " || c)
+   }
+   return a
+end
+
+procedure _rep(x)
+   local a
+   a := _atom(x) | fail
+   while x.L[x.i] == ("*" | "+" | "?") do {
+      a := _node(x.L[x.i], a)
+      x.i +:= 1
+   }
+   return a
+end
+
+procedure _atom(x)
+   local c, a, n
+   c := x.L[x.i]
+   x.i +:= 1
+   case c of {
+      "*" | "+" | "?": return _malformed("no operand for " || c)
+      ".":             return _node("any")
+      "^":             return _node("bol")
+      "$":             return _node("eol")
+      "[":             return _class(x)
+      "(": {
+         n := x.nsub +:= 1
+         x.depth +:= 1
+         a := _alt(x) | fail
+         x.L[x.i] == ")" | return _malformed("unmatched (")
+         x.i +:= 1
+         x.depth -:= 1
+         return _node("(", a, n)
+      }
+      "\\": {
+         c := x.L[x.i] | return _malformed("nothing after \\")
+         x.i +:= 1
+         return _node("char", if c == "n" then "\n" else c)
+      }
+   }
+   return _node("char", c)
+end
+
+# a class: whether negated; its characters, and its ranges, as pairs of
+# code points; what was found of each character tried
+record _set(negated, chars, ranges, known)
+
+procedure _class(x)
+   local s, c, d
+   s := _set(&null, set(), [], table())
+   if x.L[x.i] == "^" then {
+      s.negated := 1
+      x.i +:= 1
+   }
+   repeat {
+      c := x.L[x.i] | return _malformed("unmatched [")
+      if c == "]" then
+         break
+      if c == "-" then
+         return _malformed("misplaced - in []")
+      c := _member(x) | return _malformed("unmatched [")
+      if x.L[x.i] == "-" then {
+         x.i +:= 1
+         if x.L[x.i] == ("]" | "-") then
+            return _malformed("misplaced - in []")
+         d := _member(x) | return _malformed("unmatched [")
+         if not (_code(c) <= _code(d)) then
+            return _malformed("bad range " || c || "-" || d)
+         put(s.ranges, [_code(c), _code(d)])
+      }
+      else
+         insert(s.chars, c)
+   }
+   x.i +:= 1
+   if *s.chars + *s.ranges = 0 then
+      return _malformed("nothing in []")
+   if \s.negated then
+      insert(s.chars, "\n")
+   return _node("class", s)
+end
+
+# _member: the next character of a class, one after \ as it is, but \n
+procedure _member(x)
+   local c
+   c := x.L[x.i] | fail
+   x.i +:= 1
+   if c == "\\" then {
+      c := x.L[x.i] | fail
+      x.i +:= 1
+      if c == "n" then
+         return "\n"
+   }
+   return c
+end
+
+# _code: a character's place in a range: its code point, past them all for
+# a byte that is not UTF-8; a character of several has none
+procedure _code(c)
+   if *c = 1 then
+      return if ord(c) < 128 then ord(c) else 16r110000 + ord(c)
+   return unext(c) = *c + 1 & uord(c)
+end
+
+procedure _inset(s, c)
+   local k, r
+   k := s.known[c]
+   if /k then {
+      k := 0
+      if member(s.chars, c) then
+         k := 1
+      else if *s.ranges > 0 & r := _code(c) then
+         if _within(s.ranges, r) then
+            k := 1
+      if \s.negated then
+         k := 1 - k
+      s.known[c] := k
+   }
+   return k = 1
+end
+
+procedure _within(R, n)
+   local r
+   every r := !R do
+      if r[1] <= n <= r[2] then
+         return
+end
+
+procedure _new(op, arg, follow, other)
+   return _inst(op, arg, follow, other, list(2), list(2))
+end
+
+# _gen: tree n's instructions, before follow; back, to match backward. The
+# order of a branch's choices is sam's: follow followed at once, other after.
+procedure _gen(n, follow, back)
+   local i, a, b
+   case n.op of {
+      "empty": return follow
+      "cat": {
+         a := n.a
+         b := n.b
+         if \back then
+            a :=: b
+         return _gen(a, _gen(b, follow, back), back)
+      }
+      "|": return _new("or", &null, _gen(n.b, follow, back), _gen(n.a, follow, back))
+      "?": return _new("or", &null, follow, _gen(n.a, follow, back))
+      "*" | "+": {
+         i := _new("or", &null, follow)
+         i.other := _gen(n.a, i, back)
+         return if n.op == "*" then i else i.other
+      }
+      "(": {
+         i := 2 * n.b + 1
+         return _new("(", i, _gen(n.a, _new(")", i + 1, follow), back))
+      }
+   }
+   return _new(n.op, n.a, follow)
+end
+
+# ---------- matching ----------
+
+# _run: the program g on t from position p, back if so, only at p if
+# anchored: the leftmost longest match (back, the one ending last, the
+# longest), as a list of positions, where the whole and each group begins
+# and ends, or fails. The machine is run once for each character.
+procedure _run(g, t, p, back, anchored)
+   local x, after, before, part, start, first, folds, scan, blank, tl, nl, k, n, q,
+      c, pc, th, inst, se, best, bestn, i, a, b
+   x := t.data
+   part := t.part
+   folds := g.folds
+   # moving back, after is before, and a character lies before p
+   if \back then {
+      after := t.before
+      before := t.after
+      start := g.bstart
+      first := g.bfirst
+   }
+   else {
+      after := t.after
+      before := t.before
+      start := g.start
+      first := g.first
+   }
+   scan := (t === _scan() & /back & /anchored & _findable(\first))
+   if \scan then
+      p := _skip(first, p) | fail
+   blank := list(2 * g.nsub + 2)
+   # the character passed last, &null at the text's edge
+   if q := before(x, p) then {
+      pc := if \back then part(x, p, q) else part(x, q, p)
+      if \folds then
+         pc := _fold(pc)
+   }
+   tl := []
+   k := 1
+   n := 0
+   repeat {
+      # no thread: on to where one can begin
+      if *tl = 0 & \scan & /best & n > 0 then {
+         q := _skip(first, p) | fail
+         if q > p then {
+            pc := part(x, q - 1, q)
+            p := q
+         }
+      }
+      if q := after(x, p) then {
+         c := if \back then part(x, q, p) else part(x, p, q)
+         if \folds & *c > 1 then
+            c := _fold(c)
+      }
+      else
+         c := &null
+      if /best & (/anchored | n = 0) & (/first | first === c) then {
+         se := copy(blank)
+         se[1] := p
+         _add(tl, k, start, n, se)
+      }
+      if *tl = 0 & (\best | \anchored) then
+         break
+      nl := []
+      i := 0
+      while th := tl[i +:= 1] do {
+         th.run := 1
+         # one that began after a match did cannot better it
+         if \best & th.n > bestn then
+            next
+         inst := th.inst
+         se := th.se
+         repeat {
+            case inst.op of {
+               "char": if inst.arg === c then
+                  _add(nl, 3 - k, inst.follow, th.n, se)
+               "any": if \c ~== "\n" then
+                  _add(nl, 3 - k, inst.follow, th.n, se)
+               "class": if _inset(inst.arg, \c) then
+                  _add(nl, 3 - k, inst.follow, th.n, se)
+               "or": {
+                  _add(tl, k, inst.other, th.n, se)
+                  inst := inst.follow
+                  next
+               }
+               "(" | ")": {
+                  se := copy(se)
+                  se[inst.arg] := p
+                  inst := inst.follow
+                  next
+               }
+               "bol": if /(a := if \back then c else pc) | a == "\n" then {
+                  inst := inst.follow
+                  next
+               }
+               "eol": if /(a := if \back then pc else c) | a == "\n" then {
+                  inst := inst.follow
+                  next
+               }
+               "end":
+                  if /best | th.n < bestn | (th.n = bestn & b < n) then {
+                     best := copy(se)
+                     best[2] := p
+                     bestn := th.n
+                     b := n
+                  }
+            }
+            break
+         }
+      }
+      if /c then
+         break
+      pc := c
+      p := q
+      n +:= 1
+      tl := nl
+      k := 3 - k
+   }
+   /best & fail
+   if \back then
+      every i := 1 to *best by 2 do
+         best[i] :=: best[i + 1]
+   return best
+end
+
+# _skip: the subject's position at p or after it where character c is, for
+# a match that must begin with it: find() is much the faster than a thread
+procedure _skip(c, p)
+   &pos := p
+   return find(c)
+end
+
+# _findable: whether find() finds all that is c to the machine: not a
+# character that folding makes of others (the kelvin sign is a K)
+procedure _findable(c)
+   return *c = 1 & not any('K;`\n', c) & c
+end
+
+# _add: a thread at inst put on list l, one of the two (k), unless one is
+# there; the one there goes on from the earlier beginning. If it has been
+# run from the later, it is run again: sam's does not ("this would be bug"),
+# and so may miss the longest match.
+procedure _add(l, k, inst, n, se)
+   local t
+   if inst.lists[k] === l then {
+      t := inst.threads[k]
+      if n < t.n then
+         if \t.run then
+            put(l, inst.threads[k] := _thread(inst, n, se))
+         else {
+            t.n := n
+            t.se := se
+         }
+   }
+   else {
+      inst.lists[k] := l
+      put(l, inst.threads[k] := _thread(inst, n, se))
+   }
+   return
+end

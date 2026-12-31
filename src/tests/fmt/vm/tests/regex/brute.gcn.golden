@@ -1,0 +1,191 @@
+# brute SEED N: random expressions on random texts, regex's matches against
+# the definition: all the places where an expression, as a tree, can end
+# from a place, tried. Under each step; forward, backward and in a scan.
+link regex
+
+record node(op, a, b)
+
+global T, step # the text, as a list of its characters; the step
+
+procedure main(a)
+   local e, n, s, t, bad, L, w, x, i, first, last
+   &random := integer(a[1])
+   n := integer(a[2])
+   bad := 0
+   every i := 1 to n do {
+      step := ?[&bytes, &codepoints, &graphemes]
+      e := alt(2)
+      s := ""
+      every 1 to ?14 do
+         s ||:= ?["a", "b", "c", "a", "b", " ", "\n", "é", $"e\[301]", "\r\n"]
+      T := []
+      with step do
+         every put(T, !s)
+      t := retext(s, step)
+      x := regex(str(e)) | stop(str(e), ": ", regexerror)
+      # the leftmost, longest; the one ending last, longest
+      first := last := &null
+      every w := 1 to *T + 1 do
+         if L := sort(ends(e, w)) then
+            if *L > 0 then {
+               /first := [w, L[-1]]
+               if /last | L[-1] > last[2] then
+                  last := [w, L[-1]]
+            }
+      bad +:= differ("forward", e, s, at(s, rescan(x, t, 1)) | &null, first)
+      bad +:= differ("backward", e, s, at(s, reback(x, t, *s + 1)) | &null, last)
+      with step do
+         w := (s ? (tab(refind(x)) & [.&pos, rematch(x)])) | &null
+      bad +:= differ("scan", e, s, w, first)
+   }
+   write(n, " expressions, ", if bad = 0 then "all" else bad || " not", " as defined")
+end
+
+# at: the byte positions L of s, in characters
+procedure at(s, L)
+   return [chars(s[1:L[1]]) + 1, chars(s[1:L[2]]) + 1]
+end
+
+procedure chars(s)
+   return with step do *s
+end
+
+procedure differ(how, e, s, got, want)
+   if /got & /want then
+      return 0
+   if \got & \want & got[1] = want[1] & got[2] = want[2] then
+      return 0
+   write(how, " ", uimage(str(e)), " on ", uimage(s), " by ", image(step), ": ",
+      show(got), ", not ", show(want))
+   return 1
+end
+
+procedure show(L)
+   return if /L then "none" else L[1] || "-" || L[2]
+end
+
+# same: whether c, a character of the text, is d, as regex means it
+procedure same(c, d)
+   if step === &graphemes then {
+      if c == "\r\n" then
+         c := "\n"
+      c := unormal(c)
+      d := unormal(d)
+   }
+   return c == d
+end
+
+procedure newline(c)
+   return same(c, "\n")
+end
+
+# ends: the set of places where e, begun at place i, can end
+procedure ends(e, i)
+   local S, W, j, k
+   S := set()
+   case e.op of {
+      "chars": { # one or more under a step finer than the expression's
+         every j := !e.a do {
+            if not same(T[i], j) then
+               return S
+            i +:= 1
+         }
+         insert(S, i)
+      }
+      "any": if not newline(T[i]) & i <= *T then
+         insert(S, i + 1)
+      "in": if i <= *T & same(T[i], !e.a) then
+         insert(S, i + 1)
+      "out": if i <= *T & not (newline(T[i]) | same(T[i], !e.a)) then
+         insert(S, i + 1)
+      "bol": if i = 1 | newline(T[i - 1]) then
+         insert(S, i)
+      "eol": if i = *T + 1 | newline(T[i]) then
+         insert(S, i)
+      "cat": every j := !ends(e.a, i) do
+         S ++:= ends(e.b, j)
+      "|": S := ends(e.a, i) ++ ends(e.b, i)
+      "(": return ends(e.a, i)
+      "?": S := insert(ends(e.a, i), i)
+      "*" | "+": {
+         S := if e.op == "*" then set([i]) else ends(e.a, i)
+         W := copy(S)
+         while j := !W do {
+            delete(W, j)
+            every k := !ends(e.a, j) do
+               if not member(S, k) then {
+                  insert(S, k)
+                  insert(W, k)
+               }
+         }
+      }
+   }
+   return S
+end
+
+# str: the expression e, written
+procedure str(e)
+   return case e.op of {
+      "chars": e.b
+      "any":   "."
+      "in":    "[" || e.b || "]"
+      "out":   "[^" || e.b || "]"
+      "bol":   "^"
+      "eol":   "$"
+      "cat":   str(e.a) || str(e.b)
+      "|":     str(e.a) || "|" || str(e.b)
+      "(":     "(" || str(e.a) || ")"
+      default: str(e.a) || e.op
+   }
+end
+
+# lit: characters as the step cuts them
+procedure lit(s, op, written)
+   local L
+   L := []
+   with step do
+      every put(L, !s)
+   return node(op, L, \written | s)
+end
+
+procedure atom(d)
+   return case ?14 of {
+      1 | 2 | 3: lit(?"abc", "chars")
+      4 | 5:     node("any")
+      6:         lit("ab", "in", "a-b")
+      7:         lit("a", "out")
+      8:         lit("bc", "out", "b-c")
+      9:         lit("\na", "in", "\\na")
+      10:        node(?["bol", "eol"])
+      11:        accented()
+      12:        lit("\n", "chars", "\\n")
+      default:   if d > 0 then node("(", alt(d - 1)) else lit(?"ab", "chars")
+   }
+end
+
+# accented: an e acute, either spelling, a group so that what repeats it
+# repeats all its characters
+procedure accented()
+   return node("(", lit(?["é", $"e\[301]"], "chars"))
+end
+
+procedure rep(d)
+   local e
+   e := atom(d)
+   return if ?3 = 1 then node(?"*+?", e) else e
+end
+
+procedure cat(d)
+   local e
+   e := rep(d)
+   every 2 to ?3 do
+      e := node("cat", e, rep(d))
+   return e
+end
+
+procedure alt(d)
+   local e
+   e := cat(d)
+   return if ?4 = 1 then node("|", e, cat(d)) else e
+end
+status 0

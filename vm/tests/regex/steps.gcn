@@ -1,0 +1,36 @@
+# regex.gcn: errors, groups, and characters under each step
+link regex
+
+procedure show(e, s)
+   local r
+   r := regex(e) | return write(e, ": error: ", regexerror)
+   writes(e, "  on ", s, ": ")
+   s ? every writes(refind(r), "-", respan(r)[2], " ", resub(r), "(", (resub(r, 1) | "") \ 1, ") ")
+   write()
+end
+
+procedure main()
+   local r, t
+   show("a(b|c)*", "xabcbd abb a")
+   show("^x*$", "xx\n\nx")
+   every show(".*" | "" | "[^a-c]+" | "a|" | "|a" | "()" | "(a" | "a)" | "*a" | "[" | "[]" | "[a-" | "[-a]" | "\\" | "[z-a]" | "[\\]\\-]+" | "a\\nb" | "K+", "abc-]a\nbK")
+   with &graphemes do {
+      $"cafe\[301] x\[302] caf\[e9]." ? {
+         r := regex("é")
+         every write("g ", refind(r))
+         every write("dot ", tab(refind("f.")), " ", *tab(rematch("f.")))
+      }
+      $"x\[302]a" ? write("x: ", refind("x") | "none")
+      $"\[212a]K" ? write("kelvin: ", refind("K"))
+      "ab\r\ncd" ? every write("crlf ", refind("^c" | "b$" | "b.c" | "b\\nc"))
+      $"\[e0] a\[300]" ? every write("range ", refind(regex("[à-ÿ]")))
+   }
+   with &codepoints do $"cafe\[301] caf\[e9] x" ? every write("c ", refind(regex("é" | ".$")))
+   $"caf\[e9]x" ? { write("b ", tab(refind("f.")), " ", *tab(rematch("f."))) }
+   t := retext("one two\none", &graphemes)
+   r := regex("(on)e")
+   write(rescan(r, t, 1)[1], rescan(r, t, 2)[1], " ", resub(r, 1), " ", reback(r, t, 12)[1], reback(r, t, 9)[1], reback(r, t, 3)[1] | "none")
+   t := retext("one two\none", &bytes)
+   write(rescan("t.*$", t, 1)[2], " ", reback("t.*$", t, 12)[1])
+   "one two" ? write(tab(refind("t")) || "|" || tab(rematch("[a-z]+")), " ", &pos)
+end

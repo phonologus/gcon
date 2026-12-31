@@ -7,7 +7,8 @@ in it.
 
 Until then, Gcon's library, in `lib/gcon` ([where linked files are
 found](help/library.md)), holds unicode, Gcon's [Unicode
-support](unicode.md) and its [character classes](ref/uclass.md), and
+support](unicode.md) and its [character classes](ref/uclass.md); regex,
+Plan 9's [regular expressions](ref/regex.md); and
 [the Icon Program Library's files that Gcon's programs need, ported to
 Gcon](ipl/index.md): 42 files (`strings`, `lists`, `options`, `io`,
 ... in `lib/gcon`; `graphics`, `wopen`, the vidgets, `vsetup`,

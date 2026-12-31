@@ -154,9 +154,37 @@ public domain, the user's choice; gcon takes them as public domain
 ------------------------------------------------------------------------
 
 The headless display server draws text with X's misc-fixed bitmap fonts
-(gitlab.freedesktop.org/xorg/font/misc-misc; their Latin-1 glyphs, kept in
+(gitlab.freedesktop.org/xorg/font/misc-misc; 18 of them, kept in
 deps/fixed), which are in the public domain: "Public domain font. Share
 and enjoy." (deps/fixed/COPYING).
+
+------------------------------------------------------------------------
+
+lib/gcon/regex.gcn is written in Gcon after sam's regexp.c, by Rob Pike,
+from Plan 9 (github.com/9fans/plan9port), whose notice is:
+
+Copyright © 2021 Plan 9 Foundation
+Portions Copyright © 2001-2008 Russ Cox
+Portions Copyright © 2008-2009 Google Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 

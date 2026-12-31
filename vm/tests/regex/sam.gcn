@@ -1,0 +1,95 @@
+# sam SEED N FILE: random expressions on random texts: FILE.in, commands for
+# sam -d, and FILE.our, what regex.gcn finds, as sam should print it
+link regex
+
+procedure atom(d)
+   return case ?12 of {
+      1 | 2 | 3: ?"abc"
+      4:         "."
+      5:         ?["[ab]", "[^a]", "[a-b]", "[^b-c]", "[\\n a]"]
+      6:         if ?3 = 1 then "^" else "b"
+      7:         if ?3 = 1 then "($\\n)" else "é"
+      8:         if ?3 = 1 then "\\n" else "c"
+      default:   if d > 0 then "(" || alt(d - 1) || ")" else ?"ab"
+   }
+end
+procedure rep(d)
+   local s
+   s := atom(d)
+   if ?3 = 1 then s ||:= ?"*+?"
+   return s
+end
+procedure cat(d)
+   local s
+   s := ""
+   every 1 to ?3 do s ||:= rep(d)
+   return s
+end
+procedure alt(d)
+   local s
+   s := cat(d)
+   if ?4 = 1 then s ||:= "|" || cat(d)
+   return s
+end
+procedure text()
+   local s
+   s := ""
+   every 1 to ?14 do s ||:= ?["a", "b", "c", "a", "b", " ", "\n", "é"]
+   return s || "\n"
+end
+procedure main(a)
+   local n, i, e, s, f, g, r, t, m, L, x, ns, k, c
+   &random := a[1]
+   n := a[2]
+   f := open(a[3] || ".in", "w")
+   g := open(a[3] || ".our", "w")
+   every i := 1 to n do {
+      e := alt(2)
+      s := text()
+      write(f, ",d\n0a\n@@", i, "\n.\n,p\n,d\n0a\n", s, ".")
+      write(f, "0/", e, "/=#")
+      write(f, "$-/", e, "/=#")
+      r := regex(e) | stop(e, ": ", regexerror)
+      t := retext(s, &codepoints)
+      ns := 0
+      every c := !e do if c == "(" then ns +:= 1
+      ns >:= 6
+      x := ""
+      every k := 1 to ns do x ||:= "\\" || k || "~"
+      # its groups, in the first match, the match made <...>
+      write(f, "0/", e, "/s/", e, "/<", x, ">/\n,p")
+      write(g, "## ", i, " ", e, " ", image(s))
+      L := near(r, t, 1, s) | &null
+      out(g, r, L, s)
+      m := ""
+      every k := 1 to ns do m ||:= (resub(r, k) | "") || "~"
+      k := near(r, t, *s + 1, s, 1) | &null
+      out(g, r, k, s)
+      if \L then writes(g, s[1:L[1]], "<", m, ">", s[L[2]:0])
+      else writes(g, "none\n", s)
+      # the same from a scan
+      with &codepoints do s ? { x := refind(r) | 0; &pos := 0 < x; m := rematch(r) | 0 }
+      if L := rescan(r, t, 1) then { if cp(s, L[1]) ~= x | cp(s, L[2]) ~= m then write("scan differs: ", image(e), " ", image(s), " ", x, " ", m) }
+      else if x ~= 0 then write("scan differs: ", image(e), " ", image(s), " ", x)
+   }
+end
+procedure cp(s, i)
+   s := s[1:i]
+   return with &codepoints do *s + 1
+end
+procedure out(g, r, L, s)
+   if /L then write(g, "none")
+   else write(g, "#", cp(s, L[1]) - 1, if L[1] = L[2] then "" else ",#" || cp(s, L[2]) - 1)
+   return
+end
+# near: sam's nextmatch: an empty match where it starts passed over
+procedure near(r, t, p, s, back)
+   local L, f
+   f := if /back then rescan else reback
+   L := f(r, t, p) | fail
+   if L[1] = L[2] = p then {
+      p := if /back then unext(s, p) | 1 else uprev(s, p) | *s + 1
+      L := f(r, t, p) | f(r, t, if /back then 1 else *s + 1)
+   }
+   return L
+end

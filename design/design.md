@@ -5352,3 +5352,42 @@ help (both builds).
 windows is UTF-8 in a Gcon program, and `&meta` is Command under the
 Cocoa server (`graphics/design/design.md`, "text in windows is
 Unicode"); the language server checks field names in every procedure.
+
+**Built (Sean, 2026-12-31): `link regex`, Plan 9's regular expressions.**
+Sean: "roll our own regex lib based on the Plan9 Sam one, but with full
+grapheme awareness that Gcon gives us"; wanted first by the editor to be
+made of zone's transcript pane. `lib/gcon/regex.gcn`, reference
+`doc/ref/regex.md`. Agreed with Sean before it was written:
+
+- **A character is the step's.** `refind` and `rematch` are matching
+  procedures alone, with no string argument: a procedure cannot see its
+  caller's lexical step, but the scan's is dynamic, so they read
+  `&subject` by `move(1)` and are right under any step, a user's
+  included. The expression is cut the same way by being put in
+  `&subject` for a moment; a program is kept for each way it is cut. The
+  subject's elements are cached by gcon-vm, so this costs microseconds
+  even in a megabyte.
+- **Canonically equivalent characters match under `&graphemes`, and only
+  there** (NFC, by `unormal`; a CR LF, one grapheme, is a newline). The
+  step is known by what it makes of an e and U+0301.
+- **The text is the caller's.** `rescan` and `reback` ask a `retext`
+  record for the character after or before a position, any value; the
+  machine counts characters itself and never compares positions. So an
+  editor's list of lines is searched as it is, across lines.
+
+The machine is sam's `regexp.c`: a list of threads, a program for each
+direction, and its order of choices, so that groups come out as sam's.
+Not sam's: no limits; `$` matches at the end of a text without a newline
+(as regexp(7)); `[]`, a range backward and a last `\` are errors; and
+two bugs. A thread that begins earlier, come to an instruction already run
+in this round for a later one, is run again; sam drops it ("this would be
+bug"), and so may miss the longest match: `c+c?a|c..+` in "acécb c cba"
+gives it "cécb". And sam's backward machine looks for duplicates from the
+current thread, not the list's head, and overflows its list on small
+expressions.
+
+`vm/tests/regex.sh`: random expressions against the definition (every
+place where the expression, as a tree, can end), under the three steps,
+forward, back and in a scan; and `sam -d` where it is installed, for the
+groups. About 1.5 us a character; an expression that begins with an ASCII
+character goes from one to the next by `find`.

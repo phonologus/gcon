@@ -1,0 +1,46 @@
+a(b|c)*  on xabcbd abb a: 2-6 abcb(b) 8-11 abb(b) 12-13 a() 
+^x*$  on xx
+
+x: 1-3 xx() 4-4 () 5-6 x() 
+.*  on abc-]a
+bK: 1-7 abc-]a() 2-7 bc-]a() 3-7 c-]a() 4-7 -]a() 5-7 ]a() 6-7 a() 7-7 () 8-10 bK() 9-10 K() 10-10 () 
+  on abc-]a
+bK: 1-1 () 2-2 () 3-3 () 4-4 () 5-5 () 6-6 () 7-7 () 8-8 () 9-9 () 10-10 () 
+[^a-c]+  on abc-]a
+bK: 4-6 -]() 5-6 ]() 9-10 K() 
+a|: error: no operand for |
+|a: error: no operand for |
+(): error: no operand for (
+(a: error: unmatched (
+a): error: unmatched )
+*a: error: no operand for *
+[: error: unmatched [
+[]: error: nothing in []
+[a-: error: unmatched [
+[-a]: error: misplaced - in []
+\: error: nothing after \
+[z-a]: error: bad range z-a
+[\]\-]+  on abc-]a
+bK: 4-6 -]() 5-6 ]() 
+a\nb  on abc-]a
+bK: 6-9 a
+b() 
+K+  on abc-]a
+bK: 9-10 K() 
+g 4
+g 11
+dot ca 2
+dot café x̂ ca 2
+x: none
+kelvin: 1
+crlf 4
+crlf 2
+crlf 2
+range 1
+range 3
+c 10
+c 12
+b ca 2
+19 on 91none
+8 5
+one |two 8

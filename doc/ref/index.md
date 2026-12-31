@@ -13,6 +13,8 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
   `unext`, `uord`, `uprev`, `uset`, `uvalid`, `uwidth` (Gcon's)
 - [Unicode character classes](uclass.md): `uclass` and its categories and
   scripts (Gcon's library module)
+- [Regular expressions](regex.md): `regex`, `refind`, `rematch`, `resub`,
+  `respan`, `rescan`, `reback` (Gcon's library module)
 - [Values and types](values.md): `args`, `copy`, `cset`, `function`,
   `image`, `integer`, `name`, `numeric`, `proc`, `real`, `serial`,
   `string`, `type`, `variable`

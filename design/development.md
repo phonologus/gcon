@@ -21,7 +21,7 @@ on standard error). Scripts are sh, sed and awk.
 | `src/` | the `gcon` command: lexer, parser, preprocessor, name resolution, compiler, driver, `gcon fmt`, `gcon lsp` ([src/README.md](../src/README.md)) |
 | `vm/` | gcon-vm, the runtime ([vm/README.md](../vm/README.md)) |
 | `graphics/` | gcon-graphics, the display server |
-| `lib/gcon` | Gcon's own library, `.gcn` files, searched after `IPATH`/`LPATH`: `gcon.gcn`, which every Gcon program links, `unicode.gcn`, what `link unicode` links, and the IPL's files Gcon's programs need, ported (procs here, `gprocs/` and `gincl/` for graphics) |
+| `lib/gcon` | Gcon's own library, `.gcn` files, searched after `IPATH`/`LPATH`: `gcon.gcn`, which every Gcon program links, `unicode.gcn`, what `link unicode` links, `regex.gcn`, Plan 9's regular expressions (`link regex`), and the IPL's files Gcon's programs need, ported (procs here, `gprocs/` and `gincl/` for graphics) |
 | `progs/` | the programs `build.sh` builds into `bin` (`colrbook` ... `xgamma`, `vib/`), the IPL's ported to Gcon |
 | `deps/` | vendored data, pinned in `deps/deps.lock`: the Unicode Character Database (`deps/unicode`); only `deps/update.sh` downloads (below, "Unicode") |
 | `tools/icontok` | C driver exposing icont's token stream and parse trees |
