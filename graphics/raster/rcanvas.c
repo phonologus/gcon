@@ -673,7 +673,7 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, int n, int image)
 {
    Canvas *c = cv;
-   int w, asc, desc, maxw, left, right, r[4];
+   int w, asc, desc, maxw, left, right, up, down, r[4];
    sdlgc g = *gc;
    if (!font || n <= 0)
       return 0;
@@ -685,8 +685,8 @@ int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, 
       g.reverse = 0;
       g.fillstyle = 0;
    }
-   rf_ink(font, s, n, &left, &right);
-   if (!region(c, &g, x + left - 1, y - asc - 1, x + right + 1, y + desc + 1, 0, r))
+   rf_ink(font, s, n, &left, &right, &up, &down);
+   if (!region(c, &g, x + left - 1, y - up - 1, x + right + 1, y + down + 1, 0, r))
       return w;
    mask_clear(c, r);
    rf_draw(font, c->mk, c->pw, r, c->s, x, y, s, n);

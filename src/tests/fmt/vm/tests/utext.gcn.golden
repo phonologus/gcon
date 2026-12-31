@@ -13,6 +13,11 @@ procedure main()
    write("s circumflex: ", if picture("ŝ") == picture("?") then "?" else "drawn")
    write("and s: ", if picture("ŝ") == picture("s") then "the same" else "another")
 
+   # combining marks: the font's accented letter, or a mark over the letter
+   write("e and acute: ", if picture($"e\[301]") == picture("é") then "e acute" else "not e acute")
+   write("x and circumflex: ", if TextWidth(w, $"x\[302]") = TextWidth(w, "x") then "a cell" else "not a cell",
+      if picture($"x\[302]") == picture("x") then ", no mark" else ", marked")
+
    # keys: a character is taken back whole, in the string and the window
    write(uimage(keys(w, ["x", "é", "\b", "ŝ", "y", "\r"])))
    GotoXY(w, 5, 25)

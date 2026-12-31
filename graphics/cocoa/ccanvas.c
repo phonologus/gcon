@@ -729,6 +729,7 @@ int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, 
    CTLineRef line;
    int w, asc, desc, maxw, r[4];
    CGRect ink;
+   double tall;
    if (!font || n <= 0 || !(line = textline(font, s, n)))
       return 0;
    w = (int)lround(CTLineGetTypographicBounds(line, NULL, NULL, NULL));
@@ -736,8 +737,9 @@ int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, 
    if (image)
       cv_erase(c, gc, x, y - asc, w, asc + desc);
    ink = CTLineGetImageBounds(line, c->ctx);
-   if (!region(c, gc, x + fmin(0, CGRectGetMinX(ink)) - 1, y - asc - 1,
-          x + fmax(w, CGRectGetMaxX(ink)) + 1, y + desc + 1, 0, r)) {
+   tall = fmax(fabs(CGRectGetMinY(ink)), fabs(CGRectGetMaxY(ink)));	/* marks may stand above the ascent */
+   if (!region(c, gc, x + fmin(0, CGRectGetMinX(ink)) - 1, y - fmax(asc, tall) - 1,
+          x + fmax(w, CGRectGetMaxX(ink)) + 1, y + fmax(desc, tall) + 1, 0, r)) {
       CFRelease(line);
       return w;
    }

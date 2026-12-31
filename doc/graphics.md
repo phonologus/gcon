@@ -35,9 +35,16 @@ Whichever server draws:
 - **Text is UTF-8** in a Gcon program, wherever it meets a window:
   `DrawString`, `TextWidth`, `write` to a window, and the keys of `Event`
   and `read`. In an Icon 9.5 program (`.icn`) it is Latin-1, as under
-  iconx. The Cocoa server draws every script the Mac has a font for,
-  shaped. The others draw only Latin-1's characters yet, and `?` for
-  the rest; and no server yet delivers a typed key beyond Latin-1.
+  iconx. A character the font lacks is drawn from another that has it.
+  The Cocoa server draws every script the Mac has a font for, shaped and
+  in its own direction. The Wayland and SDL servers draw what the
+  system's fonts hold, combining marks put in their places, but always
+  left to right (Hebrew comes out backwards) and unshaped (Arabic and
+  the Indic scripts do not join); they cannot read fonts with CFF2
+  outlines (the variable Noto CJK fonts) or colour emoji, and draw the
+  font's box for what no font gives. The X11 and headless servers draw
+  only Latin-1's characters yet, and `?` for the rest. No server yet
+  delivers a typed key beyond Latin-1.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's

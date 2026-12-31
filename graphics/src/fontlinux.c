@@ -10,12 +10,15 @@
  * and OpenType) are used: stb_truetype draws outlines only.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <fontconfig/fontconfig.h>
 #include "sdlgfx.h"
 
 int font_lookup(const char *family, int bold, int italic,
    char *path, int pathlen, char *psname, int pslen, char *name, int namelen);
+int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
+   char *path, int pathlen, char *psname, int pslen);
 
 /* MONOSTANDIN names the monospaced families that stand in for a
  * monospace alias that finds a proportional font: the system defines
@@ -160,6 +163,72 @@ int font_lookup(const char *family, int bold, int italic,
       *sp = '\0';			/* buf the family, the rest the style */
       if (buf[0] && lookup(buf, family + (sp - buf) + 1, bold, italic, path, pathlen, psname, pslen, name, namelen))
          return 1;
+   }
+   return 0;
+}
+
+/* font_fallback: fontconfig's fonts in order of nearness to family (and
+ * language, by its configuration), the nth of those that have c. The
+ * order is asked for once for each family and style. */
+int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
+   char *path, int pathlen, char *psname, int pslen)
+{
+   static struct sorted {
+      char *family;
+      int bold, italic;
+      FcFontSet *set;
+      struct sorted *next;
+   } *all;
+   struct sorted *s;
+   for (s = all; s && (strcmp(s->family, family) || s->bold != bold || s->italic != italic); s = s->next)
+      ;
+   if (!s) {
+      const char *g = generic(family);
+      FcPattern *p;
+      FcResult res;
+      if (!g && (g = classic(family)) != NULL)
+         g = generic(g);
+      if (!FcInit() || !(p = g ? FcNameParse((const FcChar8 *)g) : FcPatternCreate()))
+         return 0;
+      if (!g)
+         FcPatternAddString(p, FC_FAMILY, (const FcChar8 *)family);
+      FcPatternAddInteger(p, FC_WEIGHT, bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR);
+      FcPatternAddInteger(p, FC_SLANT, italic ? FC_SLANT_ITALIC : FC_SLANT_ROMAN);
+      FcPatternAddBool(p, FC_OUTLINE, FcTrue);
+      FcConfigSubstitute(NULL, p, FcMatchPattern);
+      FcDefaultSubstitute(p);
+      if ((s = malloc(sizeof *s)) != NULL && (s->family = malloc(strlen(family) + 1)) == NULL) {
+         free(s);
+         s = NULL;
+      }
+      if (!s) {
+         FcPatternDestroy(p);
+         return 0;
+      }
+      strcpy(s->family, family);
+      s->bold = bold;
+      s->italic = italic;
+      s->set = FcFontSort(NULL, p, FcFalse, NULL, &res);
+      s->next = all;
+      all = s;
+      FcPatternDestroy(p);
+   }
+   for (int i = 0; s->set && i < s->set->nfont; i++) {
+      FcPattern *m = s->set->fonts[i];
+      FcCharSet *cs;
+      FcBool outline;
+      FcChar8 *file, *ps;
+      if (FcPatternGetCharSet(m, FC_CHARSET, 0, &cs) != FcResultMatch || !FcCharSetHasChar(cs, c)
+          || FcPatternGetBool(m, FC_OUTLINE, 0, &outline) != FcResultMatch || !outline
+          || FcPatternGetString(m, FC_FILE, 0, &file) != FcResultMatch || strlen((char *)file) >= (size_t)pathlen)
+         continue;
+      if (nth-- > 0)
+         continue;
+      strcpy(path, (char *)file);
+      psname[0] = '\0';
+      if (FcPatternGetString(m, FC_POSTSCRIPT_NAME, 0, &ps) == FcResultMatch && strlen((char *)ps) < (size_t)pslen)
+         strcpy(psname, (char *)ps);
+      return 1;
    }
    return 0;
 }
