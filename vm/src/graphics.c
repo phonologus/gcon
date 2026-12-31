@@ -599,12 +599,51 @@ static int setfont(WBinding *w, const char *s) {
 	return Succeeded;
 }
 
+/* gp_text puts text in a request, always valid UTF-8 (protocol 9). In a
+ * Gcon program a string is UTF-8, each byte of what is not given as U+FFFD;
+ * in an Icon 9.5 one (iconprogram) it is Latin-1, as Arizona's. */
+static void gp_text(const char *s, size_t n) {
+	static char *buf;
+	static size_t cap;
+	const uint8_t *p = (const uint8_t *)s;
+	size_t i = 0, k = 0;
+	while (i < n && p[i] < 0x80)
+		i++;
+	if (i == n) { /* ASCII, the same in both */
+		gp_str(s, n);
+		return;
+	}
+	if (cap < n * 3) {
+		free(buf);
+		buf = xmalloc(cap = n * 3);
+	}
+	for (i = 0; i < n;) {
+		int32_t r = p[i];
+		int width = 1;
+		if (!iconprogram)
+			r = utf8decode(p + i, n - i, &width);
+		k += (size_t)utf8encode((uint8_t *)buf + k, r);
+		i += (size_t)width;
+	}
+	gp_str(buf, k);
+}
+
+/* textchar is the bytes of character c as a string of the program's: UTF-8,
+ * or, in an Icon 9.5 program, the Latin-1 byte. */
+static size_t textchar(char *buf, int32_t c) {
+	if (iconprogram) {
+		buf[0] = (char)c;
+		return 1;
+	}
+	return (size_t)utf8encode((uint8_t *)buf, c);
+}
+
 static int textWidth(WBinding *w, const char *s, size_t n) {
 	if (n == 0)
 		return 0;
 	gp_begin(P_WIDTH);
 	gp_u32(w->context->font->id);
-	gp_str(s, n);
+	gp_text(s, n);
 	gp_end();
 	gp_reply(P_WIDTH);
 	return gr_i32();
@@ -972,7 +1011,7 @@ static void text(WBinding *w, int x, int y, const char *s, size_t n, bool image)
 	gp_i32(x);
 	gp_i32(y);
 	gp_u8(image);
-	gp_str(s, n);
+	gp_text(s, n);
 	gp_end();
 	drawing();
 }
@@ -1001,13 +1040,19 @@ static uint32_t rawgc(WBinding *w) {
 }
 
 /* evquesub is the keystroke i places back (i < 0) from the newest. */
-static char *evquesub(WState *ws, int i) {
+static int32_t *evquesub(WState *ws, int i) {
 	int j = ws->eQback + i;
 	if (j < 0)
 		j += EQUEUELEN;
 	else if (j >= EQUEUELEN)
 		j -= EQUEUELEN;
 	return &ws->eventQueue[j];
+}
+
+/* echoed: whether a keystroke was echoed as a character, which backspace
+ * erases (beyond ASCII, only in a Gcon program: iconx's isprint). */
+static bool echoed(int32_t c) {
+	return c < 0x80 ? isprint((int)c) != 0 : !iconprogram && c >= 0xA0;
 }
 
 /* wputc writes a character that is not printable: newline (with
@@ -1059,13 +1104,14 @@ static void wputc(WBinding *w, char c) {
 		if (i == -EQUEUELEN)
 			break;
 		i--;
-		while (i > -EQUEUELEN && !isprint((unsigned char)*evquesub(ws, i)))
+		while (i > -EQUEUELEN && !echoed(*evquesub(ws, i)))
 			i--;
 		if (i == -EQUEUELEN)
 			break;
-		char prev = *evquesub(ws, i);
+		char prev[4];
+		size_t n = textchar(prev, *evquesub(ws, i));
 		int prex = ws->x;
-		ws->x -= textWidth(w, &prev, 1);
+		ws->x -= textWidth(w, prev, n);
 		*evquesub(ws, i) = '\010';
 		int x = ws->x;
 		while (ws->x < prex)
@@ -1209,10 +1255,11 @@ static int process_events(int timeout) {
 			continue;
 		switch (kind) {
 		case PL_KEYCHAR: {
-			char c = (char)(code & 0xFF);
+			char c[4];
+			size_t n = textchar(c, (int32_t)code);
 			ws->pointerx = x, ws->pointery = y;
 			/* copied: mkstr would keep a pointer to c, on the stack */
-			qevent(ws, strval(strcopy(&c, 1)), x, y, ms, mods);
+			qevent(ws, strval(strcopy(c, n)), x, y, ms, mods);
 			break;
 		}
 		case PL_KEYSYM:
@@ -1299,7 +1346,9 @@ static bool evqueget(WState *ws, Value *d) {
 	l->off++;
 	l->n--;
 	if (VKIND(*d) == KString && VN(*d) > 0) {
-		ws->eventQueue[ws->eQfront++] = *vstr(*d).s;
+		String s = vstr(*d);
+		int width;
+		ws->eventQueue[ws->eQfront++] = iconprogram ? (uint8_t)*s.s : utf8decode((const uint8_t *)s.s, (size_t)s.n, &width);
 		if (ws->eQfront >= EQUEUELEN)
 			ws->eQfront = 0;
 		ws->eQback = ws->eQfront;
@@ -1394,8 +1443,19 @@ static int wgetchne(WBinding *w, Value *res) {
 	}
 }
 
+/* keychar is the bytes of a keystroke's character, the first of the
+ * event's string (in an Icon 9.5 program, its first byte). */
+static String keychar(Value e) {
+	String s = vstr(e);
+	int width = 1;
+	if (!iconprogram)
+		utf8decode((const uint8_t *)s.s, (size_t)s.n, &width);
+	return (String){.s = s.s, .n = width};
+}
+
 /* wgetche is wgetchne, echoing the keystroke if echo is on (a return
- * as return and newline). */
+ * as return and newline; beyond ASCII, only in a Gcon program, as iconx
+ * echoes none). */
 static int wgetche(WBinding *w, Value *res) {
 	int i = wgetchne(w, res);
 	if (i != 1)
@@ -1405,17 +1465,27 @@ static int wgetche(WBinding *w, Value *res) {
 		wputc(w, (char)c);
 		if (c == '\r')
 			wputc(w, '\n');
+	} else if (c > 127 && !iconprogram && ISECHOON(w)) {
+		String s = keychar(*res);
+		xdis(w, s.s, (size_t)s.n);
 	}
 	return 1;
 }
 
 /* gfx_read reads from window f, with echo: a line (k < 0: up to a
- * return or newline, as read()), or k characters (as reads()); a
- * backspace or delete takes back the last character. */
+ * return or newline, as read()), or k bytes (as reads()); a backspace or
+ * delete takes back the last character. The bytes of a character that
+ * reads() has no room for are kept for the next read. */
 bool gfx_read(File *f, int64_t k, String *out) {
 	WBinding *w = f->gfx;
+	WState *ws = w->window;
 	Buf b = {0};
 	while (k < 0 || (int64_t)b.n < k) {
+		if (ws->nkept > 0) {
+			bufputc(&b, ws->kept[0]);
+			memmove(ws->kept, ws->kept + 1, (size_t)--ws->nkept);
+			continue;
+		}
 		Value e;
 		int i = wgetche(w, &e);
 		if (i == -1)
@@ -1424,13 +1494,21 @@ bool gfx_read(File *f, int64_t k, String *out) {
 			runerr(143);
 		char c = *vstr(e).s;
 		if (c == '\177' || c == '\010') {
+			int width = 1;
+			if (b.n > 0 && !iconprogram)
+				utf8decodelast((const uint8_t *)b.b, b.n, &width);
 			if (b.n > 0)
-				b.n--;
+				b.n -= (size_t)width;
 			continue;
 		}
 		if (k < 0 && (c == '\r' || c == '\n'))
 			break;
-		bufputc(&b, c);
+		String s = keychar(e);
+		for (int64_t j = 0; j < s.n; j++)
+			if (k < 0 || (int64_t)b.n < k)
+				bufputc(&b, s.s[j]);
+			else
+				ws->kept[ws->nkept++] = s.s[j];
 	}
 	*out = strcopy(b.b ? b.b : "", (int64_t)b.n);
 	free(b.b);

@@ -161,6 +161,8 @@ static XFnt *findfont(const char *family, int size, int flags)
    return tryfont(spec);
 }
 
+const int ft_latin1 = 1;
+
 void *ft_open(const char *family, int bold, int italic, int size)
 {
    const char *std = NULL;

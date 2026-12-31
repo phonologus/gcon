@@ -64,6 +64,7 @@ done
 
 fail=0
 sh "$here/tests/graphics.sh" || fail=1
+sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
 GCONLIBDECOR=off sh "$here/tests/window.sh" || fail=1

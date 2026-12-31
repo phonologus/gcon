@@ -18,7 +18,7 @@
 #include <unistd.h>
 #include "sdlgfx.h"
 
-enum { VERSION = 8 };
+enum { VERSION = 9 };
 
 enum {
    HELLO, CANVAS, FREE, RESIZE, GC, POINTS, LINES, FILLPOLY, SEGMENTS,
@@ -708,6 +708,27 @@ static void do_font(void)
    end();
 }
 
+/* text is a string to draw or measure, UTF-8: as it is, or, where the
+ * server's fonts are Latin-1 yet (ft_latin1), in Latin-1, "?" standing for
+ * each character beyond it. */
+static char *text(size_t *len)
+{
+   char *s = str(len);
+   size_t k = 0;
+   if (!ft_latin1)
+      return s;
+   for (size_t i = 0; i < *len; k++) {
+      unsigned char c = (unsigned char)s[i++];
+      int two = (c == 0xC2 || c == 0xC3) && i < *len;	/* U+0080 to U+00FF */
+      s[k] = c < 0x80 ? (char)c : two ? (char)((c & 3) << 6 | (s[i] & 0x3F)) : '?';
+      while (c >= 0xC0 && i < *len && ((unsigned char)s[i] & 0xC0) == 0x80)
+         i++;
+   }
+   s[k] = '\0';
+   *len = k;
+   return s;
+}
+
 static void do_text(void)
 {
    Canvas *c = canvas(u32());
@@ -715,7 +736,7 @@ static void do_text(void)
    Fnt *f = font(u32());
    int x = i32(), y = i32(), image = u8();
    size_t n;
-   char *s = str(&n);
+   char *s = text(&n);
    cv_text(c->cv, &g->g, f->f, x, y, s, (int)n, image);
    free(s);
 }
@@ -724,7 +745,7 @@ static void do_width(void)
 {
    Fnt *f = font(u32());
    size_t n;
-   char *s = str(&n);
+   char *s = text(&n);
    int w = ft_width(f->f, s, (int)n);
    free(s);
    begin(WIDTH);

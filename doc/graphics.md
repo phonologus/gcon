@@ -32,6 +32,12 @@ fallback.
 
 Whichever server draws:
 
+- **Text is UTF-8** in a Gcon program, wherever it meets a window:
+  `DrawString`, `TextWidth`, `write` to a window, and the keys of `Event`
+  and `read`. In an Icon 9.5 program (`.icn`) it is Latin-1, as under
+  iconx. The Cocoa server draws every script the Mac has a font for,
+  shaped. The others draw only Latin-1's characters yet, and `?` for
+  the rest; and no server yet delivers a typed key beyond Latin-1.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's

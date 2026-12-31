@@ -1,0 +1,11 @@
+e acute: a cell
+s circumflex, u breve: two cells
+not UTF-8: U+FFFD
+s circumflex: drawn
+and s: another
+"xŝy"
+backspace: clean
+reads: "\xc3" "\xa9" "a"
+UTF-8's bytes: two cells
+"\xe9a"
+pictures: the same

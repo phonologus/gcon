@@ -1,0 +1,59 @@
+# Text in a window is UTF-8 in a Gcon program (protocol 9): measured, drawn,
+# typed and taken back by characters. utext.sh runs it, and utextlatin.icn,
+# whose text is Latin-1, and compares their pictures.
+procedure main()
+   w := open("utext", "g", "canvas=hidden", "size=200,40", "font=mono,16")
+   write("e acute: ", if TextWidth(w, "é") = TextWidth(w, "m") then "a cell" else "not a cell")
+   write("s circumflex, u breve: ", if TextWidth(w, "ŝŭ") = TextWidth(w, "mm") then "two cells" else "not two cells")
+   write("not UTF-8: ", if TextWidth(w, "a\xe9b") = TextWidth(w, $"a\[fffd]b") then "U+FFFD" else "something else")
+   DrawString(w, 5, 25, "déjà vu")
+   WriteImage(w, "utext.gif")
+
+   # what is beyond Latin-1 is drawn as itself, not as "?"
+   write("s circumflex: ", if picture("ŝ") == picture("?") then "?" else "drawn")
+   write("and s: ", if picture("ŝ") == picture("s") then "the same" else "another")
+
+   # keys: a character is taken back whole, in the string and the window
+   write(uimage(keys(w, ["x", "é", "\b", "ŝ", "y", "\r"])))
+   GotoXY(w, 5, 25)
+   a := typed(["x", "é", "\b", "y", "\r"])
+   b := typed(["x", "y", "\r"])
+   write("backspace: ", if a == b then "clean" else "leaves something")
+   every Pending(w, "é" | "a", 0, 0)
+   write("reads: ", image(reads(w, 1)), " ", image(reads(w, 1)), " ", image(reads(w, 1)))
+end
+
+# keys(w, L): the line read when L's keys are pressed.
+procedure keys(w, L)
+   every Pending(w, !L, 0, 0)
+   return read(w)
+end
+
+# typed(L): the picture of a window where they were.
+procedure typed(L)
+   local w, p
+   w := open("typed", "g", "canvas=hidden", "size=100,30", "font=mono,16")
+   GotoXY(w, 5, 20)
+   keys(w, L)
+   p := pixels(w)
+   close(w)
+   return p
+end
+
+# picture(s): s drawn, as a string.
+procedure picture(s)
+   local w, p
+   w := open("picture", "g", "canvas=hidden", "size=40,30", "font=mono,16")
+   DrawString(w, 5, 20, s)
+   p := pixels(w)
+   close(w)
+   return p
+end
+
+procedure pixels(w)
+   local p
+   p := ""
+   every p ||:= Pixel(w) || ";"
+   return p
+end
+status 0

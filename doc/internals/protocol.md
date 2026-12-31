@@ -11,7 +11,7 @@ Another display server can take gcon-graphics's place: it speaks this
 protocol on the socket it is given, and `GCONGRAPHICS` names it (`gcon
 help environment`).
 
-Version 8. Everything here is implemented unless marked *(later)*.
+Version 9. Everything here is implemented unless marked *(later)*.
 
 ## Transport and framing
 
@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 8 (version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 9 (version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -196,7 +196,7 @@ event arrives or the time-out passes (0: does not wait), and replies
 with the events that have arrived: `u32 n`, then n times `u32 canvas,
 i32 kind, i64 code, i32 x, i32 y, i64 mods, u64 ms`. Kinds, as the
 platform layer gives them (X conventions): 1 a key giving a character
-(code), 2 a key giving an X keysym (code), 3 button press (code 1, 2,
+(code, its code point), 2 a key giving an X keysym (code), 3 button press (code 1, 2,
 3), 4 button release, 5 motion (code: button mask), 6 resize (x, y the
 new size), 7 move (x, y the new position), 8 expose, 9 state (code 0
 normal, 1 iconic, 2 maximal), 10 close (the user closed the window).
@@ -222,7 +222,10 @@ found, as `Font` and `WAttrib("font")` report it, and as a later FONT
 finds it again (an X font name, `Menlo Regular,12`, `6x13`).
 
 `TEXT` (20): `u32 canvas, u32 gc, u32 font, i32 x, i32 y, u8 image, str
-s`. Draws s (bytes, as Latin-1) with its baseline at y. image 1: the
+s`. Draws s with its baseline at y. s is always valid UTF-8, here and in
+`WIDTH`: the client converts an Icon 9.5 program's Latin-1, and gives
+U+FFFD for each byte that is not UTF-8. A server that cannot yet draw
+beyond Latin-1 draws `?` for each such character. image 1: the
 text's cell is first filled with the gc's bg (X's XDrawImageString, for
 `write` to a window); 0: only the glyphs (`DrawString`).
 

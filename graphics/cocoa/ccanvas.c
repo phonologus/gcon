@@ -674,7 +674,7 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 
 static CTLineRef textline(void *font, const char *s, int n)
 {
-   CFStringRef str = CFStringCreateWithBytes(NULL, (const UInt8 *)s, n, kCFStringEncodingISOLatin1, false);
+   CFStringRef str = CFStringCreateWithBytes(NULL, (const UInt8 *)s, n, kCFStringEncodingUTF8, false);
    const void *keys[] = { kCTFontAttributeName, kCTForegroundColorFromContextAttributeName };
    const void *vals[] = { c_font(font), kCFBooleanTrue };
    CFDictionaryRef attrs;

@@ -20,6 +20,7 @@ fi
 export GCONGRAPHICS
 fail=0
 sh "$here/tests/graphics.sh" || fail=1
+sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 
 # The fallback: gcon-vm with no default server beside it, or one with no

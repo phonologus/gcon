@@ -541,3 +541,48 @@ each font by `CTFontCreateCopyWithAttributes` with new feature
 settings, and a copy so made may lose a font's size-dependent tracking,
 whose effect only shows at 2x. A change to how fonts are opened should
 be looked at on a Retina display, not only by the tests.
+
+## Decision (Sean, 2026-12-31): text in windows is Unicode
+
+Until now each server read a string as Latin-1, a byte a character, so a
+Gcon program could not draw `ŝ`. Decided:
+
+- **In a Gcon program (`.gcn`) text in a window is UTF-8; in an Icon 9.5
+  one (`.icn`, and gicon's) it is Latin-1**, as everywhere else Gcon and
+  Icon part.
+- **On the wire it is always valid UTF-8** (protocol 9). gcon-vm converts
+  (`gp_text`), so no server knows of the two languages. A byte that is
+  not UTF-8 is U+FFFD, as `uord` reads it: no guess at Latin-1.
+- **A key's event is a character**, its string UTF-8.
+- **On the Mac, Option composes** (Option-e, e gives `é`), as a Mac's
+  user expects: Sean, unsure, but "not to break macOS expectations". How
+  `&meta` fares is to be settled at step 3; `ICONSDL_META=command` exists.
+- **X11 stays Xlib alone**: X's 16-bit core fonts, whatever they hold, no
+  Xft. That server is there to match Arizona's.
+- No Arabic or Indic shaping off macOS: it needs HarfBuzz or its like.
+
+The order:
+
+1. The meaning of strings, the protocol, Cocoa. **Built 2026-12-31**, below.
+2. SDL, Wayland and headless: glyphs beyond 256, another font where one
+   lacks a character, combining marks; all of misc-fixed's characters
+   (`deps/fixed` keeps 192 of each).
+3. Typing on Cocoa through macOS's text input (`NSTextInputClient`; decided
+   2026-12-15 for mstools); the vidgets' text field, which cuts by bytes.
+4. X11's fonts, and typing on the other servers.
+
+**Step 1.** `gp_text` for `TEXT` and `WIDTH`; CoreText does the rest,
+other fonts included. The other servers' fonts are Latin-1 yet
+(`ft_latin1`): `main.c` converts for them, `?` for each character beyond,
+and step 2 takes that away. The keystroke queue holds characters, so
+backspace erases a whole one. `read` from a window took each event's first
+byte and echoed ASCII alone; it now takes and echoes the character, and
+`reads(w, i)` still gives i bytes, the rest of a character kept for the
+next read. All that is as it was for an Icon 9.5 program.
+
+A string written in pieces that part a character (`writes(w, s[1])`, then
+`s[2]`) shows two U+FFFD: each request is text by itself.
+
+Tests: `vm/tests/utext.sh`, run by each server's own script: the widths,
+the drawing, keys and backspace, and the same picture from UTF-8 under
+Gcon and Latin-1 under Icon 9.5.

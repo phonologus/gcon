@@ -291,6 +291,8 @@ static Font *outlinefont(const char *path, const char *ps, int size)
 
 /* ---------- the interface ---------- */
 
+const int ft_latin1 = 1;
+
 void *ft_open(const char *family, int bold, int italic, int size)
 {
    const BdfFont *b = bdfnamed(family);

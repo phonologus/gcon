@@ -51,6 +51,8 @@ static int same(CFStringRef a, CFStringRef b)
    return a && b && CFStringCompare(a, b, kCFCompareCaseInsensitive) == kCFCompareEqualTo;
 }
 
+const int ft_latin1 = 0;
+
 void *ft_open(const char *family, int bold, int italic, int size)
 {
    const char *g = generic(family);
@@ -91,11 +93,13 @@ void *ft_open(const char *family, int bold, int italic, int size)
    r->ascent = (int)ceil(CTFontGetAscent(f));
    r->descent = (int)ceil(CTFontGetDescent(f));
    for (int ch = 32; ch < 256; ch++) {
-      char s1 = (char)ch;
-      int w;
+      char s1[2] = { (char)(0xC0 | ch >> 6), (char)(0x80 | (ch & 0x3F)) };
+      int w, one = ch < 128;
       if (ch >= 127 && ch < 160)
          continue;
-      if ((w = ft_width(r, &s1, 1)) > r->maxw)
+      if (one)
+         s1[0] = (char)ch;
+      if ((w = ft_width(r, s1, one ? 1 : 2)) > r->maxw)
          r->maxw = w;
    }
    if (r->maxw == 0)

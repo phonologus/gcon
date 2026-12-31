@@ -87,6 +87,8 @@ void ft_metrics(void *f, int *ascent, int *descent, int *maxwidth);
  * font's ("6x13"), or an outline font's "Family Style,size" */
 const char *ft_name(void *f);
 int ft_width(void *f, const char *s, int n);
+/* 1 if ft_width and cv_text take Latin-1, 0 if UTF-8 (always valid) */
+extern const int ft_latin1;
 
 /*
  * The platform layer (plat.c): windows and events. All SDL calls run on

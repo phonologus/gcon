@@ -1,0 +1,10 @@
+# utext.gcn's picture, as an Icon 9.5 program draws it: Latin-1 (utext.sh).
+procedure main()
+   w := open("utext", "g", "canvas=hidden", "size=200,40", "font=mono,16")
+   DrawString(w, 5, 25, "d\xe9j\xe0 vu")
+   WriteImage(w, "utextlatin.gif")
+   write("UTF-8's bytes: ", if TextWidth(w, "\xc3\xa9") = TextWidth(w, "mm") then "two cells" else "not two cells")
+   every Pending(w, "\xe9" | "a" | "\r", 0, 0)
+   write(image(read(w)))
+end
+status 0

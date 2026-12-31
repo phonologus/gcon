@@ -118,8 +118,10 @@ typedef struct WState {
 	int bits;           /* 1 closed, 2 cursor on, 128 resizable, 256 exposed,
 	                     * 512 ceol, 1024 echo */
 	uint64_t timestamp; /* the last event's time */
-	char eventQueue[EQUEUELEN]; /* keystrokes, for backspace */
+	int32_t eventQueue[EQUEUELEN]; /* keystrokes (characters), for backspace */
 	int eQfront, eQback;
+	char kept[4]; /* the rest of a character, for the next read (gfx_read) */
+	int nkept;
 	List *listp;        /* the Icon event list */
 	File *filep;        /* the window value it was opened as */
 	int iconic;

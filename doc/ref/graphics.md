@@ -1322,6 +1322,8 @@ DrawString() draws a string of characters without altering the location of the t
 | 103 | s not string |
 | 146 | a group is incomplete |
 
+**Gcon:** in a Gcon program s is UTF-8 (a byte that is not is drawn as U+FFFD); in an Icon 9.5 program (`.icn`) it is Latin-1. Which characters can be drawn is the [display server's](../graphics.md) matter.
+
 ```gcon
 procedure main()
    w := open("demo", "g", "canvas=hidden", "size=60,30")
@@ -1386,7 +1388,7 @@ Event() returns the next event from a window, waiting if necessary. The keywords
 |---|---|
 | 143 | the event queue is malformed (as by [Pending()](#pending)) |
 
-**Gcon:** an event is a key's character, as a one-character string, or an integer: a key that has no character (an X keysym) or a mouse event (&lpress, &ldrag, &resize, ...).
+**Gcon:** an event is a key's character, as a string of that character (UTF-8, so `é` is two bytes; in an Icon 9.5 program one Latin-1 byte), or an integer: a key that has no character (an X keysym) or a mouse event (&lpress, &ldrag, &resize, ...).
 
 ```gcon
 procedure main()
@@ -2077,6 +2079,8 @@ TextWidth() returns the width of string s, in pixels, as drawn using the current
 | Error | |
 |---|---|
 | 103 | s not string |
+
+**Gcon:** s is read as [DrawString()](#drawstring) reads it.
 
 ```gcon
 procedure main()
