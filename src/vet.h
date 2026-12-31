@@ -75,6 +75,11 @@ typedef struct VetOptions {
 	 * prints them; the language server shows them itself, and leaves
 	 * this false */
 	bool resolver;
+	/* report a field no record has wherever it is named, though the
+	 * program has no main or does not reach it: the program given is all
+	 * there is to know the field by (the language server's: the file's
+	 * directory, and what the file links) */
+	bool allfields;
 } VetOptions;
 
 /* VetResolver returns the resolution of a file of the program; vet

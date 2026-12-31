@@ -116,7 +116,13 @@ run time:
 - a field reference that no record declares (error 207), in a
   procedure the program reaches from main or a name declared
   invocable: a procedure only `invocable all` keeps, or none, almost
-  certainly never runs, and a library's records may be its callers';
+  certainly never runs, and a library's records may be its callers'.
+  In the language server, everywhere (Sean, 2026-12-31): a procedure
+  being written is called by nothing yet, and a library has no main.
+  It goes by the records of the file's directory and its links, and is
+  silent if a link is not found. Over 1,428 files, Sean's, Gcon's and
+  the IPL's, the only new reports were in three IPL procedure files
+  whose records are their callers', and a test that links by `IPATH`;
 - a numeric comparison with a string or cset literal that has no
   digit (102);
 - a call of a local or static that shadows a procedure, record

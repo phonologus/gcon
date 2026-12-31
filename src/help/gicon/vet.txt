@@ -19,7 +19,9 @@ the files it links (but not the library in gicon's root), as
 	that does not link it uses the name (and may mean the built-in)
 
 The checks of the whole program (fields, string invocation) are made
-only for a complete program, one that declares main.
+only for a complete program, one that declares main, and a field only in
+a procedure it reaches. The language server checks every field name in
+the file, by the records of its directory and of the files it links.
 
 Each file named is a program, vetted with the files it links, but for
 a file another one named links (and it does not link that one): a

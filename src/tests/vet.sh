@@ -106,6 +106,24 @@ case $got in
 *) fail=$((fail + 1)); echo "ROOTS m.gcn alone: $got" ;;
 esac
 
+# The language server checks every field name, in a file with no main and in
+# a procedure nothing calls, by the records of the file's directory and what
+# it links; not where a link is missing.
+mkdir "$tmp/fields"
+printf 'record foo(a)\n' >"$tmp/fields/rec.gcn"
+printf 'procedure g(x)\n   return x.a + x.bar\nend\n' >"$tmp/fields/lib.gcn"
+printf 'procedure main()\n   write(1)\nend\nprocedure new(x)\n   return x.a + x.bar\nend\n' >"$tmp/fields/prog.gcn"
+printf 'link nowhere\nprocedure h(x)\n   return x.bar\nend\n' >"$tmp/fields/missing.gcn"
+for f in "lib 2" "prog 5" "missing"; do
+	set -- $f
+	want=${2:+"$2 # no record in this directory, or linked, has a field \"bar\": run-time error 207"}
+	got=$("$tmp/lspsession" basic "$tmp/fields/$1.gcn" 1 | "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" diags | grep 'field')
+	if [ "$got" != "$want" ]; then
+		fail=$((fail + 1))
+		echo "FIELDS $1: $got"
+	fi
+done
+
 # The programs vet was tuned on.
 # Icon's, as .icn files, read as Icon (the corpus, a link to each tree)
 mkdir -p "$tmp/corpus/src/tests"

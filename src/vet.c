@@ -435,7 +435,7 @@ static void visit(void *ctx, Node *n) {
 	}
 	case N_FIELD: {
 		Token *t = n->field.name;
-		if (!v->whole || !t)
+		if ((!v->whole && !v->opts.allfields) || !t)
 			break;
 		SymVec *fs = v->info->fielduses[tokidx(v, t)];
 		if (fs && fs->n == 0 && v->proc) {
@@ -904,15 +904,18 @@ void vet_file(Program *p, SemaInfo *info, VetResolver *resolve, void *ctx, VetOp
 	/* Field references only in procedures the program reaches (ignoring
 	 * "invocable all", which keeps everything for string invocation):
 	 * the others almost certainly never run, and a library's records may
-	 * be its callers'. */
+	 * be its callers'. With allfields, the others too: a procedure being
+	 * written, in an editor, is called by nothing yet. */
 	StrMap *reach = v.whole && v.fields.n ? kept(&v, true) : NULL;
 	for (size_t i = 0; i < v.fields.n; i++) {
 		Token *name = v.fieldprocs.v[i]->proc.name;
-		if (!reach || !name || !strmap_get(reach, v.syn->src + name->offset, name->len))
+		bool reached = reach && name && strmap_get(reach, v.syn->src + name->offset, name->len);
+		if (!reached && !opts.allfields)
 			continue;
 		Token *t = v.fields.v[i];
 		Buf m = {0};
-		bufprintf(&m, "no record has a field \"%.*s\": run-time error 207", (int)t->len, ttext(&v, t));
+		bufprintf(&m, "no record %shas a field \"%.*s\": run-time error 207",
+			reached ? "" : "in this directory, or linked, ", (int)t->len, ttext(&v, t));
 		report(&v, t, m.b);
 	}
 	if (v.whole && v.strinv.n) {

@@ -923,6 +923,32 @@ static void diagnostic(Buf *b, const Mapper *m, size_t a, size_t z, int sev, con
 	json_stringz(b, msg);
 }
 
+/* linksfound says whether every file d links, directly or through others,
+ * is found: if not, a record it needs may be in one that is missing. */
+static bool linksfound(Workspace *w, Doc *d) {
+	DocVec todo = {0};
+	bool found = true;
+	VPUSH(todo, d);
+	for (size_t i = 0; found && i < todo.n; i++) {
+		StrVec names = links(todo.v[i]);
+		for (size_t k = 0; found && k < names.n; k++) {
+			Doc *x = findlink(w, names.v[k], todo.v[i]);
+			bool seen = false;
+			for (size_t j = 0; j < todo.n && !seen; j++)
+				seen = todo.v[j] == x;
+			if (!x)
+				found = false;
+			else if (!seen)
+				VPUSH(todo, x);
+		}
+		for (size_t k = 0; k < names.n; k++)
+			free((char *)names.v[k]);
+		free(names.v);
+	}
+	free(todo.v);
+	return found;
+}
+
 /* vetresolve resolves another file of the program, for vet: ctx is the
  * ProgCache, which keeps it. */
 static SemaInfo *vetresolve(void *ctx, SemaFile *f) { return resolved(ctx, docof(f)); }
@@ -1051,10 +1077,11 @@ static void diagnostics(Server *s, Doc *d, Buf *b) {
 		 * another file uses the name, and every other file is one the
 		 * document links, which links it back only in a cycle. */
 #ifdef GCON_ICON /* Gcon's additions and library: none in gicon */
-		VetOptions vo = {false, wslink, &lc, NULL, NULL, NULL, NULL, false};
+		VetOptions vo = {false, wslink, &lc, NULL, NULL, NULL, NULL, false, false};
 #else
-		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL, false};
+		VetOptions vo = {s->icon95, wslink, &lc, s->ws.root ? pathjoin(s->ws.root, "lib/gcon") : NULL, NULL, NULL, NULL, false, false};
 #endif
+		vo.allfields = linksfound(&s->ws, d);
 		vet_file(p, info, vetresolve, pc, vo, &vf);
 		for (size_t i = 0; i < vf.n; i++) {
 			if (!first)
