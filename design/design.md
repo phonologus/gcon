@@ -5374,6 +5374,9 @@ made of zone's transcript pane. `lib/gcon/regex.gcn`, reference
   record for the character after or before a position, any value; the
   machine counts characters itself and never compares positions. So an
   editor's list of lines is searched as it is, across lines.
+  A search can stop at a place (`rescan`'s fourth argument, 2026-12-31),
+  `$` still seeing the character there, as sam's `x` and `s` need in a
+  range; and a text can give its own `find`, to be quick.
 
 The machine is sam's `regexp.c`: a list of threads, a program for each
 direction, and its order of choices, so that groups come out as sam's.

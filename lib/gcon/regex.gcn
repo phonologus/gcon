@@ -42,8 +42,9 @@ global regexerror # why regex() last failed
 
 # a compiled expression: its text; the programs made of it, by the way
 # the step cuts it; the last match, a pair of positions and a string for
-# the whole and for each group (&null for a group that took no part)
-record _regex(expr, progs, spans, strs)
+# the whole and for each group (&null for a group that took no part); the
+# program for each step's texts, once found
+record _regex(expr, progs, spans, strs, bystep)
 # a program: where it starts, forward and back; how many groups; whether
 # characters are compared folded (_fold); each start's character, if it
 # must be one
@@ -57,16 +58,18 @@ record _inst(op, arg, follow, other, lists, threads)
 record _thread(inst, n, se, run)
 record _node(op, a, b)
 
-# retext(x, p, after, before, part) : t   text for rescan() and reback()
+# retext(x, p, after, before, part, find) : t  text for rescan() and reback()
 #
 # retext() makes a record that says how to read the text x: p is the step
 # that cuts an expression as x is cut (&bytes, &codepoints, &graphemes or
 # a procedure), after(x, i) produces the position after the character at i,
 # failing at the end, before(x, i) the position before the character that
 # ends at i, failing at the start, and part(x, i, j) the text from i to j,
-# as a string. A position is any value those procedures take. Where x is a
-# string and p one of the three steps, the rest may be left out.
-record retext(data, step, after, before, part)
+# as a string. find(x, c, i), which may be left out, produces the first
+# position at i or after where the character c, one byte, begins: a search
+# is then faster. A position is any value those procedures take. Where x is
+# a string and p one of the three steps, the rest may be left out.
+record retext(data, step, after, before, part, find)
 
 # regex(s) : r                            compile regular expression
 #
@@ -79,7 +82,7 @@ record retext(data, step, after, before, part)
 procedure regex(s) #: compile regular expression
    local r, L
    s := string(s) | runerr(103, s)
-   r := _regex(s, table())
+   r := _regex(s, table(), , , table())
    L := []
    with &graphemes do s ? while put(L, move(1))
    _program(r, L, 1) | fail
@@ -158,16 +161,18 @@ procedure respan(r, n) #: positions of part of last match
    return copy(\(\r.spans)[n + 1])
 end
 
-# rescan(r, t, p) : L                     search text forward
+# rescan(r, t, p, q) : L                  search text forward
 #
-# rescan(r, t, p) finds the first match of r in t, made by retext(), that
-# begins at position p or after, and produces a list of the positions at
-# which it begins and ends; it fails if there is none. resub() and
-# respan() give its parts.
+# rescan(r, t, p, q) finds the first match of r in t, made by retext(),
+# that begins at position p or after, and produces a list of the positions
+# at which it begins and ends; it fails if there is none. If q is given, an
+# integer as the positions then are, the match also ends at q or before; ^
+# and $ see the characters there as they are. resub() and respan() give its
+# parts.
 #
 # See also: reback() and retext()
-procedure rescan(r, t, p) #: search text forward
-   return _search(r, t, p)
+procedure rescan(r, t, p, q) #: search text forward
+   return _search(r, t, p, &null, q)
 end
 
 # reback(r, t, p) : L                     search text backward
@@ -181,7 +186,7 @@ procedure reback(r, t, p) #: search text backward
    return _search(r, t, p, 1)
 end
 
-procedure _search(r, t, p, back)
+procedure _search(r, t, p, back, limit)
    local L, folds, g, m
    r := _compiled(r)
    t := copy(t)
@@ -189,13 +194,15 @@ procedure _search(r, t, p, back)
    /t.before := if /t.step then _bprev else if t.step === unext then uprev
       else if t.step === gnext then gprev else runerr(205, t.step)
    /t.part := _bpart
-   L := []
-   with t.step do {
-      r.expr ? while put(L, move(1))
-      folds := *$"e\[301]" = 1 | &null
+   if not (g := \r.bystep[t.step]) then {
+      L := []
+      with t.step do {
+         r.expr ? while put(L, move(1))
+         folds := *$"e\[301]" = 1 | &null
+      }
+      g := r.bystep[t.step] := _program(r, L, folds) | runerr(205, r.expr)
    }
-   g := _program(r, L, folds) | runerr(205, r.expr)
-   m := _run(g, t, p, back) | fail
+   m := _run(g, t, p, back, &null, limit) | fail
    _keep(r, t, m)
    return [m[1], m[2]]
 end
@@ -525,10 +532,11 @@ end
 # _run: the program g on t from position p, back if so, only at p if
 # anchored: the leftmost longest match (back, the one ending last, the
 # longest), as a list of positions, where the whole and each group begins
-# and ends, or fails. The machine is run once for each character.
-procedure _run(g, t, p, back, anchored)
-   local x, after, before, part, start, first, folds, scan, blank, tl, nl, k, n, q,
-      c, pc, th, inst, se, best, bestn, i, a, b
+# and ends, or fails. No character from limit on is matched, if it is given.
+# The machine is run once for each character.
+procedure _run(g, t, p, back, anchored, limit)
+   local x, after, before, part, start, first, folds, scan, hop, blank, tl, nl, k,
+      n, q, c, next_, pc, th, inst, se, best, bestn, i, a, b
    x := t.data
    part := t.part
    folds := g.folds
@@ -546,8 +554,9 @@ procedure _run(g, t, p, back, anchored)
       first := g.first
    }
    scan := (t === _scan() & /back & /anchored & _findable(\first))
-   if \scan then
-      p := _skip(first, p) | fail
+   hop := ((\scan | \t.find) & /back & /anchored & _findable(\first))
+   if \hop then
+      p := _hop(t, scan, first, p, limit) | fail
    blank := list(2 * g.nsub + 2)
    # the character passed last, &null at the text's edge
    if q := before(x, p) then {
@@ -560,11 +569,13 @@ procedure _run(g, t, p, back, anchored)
    n := 0
    repeat {
       # no thread: on to where one can begin
-      if *tl = 0 & \scan & /best & n > 0 then {
-         q := _skip(first, p) | fail
-         if q > p then {
-            pc := part(x, q - 1, q)
+      if *tl = 0 & \hop & /best & n > 0 then {
+         q := _hop(t, scan, first, p, limit) | fail
+         if q ~=== p then {
             p := q
+            pc := part(x, before(x, p), p)
+            if \folds then
+               pc := _fold(pc)
          }
       }
       if q := after(x, p) then {
@@ -573,6 +584,10 @@ procedure _run(g, t, p, back, anchored)
             c := _fold(c)
       }
       else
+         c := &null
+      # $ sees the character at the limit, though it is not to be matched
+      next_ := c
+      if p >= \limit then
          c := &null
       if /best & (/anchored | n = 0) & (/first | first === c) then {
          se := copy(blank)
@@ -613,7 +628,7 @@ procedure _run(g, t, p, back, anchored)
                   inst := inst.follow
                   next
                }
-               "eol": if /(a := if \back then pc else c) | a == "\n" then {
+               "eol": if /(a := if \back then pc else next_) | a == "\n" then {
                   inst := inst.follow
                   next
                }
@@ -641,6 +656,15 @@ procedure _run(g, t, p, back, anchored)
       every i := 1 to *best by 2 do
          best[i] :=: best[i + 1]
    return best
+end
+
+# _hop: the next place at p or after where a match can begin that must begin
+# with c, found by _skip() in a scan, or by the text's own find
+procedure _hop(t, scan, c, p, limit)
+   p := (if \scan then _skip(c, p) else t.find(t.data, c, p)) | fail
+   if p >= \limit then
+      fail
+   return p
 end
 
 # _skip: the subject's position at p or after it where character c is, for

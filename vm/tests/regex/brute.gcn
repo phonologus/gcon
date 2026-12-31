@@ -6,9 +6,10 @@ link regex
 record node(op, a, b)
 
 global T, step # the text, as a list of its characters; the step
+global limit # the place no character is matched from, if not null
 
 procedure main(a)
-   local e, n, s, t, bad, L, w, x, i, first, last
+   local e, n, s, t, bad, L, w, x, i, first, last, from
    &random := integer(a[1])
    n := integer(a[2])
    bad := 0
@@ -34,11 +35,45 @@ procedure main(a)
             }
       bad +:= differ("forward", e, s, at(s, rescan(x, t, 1)) | &null, first)
       bad +:= differ("backward", e, s, at(s, reback(x, t, *s + 1)) | &null, last)
+      # between two places, the text giving its own find
+      from := ?(*T + 1)
+      limit := from - 1 + ?(*T + 2 - from)
+      first := &null
+      every w := from to limit do
+         if L := sort(ends(e, w)) then
+            if *L > 0 then
+               /first := [w, L[-1]]
+      t := retext(s, step, , , , place)
+      bad +:= differ("from " || from || " to " || limit, e, s,
+         at(s, rescan(x, t, byte(from), byte(limit))) | &null, first)
+      limit := &null
+      first := &null
+      every w := 1 to *T + 1 do
+         if L := sort(ends(e, w)) then
+            if *L > 0 then
+               /first := [w, L[-1]]
       with step do
          w := (s ? (tab(refind(x)) & [.&pos, rematch(x)])) | &null
       bad +:= differ("scan", e, s, w, first)
    }
    write(n, " expressions, ", if bad = 0 then "all" else bad || " not", " as defined")
+end
+
+# byte: where the text's i'th character is, in bytes; place: the first place
+# where c is a character of the text, from byte i on
+procedure byte(i)
+   local n, j
+   n := 1
+   every j := 1 to i - 1 do
+      n +:= *T[j]
+   return n
+end
+
+procedure place(s, c, i)
+   local n, j
+   every j := 1 to *T do
+      if (n := byte(j)) >= i & T[j] == c then
+         return n
 end
 
 # at: the byte positions L of s, in characters
@@ -83,10 +118,12 @@ end
 procedure ends(e, i)
    local S, W, j, k
    S := set()
+   if e.op == ("chars" | "any" | "in" | "out") & i >= \limit then
+      return S
    case e.op of {
       "chars": { # one or more under a step finer than the expression's
          every j := !e.a do {
-            if not same(T[i], j) then
+            if i >= \limit | not same(T[i], j) then
                return S
             i +:= 1
          }
