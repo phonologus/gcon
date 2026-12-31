@@ -12,7 +12,7 @@
  * A character an outline font lacks is drawn from another (font_fallback:
  * the platform's choice), or, where it is an accented letter, made of its
  * parts. A letter and a combining mark become the font's own accented
- * letter where it has one (compose.h); any other mark is centred on the
+ * letter where it has one (utext.h); any other mark is centred on the
  * letter's ink, above or below what is there already. The bitmap fonts
  * hold Latin-1 alone: "?" for the rest.
  *
@@ -38,14 +38,12 @@
 #include <string.h>
 #include <strings.h>
 #include "sdlgfx.h"
+#include "utext.h"
 #include "bdf.h"
 #include "fixedfonts.inc"
 
 #ifdef RFONT_LOOKUP
-#include "compose.h"
 #include "rface.h"
-#include "../../vm/src/wcwidth.h"
-
 #endif
 
 #ifdef RFONT_LOOKUP
@@ -85,26 +83,6 @@ typedef struct {
    char name[256];		/* "Full Name,size" (ft_name) */
 #endif
 } Font;
-
-/* rune is the character at s[*i], *i then after it. Text comes as valid
- * UTF-8 (gcon-vm's gp_text); anything else gives U+FFFD, a byte at a time. */
-static unsigned rune(const char *s, int n, int *i)
-{
-   unsigned char c = (unsigned char)s[(*i)++];
-   int k = c < 0x80 ? 0 : c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : -1;
-   unsigned r = c & (0x3Fu >> (k > 0 ? k : 0));
-   if (k == 0)
-      return c;
-   if (k < 0 || *i + k > n)
-      return 0xFFFD;
-   for (int j = 0; j < k; j++) {
-      if (((unsigned char)s[*i + j] & 0xC0) != 0x80)
-         return 0xFFFD;
-      r = r << 6 | (s[*i + j] & 0x3F);
-   }
-   *i += k;
-   return r;
-}
 
 /* ---------- bitmap fonts ---------- */
 
@@ -176,27 +154,6 @@ static int addface(Font *f, const fontfile *ff)
    return f->nfaces++;
 }
 
-/* blank: whether c is drawn as nothing, so an empty glyph is right for it */
-static int blank(unsigned c)
-{
-   return c <= 0x20 || (c >= 0x7F && c <= 0xA0) || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028
-      || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0x2800;
-}
-
-/* ignored: format characters, which have no place in the line: joiners,
- * directional marks, variation selectors, tags */
-static int ignored(unsigned c)
-{
-   return (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x206F)
-      || c == 0xFEFF || c == 0x034F || (c >= 0xFE00 && c <= 0xFE0F) || (c >= 0xE0000 && c <= 0xE0FFF);
-}
-
-/* combining: whether c goes on the character before it */
-static int combining(unsigned c)
-{
-   return c >= 0x300 && !ignored(c) && u8cpwidth(c, 1) == 0;
-}
-
 /* gidof: the glyph face i has for c, or 0; an empty one is none (a font of
  * colour layers, which are not drawn) */
 static int gidof(Font *f, int i, unsigned c)
@@ -232,38 +189,6 @@ static const Char *find(Font *f, unsigned c, int fallback)
       return &none;
    *p = (Char){ c, face, gid, face_advance(f->faces[face].f, gid) * f->faces[face].scale, *h };
    return *h = p;
-}
-
-/* compose: the one character a and b make, or 0 */
-static unsigned compose(unsigned a, unsigned b)
-{
-   int lo = 0, hi = (int)(sizeof composed / sizeof composed[0]) - 1;
-   if (a >= 0x1100 && a < 0x1113 && b >= 0x1161 && b < 0x1176)	/* Hangul, by rule */
-      return 0xAC00 + ((a - 0x1100) * 21 + (b - 0x1161)) * 28;
-   if (a >= 0xAC00 && a < 0xD7A4 && (a - 0xAC00) % 28 == 0 && b > 0x11A7 && b < 0x11C3)
-      return a + (b - 0x11A7);
-   while (lo <= hi) {
-      int m = (lo + hi) / 2;
-      if (composed[m].a == a && composed[m].b == b)
-         return composed[m].c;
-      if (composed[m].a < a || (composed[m].a == a && composed[m].b < b))
-         lo = m + 1;
-      else
-         hi = m - 1;
-   }
-   return 0;
-}
-
-/* parts: the two characters c is made of; 0 if it is not */
-static int parts(unsigned c, unsigned *a, unsigned *b)
-{
-   for (size_t i = 0; i < sizeof composed / sizeof composed[0]; i++)
-      if (composed[i].c == c) {
-         *a = composed[i].a;
-         *b = composed[i].b;
-         return 1;
-      }
-   return 0;
 }
 
 /* a glyph in its place: logical pixels, from the text's start and up from
@@ -469,8 +394,6 @@ static Font *outlinefont(const fontfile *ff, const char *family, int bold, int i
 #endif
 
 /* ---------- the interface ---------- */
-
-const int ft_latin1 = 0;
 
 void *ft_open(const char *family, int bold, int italic, int size)
 {

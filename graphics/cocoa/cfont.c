@@ -51,7 +51,6 @@ static int same(CFStringRef a, CFStringRef b)
    return a && b && CFStringCompare(a, b, kCFCompareCaseInsensitive) == kCFCompareEqualTo;
 }
 
-const int ft_latin1 = 0;
 
 void *ft_open(const char *family, int bold, int italic, int size)
 {

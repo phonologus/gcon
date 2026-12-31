@@ -596,22 +596,57 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 
 /* ---------- text ---------- */
 
+/* glyphs draws a line laid out, a request for each run of one font */
+static void glyphs(Pixmap pm, const x_line *l, int x, int y)
+{
+   XChar2b b[256];
+   for (int i = 0, j; i < l->n; i = j) {
+      const x_glyph *g = &l->g[i];
+      int end = g->x;
+      for (j = i; j < l->n && j - i < 256 && l->g[j].fs == g->fs && l->g[j].y == g->y && l->g[j].x == end; j++) {
+         b[j - i].byte1 = (unsigned char)(l->g[j].c >> 8);
+         b[j - i].byte2 = (unsigned char)l->g[j].c;
+         end += l->g[j].w;
+      }
+      XSetFont(xdpy, dgc, g->fs->fid);
+      XDrawString16(xdpy, pm, dgc, x + g->x, y + g->y, b, j - i);
+   }
+}
+
 /* DrawString (image 0), or write()'s text (image 1: XDrawImageString,
  * which fills the text's cell with bg first); returns the width */
 int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, int n, int image)
 {
    Canvas *c = cv;
    XFontStruct *fs = x_fontstruct(font);
-   int w;
+   char *b;
+   int w, k;
    if (!fs || n <= 0)
       return 0;
    use(gc);
+   if ((k = x_latin1(s, n, &b)) < 0) {	/* beyond Latin-1 */
+      x_line l;
+      x_layout(font, s, n, &l);
+      if (image) {		/* as XDrawImageString: plain, whatever the gc */
+         XSetFunction(xdpy, dgc, GXcopy);
+         XSetFillStyle(xdpy, dgc, FillSolid);
+         XSetForeground(xdpy, dgc, x_pixel(gc->bg));
+         XFillRectangle(xdpy, c->pm, dgc, x, y - fs->ascent, (unsigned)l.w, (unsigned)(fs->ascent + fs->descent));
+         XSetForeground(xdpy, dgc, x_pixel(gc->fg));
+      }
+      glyphs(c->pm, &l, x, y);
+      free(l.g);
+      touch(c, x + l.x0 - 1, y + (l.y0 < -fs->ascent ? l.y0 : -fs->ascent) - 1,
+         x + (l.x1 > l.w ? l.x1 : l.w) + 1, y + (l.y1 > fs->descent ? l.y1 : fs->descent) + 1);
+      return l.w;
+   }
    XSetFont(xdpy, dgc, fs->fid);
    if (image)
-      XDrawImageString(xdpy, c->pm, dgc, x, y, s, n);
+      XDrawImageString(xdpy, c->pm, dgc, x, y, b, k);
    else
-      XDrawString(xdpy, c->pm, dgc, x, y, s, n);
-   w = XTextWidth(fs, s, n);
+      XDrawString(xdpy, c->pm, dgc, x, y, b, k);
+   w = XTextWidth(fs, b, k);
+   free(b);
    touch(c, x + (fs->min_bounds.lbearing < 0 ? fs->min_bounds.lbearing : 0) - 1, y - fs->ascent - 1,
       x + w + (fs->max_bounds.rbearing > 0 ? fs->max_bounds.rbearing : 0) + 1, y + fs->descent + 1);
    return w;

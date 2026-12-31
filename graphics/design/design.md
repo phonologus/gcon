@@ -571,8 +571,8 @@ The order:
 3. Typing on Cocoa through macOS's text input (`NSTextInputClient`; decided
    2026-12-15 for mstools); the vidgets' text field, which cut by bytes.
    **Built 2026-12-31**, below.
-4. Typing on the other servers. **Built 2026-12-31**, below. X11's fonts
-   still to do.
+4. Typing on the other servers. **Built 2026-12-31**, below. X11's fonts:
+   **built 2026-12-31**, below. The headless server's still to do.
 
 **Step 1.** `gp_text` for `TEXT` and `WIDTH`; CoreText does the rest,
 other fonts included. The other servers' fonts are Latin-1 yet
@@ -694,3 +694,25 @@ Tests: `window/text.gcn`, every server; `deadkeys.sh`, run by `x11.sh` and
 and SDL on Debian (xdotool: dead keys, AltGr, `ĉ`, `я`), SDL on Haiku
 (ASCII, arrows, Alt, Control). Not tried: an input method anywhere, and a
 real keyboard on Wayland, the headless Weston having none.
+
+**X11's fonts (2026-12-31).** X's core fonts alone, as decided, in
+`x11/xfont.c`. A string all Latin-1 goes as it always did, a byte a
+character in the font Arizona would choose, so nothing drawn before has
+changed. One with more is laid out a character at a time
+(`x_layout`), each from the first of:
+
+1. the same font under `iso10646-1` (its XLFD with the last two fields
+   changed: Lucida Typewriter, Helvetica, Times, Courier and misc-fixed all
+   have one);
+2. the font's letter with a mark on it, by ink as in `rfont.c`, the mark
+   the font's own if it has it, combining or spacing;
+3. another `iso10646-1` bitmap font, the nearest by size, then weight, then
+   cell, family and slant (`distance`);
+4. `?`.
+
+Fonts are opened as characters ask for them, and what was found is kept.
+Scalable fonts are never tried: the X server renders all of one to open it.
+Names with an average width of 0 are left out too: Xvfb lists a bold misc-fixed
+so, whose glyphs for what it lacks are dotted boxes. `utext.h` is what
+`rfont.c` and this share, and `main.c` no longer turns text into Latin-1 for
+any server.

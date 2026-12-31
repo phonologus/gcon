@@ -86,9 +86,8 @@ void ft_metrics(void *f, int *ascent, int *descent, int *maxwidth);
  * Arizona's X11 reports the X font it loaded: an X font name, a bitmap
  * font's ("6x13"), or an outline font's "Family Style,size" */
 const char *ft_name(void *f);
+/* s, here and in cv_text, is UTF-8, always valid */
 int ft_width(void *f, const char *s, int n);
-/* 1 if ft_width and cv_text take Latin-1, 0 if UTF-8 (always valid) */
-extern const int ft_latin1;
 
 /*
  * The platform layer (plat.c): windows and events. All SDL calls run on
@@ -186,7 +185,9 @@ int pl_poll(pl_event *e);		/* next event, or 0 if none */
 /* whether windows can be shown: a display (HELLO tells the client, which
  * uses the headless server where its default has none) */
 int pl_display(void);
-int pl_wait(int timeout_ms);		/* wait for one (-1: forever) *//* pl_rune takes the character at *s, UTF-8 a library gave (a key's text), and
+int pl_wait(int timeout_ms);		/* wait for one (-1: forever) */
+
+/* pl_rune takes the character at *s, UTF-8 a library gave (a key's text), and
  * moves past it; 0 at the end, or where it is not UTF-8 */
 static inline long pl_rune(const char **s)
 {

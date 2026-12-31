@@ -5,7 +5,7 @@
 # Hidden canvases, so no display is needed. Needs gcon
 # ($GCON, default ../bin/gcon) and a display server ($GCONGRAPHICS, default
 # the one build.sh installed); without one it says so and checks nothing.
-# The X11 and headless servers draw Latin-1 alone yet ("?" for the rest): tests/utext-latin1.std.
+# The headless server draws Latin-1 alone yet ("?" for the rest): tests/utext-latin1.std.
 #
 #   tests/utext.sh
 set -eu
@@ -19,7 +19,7 @@ if [ ! -x "$GCONGRAPHICS" ]; then
 	exit 0
 fi
 case $("$GCONGRAPHICS" -version 2>/dev/null) in
-*X11* | *headless*) std=$here/tests/utext-latin1.std ;;
+*headless*) std=$here/tests/utext-latin1.std ;;
 *) std=$here/tests/utext.std ;;
 esac
 tmp=$(mktemp -d)

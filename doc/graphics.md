@@ -41,8 +41,10 @@ Whichever server draws:
   system's fonts hold, combining marks put in their places, but always
   left to right (Hebrew comes out backwards) and unshaped (Arabic and
   the Indic scripts do not join); they draw no colour emoji, and the
-  font's box for what no font gives. The X11 and headless servers draw
-  only Latin-1's characters yet, and `?` for the rest. Keys
+  font's box for what no font gives. The X11 server draws what X's bitmap fonts hold
+  ([below](#the-x11-display-server)), likewise unshaped and left to right.
+  The headless server draws only Latin-1's characters yet, and `?` for the
+  rest. Keys
   give any character, on every server with windows.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
@@ -120,7 +122,12 @@ through XWayland, and macOS through XQuartz.
 - **Fonts are X's core fonts,** chosen as Arizona Icon chooses them:
   `mono` is Lucida Typewriter, `typewriter` Courier, `sans` Helvetica and
   `serif` Times, and the default is X's `fixed`. A full X font name
-  works too.
+  works too. A character beyond Latin-1 is the same font's where X has it in
+  Unicode (`iso10646-1`), as it has these; else an accented letter is made of
+  the font's letter and an accent; else it is the nearest of X's other
+  bitmap fonts' that has it, `fixed` holding most alphabets, Chinese and
+  Japanese; else `?`. Characters beyond U+FFFF, emoji among them, are always
+  `?`: X's fonts stop there.
 - **Keys** are X's input method's: the layout's characters, dead keys and
   the Compose key by Xlib itself, and Chinese, Japanese and the like by the
   input method `XMODIFIERS` names, which shows what it is composing in
