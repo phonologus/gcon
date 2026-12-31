@@ -274,7 +274,9 @@ fallback where there is no display, and the Wayland server.
 ### Text in the headless server: X's misc-fixed (2026-11-28)
 
 Bitmap fonts first: X's misc-fixed, the fonts behind X's own `fixed`,
-in the public domain. `deps/update.sh fixed [COMMIT]` fetches them from
+in the public domain. (Since 2026-12-31 all their characters are kept, not
+Latin-1's alone: "The headless server's fonts", at the end.)
+`deps/update.sh fixed [COMMIT]` fetches them from
 xorg/font/misc-misc and keeps their Latin-1 glyphs (some 190 of each
 font's 4000), still as BDF, in `deps/fixed` (18 fonts, 5x8 to 10x20
 with the bold and oblique faces, 496 KB), pinned in `deps/deps.lock`.
@@ -566,13 +568,13 @@ The order:
 1. The meaning of strings, the protocol, Cocoa. **Built 2026-12-31**, below.
 2. SDL (Haiku's server too) and Wayland: glyphs beyond 256, another font
    where one lacks a character, combining marks. **Built 2026-12-31**,
-   below. Headless still to do: all of misc-fixed's characters
-   (`deps/fixed` keeps 192 of each).
+   below. The headless server too, later the same day.
 3. Typing on Cocoa through macOS's text input (`NSTextInputClient`; decided
    2026-12-15 for mstools); the vidgets' text field, which cut by bytes.
    **Built 2026-12-31**, below.
 4. Typing on the other servers. **Built 2026-12-31**, below. X11's fonts:
-   **built 2026-12-31**, below. The headless server's still to do.
+   **built 2026-12-31**, below. The headless server's:
+   **built 2026-12-31**, below.
 
 **Step 1.** `gp_text` for `TEXT` and `WIDTH`; CoreText does the rest,
 other fonts included. The other servers' fonts are Latin-1 yet
@@ -716,3 +718,20 @@ Names with an average width of 0 are left out too: Xvfb lists a bold misc-fixed
 so, whose glyphs for what it lacks are dotted boxes. `utext.h` is what
 `rfont.c` and this share, and `main.c` no longer turns text into Latin-1 for
 any server.
+
+**The headless server's fonts (2026-12-31).** `deps/fixed` holds the 18
+misc-fixed fonts as X has them, 41,000 glyphs, where it held the first 256
+characters of each: 6 MB of BDF, half a megabyte compressed. Every glyph fills its font's
+cell, so the tables are a list of characters and the rows (`bdf.h`;
+`bdf2c.sh` stops if one does not), and the headless server is
+1104 KB, from 233.
+
+The layout written for X11 that morning moved to `raster/textline.c`, which
+both now use: X's metrics give a glyph's ink, and here it is found in the
+bitmap (`bdfmeasure`). A character a font lacks comes from the nearest of
+the others by cell, then face: 6x13B borrows from 6x13. The SDL and Wayland
+servers do the same where a program names one of these fonts.
+
+Left out: the double-width Japanese and Korean ones (12x13ja, 18x18ja,
+18x18ko), 3 MB more in each server and 13 MB of BDF; so `?` for those, for
+Arabic, and beyond U+FFFF.

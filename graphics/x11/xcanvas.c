@@ -597,18 +597,18 @@ void cv_write(void *cv, const sdlgc *gc, int x, int y, int w, int h, const unsig
 /* ---------- text ---------- */
 
 /* glyphs draws a line laid out, a request for each run of one font */
-static void glyphs(Pixmap pm, const x_line *l, int x, int y)
+static void glyphs(Pixmap pm, const tl_line *l, int x, int y)
 {
    XChar2b b[256];
    for (int i = 0, j; i < l->n; i = j) {
-      const x_glyph *g = &l->g[i];
+      const tl_glyph *g = &l->g[i];
       int end = g->x;
-      for (j = i; j < l->n && j - i < 256 && l->g[j].fs == g->fs && l->g[j].y == g->y && l->g[j].x == end; j++) {
+      for (j = i; j < l->n && j - i < 256 && l->g[j].face == g->face && l->g[j].y == g->y && l->g[j].x == end; j++) {
          b[j - i].byte1 = (unsigned char)(l->g[j].c >> 8);
          b[j - i].byte2 = (unsigned char)l->g[j].c;
          end += l->g[j].w;
       }
-      XSetFont(xdpy, dgc, g->fs->fid);
+      XSetFont(xdpy, dgc, ((XFontStruct *)g->face)->fid);
       XDrawString16(xdpy, pm, dgc, x + g->x, y + g->y, b, j - i);
    }
 }
@@ -625,7 +625,7 @@ int cv_text(void *cv, const sdlgc *gc, void *font, int x, int y, const char *s, 
       return 0;
    use(gc);
    if ((k = x_latin1(s, n, &b)) < 0) {	/* beyond Latin-1 */
-      x_line l;
+      tl_line l;
       x_layout(font, s, n, &l);
       if (image) {		/* as XDrawImageString: plain, whatever the gc */
          XSetFunction(xdpy, dgc, GXcopy);

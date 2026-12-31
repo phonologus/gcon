@@ -13,8 +13,9 @@
  * the platform's choice), or, where it is an accented letter, made of its
  * parts. A letter and a combining mark become the font's own accented
  * letter where it has one (utext.h); any other mark is centred on the
- * letter's ink, above or below what is there already. The bitmap fonts
- * hold Latin-1 alone: "?" for the rest.
+ * letter's ink, above or below what is there already. The bitmap fonts do
+ * likewise (textline.c), borrowing from each other alone: "?" for what none
+ * holds (Chinese and Japanese, Arabic, emoji).
  *
  * Without a lookup (the headless server): "fixed" is X's 6x13; Icon's
  * portable families (mono, typewriter, sans, serif) take the misc-fixed
@@ -38,6 +39,7 @@
 #include <string.h>
 #include <strings.h>
 #include "sdlgfx.h"
+#include "textline.h"
 #include "utext.h"
 #include "bdf.h"
 #include "fixedfonts.inc"
@@ -95,7 +97,7 @@ static Font *bitmapfont(const BdfFont *b)
             made[i]->bdf = b;
             made[i]->ascent = b->ascent;
             made[i]->descent = b->descent;
-            made[i]->maxw = b->maxw;
+            made[i]->maxw = b->w;
          }
          return made[i];
       }
@@ -108,6 +110,71 @@ static const BdfFont *bdfnamed(const char *name)
       if (!strcasecmp(name, bdffonts[i].name))	/* parsefont lowercases */
          return &bdffonts[i];
    return NULL;
+}
+
+/* bdfglyph gives the rows of b's glyph for c, or NULL */
+static const unsigned char *bdfglyph(const BdfFont *b, unsigned c)
+{
+   int lo = 0, hi = b->n - 1;
+   while (lo <= hi) {
+      int m = (lo + hi) / 2;
+      if (b->code[m] == c)
+         return b->bits + (size_t)m * (size_t)b->h * (size_t)((b->w + 7) / 8);
+      if (b->code[m] < c)
+         lo = m + 1;
+      else
+         hi = m - 1;
+   }
+   return NULL;
+}
+
+/* bdffind: the bitmap font to take c from: the one asked for, else, if
+ * others, the nearest that has it, by its cell, its size and its face */
+static void *bdffind(void *font, unsigned c, int others)
+{
+   const BdfFont *own = font, *best = NULL;
+   int least = 0;
+   if (bdfglyph(own, c))
+      return font;
+   for (int i = 0; others && i < nbdffonts; i++) {
+      const BdfFont *b = &bdffonts[i];
+      int d = 4 * abs(b->w - own->w) + 4 * abs(b->pixel - own->pixel)
+         + (b->bold != own->bold ? 3 : 0) + (b->italic != own->italic ? 1 : 0);
+      if ((!best || d < least) && bdfglyph(b, c)) {
+         best = b;
+         least = d;
+      }
+   }
+   return (void *)best;
+}
+
+/* bdfmeasure finds the ink of a glyph, which its cell does not tell */
+static int bdfmeasure(void *face, unsigned c, tl_metric *m)
+{
+   const BdfFont *b = face;
+   const unsigned char *g = bdfglyph(b, c);
+   int bpr = (b->w + 7) / 8, l = b->w, r = 0, top = b->h, foot = 0;
+   if (!g)
+      return 0;
+   for (int y = 0; y < b->h; y++)
+      for (int x = 0; x < b->w; x++)
+         if (g[y * bpr + (x >> 3)] & (0x80 >> (x & 7))) {
+            if (x < l) l = x;
+            if (x >= r) r = x + 1;
+            if (y < top) top = y;
+            foot = y + 1;
+         }
+   *m = foot ? (tl_metric){ b->w, l, r, b->yo + b->h - top, foot - b->h - b->yo } : (tl_metric){ b->w, 0, 0, 0, 0 };
+   return 1;
+}
+
+/* bdfline lays s out; the caller frees l->g, whose faces are BdfFonts */
+static void bdfline(const Font *f, const char *s, int n, tl_line *l)
+{
+   void *b = (void *)f->bdf;
+   tl_metric x = { 0, 0, 0, 0, 0 };
+   bdfmeasure(b, 'x', &x);
+   tl_layout(&(tl_font){ b, b, x.asc, bdffind, bdfmeasure }, s, n, l);
 }
 
 #ifndef RFONT_LOOKUP
@@ -437,18 +504,18 @@ void ft_metrics(void *fp, int *ascent, int *descent, int *maxwidth)
    *maxwidth = f ? f->maxw : 0;
 }
 
-/* the bitmap font's glyph for c */
-static const BdfGlyph *bdfglyph(const Font *f, unsigned c) { return &f->bdf->g[c < 256 ? c : '?']; }
-
 int ft_width(void *fp, const char *s, int n)
 {
    Font *f = fp;
    int w = 0;
    if (!f || n <= 0)
       return 0;
-   if (f->bdf)
-      for (int i = 0; i < n;)
-         w += bdfglyph(f, rune(s, n, &i))->dw;
+   if (f->bdf) {
+      tl_line l;
+      bdfline(f, s, n, &l);
+      w = l.w;
+      free(l.g);
+   }
 #ifdef RFONT_LOOKUP
    else {
       Line l;
@@ -469,7 +536,13 @@ void rf_ink(void *fp, const char *s, int n, int *left, int *right, int *up, int 
    *up = f->ascent;
    *down = f->descent;
    if (f->bdf) {
-      *right = ft_width(f, s, n);
+      tl_line l;
+      bdfline(f, s, n, &l);
+      *left = l.x0;
+      *right = l.x1 > l.w ? l.x1 : l.w;
+      if (-l.y0 > *up) *up = -l.y0;
+      if (l.y1 > *down) *down = l.y1;
+      free(l.g);
       return;
    }
 #ifdef RFONT_LOOKUP
@@ -521,21 +594,20 @@ void rf_draw(void *fp, uint8_t *mask, int stride, const int r[4], int s, int x, 
    if (!f)
       return;
    if (f->bdf) {
-      for (int i = 0, pen = x; i < n;) {
-         const BdfGlyph *gl = bdfglyph(f, rune(str, n, &i));
-         if (gl->bits >= 0) {
-            int bpr = (gl->w + 7) / 8, top = y - gl->yo - gl->h;
-            for (int row = 0; row < gl->h; row++) {
-               const unsigned char *b = f->bdf->bits + gl->bits + row * bpr;
-               for (int col = 0; col < gl->w; col++)
-                  if (b[col >> 3] & (0x80 >> (col & 7)))
-                     for (int yy = 0; yy < s; yy++)
-                        for (int xx = 0; xx < s; xx++)
-                           put(mask, stride, r, (pen + gl->xo + col) * s + xx, (top + row) * s + yy, 255);
-            }
-         }
-         pen += gl->dw;
+      tl_line l;
+      bdfline(f, str, n, &l);
+      for (int i = 0; i < l.n; i++) {
+         const BdfFont *b = l.g[i].face;
+         const unsigned char *g = bdfglyph(b, l.g[i].c);
+         int bpr = (b->w + 7) / 8, left = x + l.g[i].x, top = y + l.g[i].y - b->yo - b->h;
+         for (int row = 0; g && row < b->h; row++)
+            for (int col = 0; col < b->w; col++)
+               if (g[row * bpr + (col >> 3)] & (0x80 >> (col & 7)))
+                  for (int yy = 0; yy < s; yy++)
+                     for (int xx = 0; xx < s; xx++)
+                        put(mask, stride, r, (left + col) * s + xx, (top + row) * s + yy, 255);
       }
+      free(l.g);
       return;
    }
 #ifdef RFONT_LOOKUP

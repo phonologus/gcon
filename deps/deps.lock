@@ -1,25 +1,6 @@
 # Vendored dependencies: a path under deps/, its version, SHA-256,
 # and the URL it came from (@V@ = version). Change only with
 # deps/update.sh. Builds verify every checksum.
-fixed/5x8.bdf            c4e2af05583764fae3d0b2aa20d5c93b031cbcbf e47c8ab4259abba97226c331ed464bbb2cea55e796ad698d81e4dee217b1838f https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/5x8.bdf (Latin-1)
-fixed/6x10.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf f8e8c8184bccc422d628eb24c219c5eb8aa50e21ad8f9823e0366a649773afaa https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x10.bdf (Latin-1)
-fixed/6x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 244d735ff55c1bcfa893323a8e69e1ad342dd1c3599504e74369d25912b6b7a9 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13.bdf (Latin-1)
-fixed/6x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 4e3035b331c0ef7f248f635c8fd1df53f0b024a7a30fb6cbce35a3be0ae931be https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13B.bdf (Latin-1)
-fixed/6x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf d4122a425e73a46700f0a2a02bbfdf583bfd34cc72d9f334366365d37a96c4a4 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13O.bdf (Latin-1)
-fixed/7x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf a4cdb83f1492bb92035cc18ba6e79fbd5bfb98c9ccc5642e05b9a844831ec2bd https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13.bdf (Latin-1)
-fixed/7x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 836b171f7364bc729023c136a4718b025aa4170e480cd85c178924a3fdc7e362 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13B.bdf (Latin-1)
-fixed/7x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 8e96d85205e4b532c31369ad167fdf699e4fbf5bdf542b2d812782373e0e29bd https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13O.bdf (Latin-1)
-fixed/7x14.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 227b9910f02fe82c513acccca27272ed25d77bd6b17e7df1c8051345e81112d8 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x14.bdf (Latin-1)
-fixed/7x14B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf f82fe5809429a418fd1a96d81e8ee1e045f1417bc10dc63dffb3ba0173731dcf https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x14B.bdf (Latin-1)
-fixed/8x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 814d39f6e908bab89430618152be1cbd92ef2a5b86f2d4c07f04006b0694be31 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13.bdf (Latin-1)
-fixed/8x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 3305fe04a734929bec51039ce6c03a3788e2336c0d9c278d2c891ce20a64b4cc https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13B.bdf (Latin-1)
-fixed/8x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf a8ac5a1c75e5f221177ed8d00a088606d5db6ce561f7ccbd0a02c37f7844064b https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13O.bdf (Latin-1)
-fixed/9x15.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 4d44f4908a3414f44193c6cb8d94f039c036592df48936ddf6e8594be6d0a4e8 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x15.bdf (Latin-1)
-fixed/9x15B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 38ad72c8ddc10a4d4e716b42601aba1ba887b0e3829f5e65e03adf4a964e3f59 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x15B.bdf (Latin-1)
-fixed/9x18.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf a8b0dd6978efb52f587dc93bf229d46eaf08c3ccb39dfc8dbf313b9a37bfbf6f https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x18.bdf (Latin-1)
-fixed/9x18B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 7acdc114d650a743f727cbd59bb195f94bbcdf4d147d471541bcfb9b7fe62ddc https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x18B.bdf (Latin-1)
-fixed/10x20.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 9cd1298f943987d3dfd5d96aaaf1ece99352d5bfc9997ce611c495f13521f91c https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/10x20.bdf (Latin-1)
-fixed/COPYING            c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 1711d038bca0efb51b5114e902412019d1c21531882866b1a6908c6386268cfb https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/COPYING
 stb/stb_image.h          6b5799bae8a1fe3792691ef4b72ae26434c3e799 dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020 https://raw.githubusercontent.com/nothings/stb/@V@/stb_image.h
 stb/stb_image_write.h    6b5799bae8a1fe3792691ef4b72ae26434c3e799 5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b https://raw.githubusercontent.com/nothings/stb/@V@/stb_image_write.h
 stb/stb_truetype.h       6b5799bae8a1fe3792691ef4b72ae26434c3e799 428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f https://raw.githubusercontent.com/nothings/stb/@V@/stb_truetype.h
@@ -37,3 +18,22 @@ unicode/WordBreakProperty.txt 17.0.0   72274cac1e6b919507db35655c3e175aa27274668
 unicode/WordBreakTest.txt 17.0.0   1de23a75f37904abc7d206239ee8d34f8fdf0fb4ab32a7174dfbabbde25419b2 https://www.unicode.org/Public/@V@/ucd/auxiliary/WordBreakTest.txt
 unicode/emoji-test.txt   17.0.0   1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda https://www.unicode.org/Public/@V@/emoji/emoji-test.txt
 unicode/LICENSE          17.0.0   e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96 https://www.unicode.org/license.txt
+fixed/5x8.bdf            c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 72dbfa5359a1f327ce87b9db6371bdc98c057619605532c0010550ac76b08a35 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/5x8.bdf
+fixed/6x10.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 99abf27fa2ca5a5171cad3df13aed2d4c55e73698cb141981b3e2268c733f64c https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x10.bdf
+fixed/6x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf c68c55ca8effcdc2714fffa9c8e07df290411867b00b547eeae952f7473efc9b https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13.bdf
+fixed/6x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 0c7dc65258361f7cceaaa3e34d745833c4408aded6e88f60a650f9c55a04d6b0 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13B.bdf
+fixed/6x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 4ccddabaee0e0fb14de579f5c3b4e3d5bb0ca5e4ba94c28cece24d14d5fd9c10 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/6x13O.bdf
+fixed/7x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf c7e05ffe85a3d33744c642ac70f7ceb05b38b7457e3125d6b7d5aa82866de39d https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13.bdf
+fixed/7x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 37a151ecf6aed170a46a4c98278611541ad30d3690ceea35df0926e4f873e311 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13B.bdf
+fixed/7x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf d86832b9d913edaddceb0d86e4386b654427ba14be93c0a4f178425e8bd58f50 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x13O.bdf
+fixed/7x14.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf b7ab88773ed6a9004039c001f7687e14934cfa73cb0251439b51b28134a0887b https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x14.bdf
+fixed/7x14B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 126ebdceaf8a735cfbf9c6d11cf4435fcbe8942329971e628d43dc6ee50f3f5f https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/7x14B.bdf
+fixed/8x13.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 57cf39e2f24007c5e6bd0d4b9c03ebe5ae0003277a005f819c3aab4cc5ecb623 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13.bdf
+fixed/8x13B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf fbdf12fb3fa41a2cee4b94e0d4b9a7380053d18d986fbfd8a21ea4acfce1ab4c https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13B.bdf
+fixed/8x13O.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 6e9bc236497ab45d050ced426c93272be6921d1859524097556df65a09f1f62f https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/8x13O.bdf
+fixed/9x15.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 038abf717dfba53c21ae7ac06221a2548c5212c92e9690c66cc4ab1d7b25d999 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x15.bdf
+fixed/9x15B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 7f8a10a84f2f3f01b22fb8cffccf4af690caa370942433d2bf119a67782da1f4 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x15B.bdf
+fixed/9x18.bdf           c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 35771bf96948cbb10a9c8de08ae2a064710ee61c3094bbeb170e2aa369be060d https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x18.bdf
+fixed/9x18B.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 086aae1db21514671478843eac3ff563cfe0b7a8cf96fdd32cb797065a297cfb https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/9x18B.bdf
+fixed/10x20.bdf          c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 3480bcb4a20b67fe7fb88e01f179caf781954e642c3a7a77f325de1a435c1208 https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/10x20.bdf
+fixed/COPYING            c4e2af05583764fae3d0b2aa20d5c93b031cbcbf 1711d038bca0efb51b5114e902412019d1c21531882866b1a6908c6386268cfb https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/COPYING

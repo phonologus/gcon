@@ -224,8 +224,8 @@ finds it again (an X font name, `Menlo Regular,12`, `6x13`).
 `TEXT` (20): `u32 canvas, u32 gc, u32 font, i32 x, i32 y, u8 image, str
 s`. Draws s with its baseline at y. s is always valid UTF-8, here and in
 `WIDTH`: the client converts an Icon 9.5 program's Latin-1, and gives
-U+FFFD for each byte that is not UTF-8. A server that cannot yet draw
-beyond Latin-1 draws `?` for each such character. image 1: the
+U+FFFD for each byte that is not UTF-8. A server draws `?`, or a box,
+for a character none of its fonts holds. image 1: the
 text's cell is first filled with the gc's bg (X's XDrawImageString, for
 `write` to a window); 0: only the glyphs (`DrawString`).
 

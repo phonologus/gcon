@@ -47,7 +47,7 @@ mkdir -p bin
 # shellcheck disable=SC2086 # the flags are lists
 $CC -std=c11 -O2 -Wall -Wextra ${CFLAGS:-} -DRFONT_LOOKUP -Isrc -Iraster -I"$deps/stb" -I"$tmp" \
 	$(pkg-config --cflags $want) -o bin/gcon-graphics.new \
-	src/main.c src/xcolors.c src/plat.c src/sdlgfx.c raster/raster.c raster/rcanvas.c raster/rfont.c ../vm/src/wcwidth.c \
+	src/main.c src/xcolors.c src/plat.c src/sdlgfx.c raster/raster.c raster/rcanvas.c raster/rfont.c raster/textline.c ../vm/src/wcwidth.c \
 	$fontsrc $(pkg-config --libs $want) $fontlibs -lpthread -lm $netlibs
 mv bin/gcon-graphics.new bin/gcon-graphics
 echo "graphics/build.sh: built bin/gcon-graphics"

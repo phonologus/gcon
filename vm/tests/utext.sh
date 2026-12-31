@@ -5,7 +5,6 @@
 # Hidden canvases, so no display is needed. Needs gcon
 # ($GCON, default ../bin/gcon) and a display server ($GCONGRAPHICS, default
 # the one build.sh installed); without one it says so and checks nothing.
-# The headless server draws Latin-1 alone yet ("?" for the rest): tests/utext-latin1.std.
 #
 #   tests/utext.sh
 set -eu
@@ -18,10 +17,6 @@ if [ ! -x "$GCONGRAPHICS" ]; then
 	echo "utext: no display server ($GCONGRAPHICS): not checked"
 	exit 0
 fi
-case $("$GCONGRAPHICS" -version 2>/dev/null) in
-*headless*) std=$here/tests/utext-latin1.std ;;
-*) std=$here/tests/utext.std ;;
-esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp "$here/tests/utext.gcn" "$here/tests/utextlatin.icn" "$here/tests/textfield.gcn" "$tmp"
@@ -35,7 +30,7 @@ cd "$tmp"
 	if cmp -s utext.gif utextlatin.gif; then echo "pictures: the same"; else echo "pictures: DIFFERENT"; fi
 } >out
 "$vm" ./textfield >textfield.out 2>&1 || true
-if diff "$std" out && diff "$here/tests/textfield.std" textfield.out; then
+if diff "$here/tests/utext.std" out && diff "$here/tests/textfield.std" textfield.out; then
 	echo "utext: pass"
 else
 	echo "utext: FAIL"

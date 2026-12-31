@@ -350,166 +350,16 @@ static XFontStruct *find(XFnt *f, unsigned c, int others)
    return fs;
 }
 
-/* a line of text being laid out: y down, as X's */
-typedef struct {
-   XFnt *f;
-   x_line *l;
-   int cap;
-   int base;			/* the last letter's place in l->g, or -1 */
-   unsigned c;			/* the letter */
-   int start;			/* where it is */
-   int marks;			/* whether marks have been put on it */
-   int ink, x0, y0, x1, y1;	/* the ink of it and its marks, if any */
-} Line;
+/* the two textline.c asks for */
+static void *finder(void *f, unsigned c, int others) { return find(f, c, others); }
 
-static int add(Line *l, XFontStruct *fs, unsigned c, int x, int y)
-{
-   x_line *o = l->l;
-   const XCharStruct *m = metric(fs, c);
-   if (o->n == l->cap) {
-      int cap = l->cap ? 2 * l->cap : 64;
-      x_glyph *g = realloc(o->g, (size_t)cap * sizeof *g);
-      if (!g)
-         return 0;
-      o->g = g;
-      l->cap = cap;
-   }
-   o->g[o->n++] = (x_glyph){ fs, c, x, y, m ? m->width : 0 };
-   if (m) {
-      if (x + m->lbearing < o->x0) o->x0 = x + m->lbearing;
-      if (x + m->rbearing > o->x1) o->x1 = x + m->rbearing;
-      if (y - m->ascent < o->y0) o->y0 = y - m->ascent;
-      if (y + m->descent > o->y1) o->y1 = y + m->descent;
-   }
-   return 1;
-}
-
-/* setbase makes c, of the font fs, the last letter, in the place of the one there */
-static void setbase(Line *l, XFontStruct *fs, unsigned c, unsigned ch)
+static int measure(void *fs, unsigned c, tl_metric *t)
 {
    const XCharStruct *m = metric(fs, c);
-   x_glyph *g = &l->l->g[l->base];
-   *g = (x_glyph){ fs, c, l->start, 0, m ? m->width : 0 };
-   l->c = ch;
-   l->l->w = l->start + g->w;
-   l->ink = m && m->rbearing > m->lbearing && m->ascent + m->descent > 0;
-   if (l->ink) {
-      l->x0 = l->start + m->lbearing; l->x1 = l->start + m->rbearing;
-      l->y0 = -m->ascent; l->y1 = m->descent;
-      if (l->y0 < l->l->y0) l->l->y0 = l->y0;
-      if (l->y1 > l->l->y1) l->l->y1 = l->y1;
-      if (l->x1 > l->l->x1) l->l->x1 = l->x1;
-   }
-}
-
-static void letter(Line *l, XFontStruct *fs, unsigned c)
-{
-   int start = l->l->w;
-   if (!add(l, fs, c, start, 0))
-      return;
-   l->base = l->l->n - 1;
-   l->start = start;
-   l->marks = 0;
-   setbase(l, fs, c, c);
-}
-
-/* spacing: the character that shows the combining mark c by itself, which
- * more fonts have, or 0 */
-static unsigned spacing(unsigned c)
-{
-   static const unsigned short t[][2] = {
-      { 0x300, 0x60 }, { 0x301, 0xB4 }, { 0x302, 0x5E }, { 0x303, 0x7E }, { 0x304, 0xAF },
-      { 0x306, 0x2D8 }, { 0x307, 0x2D9 }, { 0x308, 0xA8 }, { 0x30A, 0x2DA }, { 0x30B, 0x2DD },
-      { 0x30C, 0x2C7 }, { 0x327, 0xB8 }, { 0x328, 0x2DB },
-   };
-   for (size_t i = 0; i < sizeof t / sizeof t[0]; i++)
-      if (t[i][0] == c)
-         return t[i][1];
-   return 0;
-}
-
-/* mark puts the combining mark c on the last letter, as rfont.c's does:
- * centred on its ink, clear of the ink above or below it. A mark of the
- * font's own is taken first, combining or by itself, but ASCII's ^ and ~,
- * often as large as letters, last. 0 if no font has it. */
-static int mark(Line *l, unsigned c)
-{
-   XFnt *f = l->f;
-   unsigned sp = spacing(c), g = c;
-   XFontStruct *fs = find(f, c, 0), *d;
-   const XCharStruct *m;
-   int x, y = 0, gap = f->xheight >= 12 ? 2 : 1, above;
-   if (!fs && sp >= 0x80 && (fs = find(f, sp, 0)) != NULL)
-      g = sp;
-   if (!fs)
-      fs = find(f, c, 1);
-   if (!fs && sp && (fs = find(f, sp, 1)) != NULL)
-      g = sp;
-   if (!fs || !(m = metric(fs, g)))
+   if (!m)
       return 0;
-   above = c == 0x327 || c == 0x328 ? 0 : g != c || -m->descent >= f->xheight / 2;
-   if (above && !l->marks && (l->c == 'i' || l->c == 'j')
-       && (d = find(f, l->c == 'i' ? 0x131 : 0x237, 0)) != NULL)
-      setbase(l, d, l->c == 'i' ? 0x131 : 0x237, l->c);	/* no dot under a mark */
-   if (c >= 0x35C && c <= 0x362)	/* one over two letters */
-      x = l->l->w - (m->lbearing + m->rbearing) / 2;
-   else {
-      int mid2 = l->ink ? l->x0 + l->x1 : l->start + l->l->w;	/* twice the middle */
-      x = (mid2 - (m->lbearing + m->rbearing) + 1000) / 2 - 500;	/* rounded down, left of 0 too */
-   }
-   if (l->ink) {
-      if (above) {		/* its foot, -descent up, to stand gap above the ink */
-         y = l->y0 - gap - m->descent;
-         if (g == c && y > 0)	/* a combining one is no lower than it was drawn */
-            y = 0;
-         l->y0 = y - m->ascent;
-      }
-      else if (c == 0x327 || c == 0x328)	/* these touch the letter */
-         y = l->y1 > 0 ? l->y1 : 0;
-      else if (-m->ascent >= -1) {
-         int top = (l->y1 > 0 ? l->y1 : 0) + gap;
-         y = top + m->ascent > 0 ? top + m->ascent : 0;
-         l->y1 = y + m->descent;
-      }
-   }
-   if (add(l, fs, g, x, y))
-      l->marks = 1;
+   *t = (tl_metric){ m->width, m->lbearing, m->rbearing, m->ascent, m->descent };
    return 1;
-}
-
-static void put1(Line *l, unsigned c)
-{
-   XFnt *f = l->f;
-   XFontStruct *fs;
-   unsigned a, b, one;
-   if (c < 0x100) {		/* as XDrawString has it, whatever the font's encoding */
-      letter(l, f->fs, c);
-      return;
-   }
-   if (ignored(c))
-      return;
-   if (l->base >= 0 && combining(c)) {
-      if (!l->marks && (one = compose(l->c, c)) != 0
-          && (fs = find(f, one, one >= 0xAC00 && one < 0xD7A4)) != NULL)	/* no marks of jamo */
-         setbase(l, fs, one, one);
-      else
-         mark(l, c);
-      return;
-   }
-   if (!(fs = find(f, c, 0)) && parts(c, &a, &b)) {	/* f's letter and a mark, sooner than another font's */
-      unsigned a1, b1;
-      if ((find(f, a, 0) || (parts(a, &a1, &b1) && find(f, a1, 0)))
-          && (find(f, b, 1) || (spacing(b) && find(f, spacing(b), 1)))) {
-         put1(l, a);
-         put1(l, b);
-         return;
-      }
-   }
-   if (!fs && !(fs = find(f, c, 1))) {
-      fs = f->fs;
-      c = blank(c) ? ' ' : '?';
-   }
-   letter(l, fs, c);
 }
 
 /* x_latin1 gives s, if it is all Latin-1, as X's fonts have it, a byte a
@@ -530,20 +380,12 @@ int x_latin1(const char *s, int n, char **b)
    return k;
 }
 
-/* x_layout lays s out from x = 0; the caller frees l->g */
-void x_layout(void *fp, const char *s, int n, x_line *l)
+/* x_layout lays s out; the caller frees l->g, whose fonts are XFontStructs */
+void x_layout(void *fp, const char *s, int n, tl_line *l)
 {
-   Line t;
-   memset(l, 0, sizeof *l);
-   memset(&t, 0, sizeof t);
-   t.f = fp;
-   t.l = l;
-   t.base = -1;
-   if (!fp)
-      return;
-   lookup(fp);
-   for (int i = 0; i < n;)
-      put1(&t, rune(s, n, &i));
+   XFnt *f = fp;
+   lookup(f);
+   tl_layout(&(tl_font){ f, f->fs, f->xheight, finder, measure }, s, n, l);
 }
 
 /* ---------- the interface ---------- */
@@ -603,7 +445,7 @@ int ft_width(void *f, const char *s, int n)
       free(b);
    }
    else {
-      x_line l;
+      tl_line l;
       x_layout(f, s, n, &l);
       w = l.w;
       free(l.g);

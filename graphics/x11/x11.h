@@ -10,6 +10,7 @@
  */
 #include <X11/Xlib.h>
 #include "sdlgfx.h"
+#include "../raster/textline.h"
 
 extern Display *xdpy;		/* NULL until x_open succeeds */
 extern Window xroot;
@@ -30,18 +31,7 @@ int x_take_dirty(void *cv, int r[4]);
 /* the font's X structure */
 XFontStruct *x_fontstruct(void *f);
 
-/* a line of text laid out from (0, 0) at the baseline, y down: characters,
- * each of a font, where it goes */
-typedef struct {
-   XFontStruct *fs;
-   unsigned c;			/* its code in fs */
-   int x, y, w;			/* w: how far it goes on */
-} x_glyph;
-typedef struct {
-   x_glyph *g;
-   int n;
-   int w;			/* the line's width */
-   int x0, y0, x1, y1;		/* its ink */
-} x_line;
-void x_layout(void *f, const char *s, int n, x_line *l);
+/* a string laid out, one with characters beyond Latin-1; and one without,
+ * as X's fonts have it (its length, or -1) */
+void x_layout(void *f, const char *s, int n, tl_line *l);
 int x_latin1(const char *s, int n, char **b);

@@ -43,8 +43,9 @@ Whichever server draws:
   the Indic scripts do not join); they draw no colour emoji, and the
   font's box for what no font gives. The X11 server draws what X's bitmap fonts hold
   ([below](#the-x11-display-server)), likewise unshaped and left to right.
-  The headless server draws only Latin-1's characters yet, and `?` for the
-  rest. Keys
+  The headless server draws what X's `fixed` fonts hold, in the same way:
+  the European alphabets, Hebrew and symbols, but no Arabic, Chinese,
+  Japanese or Korean, `?` standing for what they lack. Keys
   give any character, on every server with windows.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take

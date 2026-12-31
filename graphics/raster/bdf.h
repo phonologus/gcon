@@ -1,22 +1,19 @@
 /*
  * bdf.h -- bitmap fonts compiled in from BDF files (bdf2c.sh writes
- * the tables, from deps/fixed). MIT licence, see ../LICENSE.md.
+ * the tables, from deps/fixed). Every glyph fills the font's cell. MIT
+ * licence, see ../LICENSE.md.
  */
 #ifndef GCON_BDF_H
 #define GCON_BDF_H
 
 typedef struct {
-   short dw;			/* advance */
-   short w, h, xo, yo;		/* the bitmap's box: its lower left is (xo, yo) from the origin, y up */
-   int bits;			/* where its rows begin in the font's bits ((w + 7) / 8 bytes a row); -1: no glyph */
-} BdfGlyph;
-
-typedef struct {
    const char *name;		/* "6x13", "7x13B" */
-   int pixel, ascent, descent, maxw;
+   int pixel, ascent, descent;
    int bold, italic;		/* B and O faces */
-   const BdfGlyph *g;		/* 256 */
-   const unsigned char *bits;
+   int w, h, yo;		/* the cell, its foot yo from the baseline, y up; w is the advance */
+   int n;			/* the characters it has */
+   const unsigned short *code;	/* them, in order */
+   const unsigned char *bits;	/* their glyphs: h rows of (w + 7) / 8 bytes */
 } BdfFont;
 
 #endif

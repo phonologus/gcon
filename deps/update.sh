@@ -43,10 +43,9 @@
 # "fixed" among them), which the headless display server draws text
 # with, from gitlab.freedesktop.org/xorg/font/misc-misc at COMMIT (a full
 # SHA), or at the head of its default branch, with their COPYING (they
-# are in the public domain). The originals hold some 4000 Unicode glyphs
-# each; gcon keeps their Latin-1 ones (encodings 0 to 255, as Icon's
-# text is drawn), still as BDF, in deps/fixed/, the commit recorded in
-# deps/deps.lock with the SHA-256 of each file kept.
+# are in the public domain), unchanged, into deps/fixed/, the commit
+# recorded in deps/deps.lock. The collection's double-width Japanese and
+# Korean fonts (12x13ja, 18x18ja, 18x18ko: 13 MB) are left out.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 die() { echo "update.sh: $*" >&2; exit 1; }
@@ -152,27 +151,14 @@ fixed)
 	grep -q "Public domain font" "$tmp/COPYING" || die "misc-misc's COPYING no longer says public domain: read it before going on"
 	mkdir -p "$tmp/fixed"
 	for f in $fonts; do
-		fetch "$base/$f.bdf" "$tmp/$f.bdf"
-		# the header (CHARS counting the glyphs kept), the glyphs
-		# encoded 0 to 255, ENDFONT
-		awk -v src="$f.bdf" -v ver="$ver" '
-			/^STARTFONT/ { print; print "COMMENT the Latin-1 glyphs (0 to 255) of xorg/font/misc-misc " src " at " ver ", kept by gcon'"'"'s deps/update.sh"; next }
-			/^CHARS / { inhead = 0; next }
-			/^STARTCHAR/ { buf = $0 "\n"; inchar = 1; next }
-			inchar { buf = buf $0 "\n"; if ($1 == "ENCODING") enc = $2 + 0
-				if ($1 == "ENDCHAR") { inchar = 0; if (enc >= 0 && enc <= 255) { glyphs = glyphs buf; n++ } }
-				next }
-			/^ENDFONT/ { next }
-			{ head = head $0 "\n" }
-			END { printf "%s", head; print "CHARS " n; printf "%s", glyphs; print "ENDFONT" }
-		' "$tmp/$f.bdf" >"$tmp/fixed/$f.bdf"
+		fetch "$base/$f.bdf" "$tmp/fixed/$f.bdf"
 		grep -q '^ENCODING 65$' "$tmp/fixed/$f.bdf" || die "$f.bdf: no glyph for A"
 	done
 	cp "$tmp/COPYING" "$tmp/fixed/COPYING"
 	rm -rf "$here/fixed"
 	mv "$tmp/fixed" "$here/fixed"
 	for f in $fonts; do
-		printf '%-24s %-8s %s https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/%s (Latin-1)\n' \
+		printf '%-24s %-8s %s https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/%s\n' \
 			"fixed/$f.bdf" "$ver" "$(sha256 "$here/fixed/$f.bdf")" "$f.bdf"
 	done >"$tmp/lines"
 	printf '%-24s %-8s %s https://gitlab.freedesktop.org/xorg/font/misc-misc/-/raw/@V@/COPYING\n' \
