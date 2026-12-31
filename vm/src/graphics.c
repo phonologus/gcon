@@ -1257,8 +1257,11 @@ static int process_events(int timeout) {
 		switch (kind) {
 		case PL_KEYCHAR: {
 			char c[4];
-			if (iconprogram && code > 255)
-				break;	/* no Latin-1 character: as X, nothing */
+			if (iconprogram && code > 255) { /* no Latin-1 character: X's keysym for it */
+				ws->pointerx = x, ws->pointery = y;
+				qevent(ws, intval(0x1000000 + code), x, y, ms, mods);
+				break;
+			}
 			size_t n = textchar(c, (int32_t)code);
 			ws->pointerx = x, ws->pointery = y;
 			/* copied: mkstr would keep a pointer to c, on the stack */

@@ -9,7 +9,9 @@
  * conventions (sdlgfx.h; a motion's code is the button mask 1, 2, 4).
  */
 #define _DEFAULT_SOURCE
+#include <langinfo.h>
 #include <limits.h>
+#include <locale.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +33,7 @@ static unsigned long rmask, gmask, bmask;
 static Atom wm_protocols, wm_delete, net_wm_name, utf8_string, net_wm_icon,
    net_wm_state, net_wm_state_max_h, net_wm_state_max_v, wm_state_atom;
 static GC copygc;			/* plain copies to windows */
+static XIM xim;				/* X's input method, or NULL */
 
 /* the position of a mask's top 8 bits, as a shift of an 8-bit value */
 static int shift8(unsigned long m)
@@ -110,6 +113,7 @@ const char *gfx_describe(void)
 
 typedef struct Win {
    Window w;
+   XIC ic;			/* its input context, or NULL */
    void *cv;			/* the canvas last shown in it */
    int x, y, ww, wh;		/* last known position and size */
    int mapped, state;
@@ -146,6 +150,53 @@ static void enqueue(const pl_event *e)
 }
 
 static void inject(Win *w, const char *script);
+
+/* the input method went away (its server ended) */
+static void imgone(XIM im, XPointer a, XPointer b)
+{
+   (void)im; (void)a; (void)b;
+   xim = NULL;
+   for (Win *w = wins; w; w = w->next)
+      w->ic = NULL;
+}
+
+/* openim opens the input method, which composes dead keys and Compose's
+ * sequences, and is the way to one for Chinese or Japanese (XMODIFIERS). It
+ * goes by the locale's characters: UTF-8's, whatever the locale. */
+static void openim(void)
+{
+   static const char *const utf8[] = { "C.UTF-8", "en_US.UTF-8", "UTF-8" };
+   static int tried;
+   XIMCallback gone = { NULL, imgone };
+   if (tried)
+      return;
+   tried = 1;
+   setlocale(LC_CTYPE, "");
+   for (size_t i = 0; i < sizeof utf8 / sizeof utf8[0]
+          && (strcmp(nl_langinfo(CODESET), "UTF-8") || !XSupportsLocale()); i++)
+      setlocale(LC_CTYPE, utf8[i]);
+   XSetLocaleModifiers("");
+   if (!(xim = XOpenIM(xdpy, NULL, NULL, NULL))) {
+      XSetLocaleModifiers("@im=none");	/* the one XMODIFIERS names is not running: Xlib's own */
+      xim = XOpenIM(xdpy, NULL, NULL, NULL);
+   }
+   if (xim)
+      XSetIMValues(xim, XNDestroyCallback, &gone, NULL);
+}
+
+/* inputcontext gives the window its input context: text being composed is
+ * shown by the input method, in a window of its own */
+static void inputcontext(Win *w, long mask)
+{
+   long more = 0;
+   openim();
+   if (!xim || !(w->ic = XCreateIC(xim, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+          XNClientWindow, w->w, XNFocusWindow, w->w, NULL)))
+      return;
+   XGetICValues(w->ic, XNFilterEvents, &more, NULL);
+   XSelectInput(xdpy, w->w, mask | more);
+   XSetICFocus(w->ic);
+}
 
 static void sizehints(Win *w, int resizable, int x, int y)
 {
@@ -196,13 +247,14 @@ void *pl_open(const char *title, int x, int y, int w, int h, int state,
    n->y = y == PL_NOPOS ? 0 : y;
    a.background_pixmap = None;		/* the canvas is copied in */
    a.event_mask = KeyPressMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask
-      | ExposureMask | StructureNotifyMask | PropertyChangeMask;
+      | ExposureMask | StructureNotifyMask | PropertyChangeMask | FocusChangeMask;
    a.bit_gravity = NorthWestGravity;
    n->w = XCreateWindow(xdpy, xroot, n->x, n->y, (unsigned)w, (unsigned)h, 0, xdepth,
       InputOutput, xvisual, CWBackPixmap | CWEventMask | CWBitGravity, &a);
    XSetWMProtocols(xdpy, n->w, &wm_delete, 1);
    sizehints(n, resizable, x, y);
    wmhints(n, state == PL_ICONIC);
+   inputcontext(n, a.event_mask);
    {
       XClassHint ch = { "gcon", "Gcon" };
       XSetClassHint(xdpy, n->w, &ch);
@@ -245,6 +297,8 @@ void pl_close(void *win)
    qtail = NULL;
    for (Ev *e = qhead; e; e = e->next)
       qtail = e;
+   if (w->ic)
+      XDestroyIC(w->ic);
    XDestroyWindow(xdpy, w->w);
    XFlush(xdpy);
    free(w);
@@ -503,35 +557,64 @@ static long xmods(unsigned state)
    return (long)(state & (ShiftMask | ControlMask | Mod1Mask));
 }
 
-/* A key press as Icon's X11 backend reports it: the character
- * XLookupString gives (shift and control applied), else the keysym;
- * modifier keys alone report nothing. */
+/* A key press as Icon's X11 backend reports it (XLookupString): its
+ * character (shift and control applied), else the keysym; modifier keys
+ * alone report nothing. The characters are the input method's, any of
+ * Unicode's, and more than one if it gives a word. */
 static void key(Win *w, XKeyEvent *ke)
 {
-   char buf[16];
+   char buf[512];
+   const char *s = buf;
    KeySym ks = NoSymbol;
    pl_event e;
-   int n = XLookupString(ke, buf, sizeof buf, &ks, NULL);
+   int n;
 
-   if (IsModifierKey(ks) || ks == XK_Mode_switch || ks == XK_Num_Lock)
-      return;
    memset(&e, 0, sizeof e);
    e.win = w;
-   if (n == 1) {
-      e.kind = PL_KEYCHAR;
-      e.code = (unsigned char)buf[0];
-   }
-   else if (ks != NoSymbol) {
-      e.kind = PL_KEYSYM;
-      e.code = (long)ks;
-   }
-   else
-      return;
    e.x = ke->x;
    e.y = ke->y;
    e.mods = xmods(ke->state);
    e.ms = ke->time;
-   enqueue(&e);
+   e.kind = PL_KEYCHAR;
+   if (w->ic) {
+      Status st = XLookupNone;
+      n = Xutf8LookupString(w->ic, ke, buf, sizeof buf - 1, &ks, &st);
+      if (st == XBufferOverflow || st == XLookupNone)
+         return;
+      if (st == XLookupChars)
+         ks = NoSymbol;
+      else if (st == XLookupKeySym)
+         n = 0;
+   }
+   else {
+      n = XLookupString(ke, buf, sizeof buf - 1, &ks, NULL);	/* Latin-1 */
+      if (n == 1 && (unsigned char)buf[0] >= 0x80) {
+         e.code = (unsigned char)buf[0];
+         enqueue(&e);
+         return;
+      }
+      if (n == 0 && ks > 0x1000000 && ks <= 0x110FFFF) {	/* a Unicode keysym */
+         e.code = (long)ks - 0x1000000;
+         enqueue(&e);
+         return;
+      }
+   }
+   if (IsModifierKey(ks) || ks == XK_Mode_switch || ks == XK_Num_Lock)
+      return;
+   if (n == 1) {			/* ASCII, and Control-space's 0 */
+      e.code = (unsigned char)buf[0];
+      enqueue(&e);
+   }
+   else if (n > 1) {
+      buf[n] = '\0';
+      while ((e.code = pl_rune(&s)) != 0)
+         enqueue(&e);
+   }
+   else if (ks != NoSymbol) {
+      e.kind = PL_KEYSYM;
+      e.code = (long)ks;
+      enqueue(&e);
+   }
 }
 
 /* the window's state from WM_STATE, after a map or unmap */
@@ -562,6 +645,14 @@ static void translate(XEvent *xe)
    switch (xe->type) {
    case KeyPress:
       key(w, &xe->xkey);
+      return;
+   case FocusIn:
+      if (w->ic)
+         XSetICFocus(w->ic);
+      return;
+   case FocusOut:
+      if (w->ic)
+         XUnsetICFocus(w->ic);
       return;
    case ButtonPress:
    case ButtonRelease:
@@ -638,7 +729,8 @@ static void drain(void)
    while (XPending(xdpy)) {
       XEvent xe;
       XNextEvent(xdpy, &xe);
-      translate(&xe);
+      if (!XFilterEvent(&xe, None))	/* else the input method's */
+         translate(&xe);
    }
 }
 
@@ -682,7 +774,7 @@ int pl_wait(int timeout_ms)
 /*
  * ICONSDL_TEST_EVENTS, as the SDL server reads it (../src/plat.c): when
  * the first window opens, its items are queued as if typed or clicked
- * in that window. Keys go through XLookupString as typed ones do.
+ * in that window. Keys go through the input method as typed ones do.
  *
  *   key:NAME          NAME a keysym name ("a", "Return", "Left", "F1"),
  *                     optionally after shift+, ctrl+, alt+ or cmd+
@@ -690,6 +782,7 @@ int pl_wait(int timeout_ms)
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
  *   close             the window's close box
+ *   text:STRING       text (UTF-8), as an input method gives it
  */
 static KeySym keysym_named(const char *name)
 {
@@ -740,7 +833,17 @@ static void inject(Win *w, const char *script)
          ke.same_screen = True;
          if (ke.keycode == 0)
             continue;
-         key(w, &ke);
+         if (XFilterEvent((XEvent *)&ke, None))
+            drain();			/* what it composed comes back as an event */
+         else
+            key(w, &ke);
+         continue;
+      }
+      else if (!strncmp(t, "text:", 5)) {
+         const char *u = t + 5;
+         e.kind = PL_KEYCHAR;
+         while ((e.code = pl_rune(&u)) != 0)
+            enqueue(&e);
          continue;
       }
       else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {

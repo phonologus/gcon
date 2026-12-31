@@ -1,0 +1,12 @@
+# Window test: characters typed beyond Latin-1, from the keyboard's text
+# input, among ordinary keys, control's and meta's.
+procedure main()
+   w := open("text", "g", "size=200,60") | stop("no window")
+   while e := Event(w) do {
+      if &meta then writes("meta ")
+      if &control then writes("control ")
+      if &shift then writes("shift ")
+      write(if type(e) == "string" then uimage(e) else image(e))
+      if e === "q" then break
+   }
+end

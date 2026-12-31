@@ -429,7 +429,7 @@ wayland-scanner.
   presents, so pings are answered and buffers return while a program
   draws without reading events. One thread, as the X11 server.
 - **Keys**: xkbcommon's keysym and character, as XLookupString gives
-  them (Latin-1 character, control and shift applied, else the keysym;
+  them (its character, any of Unicode's, control and shift applied, else the keysym;
   modifiers alone nothing); repeated here, at the compositor's rate, as
   Wayland leaves repeating to clients. Scripted keys
   (`ICONSDL_TEST_EVENTS`) go through the compositor's keymap, else
@@ -571,7 +571,8 @@ The order:
 3. Typing on Cocoa through macOS's text input (`NSTextInputClient`; decided
    2026-12-15 for mstools); the vidgets' text field, which cut by bytes.
    **Built 2026-12-31**, below.
-4. X11's fonts, and typing on the other servers.
+4. Typing on the other servers. **Built 2026-12-31**, below. X11's fonts
+   still to do.
 
 **Step 1.** `gp_text` for `TEXT` and `WIDTH`; CoreText does the rest,
 other fonts included. The other servers' fonts are Latin-1 yet
@@ -660,8 +661,9 @@ the like, and keys with Control or Command, never go there.
   repeats and no pop-up, to be changed as the program runs: Zed does so,
   the pop-up in vi's insert mode and repeats in the others. Checked with
   real key events: pop-up shown, picked by its digit; repeats when on.
-- **An Icon 9.5 program** gets no event for a character beyond Latin-1
-  (it got the low byte).
+- **An Icon 9.5 program** gets a character beyond Latin-1 as an integer, X's
+  Unicode keysym for it, 0x1000000 and the code point (it got the low byte,
+  then for a day nothing).
 - **`vtext.gcn`** counts its data by `&graphemes` (positions, `MaxChars`,
   backspace, clicks), joins a combining mark to the letter before it, and
   takes a uset as its mask. The IPL's own, `lib/ipl`, is as it was.
@@ -669,3 +671,26 @@ the like, and keys with Control or Command, never go there.
   `text:` and `mark:` in `ICONSDL_TEST_EVENTS`), `vm/tests/textfield.gcn`.
   Checked once by hand with real key events on the U.S. layout (dead keys,
   Option-s, shortcuts); not yet with an input method.
+
+**Step 4: typing on X11, Wayland and SDL (2026-12-31).** Each server uses
+what its platform composes with, and all send a character as `KEYCHAR`:
+
+- **X11**: an input context for each window (`XIM`, `Xutf8LookupString`),
+  no new library. Every event goes by `XFilterEvent` first. The locale is the
+  user's, else a UTF-8 one, since Xlib's compose table goes by it; if the
+  input method `XMODIFIERS` names is not running, Xlib's own. What is being
+  composed is the input method's to show (`XIMPreeditNothing`). With no
+  input method at all, `XLookupString` as before and Unicode keysyms.
+- **Wayland**: xkbcommon's compose tables, for dead keys and Compose. A
+  sequence that is none gives nothing, as in X, but a key with no character
+  (an arrow) still counts. Control's and Alt's keys compose nothing. Not
+  done: `text-input-v3`, which Chinese and Japanese need.
+- **SDL**: characters come from `SDL_EVENT_TEXT_INPUT`, other keys and
+  Control's and `&meta`'s from the key events, as before. On macOS Option is
+  still `&meta` (`SDL_HINT_MAC_OPTION_AS_ALT`), unless Command is.
+
+Tests: `window/text.gcn`, every server; `deadkeys.sh`, run by `x11.sh` and
+`wayland.sh` on a US International layout. By hand, real key events: X11
+and SDL on Debian (xdotool: dead keys, AltGr, `ĉ`, `я`), SDL on Haiku
+(ASCII, arrows, Alt, Control). Not tried: an input method anywhere, and a
+real keyboard on Wayland, the headless Weston having none.

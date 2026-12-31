@@ -74,6 +74,16 @@ The display servers:
 		"option" alone. By default the Cocoa server's is Command, and
 		Option where it composes no character; the SDL server's, Option.
 
+	LC_ALL
+	LC_CTYPE
+	LANG
+		the locale, for the X11 and Wayland servers: whose dead keys
+		and Compose sequences to use. Typed characters are any of
+		Unicode's whatever it is.
+	XMODIFIERS
+		the X input method, for gcon-graphics-x11, as for any X
+		client (@im=ibus, say).
+
 iconx's memory variables (BLKSIZE, STRSIZE, ...) have no effect: gicon
 has one heap, which grows as it needs to.
 

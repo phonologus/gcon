@@ -186,4 +186,22 @@ int pl_poll(pl_event *e);		/* next event, or 0 if none */
 /* whether windows can be shown: a display (HELLO tells the client, which
  * uses the headless server where its default has none) */
 int pl_display(void);
-int pl_wait(int timeout_ms);		/* wait for one (-1: forever) */
+int pl_wait(int timeout_ms);		/* wait for one (-1: forever) *//* pl_rune takes the character at *s, UTF-8 a library gave (a key's text), and
+ * moves past it; 0 at the end, or where it is not UTF-8 */
+static inline long pl_rune(const char **s)
+{
+   const unsigned char *p = (const unsigned char *)*s;
+   int n = p[0] < 0x80 ? 0 : p[0] >= 0xF0 ? 3 : p[0] >= 0xE0 ? 2 : 1;
+   long c = n == 0 ? p[0] : n == 1 ? p[0] & 0x1F : n == 2 ? p[0] & 0x0F : p[0] & 0x07;
+   if (c == 0 && n == 0)
+      return 0;
+   for (int i = 1; i <= n; i++) {
+      if ((p[i] & 0xC0) != 0x80)
+         return 0;
+      c = c << 6 | (p[i] & 0x3F);
+   }
+   *s += n + 1;
+   return c;
+}
+
+

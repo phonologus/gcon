@@ -38,7 +38,7 @@ if [ -n "$X" ]; then
 	while [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ]; do
 		n=$((n + 1))
 	done
-	"$X" ":$n" -screen 0 1280x1024x24 -nolisten tcp >"$tmp/xvfb.log" 2>&1 &
+	"$X" ":$n" -screen 0 1280x1024x24 -nolisten tcp -noreset >"$tmp/xvfb.log" 2>&1 &
 	xvfb=$!
 	DISPLAY=:$n
 	i=0
@@ -58,6 +58,10 @@ sh "$here/tests/graphics.sh" || fail=1
 sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
+if [ -n "$xvfb" ] && command -v setxkbmap >/dev/null 2>&1 && setxkbmap -layout us -variant intl 2>/dev/null; then
+	XMODIFIERS=@im=none sh "$here/tests/deadkeys.sh" || fail=1
+	setxkbmap -layout us -variant ''
+fi
 
 # A window closed while a Clone still binds it goes, window and canvas
 # (gcon-vm frees the canvas, which no binding may use after; iconx

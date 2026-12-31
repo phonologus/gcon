@@ -33,6 +33,7 @@
 #include <wayland-client.h>
 #include <wayland-cursor.h>
 #include <xkbcommon/xkbcommon.h>
+#include <xkbcommon/xkbcommon-compose.h>
 #include "xdg-shell-client-protocol.h"
 #include "xdg-decoration-unstable-v1-client-protocol.h"
 #ifdef WITH_LIBDECOR
@@ -963,6 +964,7 @@ static const struct wl_pointer_listener p_listener = {
 static struct xkb_context *xkb;
 static struct xkb_keymap *keymap;
 static struct xkb_state *kstate;
+static struct xkb_compose_state *cstate;	/* dead keys and Compose, or NULL */
 static int rep_rate = 25, rep_delay = 600;
 static struct timespec rep_next;
 
@@ -980,6 +982,25 @@ static int defkeymap(void)
       return 0;
    kstate = xkb_state_new(keymap);
    return kstate != NULL;
+}
+
+/* opencompose reads the locale's compose table: UTF-8's, whatever the
+ * locale; dead keys give nothing where there is none */
+static void opencompose(void)
+{
+   static int tried;
+   struct xkb_compose_table *t = NULL;
+   const char *names[] = { getenv("LC_ALL"), getenv("LC_CTYPE"), getenv("LANG"), "en_US.UTF-8" };
+   if (tried || !xkb)
+      return;
+   tried = 1;
+   for (size_t i = 0; i < sizeof names / sizeof names[0] && !t; i++)
+      if (names[i] && (strcasestr(names[i], "UTF-8") || strcasestr(names[i], "utf8")))
+         t = xkb_compose_table_new_from_locale(xkb, names[i], XKB_COMPOSE_COMPILE_NO_FLAGS);
+   if (t) {
+      cstate = xkb_compose_state_new(t, XKB_COMPOSE_STATE_NO_FLAGS);
+      xkb_compose_table_unref(t);
+   }
 }
 
 static long modsof(struct xkb_state *s)
@@ -1006,32 +1027,59 @@ static int modifier(xkb_keysym_t ks)
 }
 
 /* A key press as Icon's X11 backend reports it (XLookupString): its
- * Latin-1 character, shift and control applied, else its keysym;
- * modifier keys alone report nothing. */
-static void keypress(Win *w, struct xkb_state *s, xkb_keycode_t code, uint32_t time)
+ * character, any of Unicode's, shift and control applied, else its keysym;
+ * modifier keys alone report nothing, nor does a key that begins or goes on
+ * with a sequence (a dead key), whose end gives what it composes. Returns
+ * whether the key repeats, held down. */
+static int keypress(Win *w, struct xkb_state *s, xkb_keycode_t code, uint32_t time)
 {
    xkb_keysym_t ks = xkb_state_key_get_one_sym(s, code);
    uint32_t c;
    pl_event e;
    if (ks == XKB_KEY_NoSymbol || modifier(ks) || !w)
-      return;
+      return 0;
    memset(&e, 0, sizeof e);
    e.win = w;
-   c = xkb_state_key_get_utf32(s, code);
-   if (c > 0 && c < 256) {
-      e.kind = PL_KEYCHAR;
-      e.code = (long)c;
-   } else {
-      e.kind = PL_KEYSYM;
-      e.code = (long)ks;
-   }
    if (w == pwin) {
       e.x = px_;
       e.y = py_;
    }
    e.mods = modsof(s);
    e.ms = time;
+   c = xkb_state_key_get_utf32(s, code);
+   opencompose();
+   if (cstate && (e.mods & (4 | 8)))	/* Control's and Alt's keys compose nothing */
+      xkb_compose_state_reset(cstate);
+   else if (cstate && xkb_compose_state_feed(cstate, ks) == XKB_COMPOSE_FEED_ACCEPTED) {
+      enum xkb_compose_status st = xkb_compose_state_get_status(cstate);
+      if (st == XKB_COMPOSE_COMPOSING)
+         return 0;
+      if (st == XKB_COMPOSE_COMPOSED) {
+         char buf[128];
+         const char *u = buf;
+         buf[0] = '\0';
+         xkb_compose_state_get_utf8(cstate, buf, sizeof buf);
+         xkb_compose_state_reset(cstate);
+         e.kind = PL_KEYCHAR;
+         while ((e.code = pl_rune(&u)) != 0)
+            enqueue(&e);
+         return 0;
+      }
+      if (st == XKB_COMPOSE_CANCELLED) {	/* no such sequence: nothing, as X, but an arrow, say, works */
+         xkb_compose_state_reset(cstate);
+         if (c >= 32 && c != 127)
+            return 0;
+      }
+   }
+   if (c > 0) {
+      e.kind = PL_KEYCHAR;
+      e.code = (long)c;
+   } else {
+      e.kind = PL_KEYSYM;
+      e.code = (long)ks;
+   }
    enqueue(&e);
+   return 1;
 }
 
 static unsigned long now_ms(void)
@@ -1109,6 +1157,8 @@ static void k_leave(void *d, struct wl_keyboard *k, uint32_t serial, struct wl_s
    (void)d; (void)k; (void)serial; (void)s;
    kwin = NULL;
    rep_key = 0;
+   if (cstate)
+      xkb_compose_state_reset(cstate);
 }
 static void k_key(void *d, struct wl_keyboard *k, uint32_t serial, uint32_t time, uint32_t key,
    uint32_t state)
@@ -1118,8 +1168,10 @@ static void k_key(void *d, struct wl_keyboard *k, uint32_t serial, uint32_t time
    if (!kstate)
       return;
    if (state == WL_KEYBOARD_KEY_STATE_PRESSED) {
-      keypress(kwin, kstate, code, time);
-      if (xkb_keymap_key_repeats(keymap, code) && rep_rate > 0) {
+      if (!keypress(kwin, kstate, code, time)) {
+         if (!modifier(xkb_state_key_get_one_sym(kstate, code)))
+            rep_key = 0;
+      } else if (xkb_keymap_key_repeats(keymap, code) && rep_rate > 0) {
          rep_key = code;
          rep_at(rep_delay);
       }
@@ -1370,6 +1422,7 @@ int pl_wait(int timeout_ms)
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
  *   close             the window's close box
+ *   text:STRING       text (UTF-8), as composed
  */
 static xkb_keysym_t keysym_named(const char *name)
 {
@@ -1437,6 +1490,13 @@ static void inject(Win *w, const char *script)
       if (!strncmp(t, "key:", 4)) {
          if (defkeymap())
             inject_key(w, t + 4);
+         continue;
+      }
+      else if (!strncmp(t, "text:", 5)) {
+         const char *u = t + 5;
+         e.kind = PL_KEYCHAR;
+         while ((e.code = pl_rune(&u)) != 0)
+            enqueue(&e);
          continue;
       }
       else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {

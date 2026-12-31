@@ -68,5 +68,6 @@ sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
 GCONLIBDECOR=off sh "$here/tests/window.sh" || fail=1
+XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl sh "$here/tests/deadkeys.sh" || fail=1
 [ $fail = 0 ] && echo "wayland: pass" || echo "wayland: FAIL"
 exit $fail

@@ -42,8 +42,8 @@ Whichever server draws:
   left to right (Hebrew comes out backwards) and unshaped (Arabic and
   the Indic scripts do not join); they draw no colour emoji, and the
   font's box for what no font gives. The X11 and headless servers draw
-  only Latin-1's characters yet, and `?` for the rest. Only the Cocoa
-  server delivers typed keys beyond Latin-1 yet.
+  only Latin-1's characters yet, and `?` for the rest. Keys
+  give any character, on every server with windows.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's
@@ -121,6 +121,10 @@ through XWayland, and macOS through XQuartz.
   `mono` is Lucida Typewriter, `typewriter` Courier, `sans` Helvetica and
   `serif` Times, and the default is X's `fixed`. A full X font name
   works too.
+- **Keys** are X's input method's: the layout's characters, dead keys and
+  the Compose key by Xlib itself, and Chinese, Japanese and the like by the
+  input method `XMODIFIERS` names, which shows what it is composing in
+  windows of its own.
 - **No HiDPI scaling, no antialiasing:** one Icon pixel is one pixel,
   and X's core drawing is aliased, as in X (`antialias` has no effect).
 
@@ -157,8 +161,11 @@ fontconfig and FreeType, and uses libdecor where it was found when built.
   fonts' own, so they differ from X11's for the same name: X's `mono`
   is the bitmap Lucida Typewriter, 13 pixels a line at size 12, where
   DejaVu Sans Mono takes 15.
-- **Keys** come through the compositor's keymap by xkbcommon, as X
-  keysyms; they repeat at the compositor's rate.
+- **Keys** come through the compositor's keymap by xkbcommon, as
+  characters or X keysyms; they repeat at the compositor's rate. Dead keys
+  and the Compose key compose by the locale's table (US English's where
+  the locale is not a UTF-8 one). Input methods for Chinese, Japanese and
+  the like are not supported yet.
 - **What Wayland withholds:** a client cannot place its window, learn
   where it is, raise or lower it, move the pointer or read it outside
   its windows. So reading `pos`, `posx` or `posy` fails, and setting
@@ -190,8 +197,10 @@ a fork of Icon 9.5 whose iconx drew with SDL3 and Blend2D.
   Wayland server's; X's misc-fixed fonts (`6x13`, `7x13B`)
   are there by their own names.
 - **Keys:** on macOS, Option is `&meta`; `ICONSDL_META=command` makes it
-  the Command key. Keypad keys report the characters they type, not
-  keypad keysyms.
+  the Command key, and Option then composes characters. Elsewhere Alt is
+  `&meta`. Characters are SDL's text input: the layout's, and what dead keys
+  and input methods compose. Keypad keys report the characters they type,
+  not keypad keysyms.
 
 ## The headless display server
 

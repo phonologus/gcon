@@ -230,21 +230,58 @@ static long keysym(SDL_Keycode k)
    }
 }
 
+static int composing;		/* an input method has text not yet done: the keys are its */
+static int reported;		/* the key down was reported as such: its text, if any, is not */
+static SDL_Keymod downmods;	/* the modifiers it was pressed with */
+
+/* the character this layout gives a key with shift (and caps lock), or 0 */
+static long plainchar(SDL_Scancode sc, SDL_Keymod m)
+{
+   SDL_Keycode k = SDL_GetKeyFromScancode(sc, m & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS), false);
+   return k >= 32 && k <= 0x10FFFF && k != 127 ? (long)k : 0;
+}
+
+/* text typed: a key's character, or what dead keys or an input method
+ * composed, each character a key's event */
+static void typed(SDL_TextInputEvent *te)
+{
+   pl_event e;
+   float fx, fy;
+   const char *s = te->text;
+   Win *w = find(te->windowID);
+   composing = 0;
+   if (!w || !s || reported)
+      return;
+   memset(&e, 0, sizeof e);
+   e.win = w;
+   e.kind = PL_KEYCHAR;
+   SDL_GetMouseState(&fx, &fy);
+   e.x = (int)fx;
+   e.y = (int)fy;
+   e.mods = xmods(downmods) & X_SHIFT;
+   e.ms = (unsigned long)(te->timestamp / 1000000);
+   while ((e.code = pl_rune(&s)) != 0)
+      if (e.code >= 32 && e.code != 127)
+         enqueue(&e);
+}
+
 /*
  * A key press as X's XLookupString would report it: a character (with
  * shift and control applied) or, for other keys, a keysym. Modifier keys
- * alone report nothing.
+ * alone report nothing, nor do keys that give text, which comes by itself
+ * (typed), unless Control or &meta is held.
  */
 static void key(SDL_KeyboardEvent *ke)
 {
    pl_event e;
    SDL_Keymod m = ke->mod;
-   SDL_Keycode k;
    float fx, fy;
    Win *w = find(ke->windowID);
    long ch = -1, ks = 0;
 
-   if (!w)
+   reported = 0;
+   downmods = m;
+   if (!w || composing)
       return;
    switch (ke->key) {
    case SDLK_RETURN: case SDLK_KP_ENTER: ch = '\r'; break;
@@ -255,12 +292,11 @@ static void key(SDL_KeyboardEvent *ke)
    default:
       if ((ks = keysym(ke->key)) != 0)
          break;
-      /* the character this layout gives with shift (and caps lock) */
-      k = SDL_GetKeyFromScancode(ke->scancode, m & (SDL_KMOD_SHIFT | SDL_KMOD_CAPS), false);
-      if (k >= 32 && k < 256 && k != 127)
-         ch = (long)k;
-      else
+      if (SDL_TextInputActive(w->sw) && !(m & SDL_KMOD_CTRL) && !(xmods(m) & X_MOD1))
+         return;
+      if ((ch = plainchar(ke->scancode, m)) == 0)
          return;				/* modifier or unknown key */
+      reported = 1;
       if (m & SDL_KMOD_CTRL) {
          if (ch >= '@' && ch <= '_') ch -= '@';
          else if (ch >= 'a' && ch <= 'z') ch -= 'a' - 1;
@@ -308,6 +344,19 @@ static void handle(SDL_Event *se)
    switch (se->type) {
    case SDL_EVENT_KEY_DOWN:
       key(&se->key);
+      return;
+   case SDL_EVENT_KEY_UP:
+      reported = 0;
+      downmods = 0;
+      return;
+   case SDL_EVENT_TEXT_INPUT:
+      typed(&se->text);
+      return;
+   case SDL_EVENT_TEXT_EDITING:
+      composing = se->edit.text && se->edit.text[0];
+      return;
+   case SDL_EVENT_WINDOW_FOCUS_LOST:
+      composing = 0;
       return;
    case SDL_EVENT_MOUSE_BUTTON_DOWN:
    case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -380,6 +429,9 @@ static void init_sdl(void *unused)
 {
    (void)unused;
    SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "0");
+   (void)xmods(0);
+   /* Option is &meta, composing nothing, unless Command is */
+   SDL_SetHint(SDL_HINT_MAC_OPTION_AS_ALT, meta_is_command ? "none" : "both");
    if (SDL_Init(SDL_INIT_VIDEO)) {
       ev_call = SDL_RegisterEvents(2);
       ev_async = ev_call + 1;
@@ -489,7 +541,19 @@ int pl_main(int (*f)(int, char **), int argc, char **argv)
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
  *   close             the window's close box
+ *   text:STRING       text (UTF-8), as an input method gives it
  */
+static void pushtext(SDL_WindowID id, const char *s)
+{
+   SDL_Event e;
+   memset(&e, 0, sizeof e);
+   e.type = SDL_EVENT_TEXT_INPUT;
+   e.text.windowID = id;
+   e.text.timestamp = SDL_GetTicksNS();
+   e.text.text = SDL_strdup(s);		/* not freed: a test's */
+   SDL_PushEvent(&e);
+}
+
 static void inject(SDL_WindowID id, const char *script)
 {
    char *s = SDL_strdup(script), *save = NULL;
@@ -514,6 +578,22 @@ static void inject(SDL_WindowID id, const char *script)
          e.key.scancode = SDL_GetScancodeFromKey(e.key.key, NULL);
          e.key.mod = m;
          e.key.down = true;
+         /* the text SDL gives after it */
+         if (!SDL_strchr(name, ' ') && name[0] && !(m & ~SDL_KMOD_SHIFT)
+             && (!name[1] || !SDL_strcasecmp(name, "Space"))) {
+            long c = plainchar(e.key.scancode, m);
+            if (c) {
+               char u[8] = "", *end = SDL_UCS4ToUTF8((Uint32)c, u);
+               *end = '\0';
+               SDL_PushEvent(&e);
+               pushtext(id, u);
+               continue;
+            }
+         }
+      }
+      else if (!strncmp(t, "text:", 5)) {
+         pushtext(id, t + 5);
+         continue;
       }
       else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 ||
                sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {
@@ -577,6 +657,12 @@ static void open_cb(void *p)
    w->next = wins;
    wins = w;
    o->win = w;
+   {
+      /* where an input method shows what is being composed, and its choices */
+      SDL_Rect at = { 4, o->h > 20 ? o->h - 20 : 0, 1, 16 };
+      SDL_SetTextInputArea(w->sw, &at, 0);
+      SDL_StartTextInput(w->sw);
+   }
    {
       static int injected = 0;
       const char *script = getenv("ICONSDL_TEST_EVENTS");

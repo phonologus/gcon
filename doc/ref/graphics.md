@@ -1401,7 +1401,7 @@ Event() returns the next event from a window, waiting if necessary. The keywords
 |---|---|
 | 143 | the event queue is malformed (as by [Pending()](#pending)) |
 
-**Gcon:** an event is a key's character, as a string of that character (UTF-8, so `é` is two bytes; in an Icon 9.5 program one Latin-1 byte), or an integer: a key that has no character (an X keysym) or a mouse event (&lpress, &ldrag, &resize, ...).
+**Gcon:** an event is a key's character, as a string of that character (UTF-8, so `é` is two bytes; in an Icon 9.5 program one Latin-1 byte), or an integer: a key that has no character (an X keysym; in an Icon 9.5 program also a character beyond Latin-1, as 16r1000000 and its code point) or a mouse event (&lpress, &ldrag, &resize, ...).
 
 ```gcon
 procedure main()
