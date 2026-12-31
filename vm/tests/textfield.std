@@ -1,0 +1,10 @@
+typed: "aéb" at 4
+backspace: "ab" at 3
+left and insert: "axé" at 3
+a mark: "ax̂b" at 4
+a mark and backspace: "a" at 2
+a mark mid-word: "x̂ab" at 3
+six at most: "éééééé" at 7
+blocked out: "é"
+letters alone: "ab" at 3
+a uset: "aéb" at 4

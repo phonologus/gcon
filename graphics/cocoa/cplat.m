@@ -114,15 +114,38 @@ static void onmain(void (^b)(void))
 }
 @end
 
-@interface GView : NSView
+/* The view takes text as a Mac's text field does (NSTextInputClient): the
+ * keyboard's dead keys, Option's characters, input methods, the emoji
+ * palette. Text being composed (marked) is shown but is no event until it
+ * is done. */
+@interface GView : NSView <NSTextInputClient>
 {
 @public
    __weak GWin *gw;
+   NSString *marked;		/* the text being composed, or nil */
+   NSRange markedsel;
+   NSEvent *key;		/* the key now being interpreted */
+   CATextLayer *preedit;	/* what shows the marked text */
 }
+- (void)commit;
 @end
 
 static NSMutableArray *wins;		/* the open GWins */
-static int meta_is_command = -1;	/* &meta: Option (default) or Command */
+
+/* &meta (ICONSDL_META): by default Command, and Option too but where a key
+ * gives a character, since there Option composes; or one of them alone,
+ * "option" then composing nothing */
+enum { META_BOTH, META_COMMAND, META_OPTION };
+
+static int metakeys(void)
+{
+   static int k = -1;
+   if (k < 0) {
+      const char *s = getenv("ICONSDL_META");
+      k = s && !strcasecmp(s, "command") ? META_COMMAND : s && !strcasecmp(s, "option") ? META_OPTION : META_BOTH;
+   }
+   return k;
+}
 
 static double primaryheight(void)
 {
@@ -133,13 +156,12 @@ static double primaryheight(void)
 static long xmods(NSEventModifierFlags m)
 {
    long x = 0;
-   if (meta_is_command < 0) {
-      const char *s = getenv("ICONSDL_META");
-      meta_is_command = s && !strcasecmp(s, "command");
-   }
+   int k = metakeys();
    if (m & NSEventModifierFlagShift) x |= X_SHIFT;
    if (m & NSEventModifierFlagControl) x |= X_CONTROL;
-   if (m & (meta_is_command ? NSEventModifierFlagCommand : NSEventModifierFlagOption)) x |= X_MOD1;
+   if ((k != META_OPTION && (m & NSEventModifierFlagCommand))
+       || (k != META_COMMAND && (m & NSEventModifierFlagOption)))
+      x |= X_MOD1;
    return x;
 }
 
@@ -205,10 +227,35 @@ static long control(long ch)
    *y = (int)floor(self.bounds.size.height - p.y);
 }
 
-/* a key as X's XLookupString reports it: a character (shift and
- * control applied; Option, as &meta, not), else a keysym; modifier
- * keys alone report nothing */
+/* a key that gives no text: a control character or a keysym */
+static int special(NSEvent *e)
+{
+   NSString *s = e.charactersIgnoringModifiers;
+   unichar c = s.length ? [s characterAtIndex:0] : ' ';
+   return c < 32 || c == 127 || (c >= 0xF700 && c < 0xF800) || c == NSBackTabCharacter;
+}
+
 - (void)keyDown:(NSEvent *)e
+{
+   NSEventModifierFlags m = e.modifierFlags;
+   if (!gw)
+      return;
+   if (m & NSEventModifierFlagCommand)
+      [self commit];
+   if (!marked && (special(e) || (m & (NSEventModifierFlagControl | NSEventModifierFlagCommand))
+          || (metakeys() == META_OPTION && (m & NSEventModifierFlagOption)))) {
+      [self plainkey:e];
+      return;
+   }
+   key = e;
+   [self interpretKeyEvents:@[e]];	/* calls insertText, setMarkedText or doCommandBySelector */
+   key = nil;
+}
+
+/* a key as X's XLookupString reports it: a character (shift and
+ * control applied; &meta's keys not), else a keysym; modifier
+ * keys alone report nothing */
+- (void)plainkey:(NSEvent *)e
 {
    NSString *s = e.charactersIgnoringModifiers;
    NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
@@ -217,6 +264,9 @@ static long control(long ch)
    if (!gw || s.length == 0)
       return;
    c = [s characterAtIndex:0];
+   /* a shortcut on a Cyrillic or Greek keyboard, say, is the Latin key's */
+   if (c >= 0x250 && c < 0xF700 && (e.modifierFlags & NSEventModifierFlagCommand) && e.characters.length)
+      c = [e.characters characterAtIndex:0];
    switch (c) {
    case NSCarriageReturnCharacter: case NSEnterCharacter: ch = '\r'; break;
    case NSTabCharacter: case NSBackTabCharacter: ch = '\t'; break;
@@ -226,7 +276,7 @@ static long control(long ch)
    default:
       if ((ks = keysym(c)) != 0)
          break;
-      if (c < 32 || c >= 256 || c == 127)
+      if (c < 32 || c == 127 || (c >= 0xD800 && c < 0xF900))
          return;
       ch = c;
       if (e.modifierFlags & NSEventModifierFlagControl)
@@ -236,11 +286,130 @@ static long control(long ch)
       (int)floor(self.bounds.size.height - p.y), xmods(e.modifierFlags), ms(e));
 }
 
+/* text posts each character of s as a key */
+- (void)text:(NSString *)s
+{
+   NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
+   long mods = key ? xmods(key.modifierFlags & ~(NSEventModifierFlagOption | NSEventModifierFlagCommand)) : 0;
+   unsigned long t = key ? ms(key) : (unsigned long)([NSProcessInfo processInfo].systemUptime * 1000.0);
+   if (!gw)
+      return;
+   for (NSUInteger i = 0; i < s.length; i++) {
+      long c = [s characterAtIndex:i];
+      if (CFStringIsSurrogateHighCharacter((UniChar)c) && i + 1 < s.length
+          && CFStringIsSurrogateLowCharacter([s characterAtIndex:i + 1]))
+         c = (long)CFStringGetLongCharacterForSurrogatePair((UniChar)c, [s characterAtIndex:++i]);
+      if (c == '\n')
+         c = '\r';
+      if ((c < 32 && c != '\r' && c != '\t') || c == 127 || (c >= 0xD800 && c < 0xE000) || (c >= 0xF700 && c < 0xF800))
+         continue;
+      post(gw, PL_KEYCHAR, c, (int)floor(p.x), (int)floor(self.bounds.size.height - p.y), mods, t);
+   }
+}
+
+/* where composed text goes: the text cursor if it shows, else the
+ * window's bottom left */
+- (NSRect)spot
+{
+   if (gw && gw->overlay && gw->overlay.frame.size.width > 0 && gw->overlay.frame.size.height > 0)
+      return gw->overlay.frame;
+   return NSMakeRect(4, 4, 1, 16);
+}
+
+- (void)mark:(NSString *)s
+{
+   marked = s.length ? [s copy] : nil;
+   [CATransaction begin];
+   [CATransaction setDisableActions:YES];
+   if (!marked)
+      preedit.hidden = YES;
+   else {
+      NSRect at = [self spot];
+      NSAttributedString *a = [[NSAttributedString alloc] initWithString:marked attributes:@{
+         NSFontAttributeName: [NSFont systemFontOfSize:fmax(9, fmin(48, at.size.height * 0.8))],
+         NSForegroundColorAttributeName: NSColor.blackColor,
+         NSUnderlineStyleAttributeName: @(NSUnderlineStyleSingle) }];
+      NSSize z = a.size;
+      if (!preedit) {
+         preedit = [CATextLayer layer];
+         preedit.backgroundColor = CGColorGetConstantColor(kCGColorWhite);
+         preedit.zPosition = 1;
+         [self.layer addSublayer:preedit];
+      }
+      preedit.contentsScale = self.layer.contentsScale;
+      preedit.string = a;
+      preedit.frame = CGRectMake(at.origin.x, at.origin.y, ceil(z.width) + 1, ceil(z.height));
+      preedit.hidden = NO;
+   }
+   [CATransaction commit];
+}
+
+/* commit ends composing: the text as it stands is typed */
+- (void)commit
+{
+   NSString *s = marked;
+   if (!s)
+      return;
+   [self mark:nil];
+   [self.inputContext discardMarkedText];
+   [self text:s];
+}
+
+static NSString *plain(id s) { return [s isKindOfClass:[NSAttributedString class]] ? [s string] : s; }
+
+- (void)insertText:(id)s replacementRange:(NSRange)r
+{
+   (void)r;
+   [self mark:nil];
+   [self text:plain(s)];
+}
+
+- (void)setMarkedText:(id)s selectedRange:(NSRange)sel replacementRange:(NSRange)r
+{
+   (void)r;
+   markedsel = sel;
+   [self mark:plain(s)];
+}
+
+- (void)unmarkText { [self commit]; }
+- (BOOL)hasMarkedText { return marked != nil; }
+- (NSRange)markedRange { return marked ? NSMakeRange(0, marked.length) : NSMakeRange(NSNotFound, 0); }
+- (NSRange)selectedRange { return marked ? markedsel : NSMakeRange(NSNotFound, 0); }
+- (NSArray<NSAttributedStringKey> *)validAttributesForMarkedText { return @[]; }
+
+- (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)r actualRange:(NSRangePointer)a
+{
+   (void)r;
+   (void)a;
+   return nil;			/* the program's text is its own */
+}
+
+- (NSUInteger)characterIndexForPoint:(NSPoint)p { (void)p; return NSNotFound; }
+
+- (NSRect)firstRectForCharacterRange:(NSRange)r actualRange:(NSRangePointer)a
+{
+   (void)r;
+   (void)a;
+   return [self.window convertRectToScreen:[self convertRect:[self spot] toView:nil]];
+}
+
+/* a key the input method left alone: Return after a dead key, say */
+- (void)doCommandBySelector:(SEL)sel
+{
+   NSEvent *e = key;
+   (void)sel;
+   key = nil;			/* once, though it be bound to several commands */
+   if (e)
+      [self plainkey:e];
+}
+
 - (void)button:(NSEvent *)e code:(int)b kind:(int)kind
 {
    int x, y;
    if (!gw)
       return;
+   if (kind == PL_PRESS)
+      [self commit];
    [self where:e x:&x y:&y];
    post(gw, kind, b, x, y, xmods(e.modifierFlags), ms(e));
 }
@@ -293,6 +462,12 @@ static long control(long ch)
       state = [self zoomed] ? PL_MAXIMAL : PL_NORMAL;
       post(self, PL_STATE, state, 0, 0, 0, 0);
    }
+}
+
+- (void)windowDidResignKey:(NSNotification *)n
+{
+   (void)n;
+   [view commit];
 }
 
 - (void)windowDidMove:(NSNotification *)n
@@ -754,6 +929,11 @@ int pl_global_mouse(int *x, int *y)
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
  *   close             the window's close box
+ *   text:STRING       text (UTF-8) from macOS's text input
+ *   mark:STRING       text being composed there
+ *
+ * alt+ is &meta even with a character, as on the other servers, though a
+ * typed Option composes.
  */
 static void injectkey(GWin *w, char *name)
 {
@@ -772,8 +952,8 @@ static void injectkey(GWin *w, char *name)
    for (;;) {
       if (!strncmp(name, "shift+", 6)) { shift = 1; m |= X_SHIFT; name += 6; }
       else if (!strncmp(name, "ctrl+", 5)) { ctrl = 1; m |= X_CONTROL; name += 5; }
-      else if (!strncmp(name, "alt+", 4)) { if (meta_is_command != 1) m |= X_MOD1; name += 4; }
-      else if (!strncmp(name, "cmd+", 4)) { if (meta_is_command == 1) m |= X_MOD1; name += 4; }
+      else if (!strncmp(name, "alt+", 4)) { if (metakeys() != META_COMMAND) m |= X_MOD1; name += 4; }
+      else if (!strncmp(name, "cmd+", 4)) { if (metakeys() != META_OPTION) m |= X_MOD1; name += 4; }
       else break;
    }
    if (name[0] && !name[1]) {
@@ -808,16 +988,26 @@ static void inject(GWin *w, const char *script)
    char *s = strdup(script), *save = NULL;
    if (!s)
       return;
-   if (meta_is_command < 0)
-      xmods(0);
    for (char *t = strtok_r(s, " ", &save); t; t = strtok_r(NULL, " ", &save)) {
       int b = 0, x = 0, y = 0;
       if (!strncmp(t, "key:", 4))
          injectkey(w, t + 4);
-      else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3)
+      else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {
+         if (t[0] == 'd')
+            onmain(^{ [w->view commit]; });
          post(w, t[0] == 'd' ? PL_PRESS : PL_RELEASE, b == 1 ? 1 : b == 2 ? 2 : 3, x, y, 0, 0);
+      }
       else if (sscanf(t, "move:%d:%d:%d", &b, &x, &y) == 3)
          post(w, PL_MOTION, b == 0 ? 0 : b == 1 ? 1 : b == 2 ? 2 : 4, x, y, 0, 0);
+      else if (!strncmp(t, "text:", 5) || !strncmp(t, "mark:", 5)) {
+         NSString *u = [NSString stringWithUTF8String:t + 5];
+         onmain(^{
+            if (u && t[0] == 't')
+               [w->view insertText:u replacementRange:NSMakeRange(NSNotFound, 0)];
+            else if (u)
+               [w->view setMarkedText:u selectedRange:NSMakeRange(u.length, 0) replacementRange:NSMakeRange(NSNotFound, 0)];
+         });
+      }
       else if (!strcmp(t, "close"))
          post(w, PL_CLOSE, 0, 0, 0, 0, 0);
    }
@@ -847,6 +1037,9 @@ int pl_main(int (*f)(int, char **), int argc, char **argv)
       static GApp *app;
       [NSApplication sharedApplication];
       [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+      /* a key held down repeats, as in a terminal: the accents' pop-up
+       * replaces a character already typed, which ours has been told of */
+      [[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled": @NO }];
       app = [[GApp alloc] init];
       NSApp.delegate = app;
       [NSApp finishLaunching];

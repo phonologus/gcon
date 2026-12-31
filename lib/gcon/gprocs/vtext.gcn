@@ -53,6 +53,17 @@ $endif
 #  Vtext
 ############################################################################
 
+# gcon: the data is UTF-8, its positions and MaxChars counted in characters
+# as a reader sees them (&graphemes), so none is cut in two. The mask may be
+# a uset.
+procedure _len(s)
+   return with &graphemes do *s
+end
+
+procedure _cut(s, i, j)
+   return with &graphemes do s[i:j]
+end
+
 record Vstd_text(draw_cursor, erase_cursor, draw_data, unblock, block,
    DataPixelSize, MaxPixelSize, NumericData, CursorPos, DataLength,
    OldCursorPos, CursorOn, ta, tb, dx, dy)
@@ -78,7 +89,7 @@ procedure Vtext(params[])
    Vwin_check(self.win, "Vtext()")
    if (\self.MaxChars, not numeric(self.MaxChars) ) then
       Vbomb("invalid size parameter to Vtext()")
-   if type(\self.mask) ~== "cset" then
+   if not (type(\self.mask) == ("cset" | "uset")) & \self.mask then
       Vbomb("invalid mask parameter to Vtext()")
    if type(\self.s) ~== "string" & not numeric(self.s) then
       Vbomb("invalid prompt passed to Vtext()")
@@ -104,8 +115,9 @@ procedure init_Vtext(self)
    /self.MaxChars := 18
    self.s ? if self.s := tab(find("\\=")) then ="\\=" & self.data := tab(0)
    /self.data := ""
-   if *self.data > self.MaxChars then self.data := self.data[1:self.MaxChars]
-   self.T.DataLength := *self.data
+   if _len(self.data) > self.MaxChars then
+      self.data := _cut(self.data, 1, self.MaxChars)
+   self.T.DataLength := _len(self.data)
    self.T.MaxPixelSize := WAttrib(self.win, "fwidth")*self.MaxChars
 #   /self.T.MaxPixelSize := 250
 
@@ -142,7 +154,7 @@ end
 #
 procedure resize_Vtext(s, x, y, w, h)
    s.T.dx := TextWidth (s.win, s.s) + 6
-   s.T.DataLength := *s.data
+   s.T.DataLength := _len(s.data)
    s.T.MaxPixelSize := WAttrib(s.win, "fwidth") * s.MaxChars
    w := s.aw := s.T.dx + s.T.MaxPixelSize + 4
    h := s.ah := WAttrib(s.win, "fheight") + 6
@@ -249,18 +261,18 @@ procedure draw_data_Vtext(self)
    erase_cursor_Vtext(self)
    GotoXY(self.win, self.ax+self.T.dx, self.ay+self.T.dy)
    if self.T.ta <= self.T.tb then {
-      writes(self.win, self.data[1:self.T.ta])
+      writes(self.win, _cut(self.data, 1, self.T.ta))
       WAttrib(self.win, "reverse=on")
-      writes(self.win, self.data[self.T.ta:self.T.tb])
+      writes(self.win, _cut(self.data, self.T.ta, self.T.tb))
       WAttrib(self.win, "reverse=off")
-      writes(self.win, self.data[self.T.tb:0])
+      writes(self.win, _cut(self.data, self.T.tb, 0))
    }
    else {
-      writes(self.win, self.data[1:self.T.tb])
+      writes(self.win, _cut(self.data, 1, self.T.tb))
       WAttrib(self.win, "reverse=on")
-      writes(self.win, self.data[self.T.tb:self.T.ta])
+      writes(self.win, _cut(self.data, self.T.tb, self.T.ta))
       WAttrib(self.win, "reverse=off")
-      writes(self.win, self.data[self.T.ta:0])
+      writes(self.win, _cut(self.data, self.T.ta, 0))
    }
    EraseArea(self.win, self.ax+self.T.dx+self.T.DataPixelSize, self.ay+2,
               self.aw-(self.T.dx +self.T.DataPixelSize+1), self.ah-4)
@@ -278,7 +290,7 @@ procedure event_Vtext(self, e, x, y)
 
    if \self.callback.locked then fail
    /x := &x; /y := &y
-   self.T.DataLength := *self.data
+   self.T.DataLength := _len(self.data)
    if e === (&lpress|&mpress|&rpress) then {
       WAttrib(self.win, "pointer=xterm")
       otb := self.T.ta := self.T.tb := self.T.CursorPos :=
@@ -345,7 +357,7 @@ end
 procedure delete_line_Vtext(self)
 
    self.data := ""
-   self.T.DataLength := *self.data
+   self.T.DataLength := _len(self.data)
    self.T.DataPixelSize := 0
    self.T.ta := self.T.tb := self.T.CursorPos := 1
    return
@@ -361,7 +373,7 @@ procedure get_pos_Vtext(self, x)
    i := j := 0
    while i < x do {
       j := i
-      i +:= TextWidth(self.win, self.data[c])
+      i +:= TextWidth(self.win, _cut(self.data, c, c + 1))
       if (c +:= 1) > self.T.DataLength then break
    }
    if x <= ((i + j) / 2) then
@@ -378,7 +390,7 @@ procedure get_pixel_pos_Vtext(self, CursorPos)
    local sum, i
 
    sum := 1
-   every i := 1 to CursorPos-1 do sum +:= TextWidth(self.win, self.data[i])
+   every i := 1 to CursorPos-1 do sum +:= TextWidth(self.win, _cut(self.data, i, i + 1))
    return sum
 end
 
@@ -387,41 +399,40 @@ end
 #  insertion will go over bounds.
 #
 procedure insert_char_Vtext(self, c)
+   local i, j, left, right, n
 
-   if *c > 1 then
+   if _len(c) > 1 then
       fail				# this isn't a character
 
-   if TextWidth(self.win, c) == 0 then
-      fail				# not displayable
+   i := self.T.ta; j := self.T.tb
+   if i > j then i :=: j
+   left := _cut(self.data, 1, i)
+   right := _cut(self.data, j, 0)
+   n := _len(left || c)
 
-   if (self.T.DataLength - abs(self.T.ta-self.T.tb) + 1) > self.MaxChars |
+   if n > _len(left) & TextWidth(self.win, c) == 0 then
+      fail				# not displayable, nor a mark on the last
+
+   if _len(left || c || right) > self.MaxChars |
       not (c ? any(self.mask)) then fail
 
-   if self.T.ta ~= self.T.tb then
-      change_data_Vtext(self, c)
-   else
-      self.data := self.data[1:self.T.CursorPos] || c ||
-                   self.data[self.T.CursorPos:0]
-   self.T.DataLength := *self.data
+   self.data := left || c || right
+   self.T.DataLength := _len(self.data)
    self.T.DataPixelSize := TextWidth(self.win, self.data)
-   self.T.CursorPos +:= 1
+   self.T.ta := self.T.tb := self.T.CursorPos := n + 1
    return
 end
 
 #
-#  Replace a character at current position.
+#  Delete the text blocked out.
 #
-procedure change_data_Vtext(self, c)
-   if self.T.tb < self.T.ta then {
-      self.data := self.data[1:self.T.tb] || (\c | "") ||
-                   self.data[self.T.ta:0]
-      self.T.ta := self.T.CursorPos := self.T.tb
-      }
-   else {
-      self.data := self.data[1:self.T.ta] || (\c | "") ||
-                   self.data[self.T.tb:0]
-      self.T.tb := self.T.CursorPos := self.T.ta
-      }
+procedure change_data_Vtext(self)
+   local i, j
+
+   i := self.T.ta; j := self.T.tb
+   if i > j then i :=: j
+   self.data := _cut(self.data, 1, i) || _cut(self.data, j, 0)
+   self.T.ta := self.T.tb := self.T.CursorPos := i
 end
 
 #
@@ -435,8 +446,8 @@ procedure delete_left_Vtext(self)
       }
    else
       if self.T.CursorPos > 1 then {
-         self.data := self.data[1:self.T.CursorPos-1] ||
-                      self.data[self.T.CursorPos:0]
+         self.data := _cut(self.data, 1, self.T.CursorPos-1) ||
+                      _cut(self.data, self.T.CursorPos, 0)
          self.T.DataPixelSize := TextWidth(self.win, self.data)
          self.T.CursorPos -:= 1
          return
@@ -454,8 +465,9 @@ procedure couplerset_Vtext(self, caller, value)
 
    data := string(\value) | ""
    self.data := data
-   if *self.data > self.MaxChars then self.data := self.data[1:self.MaxChars]
-   self.T.DataLength := *self.data
+   if _len(self.data) > self.MaxChars then
+      self.data := _cut(self.data, 1, self.MaxChars)
+   self.T.DataLength := _len(self.data)
    self.T.DataPixelSize := TextWidth(self.win, self.data)
 
 ## initialize with cursor at end

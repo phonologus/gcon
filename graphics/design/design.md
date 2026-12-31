@@ -555,8 +555,8 @@ Gcon program could not draw `ŝ`. Decided:
   not UTF-8 is U+FFFD, as `uord` reads it: no guess at Latin-1.
 - **A key's event is a character**, its string UTF-8.
 - **On the Mac, Option composes** (Option-e, e gives `é`), as a Mac's
-  user expects: Sean, unsure, but "not to break macOS expectations". How
-  `&meta` fares is to be settled at step 3; `ICONSDL_META=command` exists.
+  user expects: Sean, unsure, but "not to break macOS expectations". So
+  `&meta` is Command there (step 3, below).
 - **X11 stays Xlib alone**: X's 16-bit core fonts, whatever they hold, no
   Xft. That server is there to match Arizona's.
 - No Arabic or Indic shaping off macOS: it needs HarfBuzz or its like.
@@ -569,7 +569,8 @@ The order:
    below. Headless still to do: all of misc-fixed's characters
    (`deps/fixed` keeps 192 of each).
 3. Typing on Cocoa through macOS's text input (`NSTextInputClient`; decided
-   2026-12-15 for mstools); the vidgets' text field, which cuts by bytes.
+   2026-12-15 for mstools); the vidgets' text field, which cut by bytes.
+   **Built 2026-12-31**, below.
 4. X11's fonts, and typing on the other servers.
 
 **Step 1.** `gp_text` for `TEXT` and `WIDTH`; CoreText does the rest,
@@ -634,3 +635,31 @@ brings). The headless server still needs only a C compiler, and Cocoa has
 CoreText, which does all this and shapes. **SDL on macOS stays on stb**
 (Sean asked): that server is built only when named, and would need
 Homebrew's FreeType and a search by PostScript name (`index` -1).
+
+**Step 3: typing on Cocoa (2026-12-31).** The view is an
+`NSTextInputClient`: a key that may give text goes to macOS's text input,
+which answers with characters, with text still being composed, or with a
+command, when the key is reported as before. Control characters, arrows and
+the like, and keys with Control or Command, never go there.
+
+- **`&meta`.** Option cannot both compose and be `&meta`, and a composed
+  character must not carry it (vidgets' text field ignores meta keys). So
+  `&meta` is Command, the Mac's own key for vib's meta-s; and still Option
+  where nothing is composed: arrows, Return, the mouse.
+  `ICONSDL_META=option` is the old way, `command` Command alone. Command
+  used to report the bare letter.
+- **Composed text** is drawn by the server over the text cursor where one
+  shows, else at the window's bottom left, since a program that draws its
+  own cursor (vidgets, zone) tells the server nothing of it. A click, a
+  Command key or losing the focus ends it, typing what stands.
+- **A held key repeats**: the Mac's pop-up of accents is off, since it
+  replaces a character the program has already been given.
+- **An Icon 9.5 program** gets no event for a character beyond Latin-1
+  (it got the low byte).
+- **`vtext.gcn`** counts its data by `&graphemes` (positions, `MaxChars`,
+  backspace, clicks), joins a combining mark to the letter before it, and
+  takes a uset as its mask. The IPL's own, `lib/ipl`, is as it was.
+- Tests: `vm/tests/typing.gcn` (the text input's methods called by
+  `text:` and `mark:` in `ICONSDL_TEST_EVENTS`), `vm/tests/textfield.gcn`.
+  Checked once by hand with real key events on the U.S. layout (dead keys,
+  Option-s, shortcuts); not yet with an input method.

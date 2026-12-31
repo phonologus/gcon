@@ -1,0 +1,11 @@
+# Typing through macOS's text input (cocoa.sh, with ICONSDL_TEST_EVENTS):
+# each event, with the modifier keys held.
+procedure main()
+   w := open("typing", "g", "size=200,60", "cursor=on") | stop("no window")
+   while e := Event(w) do {
+      if &meta then writes("meta ")
+      if &shift then writes("shift ")
+      write(if type(e) == "string" then uimage(e) else image(e))
+      if e === "q" then break
+   }
+end

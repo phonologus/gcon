@@ -7,7 +7,8 @@
 # of slanted lines and curves to differ from
 # Arizona Icon's X11 reference, and text (tests/ref/tolerance-cocoa);
 # graphics.sh's output is the SDL server's (the same fonts, through
-# CoreText).
+# CoreText); then typing.gcn, characters composed by macOS's text input
+# (typing.script: the server's method called, no keyboard layout needed).
 #
 #   tests/cocoa.sh
 #
@@ -31,5 +32,15 @@ sh "$here/tests/graphics.sh" || fail=1
 sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
+
+# typing: characters from macOS's text input, composed text (none of it an
+# event until it is done; a click ends it), and &meta
+gcon=${GCON:-$src/bin/gcon}
+vm=${GCONVM:-$src/libexec/gcon-vm}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+${CC:-cc} -std=c11 -O1 -o "$tmp/timeout" "$here/tests/timeout.c" && "$gcon" build -o "$tmp/typing" "$here/tests/typing.gcn" || exit 2
+ICONSDL_TEST_EVENTS=$(cat "$here/tests/typing.script") "$tmp/timeout" 30 "$vm" "$tmp/typing" >"$tmp/out" 2>&1 || echo "exit status $?" >>"$tmp/out"
+if diff "$here/tests/typing.std" "$tmp/out"; then echo "typing: pass"; else echo "typing: FAIL"; fail=1; fi
 [ $fail = 0 ] && echo "cocoa: pass" || echo "cocoa: FAIL"
 exit $fail

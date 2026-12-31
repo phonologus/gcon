@@ -1,0 +1,36 @@
+# The vidgets' text field (lib/gcon/gprocs/vtext.gcn) by characters: typed,
+# taken back, crossed and blocked out whole. utext.sh runs it on a hidden
+# canvas.
+link vidgets, vtext, viface
+$include "keysyms.gcn"
+
+procedure main()
+   local w, root, v
+   w := open("textfield", "g", "canvas=hidden", "size=300,60", "font=fixed") | stop("no window")
+   root := Vroot_frame(w)
+   v := Vtext(root, 5, 5, w, "", , 1, 6)
+   VResize(root)
+   try(v, "typed", "a", "é", "b")
+   try(v, "backspace", "a", "é", "\b", "b")
+   try(v, "left and insert", "a", "é", Key_Left, "x")
+   try(v, "a mark", "a", "x", $"\[302]", "b")
+   try(v, "a mark and backspace", "a", "x", $"\[302]", "\b")
+   try(v, "a mark mid-word", "x", "b", Key_Left, $"\[302]", "a")
+   try ! ([v, "six at most"] ||| list(7, "é"))
+   couplerset_Vtext(v, , "aéb")
+   block_Vtext(v)
+   event_Vtext(v, "é")
+   write("blocked out: ", uimage(v.data))
+   v.mask := &letters
+   try(v, "letters alone", "a", "é", "b", "1")
+   v.mask := $'a..zé'
+   try(v, "a uset", "a", "é", "B", "b")
+end
+
+# try(v, what, k1, k2, ...): the data once the keys are typed.
+procedure try(v, what, keys[])
+   couplerset_Vtext(v, , "")
+   every event_Vtext(v, !keys)
+   write(what, ": ", uimage(v.data), " at ", v.T.CursorPos)
+   return
+end

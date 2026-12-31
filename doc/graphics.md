@@ -42,8 +42,8 @@ Whichever server draws:
   left to right (Hebrew comes out backwards) and unshaped (Arabic and
   the Indic scripts do not join); they draw no colour emoji, and the
   font's box for what no font gives. The X11 and headless servers draw
-  only Latin-1's characters yet, and `?` for the rest. No server yet
-  delivers a typed key beyond Latin-1.
+  only Latin-1's characters yet, and `?` for the rest. Only the Cocoa
+  server delivers typed keys beyond Latin-1 yet.
 - **The preprocessor defines `_GCON_GRAPHICS`, not `_X_WINDOW_SYSTEM`**,
   and `&features` says `Gcon graphics`, so programs that test for X take
   their portable path. Keys are still reported as X keysyms: Gcon's
@@ -91,9 +91,16 @@ to differ from Arizona Icon's X11 pictures, and nothing else.
 - **Fonts** are the same as the SDL server's on macOS, through CoreText:
   `mono` is Menlo, `sans` Helvetica, `serif` Times and `typewriter`
   Courier, and a font name that isn't found fails, as under X.
-- **Keys and the menu:** Option is `&meta` (`ICONSDL_META=command` makes
-  it Command); Command-Q is the same as closing the window.
-  `ICONSDL_SCALE` overrides the display's scale.
+- **Keys and the menu:** typing is the Mac's own: Option composes
+  (Option-e, e is `é`; Option-s is `ß`), and dead keys, input methods and
+  the emoji palette give their characters, each a key's event. Text still
+  being composed shows at the text cursor, or at the window's bottom left
+  where none shows, and is no event until it is done.
+  **`&meta` is Command** (Command-s is meta-s); Option is too, but only
+  where a key gives no character (an arrow, Return) and with the mouse.
+  `ICONSDL_META=option` makes it Option alone, with every key, composing
+  nothing; `ICONSDL_META=command` makes it Command alone. Command-Q is the
+  same as closing the window. `ICONSDL_SCALE` overrides the display's scale.
 
 ## The X11 display server
 
