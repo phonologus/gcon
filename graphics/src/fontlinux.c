@@ -6,19 +6,15 @@
  * other name must be one of the matched font's family names or its full
  * name, or a family and a style ("Unifont Regular"), ignoring case:
  * fontconfig always returns something, where X
- * fails a request for a font it doesn't have. Only outline fonts (TrueType
- * and OpenType) are used: stb_truetype draws outlines only.
+ * fails a request for a font it doesn't have. Only outline fonts are
+ * used.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fontconfig/fontconfig.h>
-#include "sdlgfx.h"
+#include "../raster/rface.h"
 
-int font_lookup(const char *family, int bold, int italic,
-   char *path, int pathlen, char *psname, int pslen, char *name, int namelen);
-int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
-   char *path, int pathlen, char *psname, int pslen);
 
 /* MONOSTANDIN names the monospaced families that stand in for a
  * monospace alias that finds a proportional font: the system defines
@@ -69,15 +65,34 @@ static int named(FcPattern *m, const char *object, const char *want)
    return 0;
 }
 
+/* fileof gives a font's file, and which font in it; 0 if it has none */
+static int fileof(FcPattern *m, fontfile *ff)
+{
+   FcChar8 *s;
+   if (FcPatternGetString(m, FC_FILE, 0, &s) != FcResultMatch || strlen((char *)s) >= sizeof ff->path)
+      return 0;
+   strcpy(ff->path, (char *)s);
+   ff->ps[0] = ff->vars[0] = ff->name[0] = '\0';
+   if (FcPatternGetString(m, FC_POSTSCRIPT_NAME, 0, &s) == FcResultMatch && strlen((char *)s) < sizeof ff->ps)
+      strcpy(ff->ps, (char *)s);
+   if (FcPatternGetInteger(m, FC_INDEX, 0, &ff->index) != FcResultMatch)
+      ff->index = 0;
+   if (((unsigned)ff->index >> 16) >= 0x8000)	/* a variable font as such, no instance of it */
+      ff->index &= 0xFFFF;
+#ifdef FC_FONT_VARIATIONS
+   if (FcPatternGetString(m, FC_FONT_VARIATIONS, 0, &s) == FcResultMatch && strlen((char *)s) < sizeof ff->vars)
+      strcpy(ff->vars, (char *)s);
+#endif
+   return 1;
+}
+
 /* lookup finds family (with style, if not NULL: then bold and italic
  * are the style's) */
-static int lookup(const char *family, const char *style, int bold, int italic,
-   char *path, int pathlen, char *psname, int pslen, char *name, int namelen)
+static int lookup(const char *family, const char *style, int bold, int italic, fontfile *ff)
 {
    const char *g = style ? NULL : generic(family);
    FcPattern *p, *m;
    FcResult res;
-   FcChar8 *file, *ps;
    int ok = 0;
 
    if (!FcInit())
@@ -112,29 +127,20 @@ static int lookup(const char *family, const char *style, int bold, int italic,
       int sp;
       if (FcPatternGetInteger(m, FC_SPACING, 0, &sp) != FcResultMatch || sp < FC_DUAL) {
          FcPatternDestroy(m);
-         return lookup(MONOSTANDIN, NULL, bold, italic, path, pathlen,
-            psname, pslen, name, namelen);
+         return lookup(MONOSTANDIN, NULL, bold, italic, ff);
       }
    }
    if ((style ? named(m, FC_FAMILY, family) && named(m, FC_STYLE, style)
               : g || named(m, FC_FAMILY, family) || named(m, FC_FULLNAME, family))
-       && FcPatternGetString(m, FC_FILE, 0, &file) == FcResultMatch
-       && strlen((char *)file) < (size_t)pathlen) {
-      strcpy(path, (char *)file);
-      if (FcPatternGetString(m, FC_POSTSCRIPT_NAME, 0, &ps) == FcResultMatch
-          && strlen((char *)ps) < (size_t)pslen)
-         strcpy(psname, (char *)ps);
-      else
-         psname[0] = '\0';
+       && fileof(m, ff)) {
       /* its name: fontconfig's family and style ("Unifont Regular"),
        * which font_lookup finds again */
       FcChar8 *fam, *sty;
-      name[0] = '\0';
       if (FcPatternGetString(m, FC_FAMILY, 0, &fam) == FcResultMatch) {
          if (FcPatternGetString(m, FC_STYLE, 0, &sty) == FcResultMatch)
-            snprintf(name, (size_t)namelen, "%s %s", (char *)fam, (char *)sty);
+            snprintf(ff->name, sizeof ff->name, "%s %s", (char *)fam, (char *)sty);
          else
-            snprintf(name, (size_t)namelen, "%s", (char *)fam);
+            snprintf(ff->name, sizeof ff->name, "%s", (char *)fam);
       }
       ok = 1;
    }
@@ -147,21 +153,20 @@ static int lookup(const char *family, const char *style, int bold, int italic,
  * Regular", "DejaVu Sans Mono Bold"), whose full name fontconfig may
  * not have (Debian's Unifont's is "Unifont"); a classic family the
  * system lacks (Helvetica) by its portable stand-in (sans). */
-int font_lookup(const char *family, int bold, int italic,
-   char *path, int pathlen, char *psname, int pslen, char *name, int namelen)
+int font_lookup(const char *family, int bold, int italic, fontfile *ff)
 {
    char buf[256];
    const char *c;
-   if (lookup(family, NULL, bold, italic, path, pathlen, psname, pslen, name, namelen))
+   if (lookup(family, NULL, bold, italic, ff))
       return 1;
    if ((c = classic(family)) != NULL)
-      return lookup(c, NULL, bold, italic, path, pathlen, psname, pslen, name, namelen);
+      return lookup(c, NULL, bold, italic, ff);
    if (generic(family) || strlen(family) >= sizeof buf)
       return 0;
    strcpy(buf, family);
    for (char *sp = strrchr(buf, ' '); sp; sp = strrchr(buf, ' ')) {
       *sp = '\0';			/* buf the family, the rest the style */
-      if (buf[0] && lookup(buf, family + (sp - buf) + 1, bold, italic, path, pathlen, psname, pslen, name, namelen))
+      if (buf[0] && lookup(buf, family + (sp - buf) + 1, bold, italic, ff))
          return 1;
    }
    return 0;
@@ -170,12 +175,12 @@ int font_lookup(const char *family, int bold, int italic,
 /* font_fallback: fontconfig's fonts in order of nearness to family (and
  * language, by its configuration), the nth of those that have c. The
  * order is asked for once for each family and style. */
-int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
-   char *path, int pathlen, char *psname, int pslen)
+int font_fallback(const char *family, int bold, int italic, unsigned c, int nth, fontfile *ff)
 {
    static struct sorted {
       char *family;
       int bold, italic;
+      FcPattern *p;
       FcFontSet *set;
       struct sorted *next;
    } *all;
@@ -208,27 +213,24 @@ int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
       strcpy(s->family, family);
       s->bold = bold;
       s->italic = italic;
+      s->p = p;
       s->set = FcFontSort(NULL, p, FcFalse, NULL, &res);
       s->next = all;
       all = s;
-      FcPatternDestroy(p);
    }
    for (int i = 0; s->set && i < s->set->nfont; i++) {
       FcPattern *m = s->set->fonts[i];
       FcCharSet *cs;
       FcBool outline;
-      FcChar8 *file, *ps;
+      int ok;
       if (FcPatternGetCharSet(m, FC_CHARSET, 0, &cs) != FcResultMatch || !FcCharSetHasChar(cs, c)
-          || FcPatternGetBool(m, FC_OUTLINE, 0, &outline) != FcResultMatch || !outline
-          || FcPatternGetString(m, FC_FILE, 0, &file) != FcResultMatch || strlen((char *)file) >= (size_t)pathlen)
+          || FcPatternGetBool(m, FC_OUTLINE, 0, &outline) != FcResultMatch || !outline || nth-- > 0)
          continue;
-      if (nth-- > 0)
-         continue;
-      strcpy(path, (char *)file);
-      psname[0] = '\0';
-      if (FcPatternGetString(m, FC_POSTSCRIPT_NAME, 0, &ps) == FcResultMatch && strlen((char *)ps) < (size_t)pslen)
-         strcpy(psname, (char *)ps);
-      return 1;
+      if (!(m = FcFontRenderPrepare(NULL, s->p, m)))	/* a variable font, at the weight wanted */
+         return 0;
+      ok = fileof(m, ff);
+      FcPatternDestroy(m);
+      return ok;
    }
    return 0;
 }

@@ -27,7 +27,7 @@ display, gcon-vm tries the X11 server, if built.
 	SDL (only with --withSDL; needs the system's SDL3): portable and
 	HiDPI, drawn by gicon's own rasterizer, antialiased, as the
 	headless server is; fonts through CoreText or fontconfig, their
-	outlines drawn by stb_truetype.
+	outlines drawn by FreeType (on macOS by stb_truetype).
 
 Whichever server draws, the preprocessor defines _GCON_GRAPHICS, not
 _X_WINDOW_SYSTEM, and &features includes "gicon graphics", so programs

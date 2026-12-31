@@ -64,7 +64,7 @@ You need a C compiler. For graphics, `./build.sh` builds the platform's
 own display servers: on macOS the Cocoa one, which needs nothing more;
 elsewhere the Wayland and X11 ones, where their libraries are installed
 (on Debian and Ubuntu, `libwayland-dev wayland-protocols
-libxkbcommon-dev libfontconfig-dev` for Wayland, and `libx11-dev` for
+libxkbcommon-dev libfontconfig-dev libfreetype-dev` for Wayland, and `libx11-dev` for
 X11; `libX11-devel` on Fedora). gcon-vm uses Wayland's where there is a
 compositor, else X11's. Without either, everything but windowing works:
 programs can still draw non-interactively on hidden canvases.

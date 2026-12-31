@@ -10,4 +10,5 @@ make
 pkgconf
 SDL3-devel
 fontconfig-devel
+freetype-devel
 libdecor

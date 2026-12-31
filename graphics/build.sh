@@ -2,15 +2,15 @@
 # Build gcon-graphics, the SDL server: src/main.c (the protocol reader)
 # over src/plat.c's SDL3 windows and events, with gcon's own rasterizer
 # and fonts (raster/: rcanvas.c, raster.c, rfont.c, outline fonts by
-# stb_truetype from ../deps/stb, X's misc-fixed from ../deps/fixed, both
+# FreeType, on macOS stb_truetype from ../deps/stb, X's misc-fixed from ../deps/fixed, both
 # checked against ../deps/deps.lock) and the platform's font lookup
 # (src/fontmac.c, CoreText; src/fontlinux.c, fontconfig). Needs a C
-# compiler and the system's SDL3 (and fontconfig, but on macOS), found
+# compiler and the system's SDL3 (and fontconfig and FreeType, but on macOS), found
 # by pkg-config. Never uses the network. The binary is left in
 # bin/gcon-graphics. $CC and $CFLAGS are passed on.
 #
 #   build.sh          build
-#   build.sh -check   only say whether SDL3 (and fontconfig) are found
+#   build.sh -check   only say whether SDL3 (and fontconfig and FreeType) are found
 set -eu
 cd "$(dirname "$0")"
 CC=${CC:-cc}
@@ -20,7 +20,7 @@ mac=
 netlibs=	# Haiku's sockets are libnetwork's
 case "$(uname -s)" in Haiku*) netlibs=-lnetwork ;; esac
 want="sdl3"
-[ -z "$mac" ] && want="sdl3 fontconfig"
+[ -z "$mac" ] && want="sdl3 fontconfig freetype2"
 found() { command -v pkg-config >/dev/null 2>&1 && pkg-config --exists $want 2>/dev/null; }
 if [ "${1:-}" = -check ]; then
 	found
@@ -37,10 +37,10 @@ grep -v '^#' "$deps/deps.lock" | awk 'index($1, "fixed/") == 1 || $1 == "stb/stb
 	done
 sh raster/bdf2c.sh "$deps"/fixed/*.bdf >"$tmp/fixedfonts.inc"
 if [ -n "$mac" ]; then
-	fontsrc=src/fontmac.c
+	fontsrc="src/fontmac.c raster/rfacestb.c"
 	fontlibs="-framework CoreText -framework CoreFoundation -framework AppKit" # AppKit: plat.c's NSBeep
 else
-	fontsrc=src/fontlinux.c
+	fontsrc="src/fontlinux.c raster/rfaceft.c"
 	fontlibs=
 fi
 mkdir -p bin

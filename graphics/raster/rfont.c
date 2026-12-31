@@ -3,8 +3,8 @@
  * fonts (deps/fixed, compiled in by bdf2c.sh as fixedfonts.inc) and,
  * where the server can find the platform's fonts (RFONT_LOOKUP: its
  * font_lookup, CoreText or fontconfig, ../src/fontmac.c, fontlinux.c),
- * TrueType and CFF outline fonts, rasterized by stb_truetype (deps/stb,
- * public domain). Text is UTF-8; no hinting, no OpenType layout, but
+ * outline fonts, read and rasterized by rface.h's (stb_truetype on macOS,
+ * FreeType elsewhere). Text is UTF-8; no hinting, no OpenType layout, but
  * kerning (the kern table, and GPOS pairs), so no shaping of Arabic or
  * Indic scripts, and text goes left to right whatever its script. MIT
  * licence, see ../LICENSE.md.
@@ -42,27 +42,10 @@
 #include "fixedfonts.inc"
 
 #ifdef RFONT_LOOKUP
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-function"
-#pragma GCC diagnostic ignored "-Wunused-parameter"
-#pragma GCC diagnostic ignored "-Wsign-compare"
-#pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
-#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
-#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
-#define STBTT_STATIC
-#define STB_TRUETYPE_IMPLEMENTATION
-#include "stb_truetype.h"
-#pragma GCC diagnostic pop
-
 #include "compose.h"
+#include "rface.h"
 #include "../../vm/src/wcwidth.h"
 
-int font_lookup(const char *family, int bold, int italic, char *path, int pathlen, char *psname, int pslen,
-   char *name, int namelen);
-/* the platform's nth choice (from 0) of an outline font for a character
- * that family lacks; 0 if it has no more */
-int font_fallback(const char *family, int bold, int italic, unsigned c, int nth, char *path, int pathlen,
-   char *psname, int pslen);
 #endif
 
 #ifdef RFONT_LOOKUP
@@ -73,14 +56,6 @@ typedef struct Glyph {
    int w, h, x0, y0;		/* its box, device pixels from the pen at the baseline */
    struct Glyph *next;
 } Glyph;
-
-/* a font file's face; a font's first is its own, the rest fallbacks */
-typedef struct {
-   const unsigned char *data;	/* the file's bytes, and where in them it is */
-   int offset;
-   stbtt_fontinfo info;
-   float scale;			/* font units to logical pixels */
-} Face;
 
 /* where a character is found */
 typedef struct Char {
@@ -97,7 +72,10 @@ typedef struct {
    const BdfFont *bdf;		/* a bitmap font; else an outline one */
    int ascent, descent, maxw;
 #ifdef RFONT_LOOKUP
-   Face *faces;
+   struct {
+      Face *f;
+      float scale;		/* font units to logical pixels */
+   } *faces;			/* its own, then the fallbacks met */
    int nfaces;
    int size, bold, italic;
    char *family;		/* as asked for, for font_fallback */
@@ -179,157 +157,22 @@ static const BdfFont *bdfnearest(int bold, int italic, int size)
 /* ---------- outline fonts ---------- */
 
 #ifdef RFONT_LOOKUP
-/* the font files read, kept: a font is opened at many sizes */
-typedef struct File {
-   char *path;
-   unsigned char *data;
-   struct File *next;
-} File;
-
-static File *files;
-
-static unsigned char *readfile(const char *path)
+/* addface adds a font file's face to f's: its number, or -1. One f has
+ * already is not added twice. */
+static int addface(Font *f, const fontfile *ff)
 {
-   for (File *f = files; f; f = f->next)
-      if (!strcmp(f->path, path))
-         return f->data;
-   FILE *fp = fopen(path, "rb");
-   if (!fp)
-      return NULL;
-   unsigned char *b = NULL;
-   size_t n = 0, cap = 0, k;
-   for (;;) {
-      if (n == cap) {
-         unsigned char *nb = realloc(b, cap = cap ? 2 * cap : 1 << 20);
-         if (!nb) {
-            free(b);
-            fclose(fp);
-            return NULL;
-         }
-         b = nb;
-      }
-      if ((k = fread(b + n, 1, cap - n, fp)) == 0)
-         break;
-      n += k;
-   }
-   fclose(fp);
-   File *f = malloc(sizeof *f);
-   if (!f) {
-      free(b);
-      return NULL;
-   }
-   size_t pn = strlen(path) + 1;
-   if (!(f->path = malloc(pn))) { /* strdup is not strict C */
-      free(f);
-      free(b);
-      return NULL;
-   }
-   memcpy(f->path, path, pn);
-   f->data = b;
-   f->next = files;
-   files = f;
-   return b;
-}
-
-/* whether the face's PostScript name (name ID 6) is ps */
-static int psnamed(const stbtt_fontinfo *info, const char *ps)
-{
-   int len;
-   const char *s = stbtt_GetFontNameString(info, &len, STBTT_PLATFORM_ID_MICROSOFT,
-      STBTT_MS_EID_UNICODE_BMP, STBTT_MS_LANG_ENGLISH, 6);
-   if (s) {			/* UTF-16BE */
-      size_t n = strlen(ps);
-      if ((size_t)len != 2 * n)
-         return 0;
-      for (size_t i = 0; i < n; i++)
-         if (s[2 * i] != 0 || s[2 * i + 1] != ps[i])
-            return 0;
-      return 1;
-   }
-   s = stbtt_GetFontNameString(info, &len, STBTT_PLATFORM_ID_MAC, STBTT_MAC_EID_ROMAN,
-      STBTT_MAC_LANG_ENGLISH, 6);
-   return s && (size_t)len == strlen(ps) && !memcmp(s, ps, (size_t)len);
-}
-
-/* nameid: the face's name id as UTF-8 into buf (Microsoft's UTF-16BE
- * names, else the Mac's Roman ones as they are); 0 if it has none */
-static int nameid(const stbtt_fontinfo *info, int id, char *buf, size_t n)
-{
-   int len;
-   size_t k = 0;
-   const char *s = stbtt_GetFontNameString(info, &len, STBTT_PLATFORM_ID_MICROSOFT,
-      STBTT_MS_EID_UNICODE_BMP, STBTT_MS_LANG_ENGLISH, id);
-   if (s) {
-      for (int i = 0; i + 1 < len; i += 2) {
-         unsigned c = (unsigned char)s[i] << 8 | (unsigned char)s[i + 1];
-         if (c < 0x80 && k + 1 < n)
-            buf[k++] = (char)c;
-         else if (c < 0x800 && k + 2 < n) {
-            buf[k++] = (char)(0xC0 | c >> 6);
-            buf[k++] = (char)(0x80 | (c & 0x3F));
-         } else if (c >= 0x800 && k + 3 < n) {
-            buf[k++] = (char)(0xE0 | c >> 12);
-            buf[k++] = (char)(0x80 | (c >> 6 & 0x3F));
-            buf[k++] = (char)(0x80 | (c & 0x3F));
-         }
-      }
-   } else if ((s = stbtt_GetFontNameString(info, &len, STBTT_PLATFORM_ID_MAC, STBTT_MAC_EID_ROMAN,
-                  STBTT_MAC_LANG_ENGLISH, id)) != NULL)
-      for (int i = 0; i < len && k + 1 < n; i++)
-         buf[k++] = s[i];
-   buf[k] = '\0';
-   return k > 0;
-}
-
-/* the font's name: its full name (name ID 4, which the platforms'
- * lookups find again), else its family and style, and the size */
-static void fontname(Font *f, int size)
-{
-   char fam[128], sty[64];
-   if (nameid(&f->faces[0].info, 4, fam, sizeof fam))
-      sty[0] = '\0';
-   else {
-      if (!nameid(&f->faces[0].info, 1, fam, sizeof fam))
-         strcpy(fam, "?");
-      if (!nameid(&f->faces[0].info, 2, sty, sizeof sty))
-         sty[0] = '\0';
-   }
-   snprintf(f->name, sizeof f->name, "%s%s%s,%d", fam, sty[0] ? " " : "", sty, size);
-}
-
-/* loadface adds the face ps of the file at path to f's: its number, or -1.
- * One f has already is not loaded twice. */
-static int loadface(Font *f, const char *path, const char *ps)
-{
-   unsigned char *data = readfile(path);
-   stbtt_fontinfo info;
-   int n, off = -1;
-   Face *faces;
-   if (!data)
+   Face *face = face_open(ff, f->nfaces > 0);
+   void *p;
+   if (!face)
       return -1;
-   n = stbtt_GetNumberOfFonts(data);
-   if (n < 1)
-      n = 1;
-   for (int i = 0; i < n && off < 0; i++) {
-      int o = stbtt_GetFontOffsetForIndex(data, i);
-      if (o >= 0 && stbtt_InitFont(&info, data, o) && psnamed(&info, ps))
-         off = o;
-   }
-   if (off < 0) {		/* the first face, then */
-      off = stbtt_GetFontOffsetForIndex(data, 0);
-      if (off < 0 || !stbtt_InitFont(&info, data, off))
-         return -1;
-   }
-   if (f->nfaces > 0 && (stbtt__find_table(data, (stbtt_uint32)off, "sbix")
-          || stbtt__find_table(data, (stbtt_uint32)off, "CBDT")))
-      return -1;		/* a fallback of bitmaps in colour: its outlines are dummies */
    for (int i = 0; i < f->nfaces; i++)
-      if (f->faces[i].data == data && f->faces[i].offset == off)
+      if (f->faces[i].f == face)
          return i;
-   if (!(faces = realloc(f->faces, (size_t)(f->nfaces + 1) * sizeof *faces)))
+   if (!(p = realloc(f->faces, (size_t)(f->nfaces + 1) * sizeof *f->faces)))
       return -1;
-   f->faces = faces;
-   faces[f->nfaces] = (Face){ data, off, info, stbtt_ScaleForMappingEmToPixels(&info, (float)f->size) };
+   f->faces = p;
+   f->faces[f->nfaces].f = face;
+   f->faces[f->nfaces].scale = (float)(f->size / face_em(face));
    return f->nfaces++;
 }
 
@@ -355,11 +198,11 @@ static int combining(unsigned c)
 }
 
 /* gidof: the glyph face i has for c, or 0; an empty one is none (a font of
- * bitmaps or colour layers, which stb cannot draw) */
+ * colour layers, which are not drawn) */
 static int gidof(Font *f, int i, unsigned c)
 {
-   int g = stbtt_FindGlyphIndex(&f->faces[i].info, (int)c);
-   return g && i > 0 && !blank(c) && stbtt_IsGlyphEmpty(&f->faces[i].info, g) ? 0 : g;
+   int g = face_glyph(f->faces[i].f, c), b[4];
+   return g && i > 0 && !blank(c) && !face_box(f->faces[i].f, g, b) ? 0 : g;
 }
 
 /* find gives where c is: f's own face, else a fallback if wanted. What is
@@ -371,15 +214,15 @@ static const Char *find(Font *f, unsigned c, int fallback)
    for (p = *h; p; p = p->next)
       if (p->c == c)
          return p->face > 0 && !fallback ? &none : p;
-   int face = 0, gid = gidof(f, 0, c), adv, lsb;
+   int face = 0, gid = gidof(f, 0, c);
    if (!gid && c >= 0x80 && !blank(c)) {
-      char path[4096], ps[256];
+      fontfile ff;
       if (!fallback)
          return &none;		/* not kept: it may be asked for with one */
       for (int nth = 0; !gid && nth < 16; nth++) {
-         if (!font_fallback(f->family, f->bold, f->italic, c, nth, path, sizeof path, ps, sizeof ps))
+         if (!font_fallback(f->family, f->bold, f->italic, c, nth, &ff))
             break;
-         if ((face = loadface(f, path, ps)) >= 0)
+         if ((face = addface(f, &ff)) >= 0)
             gid = gidof(f, face, c);
       }
       if (!gid)
@@ -387,8 +230,7 @@ static const Char *find(Font *f, unsigned c, int fallback)
    }
    if (!(p = malloc(sizeof *p)))
       return &none;
-   stbtt_GetGlyphHMetrics(&f->faces[face].info, gid, &adv, &lsb);
-   *p = (Char){ c, face, gid, adv * f->faces[face].scale, *h };
+   *p = (Char){ c, face, gid, face_advance(f->faces[face].f, gid) * f->faces[face].scale, *h };
    return *h = p;
 }
 
@@ -454,11 +296,11 @@ static void extend(Line *l, double y0, double y1)
 /* inkbox: a glyph's ink, logical pixels, y up; 0 if it has none */
 static int inkbox(Font *f, const Char *c, double b[4])
 {
-   int x0, y0, x1, y1;
-   double s = f->faces[c->face].scale;
-   if (!stbtt_GetGlyphBox(&f->faces[c->face].info, c->gid, &x0, &y0, &x1, &y1) || x0 >= x1 || y0 >= y1)
+   int u[4];
+   if (!face_box(f->faces[c->face].f, c->gid, u))
       return 0;
-   b[0] = x0 * s; b[1] = y0 * s; b[2] = x1 * s; b[3] = y1 * s;
+   for (int i = 0; i < 4; i++)
+      b[i] = u[i] * (double)f->faces[c->face].scale;
    return 1;
 }
 
@@ -496,7 +338,7 @@ static void letter(Line *l, const Char *c, unsigned ch)
 {
    double start = l->pen;
    if (l->base >= 0 && l->g[l->base].face == c->face)
-      start += stbtt_GetGlyphKernAdvance(&l->f->faces[c->face].info, l->g[l->base].gid, c->gid)
+      start += face_kern(l->f->faces[c->face].f, l->g[l->base].gid, c->gid)
          * l->f->faces[c->face].scale;
    if (!add(l, c, start, 0))
       return;
@@ -588,7 +430,7 @@ static void layout(Font *f, const char *s, int n, Line *l)
       put1(l, rune(s, n, &i));
 }
 
-static Font *outlinefont(const char *path, const char *ps, const char *family, int bold, int italic, int size)
+static Font *outlinefont(const fontfile *ff, const char *family, int bold, int italic, int size)
 {
    Font *f;
    double b[4];
@@ -599,27 +441,29 @@ static Font *outlinefont(const char *path, const char *ps, const char *family, i
    f->italic = italic;
    if ((f->family = malloc(strlen(family) + 1)) != NULL)
       strcpy(f->family, family);
-   if (!f->family || loadface(f, path, ps) < 0) {
+   if (!f->family || addface(f, ff) < 0) {
       free(f->family);
       free(f);
       return NULL;
    }
-   int asc, desc, gap;
-   stbtt_GetFontVMetrics(&f->faces[0].info, &asc, &desc, &gap);
+   int asc, desc;
+   face_heights(f->faces[0].f, &asc, &desc);
    f->ascent = (int)ceil(asc * f->faces[0].scale);
    f->descent = (int)ceil(-desc * f->faces[0].scale);
    for (unsigned c = 32; c < 256; c++) {
-      int adv, lsb;
       if (c >= 127 && c < 160)
          continue;
-      stbtt_GetGlyphHMetrics(&f->faces[0].info, stbtt_FindGlyphIndex(&f->faces[0].info, (int)c), &adv, &lsb);
+      int adv = face_advance(f->faces[0].f, face_glyph(f->faces[0].f, c));
       if ((int)lroundf(adv * f->faces[0].scale) > f->maxw)
          f->maxw = (int)lroundf(adv * f->faces[0].scale);
    }
    if (f->maxw == 0)
       f->maxw = f->size;
    f->xheight = inkbox(f, find(f, 'x', 0), b) ? (float)b[3] : 0.5f * f->size;
-   fontname(f, f->size);
+   char name[200];		/* the lookup's, which it finds again, or the font's own */
+   if (!ff->name[0])
+      face_name(f->faces[0].f, name, sizeof name);
+   snprintf(f->name, sizeof f->name, "%s,%d", ff->name[0] ? ff->name : name, f->size);
    return f;
 }
 #endif
@@ -634,14 +478,10 @@ void *ft_open(const char *family, int bold, int italic, int size)
    if (b)
       return bitmapfont(b);
 #ifdef RFONT_LOOKUP
-   char path[4096], ps[256];
-   char name[200];
-   if (!font_lookup(family, bold, italic, path, sizeof path, ps, sizeof ps, name, sizeof name))
+   fontfile ff;
+   if (!font_lookup(family, bold, italic, &ff))
       return NULL;
-   Font *f = outlinefont(path, ps, family, bold, italic, size);
-   if (f && name[0])		/* the lookup's name for it, which it finds again */
-      snprintf(f->name, sizeof f->name, "%s,%d", name, size > 0 ? size : 14);
-   return f;
+   return outlinefont(&ff, family, bold, italic, size);
 #else
    if (!strcmp(family, "fixed"))
       return bitmapfont(bdfnamed("6x13"));
@@ -728,8 +568,6 @@ void rf_ink(void *fp, const char *s, int n, int *left, int *right, int *up, int 
 static Glyph *glyph(Font *f, int face, int gid, int s)
 {
    Glyph **h = &f->glyphs[(unsigned)(gid * 7 + face * 31 + s) % HASH], *g;
-   int x0, y0, x1, y1;
-   float sc = f->faces[face].scale * s;
    for (g = *h; g; g = g->next)
       if (g->gid == gid && g->face == face && g->s == s)
          return g;
@@ -740,14 +578,7 @@ static Glyph *glyph(Font *f, int face, int gid, int s)
    g->s = s;
    g->next = *h;
    *h = g;
-   stbtt_GetGlyphBitmapBox(&f->faces[face].info, gid, sc, sc, &x0, &y0, &x1, &y1);
-   if (x1 > x0 && y1 > y0 && (g->bm = malloc((size_t)(x1 - x0) * (y1 - y0))) != NULL) {
-      g->w = x1 - x0;
-      g->h = y1 - y0;
-      g->x0 = x0;
-      g->y0 = y0;
-      stbtt_MakeGlyphBitmap(&f->faces[face].info, g->bm, g->w, g->h, g->w, sc, sc, gid);
-   }
+   g->bm = face_render(f->faces[face].f, gid, (float)(f->size * s), &g->w, &g->h, &g->x0, &g->y0);
    return g;
 }
 #endif

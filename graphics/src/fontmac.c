@@ -8,12 +8,8 @@
  */
 #include <string.h>
 #include <CoreText/CoreText.h>
-#include "sdlgfx.h"
+#include "../raster/rface.h"
 
-int font_lookup(const char *family, int bold, int italic,
-   char *path, int pathlen, char *psname, int pslen, char *found, int foundlen);
-int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
-   char *path, int pathlen, char *psname, int pslen);
 
 static const char *generic(const char *f)
 {
@@ -29,19 +25,27 @@ static int same(CFStringRef a, CFStringRef b)
    return a && b && CFStringCompare(a, b, kCFCompareCaseInsensitive) == kCFCompareEqualTo;
 }
 
-int font_lookup(const char *family, int bold, int italic,
-   char *path, int pathlen, char *psname, int pslen, char *found, int foundlen)
+/* where a font's file is, and its PostScript name; 0 if it has no file */
+static int fileof(CTFontRef f, fontfile *ff)
+{
+   CFURLRef url = CTFontCopyAttribute(f, kCTFontURLAttribute);
+   CFStringRef ps = CTFontCopyPostScriptName(f);
+   int ok = url && ps && CFURLGetFileSystemRepresentation(url, true, (UInt8 *)ff->path, sizeof ff->path)
+      && CFStringGetCString(ps, ff->ps, sizeof ff->ps, kCFStringEncodingUTF8);
+   ff->index = -1;		/* by its PostScript name */
+   ff->vars[0] = ff->name[0] = '\0';	/* rfont names it from the font's full name */
+   if (url) CFRelease(url);
+   if (ps) CFRelease(ps);
+   return ok;
+}
+
+int font_lookup(const char *family, int bold, int italic, fontfile *ff)
 {
    const char *g = generic(family);
    CFStringRef name, want, fam, full;
    CTFontRef f, t;
-   CFURLRef url;
-   CFStringRef ps;
    CTFontSymbolicTraits traits = 0;
    int ok = 0;
-
-   (void)foundlen;
-   found[0] = '\0';		/* rfont names it from the font's full name */
 
    name = CFStringCreateWithCString(NULL, g ? g : family, kCFStringEncodingUTF8);
    f = CTFontCreateWithName(name, 12.0, NULL);
@@ -68,35 +72,15 @@ int font_lookup(const char *family, int bold, int italic,
       t = CTFontCreateCopyWithSymbolicTraits(f, 0.0, NULL, traits, traits);
       if (t) { CFRelease(f); f = t; }
    }
-   url = CTFontCopyAttribute(f, kCTFontURLAttribute);
-   ps = CTFontCopyPostScriptName(f);
-   if (url && ps
-       && CFURLGetFileSystemRepresentation(url, true, (UInt8 *)path, pathlen)
-       && CFStringGetCString(ps, psname, pslen, kCFStringEncodingUTF8))
-      ok = 1;
-   if (url) CFRelease(url);
-   if (ps) CFRelease(ps);
+   ok = fileof(f, ff);
    CFRelease(f);
-   return ok;
-}
-
-/* where a font's file is, and its PostScript name; 0 if it has no file */
-static int fileof(CTFontRef f, char *path, int pathlen, char *psname, int pslen)
-{
-   CFURLRef url = CTFontCopyAttribute(f, kCTFontURLAttribute);
-   CFStringRef ps = CTFontCopyPostScriptName(f);
-   int ok = url && ps && CFURLGetFileSystemRepresentation(url, true, (UInt8 *)path, pathlen)
-      && CFStringGetCString(ps, psname, pslen, kCFStringEncodingUTF8);
-   if (url) CFRelease(url);
-   if (ps) CFRelease(ps);
    return ok;
 }
 
 /* font_fallback: CoreText's choice for c; then, since that may be a font
  * stb_truetype cannot read (Apple's own formats, or colour bitmaps), some
  * that cover much. rfont.c passes over one that lacks c. */
-int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
-   char *path, int pathlen, char *psname, int pslen)
+int font_fallback(const char *family, int bold, int italic, unsigned c, int nth, fontfile *ff)
 {
    static const char *const wide[] = {
       "Hiragino Sans", "Songti SC", "Apple SD Gothic Neo", "Arial Unicode MS", "STIX Two Text", "STIX Two Math", "Apple Symbols"
@@ -134,9 +118,9 @@ int font_fallback(const char *family, int bold, int italic, unsigned c, int nth,
          CFRelease(s);
       }
    }
-   ok = fileof(f, path, pathlen, psname, pslen);
+   ok = fileof(f, ff);
    CFRelease(f);
    if (!ok && nth <= (int)(sizeof wide / sizeof wide[0]))	/* on to the next */
-      return font_fallback(family, bold, italic, c, nth + 1, path, pathlen, psname, pslen);
+      return font_fallback(family, bold, italic, c, nth + 1, ff);
    return ok;
 }

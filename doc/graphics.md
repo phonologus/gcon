@@ -40,8 +40,7 @@ Whichever server draws:
   in its own direction. The Wayland and SDL servers draw what the
   system's fonts hold, combining marks put in their places, but always
   left to right (Hebrew comes out backwards) and unshaped (Arabic and
-  the Indic scripts do not join); they cannot read fonts with CFF2
-  outlines (the variable Noto CJK fonts) or colour emoji, and draw the
+  the Indic scripts do not join); they draw no colour emoji, and the
   font's box for what no font gives. The X11 and headless servers draw
   only Latin-1's characters yet, and `?` for the rest. No server yet
   delivers a typed key beyond Latin-1.
@@ -120,8 +119,8 @@ through XWayland, and macOS through XQuartz.
 drawing of its own, only buffers a client fills, so it draws with
 Gcon's own rasterizer, as [the SDL server](#the-sdl-display-server)
 does: the same pictures, antialiased (`antialias`), at the display's
-scale. It needs libwayland-client, xkbcommon and wayland-cursor, and
-uses libdecor where it was found when built.
+scale. It needs libwayland-client, xkbcommon, wayland-cursor,
+fontconfig and FreeType, and uses libdecor where it was found when built.
 
 - **`WAYLAND_DISPLAY`** names the compositor, as for any Wayland
   client. Without one it reports no display, and gcon-vm tries the X11
@@ -129,8 +128,8 @@ uses libdecor where it was found when built.
 - **Title bars** are the compositor's where it draws them (KDE, sway),
   else libdecor's (GNOME's compositor draws none); `GCONLIBDECOR=off`
   leaves them to the compositor alone.
-- **Fonts** are fontconfig's, their outlines drawn by stb_truetype, as
-  the SDL server's are off macOS: `sans` is the system's sans-serif
+- **Fonts** are fontconfig's, their outlines read and drawn by FreeType,
+  as the SDL server's are off macOS, variable fonts at the weight asked for: `sans` is the system's sans-serif
   (DejaVu Sans, say), `serif` and `mono` likewise (`mono` a monospaced
   family, Noto Sans Mono, say, where the system's monospace is not, as
   on Haiku). Any other font is
@@ -162,7 +161,7 @@ uses libdecor where it was found when built.
 `./build.sh` alone: its windows are Haiku's own), opens its windows
 with the system's SDL3, and draws with Gcon's own rasterizer and fonts,
 as the headless server does: it needs SDL3's development files (and
-fontconfig's off macOS), and nothing else. It is not an X11 client. It
+fontconfig's and FreeType's off macOS), and nothing else. It is not an X11 client. It
 began as the backend of [icon-sdl](https://github.com/phonologus/icon-sdl),
 a fork of Icon 9.5 whose iconx drew with SDL3 and Blend2D.
 
@@ -172,8 +171,8 @@ a fork of Icon 9.5 whose iconx drew with SDL3 and Blend2D.
   drawops follow X's rules: Arizona Icon's X11 pictures but for a few
   pixels at the edges of circles and arcs.
 - **Fonts are the system's own,** found through CoreText on macOS and
-  fontconfig elsewhere (Linux, Haiku), their TrueType and CFF outlines drawn by
-  stb_truetype, kerned. The portable families map to them: on macOS,
+  fontconfig elsewhere (Linux, Haiku), their outlines drawn by
+  FreeType (on macOS by stb_truetype), kerned. The portable families map to them: on macOS,
   `mono` is Menlo, `sans` Helvetica, `serif` Times and `typewriter`
   Courier. Metrics are close to X's but not identical. A font name that
   isn't found fails, as under X, but for the classic families, as the

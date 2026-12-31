@@ -609,10 +609,28 @@ Gcon and Latin-1 under Icon 9.5.
 
 Not done, by choice: shaping and right to left (needs HarfBuzz or its
 like). Found on Haiku: its Noto CJK is a variable font with CFF2 outlines,
-which stb_truetype does not read, so its Japanese is boxes; Fedora ships the
-same kind. FreeType reads them, and is there wherever fontconfig is.
-**For Sean:** FreeType off macOS in stb's place, our own reader of CFF2, or
-neither.
+which stb_truetype does not read, so its Japanese was boxes; hence FreeType,
+next.
 
 Checked: macOS (SDL), Debian (Wayland under Weston, X11), Haiku (SDL, on
 screen).
+
+**FreeType off macOS (Sean, 2026-12-31: "a pretty ubiquitous library").**
+`raster/rface.h` is what `rfont.c` asks of an outline font (a glyph for a
+character, its advance, box, kerning and picture), and the platform's
+lookup, which now names a font by `fontfile`: its file, its number in it
+and a variable font's axes, not a PostScript name alone. Behind it:
+
+- `rfaceft.c`, the system's FreeType, for the Wayland server and SDL off
+  macOS: CFF2, variable fonts at the weight fontconfig gives (Noto CJK's
+  default is Thin), Type 1. No hinting, so the measures are as they were
+  (`graphics-fontconfig.std` holds). Kerning is still stb_truetype's code:
+  FreeType reads the `kern` table, and many fonts have only GPOS.
+- `rfacestb.c`, stb_truetype as before, for SDL on macOS.
+
+It costs a user nothing at run time, fontconfig being built on it, and one
+package to build (`libfreetype-dev`, which Debian's `libfontconfig-dev`
+brings). The headless server still needs only a C compiler, and Cocoa has
+CoreText, which does all this and shapes. **SDL on macOS stays on stb**
+(Sean asked): that server is built only when named, and would need
+Homebrew's FreeType and a search by PostScript name (`index` -1).

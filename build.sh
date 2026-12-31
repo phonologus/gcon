@@ -46,7 +46,7 @@
 #   --withX11    Xlib (graphics/x11/): X's own drawing, Arizona Icon's pixels
 #                (on macOS, under XQuartz)
 #   --withSDL    the system's SDL3, with gcon's own rasterizer and fonts
-#                (graphics/; needs SDL3, and fontconfig off macOS): portable;
+#                (graphics/; needs SDL3, and fontconfig and FreeType off macOS): portable;
 #                built only when named
 #
 # Builds never use the network. $CC and $CFLAGS are passed on.
@@ -104,7 +104,7 @@ for s in $servers; do
 	case $s in
 	sdl)
 		if ! sh graphics/build.sh -check; then
-			echo "build.sh: --withSDL: no SDL3 (or, but on macOS, fontconfig) found by pkg-config" >&2
+			echo "build.sh: --withSDL: no SDL3 (or, but on macOS, fontconfig or freetype2) found by pkg-config" >&2
 			exit 1
 		fi
 		sh graphics/build.sh >/dev/null || {

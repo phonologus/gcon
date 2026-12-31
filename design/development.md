@@ -137,11 +137,11 @@ Every suite runs on Linux as on macOS (checked on Debian 13, arm64,
 GCC 14). The packages, on Debian: `build-essential pkg-config
 libx11-dev libxpm-dev xvfb xfonts-base xfonts-75dpi xfonts-100dpi
 xfonts-scalable`, and for the SDL server `libsdl3-dev
-libfontconfig-dev fonts-dejavu-core`. Without `DISPLAY` the graphics
+libfontconfig-dev libfreetype-dev fonts-dejavu-core`. Without `DISPLAY` the graphics
 tests use the headless server, as gcon-vm does, and `window.sh` says
 it has nothing to check; `x11.sh` and `arizona.sh` start their own
 Xvfb. The Wayland server needs `libwayland-dev wayland-protocols
-libxkbcommon-dev libfontconfig-dev` (and `libdecor-0-dev` for title
+libxkbcommon-dev libfontconfig-dev libfreetype-dev` (and `libdecor-0-dev` for title
 bars on GNOME); `vm/tests/wayland.sh` starts its own headless Weston
 (`weston`, and `libdecor-0-plugin-1-cairo` for libdecor's windows).
 Things Linux showed that macOS does not:

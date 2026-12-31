@@ -325,7 +325,7 @@ static const HelpPage helppages[] = {
 	 "\tSDL (only with --withSDL; needs the system's SDL3): portable and\n"
 	 "\tHiDPI, drawn by Gcon's own rasterizer, antialiased, as the\n"
 	 "\theadless server is; fonts through CoreText or fontconfig, their\n"
-	 "\toutlines drawn by stb_truetype.\n"
+	 "\toutlines drawn by FreeType (on macOS by stb_truetype).\n"
 	 "\n"
 	 "Whichever server draws, the preprocessor defines _GCON_GRAPHICS, not\n"
 	 "_X_WINDOW_SYSTEM, and &features includes \"Gcon graphics\", so programs\n"
