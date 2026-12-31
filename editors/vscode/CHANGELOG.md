@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0
+
+The language server warns of a field name that no record has in any
+procedure, called yet or not, by the records of the file's directory and
+of what it links. With Gcon v0.17.0, whose windows draw and take any
+character of Unicode.
+
 ## 0.16.0
 
 The grammar accepts `end` after an expression on its line, as Gcon

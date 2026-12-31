@@ -5347,3 +5347,8 @@ classes these"). Documentation: `doc/icon95.md`, "Where the book and
 icont differ", `gcon help icon95`, `doc/checking.md`, the README,
 `design/syntax.md`, the reference's `+:` and `-:` entries, and vet's
 help (both builds).
+
+**Released (Sean, 2026-12-31): v0.17.0,** a minor version: text in
+windows is UTF-8 in a Gcon program, and `&meta` is Command under the
+Cocoa server (`graphics/design/design.md`, "text in windows is
+Unicode"); the language server checks field names in every procedure.
