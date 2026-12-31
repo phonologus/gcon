@@ -876,6 +876,9 @@ static void setcursor(Win *w)
    wl_display_flush(dpy);
 }
 
+/* keys always repeat here */
+void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
+
 void pl_cursor(void *win, int cursor)
 {
    Win *w = win;

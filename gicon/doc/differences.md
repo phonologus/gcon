@@ -18,6 +18,8 @@ see:
 - **More image formats:** PNG, JPEG, BMP and QOI as well as GIF.
 - **Antialiasing**, gicon's `antialias` attribute, on by default except
   in the X11 server.
+- **Held letters** offer their accents on macOS, as in other Mac programs;
+  `WAttrib("keyrepeat=on")` has them repeat instead.
 - **Not supported:** the colour forms `rgb:r/g/b` and `RGBi:...`.
 
 ## Running

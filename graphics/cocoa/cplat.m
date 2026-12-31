@@ -109,6 +109,7 @@ static void onmain(void (^b)(void))
    CALayer *overlay;
    void *cv;			/* the canvas last shown */
    int scale, shown, state, closing;
+   int keyrepeat;		/* a held letter repeats: no accents' pop-up */
    double last;			/* when last presented (reader, ms) */
    int inflight;		/* a present not yet on the layer (atomic) */
 }
@@ -125,6 +126,8 @@ static void onmain(void (^b)(void))
    NSString *marked;		/* the text being composed, or nil */
    NSRange markedsel;
    NSEvent *key;		/* the key now being interpreted */
+   NSString *last;		/* the text last typed, while nothing has come after, or nil */
+   NSUInteger typed;		/* where it ends, counting all typed */
    CATextLayer *preedit;	/* what shows the marked text */
 }
 - (void)commit;
@@ -247,6 +250,12 @@ static int special(NSEvent *e)
       [self plainkey:e];
       return;
    }
+   if (e.isARepeat && !marked && gw->keyrepeat) {
+      key = e;
+      [self text:e.characters];
+      key = nil;
+      return;
+   }
    key = e;
    [self interpretKeyEvents:@[e]];	/* calls insertText, setMarkedText or doCommandBySelector */
    key = nil;
@@ -261,6 +270,7 @@ static int special(NSEvent *e)
    NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
    long ch = -1, ks = 0;
    unichar c;
+   last = nil;
    if (!gw || s.length == 0)
       return;
    c = [s characterAtIndex:0];
@@ -294,6 +304,8 @@ static int special(NSEvent *e)
    unsigned long t = key ? ms(key) : (unsigned long)([NSProcessInfo processInfo].systemUptime * 1000.0);
    if (!gw)
       return;
+   last = [s copy];
+   typed += s.length;
    for (NSUInteger i = 0; i < s.length; i++) {
       long c = [s characterAtIndex:i];
       if (CFStringIsSurrogateHighCharacter((UniChar)c) && i + 1 < s.length
@@ -357,10 +369,28 @@ static int special(NSEvent *e)
 
 static NSString *plain(id s) { return [s isKindOfClass:[NSAttributedString class]] ? [s string] : s; }
 
+/* the text a range names, if it is the end of what was last typed: all
+ * of the program's text the server knows */
+- (NSString *)ending:(NSRange)r
+{
+   if (!last || r.location == NSNotFound || r.length == 0 || r.length > last.length || NSMaxRange(r) != typed)
+      return nil;
+   return [last substringFromIndex:last.length - r.length];
+}
+
+/* A range to replace is the letter whose accents were offered: the program
+ * has had it as a key, so it is taken back by a backspace, a character each. */
 - (void)insertText:(id)s replacementRange:(NSRange)r
 {
-   (void)r;
+   NSString *old = marked ? nil : [self ending:r];
    [self mark:nil];
+   if (old && gw) {
+      NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
+      for (NSUInteger i = 0; i < old.length; i = NSMaxRange([old rangeOfComposedCharacterSequenceAtIndex:i]))
+         post(gw, PL_KEYCHAR, '\b', (int)floor(p.x), (int)floor(self.bounds.size.height - p.y), 0,
+            (unsigned long)([NSProcessInfo processInfo].systemUptime * 1000.0));
+      typed -= old.length;
+   }
    [self text:plain(s)];
 }
 
@@ -373,15 +403,16 @@ static NSString *plain(id s) { return [s isKindOfClass:[NSAttributedString class
 
 - (void)unmarkText { [self commit]; }
 - (BOOL)hasMarkedText { return marked != nil; }
-- (NSRange)markedRange { return marked ? NSMakeRange(0, marked.length) : NSMakeRange(NSNotFound, 0); }
-- (NSRange)selectedRange { return marked ? markedsel : NSMakeRange(NSNotFound, 0); }
+- (NSRange)markedRange { return marked ? NSMakeRange(typed, marked.length) : NSMakeRange(NSNotFound, 0); }
+- (NSRange)selectedRange { return marked ? NSMakeRange(typed + markedsel.location, markedsel.length) : NSMakeRange(typed, 0); }
 - (NSArray<NSAttributedStringKey> *)validAttributesForMarkedText { return @[]; }
 
 - (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)r actualRange:(NSRangePointer)a
 {
-   (void)r;
-   (void)a;
-   return nil;			/* the program's text is its own */
+   NSString *s = [self ending:r];
+   if (s && a)
+      *a = r;
+   return s ? [[NSAttributedString alloc] initWithString:s] : nil;	/* the rest is the program's own */
 }
 
 - (NSUInteger)characterIndexForPoint:(NSPoint)p { (void)p; return NSNotFound; }
@@ -408,8 +439,10 @@ static NSString *plain(id s) { return [s isKindOfClass:[NSAttributedString class
    int x, y;
    if (!gw)
       return;
-   if (kind == PL_PRESS)
+   if (kind == PL_PRESS) {
       [self commit];
+      last = nil;
+   }
    [self where:e x:&x y:&y];
    post(gw, kind, b, x, y, xmods(e.modifierFlags), ms(e));
 }
@@ -790,6 +823,12 @@ void pl_resizable(void *win, int on)
    });
 }
 
+void pl_keyrepeat(void *win, int on)
+{
+   GWin *w = (__bridge GWin *)win;
+   onmain(^{ w->keyrepeat = on; });
+}
+
 void pl_raise(void *win)
 {
    GWin *w = (__bridge GWin *)win;
@@ -931,6 +970,7 @@ int pl_global_mouse(int *x, int *y)
  *   close             the window's close box
  *   text:STRING       text (UTF-8) from macOS's text input
  *   mark:STRING       text being composed there
+ *   pick:STRING       an accent picked for the last letter typed
  *
  * alt+ is &meta even with a character, as on the other servers, though a
  * typed Option composes.
@@ -999,11 +1039,13 @@ static void inject(GWin *w, const char *script)
       }
       else if (sscanf(t, "move:%d:%d:%d", &b, &x, &y) == 3)
          post(w, PL_MOTION, b == 0 ? 0 : b == 1 ? 1 : b == 2 ? 2 : 4, x, y, 0, 0);
-      else if (!strncmp(t, "text:", 5) || !strncmp(t, "mark:", 5)) {
+      else if (!strncmp(t, "text:", 5) || !strncmp(t, "mark:", 5) || !strncmp(t, "pick:", 5)) {
          NSString *u = [NSString stringWithUTF8String:t + 5];
          onmain(^{
             if (u && t[0] == 't')
                [w->view insertText:u replacementRange:NSMakeRange(NSNotFound, 0)];
+            else if (u && t[0] == 'p')
+               [w->view insertText:u replacementRange:NSMakeRange(w->view.selectedRange.location - 1, 1)];
             else if (u)
                [w->view setMarkedText:u selectedRange:NSMakeRange(u.length, 0) replacementRange:NSMakeRange(NSNotFound, 0)];
          });
@@ -1037,9 +1079,6 @@ int pl_main(int (*f)(int, char **), int argc, char **argv)
       static GApp *app;
       [NSApplication sharedApplication];
       [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-      /* a key held down repeats, as in a terminal: the accents' pop-up
-       * replaces a character already typed, which ours has been told of */
-      [[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled": @NO }];
       app = [[GApp alloc] init];
       NSApp.delegate = app;
       [NSApp finishLaunching];

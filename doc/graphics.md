@@ -96,6 +96,10 @@ to differ from Arizona Icon's X11 pictures, and nothing else.
   the emoji palette give their characters, each a key's event. Text still
   being composed shows at the text cursor, or at the window's bottom left
   where none shows, and is no event until it is done.
+  Holding a letter offers its accents, the one picked arriving as a
+  backspace and the character; a program whose letters are commands sets
+  `keyrepeat=on` to have them repeat instead
+  ([keyrepeat](ref/graphics.md#keyrepeat)).
   **`&meta` is Command** (Command-s is meta-s); Option is too, but only
   where a key gives no character (an arrow, Return) and with the mouse.
   `ICONSDL_META=option` makes it Option alone, with every key, composing

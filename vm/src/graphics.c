@@ -1219,6 +1219,7 @@ static void putpixels(WBinding *w, int x, int y, int wd, int ht, const unsigned 
 static unsigned *getpixels(WBinding *w, int x, int y, int wd, int ht);
 static bool loadimage(WBinding *w, const char *name, int p, unsigned **px, unsigned char **op, int *iw, int *ih);
 static void sendicon(WState *ws);
+static void sendkeyrepeat(WState *ws);
 static void opened(File *f);
 
 static void do_resize(WState *ws, int w, int h, unsigned bg) {
@@ -1566,6 +1567,8 @@ static int wmap(WBinding *w) {
 		ws->initop = NULL;
 	}
 	sendicon(ws);
+	if (ws->keyrepeat)
+		sendkeyrepeat(ws);
 	return Succeeded;
 }
 
@@ -1745,6 +1748,17 @@ static int allowresize(WBinding *w, bool on) {
 	return Succeeded;
 }
 
+/* sendkeyrepeat tells the window its keyrepeat attribute: Gcon's own, for
+ * where a letter held down offers its accents instead of repeating (macOS) */
+static void sendkeyrepeat(WState *ws) {
+	if (!ws->win)
+		return;
+	gp_begin(P_KEYREPEAT);
+	gp_u32(ws->id);
+	gp_u8(ws->keyrepeat);
+	gp_end();
+}
+
 static int getpos(WBinding *w) {
 	WState *ws = w->window;
 	/* a hidden canvas: the position it was given, if any */
@@ -1803,6 +1817,8 @@ static int setcanvas(WBinding *w, const char *s) {
 		nwins++;
 		ws->bits |= 256;
 		sendicon(ws);
+		if (ws->keyrepeat)
+			sendkeyrepeat(ws);
 	} else {
 		gp_begin(P_STATE);
 		gp_u32(ws->id);
@@ -2086,7 +2102,7 @@ enum {
 	A_COLUMNS, A_CURSOR, A_DEPTH, A_DESCENT, A_DISPLAY, A_DISPLAYHEIGHT,
 	A_DISPLAYWIDTH, A_DRAWOP, A_DX, A_DY, A_ECHO, A_FG, A_FHEIGHT, A_FILLSTYLE,
 	A_FONT, A_FWIDTH, A_GAMMA, A_GEOMETRY, A_HEIGHT, A_ICONIC, A_ICONIMAGE,
-	A_ICONLABEL, A_ICONPOS, A_IMAGE, A_LABEL, A_LEADING, A_LINES, A_LINESTYLE,
+	A_ICONLABEL, A_ICONPOS, A_IMAGE, A_KEYREPEAT, A_LABEL, A_LEADING, A_LINES, A_LINESTYLE,
 	A_LINEWIDTH, A_PATTERN, A_POINTER, A_POINTERCOL, A_POINTERROW, A_POINTERX,
 	A_POINTERY, A_POS, A_POSX, A_POSY, A_RESIZE, A_REVERSE, A_ROW, A_ROWS, A_SIZE,
 	A_VISUAL, A_WIDTH, A_WINDOWLABEL, A_X, A_Y,
@@ -2102,6 +2118,7 @@ static const StrInt attribs[] = {
 	{"font", A_FONT}, {"fwidth", A_FWIDTH}, {"gamma", A_GAMMA}, {"geometry", A_GEOMETRY},
 	{"height", A_HEIGHT}, {"iconic", A_ICONIC}, {"iconimage", A_ICONIMAGE},
 	{"iconlabel", A_ICONLABEL}, {"iconpos", A_ICONPOS}, {"image", A_IMAGE},
+	{"keyrepeat", A_KEYREPEAT},
 	{"label", A_LABEL}, {"leading", A_LEADING}, {"lines", A_LINES},
 	{"linestyle", A_LINESTYLE}, {"linewidth", A_LINEWIDTH}, {"pattern", A_PATTERN},
 	{"pointer", A_POINTER}, {"pointercol", A_POINTERCOL}, {"pointerrow", A_POINTERROW},
@@ -2173,6 +2190,14 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 			if (strcmp(val, "on") && strcmp(val, "off"))
 				return Failed;
 			allowresize(w, ATOBOOL(val));
+			break;
+		case A_KEYREPEAT:
+			if (strcmp(val, "on") && strcmp(val, "off"))
+				return Failed;
+			if (ws->keyrepeat != ATOBOOL(val)) {
+				ws->keyrepeat = ATOBOOL(val);
+				sendkeyrepeat(ws);
+			}
 			break;
 		case A_ROW:
 			if (!cint(val, &tmp))
@@ -2476,6 +2501,7 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 		STR(abuf);
 		break;
 	case A_RESIZE: STR(ISRESIZABLE(w) ? "on" : "off"); break;
+	case A_KEYREPEAT: STR(ws->keyrepeat ? "on" : "off"); break;
 	case A_DISPLAYHEIGHT:
 	case A_DISPLAYWIDTH: {
 		int dw, dh;

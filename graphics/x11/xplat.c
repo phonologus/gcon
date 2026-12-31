@@ -397,6 +397,9 @@ void pl_resizable(void *win, int on)
 void pl_raise(void *win) { if (win) { XRaiseWindow(xdpy, ((Win *)win)->w); XFlush(xdpy); } }
 void pl_lower(void *win) { if (win) { XLowerWindow(xdpy, ((Win *)win)->w); XFlush(xdpy); } }
 
+/* keys always repeat here */
+void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
+
 void pl_cursor(void *win, int cursor)
 {
    static const struct { int plc; unsigned shape; } map[] = {

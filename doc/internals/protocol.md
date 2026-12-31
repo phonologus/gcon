@@ -11,7 +11,7 @@ Another display server can take gcon-graphics's place: it speaks this
 protocol on the socket it is given, and `GCONGRAPHICS` names it (`gcon
 help environment`).
 
-Version 9. Everything here is implemented unless marked *(later)*.
+Version 10. Everything here is implemented unless marked *(later)*.
 
 ## Transport and framing
 
@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 9 (version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 10 (version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -240,6 +240,11 @@ encodes and decodes them (GIF, PNG, JPEG, BMP and QOI), with `READ` and
 `WRITE` for the pixels. A server only draws. Numbers 36 and 37 are
 reserved: version 2's `ENCODE` and `DECODE`, by which the server
 encoded and decoded the formats other than GIF.
+
+`KEYREPEAT` (41): `u32 id, u8 on`. on 1: a letter held down in the window
+repeats; 0, as it opens: where the system offers a held letter's accents
+instead (macOS), it may, the one picked sent as a backspace and the
+character. Servers elsewhere ignore it.
 
 `ICON` (38): `u32 canvas, i32 w, i32 h, u32 px[w*h]`, 0xAARRGGBB. Makes
 the image the canvas's window's icon (on macOS, the application's Dock

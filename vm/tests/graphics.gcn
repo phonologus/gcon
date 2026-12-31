@@ -80,6 +80,10 @@ procedure main()
    write("antialias ", WAttrib(q, "antialias"), "; off ", WAttrib(q, "antialias=off", "antialias"),
       "; clone ", WAttrib(Clone(q), "antialias"), "; maybe ",
       (WAttrib(q, "antialias=maybe") & "accepted") | "refused")
+   # gcon's keyrepeat attribute: off by default; the canvas's
+   write("keyrepeat ", WAttrib(q, "keyrepeat"), "; on ", WAttrib(q, "keyrepeat=on", "keyrepeat"),
+      "; clone ", WAttrib(Clone(q), "keyrepeat"), "; maybe ",
+      (WAttrib(q, "keyrepeat=maybe") & "accepted") | "refused")
    close(q)
    # image files: written and read back by gcon-vm (imgcodec.c), whatever
    # the server (rectangles alone, which every server draws alike)

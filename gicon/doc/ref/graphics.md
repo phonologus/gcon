@@ -167,7 +167,8 @@ operations "and", "andInverted", "andReverse", "clear",
 graphics context attribute, is "on"
 (the default; `GCONANTIALIAS=off` makes it "off") to smooth the edges of
 shapes and text drawn in copy mode without a pattern, where the display
-server can, and "off" for X's covered-or-not pixels.
+server can, and "off" for X's covered-or-not pixels; and
+[keyrepeat](#keyrepeat), a canvas attribute.
 
 ### ascent
 
@@ -514,6 +515,18 @@ image                                   source of window contents
 The write-only canvas attribute image names a file containing an image to be used as the initial contents of a window when it is opened.
 
 **See also:** iconimage
+
+### keyrepeat
+
+```
+keyrepeat                               held letters repeat
+```
+
+**gicon:** the canvas attribute keyrepeat says what a letter held down does on macOS under the Cocoa server. "off", the pop-up of its accents is offered, as in other Mac programs, and it does not repeat; the accent picked arrives as a backspace ("\b") and the accented letter. "on", it repeats, as suits a program whose letters are commands. It can be changed at any time: an editor may set it on for its commands and off while text is typed. Elsewhere held keys repeat whatever it says.
+
+**Values:** "on", "off"
+
+**Initial value:** "off"
 
 ### label
 

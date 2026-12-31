@@ -18,7 +18,7 @@
 #include <unistd.h>
 #include "sdlgfx.h"
 
-enum { VERSION = 9 };
+enum { VERSION = 10 };
 
 enum {
    HELLO, CANVAS, FREE, RESIZE, GC, POINTS, LINES, FILLPOLY, SEGMENTS,
@@ -26,7 +26,7 @@ enum {
    FONT, TEXT, WIDTH, TITLE, GEOMETRY, STATE, MAP, RESIZABLE, POSITION,
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
-   ICON, FREEGC, SCALE, NOPS
+   ICON, FREEGC, SCALE, KEYREPEAT, NOPS
 };
 
 static int fd = -1;
@@ -786,6 +786,12 @@ static void do_window(int op)
          pl_resizable(c->win, on);
       break;
    }
+   case KEYREPEAT: {
+      int on = u8();
+      if (c->win)
+         pl_keyrepeat(c->win, on);
+      break;
+   }
    case POSITION: {
       int x = 0, y = 0, ok = c->win && pl_position(c->win, &x, &y);
       begin(POSITION);
@@ -979,7 +985,7 @@ static int serve(int argc, char **argv)
       case WIDTH: do_width(); break;
       case TITLE: case GEOMETRY: case STATE: case RESIZABLE: case POSITION:
       case RAISE: case LOWER: case CURSOR: case WARP: case DISPLAYSIZE:
-      case OVERLAY:
+      case OVERLAY: case KEYREPEAT:
          do_window(op);
          break;
       case MAP: do_map(); break;

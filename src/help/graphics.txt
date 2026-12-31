@@ -48,7 +48,8 @@ default. Other drawops and patterns are always drawn as X draws them.
 On macOS (the Cocoa server) Option composes characters, as in any Mac
 program, and Command is &meta; so is Option with the mouse and with keys
 that give no character. ICONSDL_META=option makes &meta Option alone,
-composing nothing, and ICONSDL_META=command Command alone. (With the SDL
+composing nothing, and ICONSDL_META=command Command alone. A letter held
+down offers its accents; WAttrib("keyrepeat=on") has it repeat instead. (With the SDL
 server &meta is Option, or Command by ICONSDL_META=command.)
 ICONSDL_SCALE overrides the display's scale.
 

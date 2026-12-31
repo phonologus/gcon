@@ -907,6 +907,9 @@ static void cursor_async(void *p)
 }
 
 /* Pointer shape changes need no answer: don't wait for them. */
+/* keys always repeat here */
+void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
+
 void pl_cursor(void *win, int cursor)
 {
    if (win && sdl_up)

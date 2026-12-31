@@ -127,6 +127,7 @@ void pl_geometry(void *win, int x, int y, int w, int h);
 int pl_position(void *win, int *x, int *y);
 void pl_state(void *win, int state);
 void pl_resizable(void *win, int on);
+void pl_keyrepeat(void *win, int on);	/* a held letter repeats, though the system would offer its accents */
 void pl_raise(void *win);
 void pl_cursor(void *win, int cursor);	/* PLC_* */
 

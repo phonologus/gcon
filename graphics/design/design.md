@@ -652,8 +652,14 @@ the like, and keys with Control or Command, never go there.
   shows, else at the window's bottom left, since a program that draws its
   own cursor (vidgets, zone) tells the server nothing of it. A click, a
   Command key or losing the focus ends it, typing what stands.
-- **A held key repeats**: the Mac's pop-up of accents is off, since it
-  replaces a character the program has already been given.
+- **A held letter offers its accents**, the Mac's pop-up (Sean, who leans on
+  it in every native window; it was first left off). The letter has gone to
+  the program by then, so the accent picked is sent as a backspace and the
+  character. macOS then repeats no letter, `j` included, so the canvas
+  attribute `keyrepeat=on` (Gcon's own; protocol 10's `KEYREPEAT`) gives
+  repeats and no pop-up, to be changed as the program runs: Zed does so,
+  the pop-up in vi's insert mode and repeats in the others. Checked with
+  real key events: pop-up shown, picked by its digit; repeats when on.
 - **An Icon 9.5 program** gets no event for a character beyond Latin-1
   (it got the low byte).
 - **`vtext.gcn`** counts its data by `&graphemes` (positions, `MaxChars`,

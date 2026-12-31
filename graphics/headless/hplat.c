@@ -26,6 +26,7 @@ void pl_geometry(void *win, int x, int y, int w, int h) { (void)win; (void)x; (v
 int pl_position(void *win, int *x, int *y) { (void)win; *x = *y = 0; return 0; }
 void pl_state(void *win, int state) { (void)win; (void)state; }
 void pl_resizable(void *win, int on) { (void)win; (void)on; }
+void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
 void pl_raise(void *win) { (void)win; }
 void pl_lower(void *win) { (void)win; }
 void pl_cursor(void *win, int cursor) { (void)win; (void)cursor; }

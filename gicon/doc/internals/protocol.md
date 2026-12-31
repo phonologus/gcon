@@ -229,6 +229,11 @@ encodes and decodes them (GIF, PNG, JPEG, BMP and QOI), with `READ` and
 reserved: version 2's `ENCODE` and `DECODE`, by which the server
 encoded and decoded the formats other than GIF.
 
+`KEYREPEAT` (41): `u32 id, u8 on`. on 1: a letter held down in the window
+repeats; 0, as it opens: where the system offers a held letter's accents
+instead (macOS), it may, the one picked sent as a backspace and the
+character. Servers elsewhere ignore it.
+
 `ICON` (38): `u32 canvas, i32 w, i32 h, u32 px[w*h]`, 0xAARRGGBB. Makes
 the image the canvas's window's icon (on macOS, the application's Dock
 icon); nothing for a canvas without a window.

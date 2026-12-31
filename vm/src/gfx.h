@@ -19,7 +19,7 @@ enum {
 	P_STATE, P_MAP, P_RESIZABLE, P_POSITION, P_RAISE, P_LOWER, P_CURSOR,
 	P_WARP, P_BEEP, P_DISPLAYSIZE, P_GLOBALMOUSE, P_OVERLAY,
 	P_RESERVED36, P_RESERVED37, /* version 2's ENCODE and DECODE: image files are gcon-vm's */
-	P_ICON, P_FREEGC, P_SCALE,
+	P_ICON, P_FREEGC, P_SCALE, P_KEYREPEAT,
 };
 
 #define NOPOS INT32_MIN
@@ -130,6 +130,7 @@ typedef struct WState {
 	int initw, inith;
 	unsigned *iconpx;       /* iconimage=: 0xAARRGGBB, sent to the window */
 	int iconw, iconh;
+	bool keyrepeat;
 	/* the sizes the program last gave the window, and when: a resize
 	 * the window reports late, after the program has set another, is
 	 * one of them (stalesize) */
