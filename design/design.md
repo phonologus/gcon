@@ -5561,6 +5561,11 @@ transfer, not two.
 | `yield()` | lets the others run |
 | `reader(f)` | f, to be read a piece at a time: `line(r)` and `bytes(r, n)`, as `read` and `reads`, holding this task alone |
 
+**What `go` is given** is any co-expression not yet begun, made there or elsewhere; one
+made once can begin many tasks, `go(^p)` giving each a fresh copy. One already
+activated is an error, for it belongs to whoever did so. A task runs to its first result
+and no further: `go(create every send(c, !L))`, not `go(create send(c, !L))`.
+
 **`select` is simpler than Go's.** Go's must choose and receive in one step, for another
 thread could take the value between. Here nobody can, so it need only say which:
 
