@@ -1199,6 +1199,7 @@ static const struct {
 	{"rrelease", -6}, {"ldrag", -7}, {"mdrag", -8}, {"rdrag", -9}, {"resize", -10},
 	/* Gcon's (a .gcn file) */
 	{"scrollup", -11}, {"scrolldown", -12}, {"scrollleft", -13}, {"scrollright", -14},
+	{"motion", -15},
 };
 
 static Res keyword(PComp *p, Node *e, Label fail, Label succ) {

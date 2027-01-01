@@ -55,7 +55,8 @@ ICONSDL_SCALE overrides the display's scale.
 
 Scrolling (two fingers on a trackpad, or a wheel) gives the events
 &scrollup, &scrolldown, &scrollleft and &scrollright to a window that
-asks: WAttrib("scroll=18") has one for each 18 pixels.
+asks: WAttrib("scroll=18") has one for each 18 pixels. The pointer's
+motion with no button down is &motion, after WAttrib("motion=on").
 
 Clipboard(w) is the text on the system's clipboard, and Clipboard(w, s)
 puts s there. With X11 and Wayland it is gone when the program ends,

@@ -1,0 +1,25 @@
+# Window test: the pointer's motion, Gcon's own: an event with no button down,
+# if the attribute asks; those waiting are one, the last; with a button, a drag.
+procedure main()
+   local w, e, s
+   w := open("motion", "g", "size=200,100", "motion=on") | stop("cannot open window")
+   write(WAttrib(w, "motion"))
+   while e := Event(w) do {
+      s := case e of {
+         &motion:   "motion"
+         &ldrag:    "drag"
+         &lpress:   "press"
+         &lrelease: "release"
+         default:   image(e)
+      }
+      if integer(e) < 0 then
+         s ||:= " " || &x || "," || &y
+      write(s)
+      if e === "q" then
+         break
+   }
+   every s := "off" | "1" | "on" do
+      write(s, if WAttrib(w, "motion=" || s) then " accepted" else " refused", ": ", WAttrib(w, "motion"))
+   write(&motion)
+end
+status 0

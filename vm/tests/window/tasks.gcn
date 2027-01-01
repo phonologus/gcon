@@ -8,7 +8,7 @@ procedure main()
    keys := chan()
    lines := chan()
    go(create while send(keys, Event(waitfor(w))))
-   p := open("sleep 0.3; echo spoken; sleep 0.1; echo again", "pb")
+   p := open("sleep 1.5; echo spoken; sleep 0.1; echo again", "pb")
    r := reader(p)
    go(create { every send(lines, |line(r)); finish(lines) })
    told := 0

@@ -415,7 +415,7 @@ wait(L1, i, L2) waits until at least one of the files in L1 has something to be 
 
 L2 is a list of processes that are written to, opened with "b". One counts once it has taken all that was written to it, or has ended; those are generated after L1's. Writing to a process never waits, so a program with a great deal to send uses L2 to send it no faster than it is read.
 
-Something to be read may be less than a line, and read() would wait for the rest; arrived() never waits. A hidden canvas gets no events, and counts only if the program has put some in its list (see Pending()). If the user closes a window while wait() waits, it is error 141, as elsewhere. A Gcon addition, not in Icon 9.5.
+Something to be read may be less than a line, and read() would wait for the rest; arrived() never waits. A hidden canvas gets no events, and counts only if the program has put some in its list (see Pending()). A window in L1 that the user has closed counts too, and the next Event() is error 141; if it is another window, wait() itself is. A Gcon addition, not in Icon 9.5.
 
 | Defaults | |
 |---|---|

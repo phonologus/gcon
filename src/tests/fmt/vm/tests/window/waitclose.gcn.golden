@@ -1,0 +1,18 @@
+# Window test: a window closed by the user is ready for wait, and for link
+# chan's waitfor; the error is Event's.
+link chan
+
+procedure main()
+   local w, other
+   w := open("waitclose", "g", "size=100,100") | stop("cannot open window")
+   other := open("sleep 5", "pb")
+   write(if waitfor(w, 3000) === w then "ready" else "late")
+   write(if wait([other, w], 3000) === w then "ready" else "late")
+   kill(other)
+   &error := 1
+   Event(w) | write(&errornumber)
+   &error := 0
+   write(if wait([w], 50) then "again?" else "told once")
+   close(w)
+end
+status 0

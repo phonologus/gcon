@@ -1190,6 +1190,17 @@ static void qevent(WState *ws, Value e, int x, int y, uint64_t t, long f) {
 	list_append(ws->listp, intval((ivl << 16) | (y & 0xFFFF)));
 }
 
+/* qmotion queues a &motion, in place of one that is the last there. */
+static void qmotion(WState *ws, int x, int y, uint64_t t, long f) {
+	List *l = ws->listp;
+	if (l->n >= 3) {
+		Value *e = list_at(l, l->n - 3);
+		if (VKIND(*e) == KInt && e->w.i == MOTION)
+			l->n -= 3;
+	}
+	qevent(ws, intval(MOTION), x, y, t, f);
+}
+
 static int buttonorder[3] = {1, 2, 3};
 static int presscount;
 
@@ -1233,10 +1244,18 @@ static void do_resize(WState *ws, int w, int h, unsigned bg) {
 	gp_end();
 }
 
+/* The window last closed by the user; and one that wait found closed, to be
+ * error 141 at the next call that asks for events: until then it is ready. */
+static WState *lastclosed, *keptclose;
+
 /* process_events asks the server for events (waiting up to timeout
  * milliseconds) and puts them on the windows' lists, as rsdlwin.ri's
  * process_events. -1 if the user closed a window (error 141). */
 static int process_events(int timeout) {
+	if (keptclose) {
+		keptclose = NULL;
+		return -1;
+	}
 	gfx_listen(timeout);
 	if (timeout != 0 && proc_owed()) /* sending what is kept for processes */
 		proc_await(gp_fd(), -1, NULL);
@@ -1250,7 +1269,20 @@ void gfx_listen(int ms) {
 	gp_flush();
 }
 
-bool gfx_ready(File *f) { return ((WBinding *)f->gfx)->window->listp->n > 0; }
+bool gfx_ready(File *f) {
+	WState *ws = ((WBinding *)f->gfx)->window;
+	return ws->listp->n > 0 || ws == keptclose;
+}
+
+/* gfx_keepclose keeps the close just heard for that call, if it was f's. */
+bool gfx_keepclose(File *f) {
+	WState *ws = ((WBinding *)f->gfx)->window;
+	if (ws != lastclosed)
+		return false;
+	keptclose = ws;
+	return true;
+}
+
 bool gfx_shown(File *f) { return ((WBinding *)f->gfx)->window->win; }
 
 int gfx_heard(bool come) {
@@ -1311,8 +1343,11 @@ int gfx_heard(bool come) {
 		}
 		case PL_MOTION:
 			ws->pointerx = x, ws->pointery = y;
-			if (presscount == 0)
+			if (presscount == 0) {
+				if (ws->motion)
+					qmotion(ws, x, y, ms, mods);
 				break;
+			}
 			qevent(ws, intval(MOUSELEFTDRAG - (buttonorder[0] - 1)), x, y, ms, mods);
 			break;
 		case PL_RESIZE: {
@@ -1352,6 +1387,7 @@ int gfx_heard(bool come) {
 			ws->iconic = code == PL_ICONIC ? IconicState : code == PL_MAXIMAL ? MaximizedState : NormalState;
 			break;
 		case PL_CLOSE:
+			lastclosed = ws;
 			rv = -1;
 			break;
 		}
@@ -2144,7 +2180,7 @@ enum {
 	A_DISPLAYWIDTH, A_DRAWOP, A_DX, A_DY, A_ECHO, A_FG, A_FHEIGHT, A_FILLSTYLE,
 	A_FONT, A_FWIDTH, A_GAMMA, A_GEOMETRY, A_HEIGHT, A_ICONIC, A_ICONIMAGE,
 	A_ICONLABEL, A_ICONPOS, A_IMAGE, A_KEYREPEAT, A_LABEL, A_LEADING, A_LINES, A_LINESTYLE,
-	A_LINEWIDTH, A_PATTERN, A_POINTER, A_POINTERCOL, A_POINTERROW, A_POINTERX,
+	A_LINEWIDTH, A_MOTION, A_PATTERN, A_POINTER, A_POINTERCOL, A_POINTERROW, A_POINTERX,
 	A_POINTERY, A_POS, A_POSX, A_POSY, A_RESIZE, A_REVERSE, A_ROW, A_ROWS, A_SCROLL, A_SIZE,
 	A_VISUAL, A_WIDTH, A_WINDOWLABEL, A_X, A_Y,
 };
@@ -2161,7 +2197,7 @@ static const StrInt attribs[] = {
 	{"iconlabel", A_ICONLABEL}, {"iconpos", A_ICONPOS}, {"image", A_IMAGE},
 	{"keyrepeat", A_KEYREPEAT},
 	{"label", A_LABEL}, {"leading", A_LEADING}, {"lines", A_LINES},
-	{"linestyle", A_LINESTYLE}, {"linewidth", A_LINEWIDTH}, {"pattern", A_PATTERN},
+	{"linestyle", A_LINESTYLE}, {"linewidth", A_LINEWIDTH}, {"motion", A_MOTION}, {"pattern", A_PATTERN},
 	{"pointer", A_POINTER}, {"pointercol", A_POINTERCOL}, {"pointerrow", A_POINTERROW},
 	{"pointerx", A_POINTERX}, {"pointery", A_POINTERY}, {"pos", A_POS}, {"posx", A_POSX},
 	{"posy", A_POSY}, {"resize", A_RESIZE}, {"reverse", A_REVERSE}, {"row", A_ROW},
@@ -2179,7 +2215,7 @@ static bool cint(const char *s, int64_t *v) {
 
 static int attribute(const char *s) {
 	int a = si_s2i(attribs, COUNT(attribs), s);
-	return a == A_SCROLL && iconprogram ? -1 : a; /* its events are not Icon's */
+	return (a == A_SCROLL || a == A_MOTION) && iconprogram ? -1 : a; /* its events are not Icon's */
 }
 
 /* wattrib gets or sets one attribute ("name" or "name=value"), the
@@ -2244,6 +2280,11 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 				ws->keyrepeat = ATOBOOL(val);
 				sendkeyrepeat(ws);
 			}
+			break;
+		case A_MOTION:
+			if (strcmp(val, "on") && strcmp(val, "off"))
+				return Failed;
+			ws->motion = ATOBOOL(val);
 			break;
 		case A_SCROLL:
 			if (!strcmp(val, "off"))
@@ -2558,6 +2599,7 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 		break;
 	case A_RESIZE: STR(ISRESIZABLE(w) ? "on" : "off"); break;
 	case A_KEYREPEAT: STR(ws->keyrepeat ? "on" : "off"); break;
+	case A_MOTION: STR(ws->motion ? "on" : "off"); break;
 	case A_SCROLL:
 		if (ws->scroll)
 			INT(ws->scroll);
@@ -2686,6 +2728,10 @@ static void free_winstate(WState *ws) {
 	free(ws->iconlabel);
 	free(ws->iconimage);
 	free(ws->cursorname);
+	if (lastclosed == ws)
+		lastclosed = NULL;
+	if (keptclose == ws)
+		keptclose = NULL;
 	free(ws);
 }
 

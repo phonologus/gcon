@@ -168,7 +168,7 @@ graphics context attribute, is "on"
 (the default; `GCONANTIALIAS=off` makes it "off") to smooth the edges of
 shapes and text drawn in copy mode without a pattern, where the display
 server can, and "off" for X's covered-or-not pixels; and
-[keyrepeat](#keyrepeat) and [scroll](#scroll), canvas attributes.
+[keyrepeat](#keyrepeat), [motion](#motion) and [scroll](#scroll), canvas attributes.
 
 ### ascent
 
@@ -577,6 +577,20 @@ The graphics context attribute linewidth specifies the width of drawn lines.
 **Initial value:** 1
 
 **See also:** linestyle
+
+### motion
+
+```
+motion                                  events as the pointer moves
+```
+
+**Gcon:** the canvas attribute motion says whether the event &motion is given when the pointer moves over the window with no button down. With a button down its motion is &ldrag, &mdrag or &rdrag, as always. Motions that wait to be read are one, the last, so that a program is never behind the pointer. Nothing tells that the pointer has left the window.
+
+**Values:** "on", "off"
+
+**Initial value:** "off"
+
+**See also:** &motion, pointerx and pointery
 
 ### pattern
 
@@ -2565,6 +2579,28 @@ no meta
 ```
 
 **See also:** [&control](#control), [&shift](#shift).
+
+## &motion
+
+```
+&motion : i                             pointer motion event
+```
+
+**Gcon:** the value of &motion is the integer that represents the event of the pointer's moving with no button down. Such events come only to a window whose [motion](#motion) attribute is "on". &x and &y are where the pointer is.
+
+```gcon
+procedure main()
+   write(&motion)
+end
+```
+
+Output:
+
+```
+-15
+```
+
+**See also:** [&ldrag](#ldrag), [Event](#event).
 
 ## &mpress
 

@@ -1,0 +1,14 @@
+on
+motion 5,6
+"a"
+motion 7,8
+press 7,8
+drag 9,10
+drag 11,12
+release 11,12
+motion 13,14
+"q"
+off accepted: off
+1 refused: off
+on accepted: on
+-15

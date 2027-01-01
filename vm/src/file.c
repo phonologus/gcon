@@ -818,9 +818,16 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 		}
 		proc_poll(f, k, (int)left, of, m);
 		if (windows && gfx_heard(f[k - 1].revents != 0) < 0) {
-			free(f);
-			free(of);
-			runerr(141);
+			bool kept = false; /* ready, and its Event the error */
+			for (int64_t i = 0; i < l->n && !kept; i++) {
+				File *x = list_at(l, i)->w.p;
+				kept = x->gfx && gfx_keepclose(x);
+			}
+			if (!kept) {
+				free(f);
+				free(of);
+				runerr(141);
+			}
 		}
 		for (int64_t i = 0; i < l->n; i++) {
 			File *x = list_at(l, i)->w.p;

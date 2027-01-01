@@ -402,7 +402,7 @@ procedure _outside(ms)
       every insert(f, wait(r, ms, w))
       if &error = 0 then {
          case &errornumber of {
-            141: { # a window closed by the user
+            141: { # a window closed by the user, and no task waits for it
                &error := e
                runerr(141)
             }

@@ -221,6 +221,7 @@ static const Keyword keywords[] = {
 	{"main", "the main co-expression.", false},
 	{"mdrag", "middle button drag.", false},
 	{"meta", "null if meta key was down on last X event, else failure", false},
+	{"motion", "the pointer moved, no button down", true},
 	{"mpress", "middle button press.", false},
 	{"mrelease", "middle button release.", false},
 	{"null", "the null value.", false},

@@ -71,11 +71,11 @@ enum { NormalState = 1, IconicState = 3, RootState = 4, MaximizedState = 5, Hidd
 enum { EQUEUELEN = 256, MAXCOLORNAME = 40, MAXFONTWORD = 40, DEFAULTFONTSIZE = 14 };
 
 /* Mouse event codes (&lpress ...), &resize, and Gcon's &scrollup, down,
- * left and right. */
+ * left and right, and &motion. */
 enum {
 	MOUSELEFT = -1, MOUSEMID = -2, MOUSERIGHT = -3, MOUSELEFTUP = -4, MOUSEMIDUP = -5,
 	MOUSERIGHTUP = -6, MOUSELEFTDRAG = -7, MOUSEMIDDRAG = -8, MOUSERIGHTDRAG = -9,
-	RESIZED = -10, SCROLLUP = -11,
+	RESIZED = -10, SCROLLUP = -11, MOTION = -15,
 };
 
 typedef struct WFont {
@@ -135,6 +135,7 @@ typedef struct WState {
 	int iconw, iconh;
 	bool keyrepeat;
 	int scroll; /* pixels to a scrolling event; 0: none */
+	bool motion; /* the pointer's motion with no button down is an event */
 	/* the sizes the program last gave the window, and when: a resize
 	 * the window reports late, after the program has set another, is
 	 * one of them (stalesize) */
@@ -185,6 +186,7 @@ bool gfx_read(File *f, int64_t k, String *out); /* read() (k < 0), reads(): with
  * hidden canvas). gfx_listen asks for events within ms, the reply to come by
  * gp_fd; gfx_heard takes it, called off first if nothing has come. */
 bool gfx_ready(File *f);
+bool gfx_keepclose(File *f); /* after gfx_heard's -1, if f's is the window */
 bool gfx_shown(File *f);
 void gfx_listen(int ms);
 int gfx_heard(bool come); /* -1: a window closed by the user */

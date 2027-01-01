@@ -848,3 +848,17 @@ Wayland's is under a headless Sway, `wtype` typing.
 
 Scrolling first: it is small, the same everywhere, and wanted. Then the clipboard on
 Cocoa and SDL, then X11, then Wayland.
+
+## The pointer's motion, and a window closed while waited for (built 2027-01-01)
+
+For the editor's pop-ups (approved by Sean, 2027-01-01). Every server sent the
+pointer's motion already, and gcon-vm dropped it unless a button was down. With the
+attribute `motion=on`, off unless asked for, it is the event `&motion` (-15), `&x` and
+`&y` its place; of those waiting at the end of a window's list there is one, the last.
+No change to the protocol. A `.icn` program has neither, as with `scroll`. Nothing tells
+that the pointer has left the window. `vm/tests/window/motion.gcn`.
+
+`wait` raised error 141 itself when the user closed a window it waited for, so that in
+`link chan` the error came up in whichever task was running. Such a window is now ready,
+as a file at its end is, and the error is the next `Event`'s, `Active`'s or `Pending`'s.
+`vm/tests/window/waitclose.gcn`.

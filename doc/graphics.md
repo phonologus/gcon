@@ -112,7 +112,8 @@ to differ from Arizona Icon's X11 pictures, and nothing else.
 Scrolling, by two fingers on a trackpad or by a wheel, gives events to a
 program that asks for them, under every server:
 `WAttrib("scroll=18")` has one for each 18 pixels
-([scroll](ref/graphics.md#scroll)).
+([scroll](ref/graphics.md#scroll)). The pointer's motion with no button down
+is an event, `&motion`, after `WAttrib("motion=on")`.
 
 [`Clipboard(w)`](ref/graphics.md#clipboard) is the text on the system's
 clipboard, and `Clipboard(w, s)` puts s there.
