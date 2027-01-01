@@ -1062,6 +1062,8 @@ static void clip_cb(void *p)
    }
 }
 
+void pl_serve(int fd) { (void)fd; }	/* SDL's own thread does */
+
 int pl_setclip(void *win, const char *s, size_t n)
 {
    ClipReq c = { s, NULL, 0 };

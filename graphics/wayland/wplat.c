@@ -23,6 +23,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +53,9 @@ static struct xdg_wm_base *wm;
 static struct wl_seat *seat;
 static struct wl_pointer *ptr;
 static struct wl_keyboard *kbd;
+static struct wl_data_device_manager *ddm;
+static struct wl_data_device *ddev;
+static uint32_t inserial;		/* the last key's or button's, or 0 */
 static struct zxdg_decoration_manager_v1 *decoman;
 #ifdef WITH_LIBDECOR
 static struct libdecor *decor;
@@ -880,10 +884,6 @@ static void setcursor(Win *w)
 /* keys always repeat here */
 void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
 
-/* no clipboard yet (../design/design.md) */
-int pl_setclip(void *win, const char *s, size_t n) { (void)win; (void)s; (void)n; return 0; }
-char *pl_getclip(void *win, size_t *n) { (void)win; *n = 0; return NULL; }
-
 void pl_cursor(void *win, int cursor)
 {
    Win *w = win;
@@ -938,7 +938,8 @@ static void p_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t ti
 {
    int b = button == BTN_LEFT_ ? 1 : button == BTN_MIDDLE_ ? 2 : button == BTN_RIGHT_ ? 3 : 0;
    int bit = b == 3 ? 4 : b;
-   (void)d; (void)p; (void)serial;
+   (void)d; (void)p;
+   inserial = serial;
    if (!b)
       return;
    if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
@@ -1200,7 +1201,8 @@ static void k_key(void *d, struct wl_keyboard *k, uint32_t serial, uint32_t time
    uint32_t state)
 {
    xkb_keycode_t code = key + 8;
-   (void)d; (void)k; (void)serial;
+   (void)d; (void)k;
+   inserial = serial;
    if (!kstate)
       return;
    if (state == WL_KEYBOARD_KEY_STATE_PRESSED) {
@@ -1256,6 +1258,235 @@ static void seat_caps(void *d, struct wl_seat *s, uint32_t caps)
 static void seat_name(void *d, struct wl_seat *s, const char *n) { (void)d; (void)s; (void)n; }
 static const struct wl_seat_listener seat_listener = { seat_caps, seat_name };
 
+/* ---------- the clipboard ---------- */
+
+/*
+ * Wayland's selection. The program that copied keeps the text, as a data
+ * source, and writes it down a pipe for each that asks (pl_serve, whatever
+ * else the program does): so it is gone when the program ends, unless the
+ * desktop has taken a copy. The compositor lets only the window with the
+ * keyboard read it, and only one just typed or clicked in put it.
+ */
+enum { SENDMS = 10, PATIENCE = 1000, GIVEUP = 10000 };	/* ms */
+
+static const char *const mimes[] = {	/* the best first */
+   "text/plain;charset=utf-8", "UTF8_STRING", "text/plain"
+};
+enum { NMIMES = sizeof mimes / sizeof mimes[0] };
+
+static char *own;			/* what was put */
+static size_t ownn;
+static struct wl_data_source *source;	/* and its source, while it is the selection */
+static struct wl_data_offer *offer;	/* another's, or ours back */
+static int changed;			/* a selection was told of */
+
+/* the text on its way to one that asked */
+typedef struct Send {
+   int fd;
+   char *s;
+   size_t n, at;
+   long last;				/* when some was taken */
+   struct Send *next;
+} Send;
+static Send *sends;
+
+static void sending(void)
+{
+   for (Send **p = &sends; *p;) {
+      Send *s = *p;
+      ssize_t k = 0;
+      while (s->at < s->n && (k = write(s->fd, s->s + s->at, s->n - s->at)) > 0) {
+         s->at += (size_t)k;
+         s->last = now_ms();
+      }
+      if (s->at < s->n && (errno == EAGAIN || errno == EINTR) && now_ms() - s->last < GIVEUP) {
+         p = &s->next;
+         continue;
+      }
+      close(s->fd);
+      *p = s->next;
+      free(s->s);
+      free(s);
+   }
+}
+
+static void src_target(void *d, struct wl_data_source *s, const char *m) { (void)d; (void)s; (void)m; }
+static void src_send(void *d, struct wl_data_source *src, const char *mime, int32_t fd)
+{
+   Send *s = calloc(1, sizeof *s);
+   (void)d; (void)src; (void)mime;
+   if (!s || !(s->s = malloc(ownn + 1))) {
+      free(s);
+      close(fd);
+      return;
+   }
+   memcpy(s->s, own, ownn);
+   s->n = ownn;
+   s->fd = fd;
+   s->last = now_ms();
+   fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+   s->next = sends;
+   sends = s;
+   sending();
+}
+static void src_cancelled(void *d, struct wl_data_source *s)
+{
+   (void)d;
+   wl_data_source_destroy(s);
+   if (s == source)
+      source = NULL;
+}
+static const struct wl_data_source_listener src_listener = {
+   .target = src_target, .send = src_send, .cancelled = src_cancelled,
+};
+
+/* an offer's user data is the best of mimes it has, and one more; 0, none */
+static void off_offer(void *d, struct wl_data_offer *o, const char *mime)
+{
+   uintptr_t best = (uintptr_t)wl_data_offer_get_user_data(o);
+   (void)d;
+   for (uintptr_t i = 0; i < NMIMES; i++)
+      if (!strcmp(mime, mimes[i]) && (best == 0 || i + 1 < best))
+         wl_data_offer_set_user_data(o, (void *)(i + 1));
+}
+static const struct wl_data_offer_listener off_listener = { .offer = off_offer };
+
+static struct wl_data_offer *dragged;	/* what is dragged over us: not taken */
+static void dd_offer(void *d, struct wl_data_device *v, struct wl_data_offer *o)
+{
+   (void)d; (void)v;
+   wl_data_offer_add_listener(o, &off_listener, NULL);
+}
+static void dd_enter(void *d, struct wl_data_device *v, uint32_t serial, struct wl_surface *s,
+   wl_fixed_t x, wl_fixed_t y, struct wl_data_offer *o)
+{
+   (void)d; (void)v; (void)serial; (void)s; (void)x; (void)y;
+   dragged = o;
+}
+static void dd_leave(void *d, struct wl_data_device *v)
+{
+   (void)d; (void)v;
+   if (dragged)
+      wl_data_offer_destroy(dragged);
+   dragged = NULL;
+}
+static void dd_motion(void *d, struct wl_data_device *v, uint32_t t, wl_fixed_t x, wl_fixed_t y)
+{ (void)d; (void)v; (void)t; (void)x; (void)y; }
+static void dd_drop(void *d, struct wl_data_device *v) { dd_leave(d, v); }
+static void dd_selection(void *d, struct wl_data_device *v, struct wl_data_offer *o)
+{
+   (void)d; (void)v;
+   if (offer)
+      wl_data_offer_destroy(offer);
+   offer = o;
+   changed = 1;
+}
+static const struct wl_data_device_listener ddev_listener = {
+   .data_offer = dd_offer, .enter = dd_enter, .leave = dd_leave,
+   .motion = dd_motion, .drop = dd_drop, .selection = dd_selection,
+};
+
+/* a scripted test's clipboard is apart, the user's left alone */
+static int testing(void)
+{
+   const char *s = getenv("ICONSDL_TEST_EVENTS");
+   return s && *s;
+}
+
+static char *copy(const char *s, size_t n)
+{
+   char *t = malloc(n + 1);
+   if (t)
+      memcpy(t, s, n);
+   return t;
+}
+
+int pl_setclip(void *win, const char *s, size_t n)
+{
+   char *t;
+   (void)win;
+   if (!testing()) {
+      if (!ddev)
+         return 0;
+      wl_display_roundtrip(dpy);	/* a key waiting to be read, or the clipboard lost */
+      if (!inserial || !kwin)		/* it would be refused */
+         return 0;
+      signal(SIGPIPE, SIG_IGN);		/* one that asked may go away */
+   }
+   if (!(t = copy(s, n)))
+      return 0;
+   if (source)				/* so that none is sent the new as the old */
+      wl_data_source_destroy(source);
+   source = NULL;
+   free(own);
+   own = t;
+   ownn = n;
+   if (testing())
+      return 1;
+   source = wl_data_device_manager_create_data_source(ddm);
+   wl_data_source_add_listener(source, &src_listener, NULL);
+   for (int i = 0; i < NMIMES; i++)
+      wl_data_source_offer(source, mimes[i]);
+   wl_display_roundtrip(dpy);		/* the last one's end told of */
+   changed = 0;
+   wl_data_device_set_selection(ddev, source, inserial);
+   wl_display_roundtrip(dpy);
+   if (source && changed)		/* the window with the keyboard is told */
+      return 1;
+   if (source)				/* refused, without a word */
+      wl_data_source_destroy(source);
+   source = NULL;
+   return 0;
+}
+
+char *pl_getclip(void *win, size_t *n)
+{
+   char *s = NULL;
+   size_t size = 0;
+   int p[2];
+   uintptr_t m;
+   (void)win;
+   *n = 0;
+   if (!testing()) {
+      if (!ddev)
+         return NULL;
+      wl_display_roundtrip(dpy);
+   }
+   if (testing() ? own != NULL : source != NULL) {	/* no need to ask ourselves */
+      if ((s = copy(own, ownn)) != NULL)
+         *n = ownn;
+      return s;
+   }
+   if (testing() || !offer || (m = (uintptr_t)wl_data_offer_get_user_data(offer)) == 0
+       || pipe(p) != 0)
+      return NULL;
+   fcntl(p[0], F_SETFD, FD_CLOEXEC);
+   wl_data_offer_receive(offer, mimes[m - 1], p[1]);
+   wl_display_flush(dpy);
+   close(p[1]);
+   for (;;) {
+      struct pollfd f = { p[0], POLLIN, 0 };
+      ssize_t k;
+      if (*n + 65536 > size) {
+         char *t = realloc(s, size = 2 * size + 65536);
+         if (!t)
+            break;
+         s = t;
+      }
+      if (poll(&f, 1, PATIENCE) <= 0 || (k = read(p[0], s + *n, 65536)) < 0)
+         break;				/* it stopped */
+      if (k == 0) {
+         close(p[0]);
+         return s;
+      }
+      *n += (size_t)k;
+   }
+   close(p[0]);
+   free(s);
+   *n = 0;
+   return NULL;
+}
+
 /* ---------- outputs and globals ---------- */
 
 static void o_geometry(void *d, struct wl_output *o, int32_t x, int32_t y, int32_t pw, int32_t ph,
@@ -1305,7 +1536,9 @@ static void global(void *d, struct wl_registry *r, uint32_t name, const char *if
    } else if (!strcmp(iface, wl_seat_interface.name) && !seat) {
       seat = wl_registry_bind(r, name, &wl_seat_interface, min(v, 5));
       wl_seat_add_listener(seat, &seat_listener, NULL);
-   } else if (!strcmp(iface, wl_output_interface.name)) {
+   } else if (!strcmp(iface, wl_data_device_manager_interface.name))
+      ddm = wl_registry_bind(r, name, &wl_data_device_manager_interface, 1);
+   else if (!strcmp(iface, wl_output_interface.name)) {
       Out *o = calloc(1, sizeof *o);
       if (!o)
          return;
@@ -1353,6 +1586,10 @@ static int w_open(void)
    reg = wl_display_get_registry(dpy);
    wl_registry_add_listener(reg, &reg_listener, NULL);
    wl_display_roundtrip(dpy);		/* the globals */
+   if (ddm && seat) {
+      ddev = wl_data_device_manager_get_data_device(ddm, seat);
+      wl_data_device_add_listener(ddev, &ddev_listener, NULL);
+   }
    wl_display_roundtrip(dpy);		/* the outputs' and seat's own */
    if (!comp || !shm || !wm) {
       fprintf(stderr, "gcon-graphics-wayland: the compositor lacks %s\n",
@@ -1376,6 +1613,7 @@ static void pump(void)
 {
    if (!dpy)
       return;
+   sending();
 #ifdef WITH_LIBDECOR
    if (decor) {
       libdecor_dispatch(decor, 0);
@@ -1424,6 +1662,8 @@ int pl_wait(int timeout_ms)
    r = rep_due();
    if (r >= 0 && (timeout_ms < 0 || r < timeout_ms))
       timeout_ms = r;
+   if (sends && (timeout_ms < 0 || SENDMS < timeout_ms))
+      timeout_ms = SENDMS;
 #ifdef WITH_LIBDECOR
    if (decor) {
       libdecor_dispatch(decor, timeout_ms);
@@ -1442,6 +1682,21 @@ int pl_wait(int timeout_ms)
    wl_display_dispatch_pending(dpy);
    repeat();
    return qhead != NULL;
+}
+
+void pl_serve(int fd)
+{
+   if (!dpy)
+      return;
+   for (;;) {
+      pump();
+      if (!source && !sends)
+         return;
+      wl_display_flush(dpy);
+      struct pollfd p[2] = { { fd, POLLIN, 0 }, { wl_display_get_fd(dpy), POLLIN, 0 } };
+      if (poll(p, 2, sends ? SENDMS : -1) < 0 || p[0].revents)
+         return;
+   }
 }
 
 /* ---------- scripted input, for tests ---------- */

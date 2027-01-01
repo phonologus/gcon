@@ -18,7 +18,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 src=$(cd "$here/.." && pwd)
 tmp=$(mktemp -d)
 weston=
-trap '[ -n "$weston" ] && kill $weston 2>/dev/null; rm -rf "$tmp"' EXIT
+sway=
+trap '[ -n "$weston$sway" ] && kill $weston $sway 2>/dev/null; rm -rf "$tmp"' EXIT
 
 if [ -z "${GCONGRAPHICS:-}" ]; then
 	if ! sh "$src/graphics/wayland/build.sh" -check; then
@@ -69,5 +70,29 @@ sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
 GCONLIBDECOR=off sh "$here/tests/window.sh" || fail=1
 XKB_DEFAULT_LAYOUT=us XKB_DEFAULT_VARIANT=intl sh "$here/tests/deadkeys.sh" || fail=1
+
+# The clipboard, which Weston's headless backend cannot test, having no
+# keyboard: under a headless Sway, where wtype is one.
+if command -v sway >/dev/null 2>&1 && command -v wtype >/dev/null 2>&1; then
+	export XDG_RUNTIME_DIR=$tmp/sway
+	mkdir -m 700 "$XDG_RUNTIME_DIR"
+	echo 'xwayland disable' >"$tmp/sway.conf"
+	env -u WAYLAND_DISPLAY WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+		sway -c "$tmp/sway.conf" >"$tmp/sway.log" 2>&1 &
+	sway=$!
+	i=0
+	while [ ! -e "$XDG_RUNTIME_DIR/wayland-1" ] && [ $i -lt 50 ] && kill -0 $sway 2>/dev/null; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	if [ -e "$XDG_RUNTIME_DIR/wayland-1" ]; then
+		WAYLAND_DISPLAY=wayland-1 sh "$here/tests/clipboard.sh" wayland || fail=1
+	else
+		echo "wayland: Sway did not start: $(cat "$tmp/sway.log")"
+		fail=1
+	fi
+else
+	echo "wayland: no sway and wtype: the clipboard between programs is not checked"
+fi
 [ $fail = 0 ] && echo "wayland: pass" || echo "wayland: FAIL"
 exit $fail

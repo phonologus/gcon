@@ -58,6 +58,7 @@ sh "$here/tests/graphics.sh" || fail=1
 sh "$here/tests/utext.sh" || fail=1
 sh "$here/tests/ref.sh" || fail=1
 sh "$here/tests/window.sh" || fail=1
+[ -n "$xvfb" ] && { sh "$here/tests/clipboard.sh" x11 || fail=1; }
 if [ -n "$xvfb" ] && command -v setxkbmap >/dev/null 2>&1 && setxkbmap -layout us -variant intl 2>/dev/null; then
 	XMODIFIERS=@im=none sh "$here/tests/deadkeys.sh" || fail=1
 	setxkbmap -layout us -variant ''

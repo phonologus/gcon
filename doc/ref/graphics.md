@@ -899,7 +899,7 @@ Output:
 Clipboard(W, s1) : s2                   the system's clipboard
 ```
 
-Clipboard() produces the text on the system's clipboard, as UTF-8; if s1 is supplied, that is put there first, and is what is produced. It fails if there is no text there, if s1 cannot be put there, or if W is hidden: a clipboard is reached through a window. What in s1 is not UTF-8 is put as U+FFFD. Line ends are left as they are found. A Gcon addition, not in Icon 9.5. The Cocoa and SDL servers have it; under the X11 and Wayland servers it fails.
+Clipboard() produces the text on the system's clipboard, as UTF-8; if s1 is supplied, that is put there first, and is what is produced. It fails if there is no text there, if s1 cannot be put there, or if W is hidden: a clipboard is reached through a window. What in s1 is not UTF-8 is put as U+FFFD. Line ends are left as they are found. Under X11 and Wayland the text goes with the program that put it, unless the desktop keeps a copy; and under Wayland only the window with the keyboard can use the clipboard, and put text there only once a key or button has been pressed in it. A Gcon addition, not in Icon 9.5.
 
 | Error | |
 |---|---|

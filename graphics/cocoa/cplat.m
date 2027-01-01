@@ -861,6 +861,8 @@ static NSPasteboard *pasteboard(void)
    return own;
 }
 
+void pl_serve(int fd) { (void)fd; }	/* macOS keeps the text */
+
 int pl_setclip(void *win, const char *s, size_t n)
 {
    __block int ok = 0;

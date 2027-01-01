@@ -132,6 +132,10 @@ void pl_keyrepeat(void *win, int on);	/* a held letter repeats, though the syste
  * malloc, or NULL if there is none) */
 int pl_setclip(void *win, const char *s, size_t n);
 char *pl_getclip(void *win, size_t *n);
+/* called before the reader waits for fd: returns at once, or, where another
+ * program may ask this one for the clipboard's text, answers it until fd is
+ * readable */
+void pl_serve(int fd);
 void pl_raise(void *win);
 void pl_cursor(void *win, int cursor);	/* PLC_* */
 

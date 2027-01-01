@@ -115,8 +115,7 @@ program that asks for them, under every server:
 ([scroll](ref/graphics.md#scroll)).
 
 [`Clipboard(w)`](ref/graphics.md#clipboard) is the text on the system's
-clipboard, and `Clipboard(w, s)` puts s there, under the Cocoa and SDL
-servers.
+clipboard, and `Clipboard(w, s)` puts s there.
 
 ## The X11 display server
 

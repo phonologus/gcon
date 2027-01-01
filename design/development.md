@@ -143,7 +143,8 @@ it has nothing to check; `x11.sh` and `arizona.sh` start their own
 Xvfb. The Wayland server needs `libwayland-dev wayland-protocols
 libxkbcommon-dev libfontconfig-dev libfreetype-dev` (and `libdecor-0-dev` for title
 bars on GNOME); `vm/tests/wayland.sh` starts its own headless Weston
-(`weston`, and `libdecor-0-plugin-1-cairo` for libdecor's windows).
+(`weston`, and `libdecor-0-plugin-1-cairo` for libdecor's windows), and for the clipboard a headless
+Sway (`sway`, `wtype`, `wl-clipboard`; `xclip` for X11's).
 Things Linux showed that macOS does not:
 
 - GCC fuses multiply-adds under `-std=gnu11` on arm64, which moved a

@@ -454,10 +454,6 @@ void pl_lower(void *win) { if (win) { XLowerWindow(xdpy, ((Win *)win)->w); XFlus
 /* keys always repeat here */
 void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
 
-/* no clipboard yet (../design/design.md) */
-int pl_setclip(void *win, const char *s, size_t n) { (void)win; (void)s; (void)n; return 0; }
-char *pl_getclip(void *win, size_t *n) { (void)win; *n = 0; return NULL; }
-
 void pl_cursor(void *win, int cursor)
 {
    static const struct { int plc; unsigned shape; } map[] = {
@@ -746,7 +742,7 @@ static void drain(void)
    while (XPending(xdpy)) {
       XEvent xe;
       XNextEvent(xdpy, &xe);
-      if (!XFilterEvent(&xe, None))	/* else the input method's */
+      if (!XFilterEvent(&xe, None) && !clip_event(&xe))	/* else the input method's, or the clipboard's */
          translate(&xe);
    }
 }
@@ -784,6 +780,20 @@ int pl_wait(int timeout_ms)
    if (poll(&p, 1, timeout_ms) > 0)
       drain();
    return qhead != NULL;
+}
+
+void pl_serve(int fd)
+{
+   if (!xdpy)
+      return;
+   for (;;) {
+      drain();				/* Xlib may hold events already read */
+      if (!clip_serving())
+         return;
+      struct pollfd p[2] = { { fd, POLLIN, 0 }, { ConnectionNumber(xdpy), POLLIN, 0 } };
+      if (poll(p, 2, -1) < 0 || p[0].revents)
+         return;
+   }
 }
 
 /* ---------- scripted input, for tests ---------- */

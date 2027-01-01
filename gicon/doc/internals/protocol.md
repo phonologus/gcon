@@ -250,7 +250,7 @@ the direction changes; a wheel's click is three steps.
 `SETCLIP` (43) **reply**: `u32 id, str s`. Puts s, UTF-8, on the system's
 clipboard. Reply: `u32 ok`. `GETCLIP` (44) **reply**: `u32 id`. Reply: `u32 ok,
 str s`, the text there; ok 0 if there is none. Both are 0 for a canvas without a
-window, and, until they are written, from the X11 and Wayland servers.
+window.
 
 `KEYREPEAT` (41): `u32 id, u8 on`. on 1: a letter held down in the window
 repeats; 0, as it opens: where the system offers a held letter's accents

@@ -739,8 +739,10 @@ Arabic, and beyond U+FFFF.
 ## Scrolling and the clipboard (agreed by Sean, 2027-01-01); protocol 11
 
 Built the same day: scrolling, in the four servers with windows; the clipboard, in
-Cocoa's and SDL's (`vm/tests/window/clipboard.gcn`). X11's and Wayland's fail until
-theirs are written. The editor wants both (`editor/design/design.md`), and
+all four (`vm/tests/window/clipboard.gcn`, `clipboard.sh`). X11 and Wayland stay
+among Gcon's servers (Sean agreed, 2027-01-01): they do what the core protocol
+offers, as a clipboard is; what needs the desktop's help (input methods on Wayland,
+say) is a reason to use SDL's. The editor wants both (`editor/design/design.md`), and
 `zone`. Sean scrolls with two fingers on a trackpad. Both are Gcon's alone: an
 Icon 9.5 program, and gicon, have neither.
 
@@ -815,12 +817,18 @@ Wayland's clipboards belong to one; on a hidden canvas it fails.
 - On X and Wayland the text stays with the program that put it there: others ask it
   for the text each time, and it is gone when the program ends, unless the desktop
   keeps a copy. That is so of every program there.
+- So the server must answer though its program computes, sleeps or waits for something
+  else: the reader, before it waits for a request, calls `pl_serve`, which waits for
+  the display too while the text is ours, and only then. X programs of old did not,
+  and a busy one hung whoever pasted from it.
 - There, getting is a wait for another program, which may be stuck: a second,
   then it fails. A program that asks for what it put there itself is answered
   from the server's own copy, with no wait.
 - Large texts go in pieces on X (`INCR`), both ways.
 - Wayland lets a window put or get only while it has the keys, and, to put, after
   a key or a press: always so when it is a key that asks.
+- A put that Wayland refuses, it refuses without a word: the compositor tells the
+  window with the keys of each new selection, and one not told of was refused.
 - X's other selection (what is selected, put by the middle button) is left out.
 
 **In the editor** (built): the register `+`, as vim's: `"+y`, `"+p`. And Command-C and
@@ -831,9 +839,10 @@ goes in whole. `y` and `p` alone stay the editor's own.
 
 `ICONSDL_TEST_EVENTS` gains `scroll:DX:DY:X:Y`, in pixels, for `window.sh` and the
 editor's. Under it the Cocoa server uses a pasteboard of its own, so that no test
-touches the user's. X11's clipboard is tested by two programs under Xvfb. Wayland's
-is tried by hand: whether the headless Weston gives a window the keys is not yet
-known.
+touches the user's; the others' too keep apart. Between programs it is tested by
+`vm/tests/clipboard.sh`, which `x11.sh` and `wayland.sh` run: two of Gcon's, and one
+with `xclip` or `wl-clipboard` where found. The headless Weston has no keyboard, so
+Wayland's is under a headless Sway, `wtype` typing.
 
 ### Order
 

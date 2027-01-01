@@ -1,6 +1,7 @@
 /*
  * x11.h -- what the X11 display server's three layers share
- * (xplat.c windows and events, xcanvas.c canvases, xfont.c fonts).
+ * (xplat.c windows and events, xcanvas.c canvases, xfont.c fonts; and
+ * xclip.c, the clipboard).
  * MIT licence, see ../LICENSE.md.
  *
  * The server is ../src/main.c (the protocol reader) over the interface
@@ -35,3 +36,8 @@ XFontStruct *x_fontstruct(void *f);
  * as X's fonts have it (its length, or -1) */
 void x_layout(void *f, const char *s, int n, tl_line *l);
 int x_latin1(const char *s, int n, char **b);
+
+/* the clipboard (xclip.c): clip_event is 1 if the event was its, clip_serving
+ * while another program may ask for its text */
+int clip_event(XEvent *e);
+int clip_serving(void);

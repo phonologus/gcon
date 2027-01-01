@@ -58,7 +58,8 @@ Scrolling (two fingers on a trackpad, or a wheel) gives the events
 asks: WAttrib("scroll=18") has one for each 18 pixels.
 
 Clipboard(w) is the text on the system's clipboard, and Clipboard(w, s)
-puts s there; both fail, for now, with the X11 and Wayland servers.
+puts s there. With X11 and Wayland it is gone when the program ends,
+unless the desktop keeps a copy.
 
 A fifth server, the headless one, is always built: it has no display,
 and gcon-vm runs it where no server has one (no X display and no

@@ -1,0 +1,31 @@
+# For clipboard.sh: a window, whose clipboard is used as the lines of standard
+# input say. "put FILE" puts the file's bytes, "get FILE" writes what is there
+# to the file; each is answered by "yes" or "no".
+procedure main()
+   local w, line, f, s
+   w := open("cliptalk", "g", "size=200,100") | stop("cannot open window")
+   WFlush(w)
+   write("open")
+   flush(&output)
+   while line := read() do {
+      line ? {
+         f := (="put " | ="get ", tab(0))
+         if match("put", line) then {
+            f := open(f, "ru") | stop("cannot open ", f)
+            s := ""
+            while s ||:= reads(f, 1000000)
+            close(f)
+            write(if Clipboard(w, s) then "yes" else "no")
+         }
+         else if s := Clipboard(w) then {
+            f := open(f, "wu") | stop("cannot create ", f)
+            writes(f, s)
+            close(f)
+            write("yes")
+         }
+         else
+            write("no")
+      }
+      flush(&output)
+   }
+end

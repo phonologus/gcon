@@ -44,8 +44,6 @@ pass=0 fail=0
 cd "$tmp" || exit 2
 for n; do
 	[ "$n" = vib ] && continue
-	# the X11 and Wayland servers have no clipboard yet
-	[ "$n" = clipboard ] && case $("$GCONGRAPHICS" -version) in *X11* | *Wayland*) continue ;; esac
 	d=$here/tests/window
 	cp "$d/$n.gcn" .
 	script=""

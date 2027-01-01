@@ -279,8 +279,10 @@ static void pace(void)
          present(0);
          continue;
       }
-      if (due < 0 && !unshown)
+      if (due < 0 && !unshown) {
+         pl_serve(fd);
          return;
+      }
       wait = due < 0 || (unshown && due > IDLE_MS) ? IDLE_MS : due;
       struct pollfd p = { fd, POLLIN, 0 };
       if (poll(&p, 1, wait) != 0)
