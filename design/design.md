@@ -5404,3 +5404,228 @@ place where the expression, as a tree, can end), under the three steps,
 forward, back and in a scan; and `sam -d` where it is installed, for the
 groups. About 1.5 us a character; an expression that begins with an ASCII
 character goes from one to the next by `find`.
+
+## Proposed (Sean, 2027-01-01): waiting, processes and channels
+
+Sean: give Gcon Go's channels and `select`, now that the editor needs to wait on several
+things? Not built; this note is to be agreed first. In short: **channels are a library,
+`link chan`, in Gcon; gcon-vm gains four things a library cannot do.** No syntax. Gcon's
+alone: none of it is seen by a `.icn` program or built into gicon.
+
+### Why
+
+The editor must attend to its window, to language servers and, later, to shells in panes,
+and go on when any one of them has something. Gcon now waits for one thing at a time,
+and a command is opened to be read or to be written, not both.
+
+The first experiment (`experiments/chan`, 2026-11-26) showed that tasks as co-expressions
+are cheap. Run again today, beside Go on the same machine:
+
+| | Gcon | Go |
+|---|---:|---:|
+| a value through a channel without a buffer | 191 ns | 120 ns |
+| through one that holds 100 | 99 ns | 21 ns |
+| a chain of 100,000 tasks made, and a value passed down it | 80 ms | 76 ms |
+
+All of Gcon's is in Gcon: queues, channels and scheduler. So none of that need be in C.
+
+### What tasks here are, and are not
+
+- **One at a time.** They order waiting; they do not make computing faster.
+- **Never interrupted.** A task runs until it waits (`send`, `recv`, `select`, `waitfor`,
+  `yield`) or ends. One that computes for a second holds the others for a second. In
+  return nothing changes under a program between two waits: no locks, no races. gcon-vm
+  could interrupt a task after so many instructions; it is not to.
+- **An ordinary read still holds everyone.** `read(f)`, `Event(W)`, `system()` and
+  `delay()` are as they were. They could quietly let other tasks run; then any call might,
+  and the line above would not be true. What lets others run says so by its name.
+
+### 1. Built in: a process spoken to both ways
+
+    p := open("gcon lsp", "pb")
+
+`b` is Icon's letter for a file both read and written; with `p` it is error 209 in iconx, so
+it takes nothing from anyone. `p` is a file: `read`, `reads`, `write`, `writes`, `flush`,
+`close`.
+
+- **Writing never waits.** What the pipe will not take is kept, and sent on whenever the
+  program waits for anything at all (`read`, `wait`, `Event`, `delay`), or `flush(p)`
+  is called, which waits until it has all gone, taking in meanwhile what p sends.
+  Without this, two programs that each fill the other's pipe stop for ever. There is no
+  limit on what is kept: who writes without ever reading will see the memory grow.
+- **`close(p, "w")`** ends its input and leaves its output to be read: what `sort` needs.
+  `close(p)` ends both, waits for the command, and produces its exit status, as now.
+- **If it has gone**, what is written is dropped, and reading comes to the end. (SIGPIPE
+  is ignored on that pipe alone; a `"pw"` command that goes away is as now.)
+- Its error output is ours, as with the other pipes; `2>&1` in the command joins it.
+- In C: two pipes, not a socket, since some programs look at what they are given; our
+  ends are not to block, and are closed in every later child, or else an end would never
+  be seen. `popen`'s own pipes need that last as well.
+
+### 2. Built in: what has arrived
+
+    s := arrived(f, n)
+
+at most n bytes of f that are there now, or all that are if n is null. It never waits: the
+empty string if there is nothing yet, and failure at the end. `reads(f, n)` waits for all
+n, which will not do for a terminal, nor for a server that stops half-way through a message.
+Bytes, so a character can be cut: the rest comes next time. (Unicon's `ready` is near it,
+but ours tells the end from nothing yet; hence another name.)
+
+### 3. Built in: the wait
+
+    every x := wait(L, ms) do ...
+
+L is a list of files, processes and windows. `wait` waits until something can be had of at
+least one, then generates those that are ready, in the list's order. It fails if ms
+milliseconds pass first; null is for ever, 0 a look without waiting.
+
+- **Ready**: a window, if an event is in its queue; a file, if a read would find something,
+  or the end. A file on disk always is. "Something" need not be a whole line: `arrived`.
+- What is already in Gcon's own buffers counts, as it must: the system knows nothing of it.
+- `wait([], ms)` is `delay(ms)`. `wait([])` would be for ever: an error.
+- A closed file or window is the error that reading it is.
+- A generator, as Icon would have it, where Unicon's `select` makes a list: for one,
+  `x := wait(L)`; for all, `every`.
+
+**In the protocol**, one change. Waiting for a window is a request, `WAIT`, to which the
+display server replies when it has an event; so, waiting, gcon-vm is held by it. Now:
+
+- gcon-vm sends `WAIT`, then polls the server's socket with the other files. If one of those
+  is first it sends `NOP` (45), which has no reply, and reads `WAIT`'s.
+- **Any request ends a `WAIT`**, which then replies with such events as it has, perhaps
+  none. If the two cross, `WAIT`'s reply was on its way and `NOP` does nothing. No event is
+  lost: those in the reply go on their windows' queues, as always.
+- The server must notice at once. Now it looks at its socket every 100 ms, to see whether
+  the client has gone. `pl_wait(ms, fd)` will return for the socket too: on X11 and
+  Wayland one more in their `poll`; on Cocoa and SDL, whose events come from another thread,
+  a pipe that thread writes to, in place of a condition variable. A dead client is then
+  noticed at once too, and the 100 ms slices go.
+- Still version 11, which no release has.
+
+There is one place in gcon-vm that waits, used by `wait`, `Event`, `delay` and the reading of
+a process, so that what is kept for processes is sent from all of them.
+
+### 4. Built in: the switch
+
+    switch(C)
+
+goes to the co-expression C where it last called `switch`, or to its beginning. Unlike
+`@C` it leaves C's activator as it was; and whoever called it is *parked*, until someone
+switches to it.
+
+The experiment does without, and is wrong. Its scheduler wakes a task by `@`. But let a
+task use a co-expression of its own, and that one receive:
+
+    e := create { write(recv(c)); "done" }
+    x := @e
+
+The scheduler activates the task, which was waiting for e, not e: x is null, silently, and
+e is left where it was. To activate e instead would make the scheduler e's activator, and
+"done" would go there. Every generator kept in a co-expression is such a case, and
+the editor runs each of sam's commands in one.
+
+With `switch` there are no tasks as such, only co-expressions that are parked. What is
+queued is `&current`, whoever that is, and its ties are untouched. Nor is there a
+scheduler to go through: who parks takes the next from the queue and switches to it, one
+transfer, not two.
+
+- C must be parked or not begun, and a parked one must not be activated by `@` (two tasks
+  sharing a generator, say): errors both, said at once rather than found later.
+- Traced as an activation is.
+
+### 5. The library: `link chan`
+
+| | |
+|---|---|
+| `go(create e)` | begins a task. The program ends when main does. Its results are dropped |
+| `chan(n)` | a channel that holds n values; `chan()`, none: who sends waits for who receives |
+| `send(c, x)` | waits until x is taken, or there is room |
+| `recv(c)` | the next value, waited for; fails once c is ended and empty |
+| `poll(c)` | the same, but fails if it would have to wait |
+| `finish(c)` | no more will be sent |
+| `select(c1, c2, ...)` | waits until one can be received from, and produces that channel |
+| `after(ms)` | a channel that gets one value, when ms have passed |
+| `waitfor(x, ms)` | holds this task alone until the file or window x is ready; fails after ms |
+| `yield()` | lets the others run |
+| `reader(f)` | f, to be read a piece at a time: `line(r)` and `bytes(r, n)`, as `read` and `reads`, holding this task alone |
+
+**`select` is simpler than Go's.** Go's must choose and receive in one step, for another
+thread could take the value between. Here nobody can, so it need only say which:
+
+    case c := select(keys, server) of {
+       keys:    typed(recv(c))
+       server:  answered(recv(c))
+    }
+
+- Go's `default` is alternation: `x := poll(a) | poll(b) | nothing()`.
+- A time limit is a channel: `t := after(500)`, and `t` among the rest.
+- The first ready in the order given, so the order is a priority; Go's is random.
+  Who is not to be starved goes first.
+- Channels ended and empty are passed over, and it fails when all are:
+  `while c := select(a, b) do ...` ends by itself.
+- Only receiving. Go can also select on sending; nothing here wants it yet.
+
+**`finish`, not `close`.** The experiment took over `close`, files and all, for every program that
+links it.
+
+**When no task can run**, the library calls `wait` with all that tasks are waiting for, and the
+nearest time. If there is nothing to wait for either, the program stops and says so, as
+Go's does ("all tasks are asleep"). If some task can always run, it looks outside by
+`wait(L, 0)` every so often all the same, or a busy pair would shut out the keyboard.
+
+A task nobody can wake again is garbage, and is collected; in Go it is there for good.
+
+### In the editor
+
+One channel for everything, each source with a task that fills it:
+
+    go(create while waitfor(W) do send(inbox, input(W)))
+    go(create while m := message(server) do send(inbox, m))
+    while m := recv(inbox) do act(m)
+
+So its main loop hardly needs `select`. What tasks give it is conversation. To ask a server
+where a name is defined and go there:
+
+    procedure define(v)
+       go(create if at := ask(server, "textDocument/definition", place(v)) then
+          send(inbox, ["goto", at]))
+    end
+
+`ask` makes a channel, writes the request, and waits on the channel; the server's reader
+sends each reply to the channel of its number. Typing goes on meanwhile. Without tasks each
+such exchange is a state kept by hand.
+
+By the rule that nothing changes between waits, the text is changed in one task only, the
+main one; the others send it messages.
+
+### Left out
+
+- **A pseudo-terminal**, for a shell in a pane, and word that a terminal has changed size,
+  for the xterm. `wait` and `arrived` are made to serve them.
+- **Ending a process that will not end.** `close(p)` waits for it, as now.
+- **Sockets.**
+- **Channels between programs**, or in several threads.
+
+### Tests
+
+- `open(..., "pb")`: `cat` with 10 MB both ways at once; `sort`, by `close(p, "w")`; a command
+  that goes at once; two open together, each seeing its end.
+- `wait`: ready by the buffer alone, by the end, by time; and in `window.sh`, under each
+  server, a process and a window, whichever first, many times over, no event lost.
+- `switch`: the case above, and sam's commands in tasks; the errors.
+- `chan`: `chantest`, `ring` and `sieve` from the experiment, which then goes, its times
+  kept here; random programs of senders and receivers against a simple model.
+- All of it: a conversation with `gcon lsp`.
+
+### Order
+
+1. `"pb"` and `arrived`. 2. `wait`, with the protocol. 3. `switch`, and `chan`. 4. `lsp.gcn`, in
+the editor. Each is of use without the next.
+
+### For Sean to decide
+
+1. **The names**: `wait`, `arrived`, `switch`; `finish`; `waitfor`. A program that has a
+   procedure of its own by one of these names keeps it, as with any built-in.
+2. **`select` takes the first ready in order**, not one at random. Proposed: in order.
+3. **Should `close(p)` give up** on a process that does not end? Proposed: no, until one is met.
