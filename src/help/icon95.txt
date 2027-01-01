@@ -39,6 +39,10 @@ arrived(f) is what it has sent so far, and kill(f) ends it.
 wait(L, ms) generates those of the files, processes and windows in L
 that have something to be read, once one has.
 
+open("/dev/tty", "k", s), also an error in Icon 9.5, is the terminal, its
+keys coming as they are typed; it is put back, and s written to it,
+however the program ends. ttysize(f) is the list of its rows and columns.
+
 link chan gives tasks and channels, as Go's: gcon doc chan. Under them
 are switch(C), which goes from one co-expression to another without
 activating it, and the keyword &elapsed, the real time of the run in

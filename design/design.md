@@ -5734,11 +5734,13 @@ good enough for that. `lib/gcon/json.gcn`, `doc/ref/json.md`. What was chosen:
 In `link chan`, `join` was renamed `ended`: a library's names are the program's too, and `join`
 was in the first program to be moved to it.
 
-## Proposed (2027-01-01): terminals, and `link curses`
+## Terminals, and `link curses` (agreed by Sean, 2027-01-01; the terminal built)
 
 Sean: a curses for Gcon's own library ("I am a fan of TUIs"), its first user the editor's `visual`,
 a `vi` that speaks sam in an xterm or Terminal.app (the editor's `design/design.md`, "`visual`").
-Not built. For Sean to read before any of it is.
+The terminal as a file is built (`vm/src/tty.c`, `vm/tests/tty.sh`); the library is, in the editor's
+tree until `visual` has been used for a while (`editor/src/curses.gcn`, `tests/curses.sh`). Sean: on
+Linux and Haiku from the outset, since terminals are where platforms differ.
 
 It is the old path. Bill Joy wrote `vi`, with code that found the cheapest way to move the cursor
 and change a screen, and termcap, to know how each terminal was told. Ken Arnold, at Berkeley too,
@@ -5774,7 +5776,8 @@ in Icon, so that it takes nothing from anyone. It fails if there is no terminal.
   as the program ends, in any way but `kill -9`; before the message of a run-time error.
 - **It is `/dev/tty`**, and not the standard input, so that a program can be given its text by
   a pipe and its keys by hand.
-- **`ttysize(t)`** generates two integers, its rows and its columns.
+- **`ttysize(t)`** is the list of its rows and its columns: both are wanted at once, and `!` generates
+  them from it (Sean: as Icon would have it).
 - **When the size has changed**, `wait` finds t ready, though `arrived(t)` then gives `""`: the sign
   to ask the size again. So nothing interrupts a program, and there are no signals in the language.
 
@@ -5845,7 +5848,18 @@ otherwise, it is wrong in that place and nowhere after it.
 string. Nothing tries to scroll, or to save a byte in moving. To be measured, and thought of again only if
 it is slow over ssh.
 
-### How it will be tested
+### What the platforms and the terminals taught
+
+- **macOS's `poll` refuses `/dev/tty`**, though not the same terminal by its own name; so `tty.c` finds
+  that (`sysctl`, `devname`) and opens it.
+- **When the line drops** the program may see the end of its keys before the signal comes. Either ends it.
+- **A mark after the letter in the last column** is put by tmux on the letter before, if lines are not
+  to wrap. They wrap for that one cell.
+- **tmux before 3.6 gives a flag one cell.** What was feared, and it is confined as was meant: the
+  letters after it are in their places.
+- **`&pos` returned from a scan is the variable**, and is 1 again when it is looked at: `return .&pos`.
+
+### How it is tested
 
 - **Against a terminal of our own**: a small one in Gcon, that reads what is written to it and keeps
   the grid. Random drawing; after each `cursesshow` the two grids are to be the same.

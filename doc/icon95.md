@@ -92,6 +92,9 @@ may share it by accident; `gcon vet` warns of that.
   9.5: writing never waits, `close(f, "w")` ends the process's input
   alone, [arrived](ref/files.md#arrived) reads what has come so far, and
   [kill](ref/files.md#kill) ends it ([open](ref/files.md#open)).
+- **The terminal held open for its keys**, `open("/dev/tty", "k", s)`, an
+  error in Icon 9.5, and put back however the program ends
+  ([open](ref/files.md#open)); its size, [ttysize](ref/files.md#ttysize).
 - **Waiting for several things at once**, files, processes and windows,
   whichever is ready first: [wait](ref/files.md#wait).
 - **Tasks and channels**, Go's, by `link chan`

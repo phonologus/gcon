@@ -9,6 +9,7 @@
  * or reports it.
  */
 #include "vm.h"
+#include "tty.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -95,6 +96,7 @@ void runerrv(int num, Value v) { raise_(num, v, true, false); }
 void runerr_fatal(int num) { raise_(num, NONE, false, true); }
 
 void vm_exit(int code) {
+	tty_restore();
 	if (vm.co)
 		termdump();
 	files_flush_all();
@@ -131,6 +133,7 @@ static bool convert(void) {
 }
 
 static _Noreturn void report(void) {
+	tty_restore(); /* or the message goes with what was on it */
 	flush_output();
 	Buf b = {0};
 	bufprintf(&b, "\nRun-time error %d\n", vm.rerrnum);

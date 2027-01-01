@@ -158,6 +158,7 @@ static const BuiltinFunc functions[] = {
 	{"table", 1, "table(x)", "create a table with default value x.", false, false},
 	{"tan", 1, "tan(r)", "tangent of r, r in radians.", false, false},
 	{"trim", 2, "trim(s,c)", "trim trailing characters in c from s.", false, false},
+	{"ttysize", 1, "ttysize(f)", "the list of the rows and columns of the terminal f; fails if f is none", false, true},
 	{"type", 1, "type(x)", "return type of x as a string.", false, false},
 	{"uchar", 1, "uchar(i)", "produce the UTF-8 encoding of code point i", false, true},
 	{"ufull", 1, "ufull(s)", "produce the position where a UTF-8 character cut off at the end of s begins, or *s+1", false, true},

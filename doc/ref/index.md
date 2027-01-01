@@ -29,8 +29,8 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
   `sqrt`, the bit operations (`iand`, `ior`, `ixor`, `icom`, `ishift`),
   `seq`
 - [Files](files.md): `open`, `close`, `read`, `reads`, `write`, `writes`,
-  `seek`, `where`, `flush`, `remove`, `rename`, `chdir`; `arrived`, `kill`, `wait`
-  (Gcon's)
+  `seek`, `where`, `flush`, `remove`, `rename`, `chdir`; `arrived`, `kill`, `ttysize`,
+  `wait` (Gcon's)
 - [The program and its system](system.md): `exit`, `stop`, `runerr`,
   `errorclear`, `display`, `system`, `getenv`, `delay`, `collect`,
   `loadfunc`, the keyboard (`getch`, `getche`, `kbhit`);

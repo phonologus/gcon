@@ -197,6 +197,7 @@ const char *const gen_functions[] = {
 	"table",
 	"tan",
 	"trim",
+	"ttysize",
 	"type",
 	"uchar",
 	"ufull",

@@ -141,6 +141,7 @@ typedef struct File {
 	bool closed;
 	bool errout;
 	bool isdir;
+	bool tty; /* mode "k": the terminal held open (tty.h) */
 	char **dir; /* a directory's entries not yet read */
 	int ndir, idir;
 	int peeked; /* a byte read ahead (kbhit, \r\n), or -1 */

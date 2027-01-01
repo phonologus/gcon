@@ -20,6 +20,7 @@
 
 #include "gfx.h"
 #include "process.h"
+#include "tty.h"
 
 #define FN(f) static bool f(Builtin *b, Value *a, int n, Value *out)
 
@@ -466,26 +467,43 @@ FN(f_writes) { (void)b; *out = writeargs(vm.output, a, n, false); return true; }
 FN(f_stop) {
 	(void)b;
 	(void)out;
+	tty_restore();
 	writeargs(vm.errfile, a, n, true);
 	vm_exit(1);
 }
 
 static int cmpstr(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
-static bool openfile(String name, String mode, File **out) {
+/* openfile opens the file name; bye is for mode "k" alone. */
+static bool openfile(String name, String mode, Value bye, File **out) {
 	File *f = newfile("", false);
 	f->name = name;
 	char *cname = cstr(name);
 	bool has[128] = {0};
 	for (int64_t i = 0; i < mode.n; i++) {
 		char c = mode.s[i];
-		if (!strchr("rwabctupRWABCTUP", c) || c == 0)
+		if (!strchr("rwabctupRWABCTUPkK", c) || c == 0 || (iconprogram && (c == 'k' || c == 'K')))
 			runerrv(209, strval(mode));
 		if (c >= 'A' && c <= 'Z')
 			c = (char)(c - 'A' + 'a');
 		has[(int)c] = true;
 		if (c == 'u' || c == 't')
 			f->untrans = c == 'u'; /* the last of "u" and "t" counts, as in iconx */
+	}
+	if (has['k']) { /* Gcon's: the terminal, for its keys */
+		if (has['p'] || has['a'] || has['c'])
+			runerrv(209, strval(mode));
+		String s = ISNULL(bye) ? textc("") : muststr(bye);
+		int fd = tty_open(cname, s.s, (size_t)s.n);
+		if (fd < 0)
+			return false;
+		f->fd = fd;
+		f->tty = f->untrans = true;
+		f->r = (void *)newbuf(fd, 65536);
+		f->w = (void *)newbuf(fd, 65536);
+		addfile(f);
+		*out = f;
+		return true;
 	}
 	if (has['p']) {
 		bool both = has['b'] || (has['r'] && has['w']);
@@ -601,7 +619,7 @@ FN(f_open) {
 		return true;
 	}
 	File *f;
-	if (!openfile(muststr(ARG(0)), mode, &f))
+	if (!openfile(muststr(ARG(0)), mode, ARG(2), &f))
 		return false;
 	*out = ptrval(KFile, f);
 	return true;
@@ -653,7 +671,9 @@ FN(f_close) {
 		release(f);
 		return true;
 	}
-	if (f->fd >= 0)
+	if (f->tty)
+		tty_close();
+	else if (f->fd >= 0)
 		close(f->fd);
 	release(f);
 	return true;
@@ -705,6 +725,8 @@ FN(f_arrived) {
 	}
 	if (r->len == r->pos) {
 		if (!proc_await(r->fd, 0, NULL)) {
+			if (f->tty)
+				tty_sized(); /* this is the sign of it */
 			*out = strval(mkstr("", 0));
 			return true;
 		}
@@ -746,6 +768,25 @@ static bool waitnext(Gen *gg, Value *out) {
 
 static void waitmark(Gen *g) { markptr(((WaitGen *)g)->l); }
 
+/* ttysize(f): Gcon's. The list of the rows and the columns of the terminal
+ * f; fails if it is none. */
+FN(f_ttysize) {
+	(void)b;
+	File *f = filearg(a, n, 0, vm.output);
+	if (f->closed)
+		runerrv(212, ptrval(KFile, f));
+	int rows, cols, fd = f->fd >= 0 ? f->fd : f->gfx ? -1 : f->r ? RB(f)->fd : f->w ? WB(f)->fd : -1;
+	if (f->tty)
+		tty_sized();
+	if (!tty_size(fd, &rows, &cols))
+		return false;
+	List *l = newlist(0);
+	list_append(l, intval(rows));
+	list_append(l, intval(cols));
+	*out = ptrval(KList, l);
+	return true;
+}
+
 static bool buffered(File *f) { return f->isdir || RB(f)->len > RB(f)->pos; }
 
 static Gen *f_wait(Builtin *b, Value *a, int n) {
@@ -768,7 +809,7 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 			runerrv(205, a[1]);
 	}
 	/* what can come: nothing to a hidden canvas but what is in its queue */
-	bool windows = false, any = w->n > 0;
+	bool windows = false, terminal = false, any = w->n > 0;
 	for (int64_t i = 0; i < l->n; i++) {
 		File *f = mustfile(*list_at(l, i));
 		if (f->gfx) {
@@ -780,6 +821,7 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 		} else {
 			reader(f);
 			any = true;
+			terminal |= f->tty;
 		}
 	}
 	for (int64_t i = 0; i < w->n; i++) {
@@ -793,7 +835,7 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 	gp_flush();
 	int64_t until = millisec() + ms;
 	List *out = newlist(0);
-	struct pollfd *f = xmalloc((size_t)(l->n + 1) * sizeof *f);
+	struct pollfd *f = xmalloc((size_t)(l->n + 2) * sizeof *f);
 	Process **of = xmalloc((size_t)(w->n + 1) * sizeof *of);
 	size_t m = 0;
 	for (int64_t i = 0; i < w->n; i++)
@@ -802,7 +844,7 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 		bool now = false;
 		for (int64_t i = 0; i < l->n; i++) {
 			File *x = list_at(l, i)->w.p;
-			bool has = x->gfx ? gfx_ready(x) : buffered(x);
+			bool has = x->gfx ? gfx_ready(x) : buffered(x) || (x->tty && tty_resized());
 			f[i] = (struct pollfd){x->gfx || has ? -1 : RB(x)->fd, POLLIN, 0};
 			now |= has;
 		}
@@ -812,6 +854,8 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 		if (ms >= 0 && left < 0)
 			left = 0;
 		size_t k = (size_t)l->n;
+		if (terminal)
+			f[k++] = (struct pollfd){tty_bell(), POLLIN, 0};
 		if (windows) { /* the server keeps the time */
 			gfx_listen((int)left);
 			f[k++] = (struct pollfd){gp_fd(), POLLIN, 0};
@@ -831,7 +875,7 @@ static Gen *f_wait(Builtin *b, Value *a, int n) {
 		}
 		for (int64_t i = 0; i < l->n; i++) {
 			File *x = list_at(l, i)->w.p;
-			if (x->gfx ? gfx_ready(x) : buffered(x) || f[i].revents)
+			if (x->gfx ? gfx_ready(x) : buffered(x) || f[i].revents || (x->tty && tty_resized()))
 				list_append(out, *list_at(l, i));
 		}
 		for (int64_t i = 0; i < w->n; i++)
@@ -1014,7 +1058,7 @@ static Builtin fns[] = {
 	{.name = "getenv", .fn = f_getenv}, {.name = "system", .fn = f_system},
 	{.name = "getch", .fn = f_getch}, {.name = "getche", .fn = f_getche},
 	{.name = "kbhit", .fn = f_kbhit}, {.name = "kill", .fn = f_kill},
-	{.name = "arrived", .fn = f_arrived}, {.name = "wait", .gen = f_wait},
+	{.name = "arrived", .fn = f_arrived}, {.name = "ttysize", .fn = f_ttysize}, {.name = "wait", .gen = f_wait},
 };
 
 void file_fns_init(void) {

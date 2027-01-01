@@ -192,6 +192,8 @@ The default mode is to translate line termination sequences to linefeeds on inpu
 
 **Gcon:** `"g"` opens a window ([Graphics](graphics.md#opening-a-window)).
 
+`open("/dev/tty", "k", s)` opens the terminal for its keys (209 in Icon 9.5); it fails if there is none. While it is open each key comes as it is typed, unseen, and every one of them is a key: Ctrl-C and Ctrl-Z too. What is written goes to it as it is, so a new line is `"\r\n"`. By close(), or as the program ends, by an error, [stop()](system.md#stop) or a signal as well, s is written to it and it is put back as it was. [wait()](#wait) finds it ready when a key has been typed, and when its size has changed, for which [arrived()](#arrived) then produces the empty string. One can be open at a time. The library `curses` is a whole screen made with it.
+
 `"pb"` (or `"prw"`) runs the command s1 as a process both read and written: error 209 in Icon 9.5. Writing to it never waits: what it does not take at once is kept, and sent while the program waits, for input or in delay(), or by flush(), which waits until all has gone. So each can write as much as it likes without stopping the other. `close(f, "w")` ends its input ([close()](#close)), which a command like `sort` waits for; [arrived()](#arrived) reads what it has sent so far; [kill()](#kill) ends it. As the program ends, a process still open is sent what was written to it, its input and output are closed, and it is not waited for.
 
 ```gcon
@@ -404,6 +406,38 @@ ef
 ```
 
 **See also:** [where()](#where)
+
+## ttysize
+
+```
+ttysize(f) : L                          size of a terminal
+```
+
+ttysize(f) produces a list of two integers, the rows and the columns of the terminal f. It fails if f is not a terminal, or is one that does not know its size. A Gcon addition, not in Icon 9.5.
+
+| Default | |
+|---|---|
+| `f` | `&output` |
+
+| Errors | |
+|---|---|
+| 105 | f not file |
+| 212 | f closed |
+
+```gcon
+procedure main()
+   f := open("/dev/null")
+   write(ttysize(f)[2] | "no terminal")
+end
+```
+
+Output:
+
+```
+no terminal
+```
+
+**See also:** [open()](#open), [wait()](#wait) and [arrived()](#arrived)
 
 ## wait
 

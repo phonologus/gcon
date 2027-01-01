@@ -1,0 +1,46 @@
+# tty.gcn: the terminal held open, for tty.sh: each thing by its name. What is
+# typed is said as it comes; "q" ends it, in the way asked for.
+
+procedure main(args)
+   local t, how, s, size
+   how := args[1]
+   if how == "none" then {
+      write(image(open("/dev/null", "k")) | "fails")
+      write(image(ttysize(open("/dev/null"))) | "no size")
+      return
+   }
+   t := open("/dev/tty", "k", "<bye>") | stop("no terminal")
+   open("/dev/tty", "k") & writes(t, "twice ")
+   size := ""
+   every size ||:= " " || !ttysize(t)
+   writes(t, "ready", size, " ")
+   repeat {
+      wait([t])
+      s := arrived(t) | break
+      if s == "" then {
+         size := ""
+         every size ||:= " " || !ttysize(t)
+         writes(t, "sized", size, " ")
+      }
+      else
+         writes(t, "key ", image(s), " ")
+      if s == "q" then
+         case how of {
+            "close": { close(t); write("closed"); return }
+            "again": { close(t); t := open("/dev/tty", "k", "<again>"); writes(t, "ready2 "); how := "end" }
+            "stop":  stop("stopped")
+            "error": "x" + 1
+            "exit":  exit(3)
+            "stopped": {
+               close(t)
+               system("kill -STOP " || &pid)
+               t := open("/dev/tty", "k", "<bye>")
+               writes(t, "back ")
+               how := "end"
+            }
+            "abort": system("kill -ABRT " || &pid) & delay(2000)
+            default: return
+         }
+   }
+end
+status 0
