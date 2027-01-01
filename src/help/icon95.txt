@@ -39,6 +39,11 @@ arrived(f) is what it has sent so far, and kill(f) ends it.
 wait(L, ms) generates those of the files, processes and windows in L
 that have something to be read, once one has.
 
+link chan gives tasks and channels, as Go's: gcon doc chan. Under them
+are switch(C), which goes from one co-expression to another without
+activating it, and the keyword &elapsed, the real time of the run in
+milliseconds.
+
 The function sha256(s) is the SHA-256 digest of the bytes of s, as
 64 lower-case hex digits, as shasum -a 256 writes it.
 

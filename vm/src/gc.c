@@ -448,6 +448,10 @@ static void trace(Work w) {
 		markptr(c->frame);
 		markptr(c->activator);
 		markptr(c->from);
+		if (c->state == CoParked) {
+			markptr(c->subject.s);
+			markvalues(&c->scanstep, 1);
+		}
 		break;
 	}
 	case T_CSET:

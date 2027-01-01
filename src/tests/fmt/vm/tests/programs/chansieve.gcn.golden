@@ -1,0 +1,34 @@
+# sieve: the concurrent prime sieve of Newsqueak and Go. A task feeds 2, 3,
+# 4, ... into a chain of filters, one for each prime found.
+#
+#    chansieve [n]      the first n primes, default 200; the last is written
+link chan
+
+procedure generate(c)
+   every send(c, seq(2))
+end
+
+procedure filter(in, out, p)
+   local i
+   repeat
+      if (i := recv(in)) % p ~= 0 then
+         send(out, i)
+end
+
+procedure main(args)
+   local n, c, d, p, t
+   n := integer(args[1]) | 200
+   t := &elapsed
+   c := chan()
+   go(create generate(c))
+   every 1 to n do {
+      p := recv(c)
+      d := chan()
+      go(create filter(c, d, p))
+      c := d
+   }
+   write("prime ", n, ": ", p)
+   if *args > 0 then
+      write(&errout, "sieve ", n, ": ", &elapsed - t, " ms")
+end
+status 0

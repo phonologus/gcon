@@ -1,0 +1,9 @@
+switch.gcn   :   86  | main; co-expression_1 switched to co-expression_20016
+switch.gcn   :   84  | main; co-expression_20016 switched to co-expression_1
+
+Run-time error 162
+File switch.gcn; Line 84
+co-expression begun by switch has ended
+Traceback:
+main()
+{...} from line 84 in switch.gcn

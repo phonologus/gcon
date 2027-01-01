@@ -1,0 +1,545 @@
+############################################################################
+#
+#	File:     chan.gcn
+#
+#	Subject:  Tasks and channels
+#
+#	Author:   Sean Jensen
+#
+############################################################################
+#
+#   Go's goroutines, channels and select, for Gcon: gcon doc chan.
+#
+#     go(create e)           begin a task, and produce it
+#     join(t1, t2, ...)      wait until those tasks have ended
+#     yield()                let the others run
+#     chan(n)                a channel holding n values, none if n is null
+#     send(c, x)             wait until x is taken, or there is room
+#     recv(c)                wait for the next value; fail at the end
+#     finish(c)              no more will be sent
+#     poll(x)                recv of a channel, or the sending of an offer,
+#                            if it can be at once; else fail
+#     offer(c, x)            x, to be sent on c by select or poll
+#     select(x1, x2, ...)    wait for the first of the channels and offers
+#     after(ms)              a channel that gets a value when ms have passed
+#     waitfor(f, ms)         wait for a file, process or window to read
+#     sent(p, ms)            wait until all written to process p has gone
+#     reader(f)              f, for line(r) and bytes(r, n), which are
+#                            read() and reads() for one task alone
+#
+#   A task is a co-expression, parked (switch) while it waits. Who parks
+#   takes the next from the queue of those that can go on and switches to
+#   it: there is no scheduler between them. Only when that queue is empty,
+#   or a timer is due, or ten milliseconds have gone by, is the outside
+#   asked (wait): files, processes, windows and the time.
+#
+#   Nothing is interrupted, so between two waits a task has everything to
+#   itself, these procedures included.
+#
+#   Who waits is a _wait, queued wherever it may be woken from. When it is
+#   woken it is done, and its other places in queues are dead: passed over,
+#   and cleared out when a queue has doubled (_add). Only select has more
+#   than one place, so takers, who are all recv's, are a plain list.
+#
+############################################################################
+
+record _task(ended, waiting) # waiting: the _waits of join
+record _chan(size, held, takers, givers, lookers, ended)
+record _offer(chan, value)
+record _reader(file, held, at, from) # held[at:0] unread, no newline before from
+record _wait(task, done, got, value, error)
+record _give(who, offer, value) # a place among the givers
+record _queue(all, full)
+record _out(file, who)    # waiting for a file
+record _timer(at, n, who) # who: a _wait, or after's channel
+
+global _ready             # the co-expressions that can go on
+global _reading, _sending # lists of _outs
+global _timers            # a heap, the nearest first
+global _ntimer            # numbers them: equal times in order
+global _asks              # not null: one of those three is not empty
+global _when              # when to look outside, though some can go on
+
+# ---- Tasks ----
+
+procedure go(C) #: begin task
+   local t
+   if type(C) ~== "co-expression" then
+      return runerr(118, C)
+   if C === (&main | &current) | *C > 0 then
+      return runerr(160, C)
+   if /_ready then
+      _begin()
+   t := _task(, [])
+   put(_ready, create _run(C, t))
+   return t
+end
+
+# _run activates C, whose ties are then as anyone's who is activated by @,
+# so that it may end; who waits in it is parked beneath.
+procedure _run(C, t)
+   @C
+   t.ended := 1
+   every _wake(!t.waiting)
+   t.waiting := &null
+   switch(_next())
+end
+
+procedure join(L[]) #: wait for tasks to end
+   local t, w
+   every t := !L do {
+      if type(t) ~== "_task" then
+         return runerr(205, t)
+      if /t.ended then {
+         put(t.waiting, w := _wait(&current))
+         _park()
+      }
+   }
+   return
+end
+
+procedure yield() #: let others run
+   if /_ready then
+      _begin()
+   put(_ready, &current)
+   _park()
+   return
+end
+
+# _wake lets w go on, if nobody has.
+procedure _wake(w)
+   if \w.done then
+      fail
+   w.done := 1
+   put(_ready, w.task)
+   return w
+end
+
+# _park gives up the processor until someone wakes the task.
+procedure _park()
+   switch(_next())
+   return
+end
+
+procedure _next()
+   if /_ready then
+      _begin()
+   if \_asks & &elapsed >= _when then
+      _outside(0)
+   while *_ready = 0 do {
+      if /_asks then
+         stop("chan: all tasks are asleep")
+      _outside()
+   }
+   return get(_ready)
+end
+
+procedure _begin()
+   _ready := []
+   _reading := []
+   _sending := []
+   _timers := []
+   _ntimer := 0
+   _when := 0
+   return
+end
+
+# ---- Channels ----
+
+procedure chan(n) #: create channel
+   /n := 0
+   n := integer(n) | return runerr(101, n)
+   if n < 0 then
+      return runerr(205, n)
+   return _chan(n, [], [], _queue([], 16), _queue([], 16))
+end
+
+procedure _ischan(c)
+   return type(c) == "_chan"
+end
+
+# _add puts x in the queue q, first clearing out the dead if it is full.
+procedure _add(q, x)
+   if *q.all >= q.full then {
+      every 1 to *q.all do
+         put(q.all, _live(get(q.all)))
+      q.full := 2 * *q.all
+      q.full <:= 16
+   }
+   put(q.all, x)
+   return
+end
+
+procedure _live(x)
+   if type(x) == "_give" then
+      return /x.who.done & x
+   return /x.done & x
+end
+
+# _first is the first of q still waiting, left there.
+procedure _first(q)
+   while *q.all > 0 do {
+      if _live(q.all[1]) then
+         return q.all[1]
+      get(q.all)
+   }
+end
+
+# _give1 sends x on c, which has not been finished, if it can be done at
+# once: to somebody in recv; to somebody in select, for whom it is left in
+# c, whether or not there is room; or into the room there is.
+procedure _give1(c, x)
+   local w
+   if w := get(c.takers) then {
+      w.done := w.got := 1
+      w.value := x
+      put(_ready, w.task)
+      return
+   }
+   if *c.lookers.all > 0 & w := _first(c.lookers) then {
+      get(c.lookers.all)
+      w.got := c
+      put(c.held, x)
+      return _wake(w)
+   }
+   if *c.held < c.size then {
+      put(c.held, x)
+      return
+   }
+end
+
+# _take takes the next of c's givers, if there is one.
+procedure _take(c)
+   local g
+   if *c.givers.all = 0 then
+      fail
+   if g := _first(c.givers) then {
+      get(c.givers.all)
+      g.who.got := g.offer
+      g.who.done := 1
+      put(_ready, g.who.task)
+      return g
+   }
+end
+
+procedure send(c, x) #: send value
+   local w
+   if \c.ended then
+      return runerr(205, c)
+   if not _give1(c, x) then {
+      put(c.givers.all, _give(w := _wait(&current),, x))
+      switch(_next())
+      if \w.error then
+         return runerr(205, c)
+   }
+   return c
+end
+
+procedure recv(c) #: receive value
+   local w, x
+   if *c.held > 0 then {
+      x := get(c.held)
+      if *c.held < c.size then
+         put(c.held, _take(c).value)
+      return x
+   }
+   if x := _take(c) then
+      return x.value
+   if \c.ended then
+      fail
+   put(c.takers, w := _wait(&current))
+   switch(_next())
+   if \w.got then
+      return w.value
+end
+
+procedure finish(c) #: end channel
+   local w
+   _ischan(c) | return runerr(205, c)
+   if \c.ended then
+      return c
+   c.ended := 1
+   while _wake(get(c.takers))
+   while w := _first(c.givers).who do {
+      get(c.givers.all)
+      w.error := c
+      _wake(w)
+   }
+   while w := get(c.lookers.all) do
+      _wake(w)
+   return c
+end
+
+# _has: recv(c) would not have to wait.
+procedure _has(c)
+   if *c.held > 0 | _first(c.givers) | \c.ended then
+      return c
+end
+
+procedure offer(c, x) #: create offer
+   _ischan(c) | return runerr(205, c)
+   return _offer(c, x)
+end
+
+procedure poll(x) #: receive or send without waiting
+   if _ischan(x) then {
+      if _has(x) then
+         return recv(x)
+   }
+   else if type(x) == "_offer" then {
+      if \x.chan.ended then
+         return runerr(205, x.chan)
+      if _give1(x.chan, x.value) then
+         return x
+   }
+   else if \x then
+      return runerr(205, x)
+end
+
+procedure select(L[]) #: wait for one of several
+   local x, w, some
+   repeat {
+      some := &null
+      every x := \!L do {
+         some := 1
+         if _ischan(x) then {
+            if _has(x) then
+               return x
+         }
+         else if type(x) == "_offer" then {
+            if \x.chan.ended then
+               return runerr(205, x.chan)
+            if _give1(x.chan, x.value) then
+               return x
+         }
+         else
+            return runerr(205, x)
+      }
+      if /some then
+         fail
+      w := _wait(&current)
+      every x := \!L do
+         if _ischan(x) then
+            _add(x.lookers, w)
+         else
+            _add(x.chan.givers, _give(w, x, x.value))
+      _park()
+      if \w.error then
+         return runerr(205, w.error)
+      if \w.got then                                   # an offer, taken, or a channel given
+         if type(w.got) == "_offer" | _has(w.got) then # to, unless that too
+            return w.got                               # has been taken; else look again
+   }
+end
+
+# ---- The outside ----
+
+procedure after(ms) #: channel for a time
+   local c
+   ms := integer(ms) | return runerr(101, ms)
+   c := chan(1)
+   _settimer(ms, c)
+   return c
+end
+
+procedure waitfor(f, ms) #: wait for file or window
+   if /_ready then
+      _begin()
+   return _waitout(_reading, f, ms)
+end
+
+procedure sent(p, ms) #: wait for process to read
+   if /_ready then
+      _begin()
+   return _waitout(_sending, p, ms)
+end
+
+# _waitout waits until f is ready, as L would have it. It looks itself
+# before and after: an error is then this task's, and if another has been
+# before it, it waits again.
+procedure _waitout(L, f, ms)
+   local w, deadline, e
+   if \ms then {
+      ms := integer(ms) | return runerr(101, ms)
+      deadline := &elapsed + ms
+   }
+   repeat {
+      e := &error
+      if L === _reading then {
+         if wait([f], 0) then
+            return f
+      }
+      else if wait(, 0, [f]) then
+         return f
+      if \deadline <= &elapsed | &error ~= e then
+         fail # too late; or an error made failure
+      _asks := 1
+      put(L, _out(f, w := _wait(&current)))
+      _settimer(\deadline - &elapsed, w)
+      _park()
+   }
+end
+
+# _outside asks wait what has come: for at most ms, or until something has.
+procedure _outside(ms)
+   local r, w, f, x, e, n, now
+   every _livefiles(_reading | _sending)
+   while *_timers > 0 & type(_timers[1].who) == "_wait" & \_timers[1].who.done do
+      _gettimer() # woken otherwise
+   if *_timers > 0 then {
+      n := _timers[1].at - &elapsed
+      n <:= 0
+      /ms := n
+   }
+   r := []
+   w := []
+   every put(r, (!_reading).file)
+   every put(w, (!_sending).file)
+   if *r + *w > 0 then {
+      f := set()
+      e := &error
+      &error := 1
+      every insert(f, wait(r, ms, w))
+      if &error = 0 then {
+         case &errornumber of {
+            141: { # a window closed by the user
+               &error := e
+               runerr(141)
+            }
+            205: stop("chan: all tasks are asleep") # hidden canvases alone
+         }                                          # else one has been closed
+         every x := (!_reading | !_sending) do
+            _wake(x.who) # each to see for itself
+      }
+      &error := e
+      every x := (!_reading | !_sending) do
+         if member(f, x.file) then
+            _wake(x.who)
+   }
+   else if \ms > 0 then
+      delay(ms)
+   now := &elapsed
+   while *_timers > 0 & _timers[1].at <= now do {
+      x := _gettimer().who
+      if _ischan(x) then
+         /x.ended & _give1(x, now)
+      else
+         _wake(x)
+   }
+   _when := now + 10
+   _when >:= _timers[1].at
+   if *_reading = *_sending = *_timers = 0 then
+      _asks := &null
+   return
+end
+
+# _livefiles clears L of those no longer waiting, in place.
+procedure _livefiles(L)
+   local x
+   every 1 to *L do {
+      x := get(L)
+      if /x.who.done then
+         put(L, x)
+   }
+end
+
+# The timers are a heap: T[i] is no later than T[2 * i] and T[2 * i + 1].
+procedure _settimer(ms, who)
+   local i, T
+   if /_ready then
+      _begin()
+   _asks := 1
+   T := _timers
+   put(T, _timer(ms +:= &elapsed, _ntimer +:= 1, who))
+   _when >:= ms
+   i := *T
+   while i > 1 & _sooner(T[i], T[i / 2]) do {
+      T[i] :=: T[i / 2]
+      i /:= 2
+   }
+   return
+end
+
+procedure _gettimer()
+   local i, j, T, t
+   T := _timers
+   t := T[1]
+   T[1] := T[-1]
+   pull(T)
+   i := 1
+   while (j := 2 * i) <= *T do {
+      if _sooner(T[j + 1], T[j]) then
+         j +:= 1
+      if not _sooner(T[j], T[i]) then
+         break
+      T[i] :=: T[j]
+      i := j
+   }
+   return t
+end
+
+procedure _sooner(s, t)
+   if s.at < t.at | (s.at = t.at & s.n < t.n) then
+      return
+end
+
+# ---- Reading a piece at a time ----
+
+procedure reader(f) #: create reader
+   if type(f) ~== "file" then
+      return runerr(105, f)
+   return _reader(f, "", 1, 1)
+end
+
+# _more waits for more of r's file, and fails at its end.
+procedure _more(r)
+   local s
+   repeat {
+      s := arrived(r.file) | fail
+      if *s > 0 then
+         break
+      waitfor(r.file)
+   }
+   if r.at > 1 then {
+      r.from -:= r.at - 1
+      r.held := r.held[r.at:0]
+      r.at := 1
+   }
+   r.held ||:= s
+   return
+end
+
+procedure line(r) #: read line, for one task
+   local i, s
+   repeat {
+      if i := find("\n", r.held, r.from) then {
+         s := r.held[r.at:i]
+         r.at := r.from := i + 1
+         return s
+      }
+      r.from := *r.held + 1
+      _more(r) | break
+   }
+   if r.at <= *r.held then { # a last line without its newline
+      s := r.held[r.at:0]
+      r.held := ""
+      r.at := r.from := 1
+      return s
+   }
+end
+
+procedure bytes(r, n) #: read bytes, for one task
+   local s
+   /n := 1
+   n := integer(n) | return runerr(101, n)
+   if n < 1 then
+      return runerr(205, n)
+   while *r.held - r.at + 1 < n do
+      _more(r) | break
+   if r.at > *r.held then
+      fail
+   s := r.held[r.at:(r.at + n) | 0]
+   r.at +:= *s
+   r.from := r.at
+   return s
+end

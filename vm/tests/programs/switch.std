@@ -1,0 +1,22 @@
+&null
+&null
+&null
+main a b main a b main a b 
+parked in e
+e gives done
+a is finished with e
+2 "xyz"
+7 "cdef"
+3 "y"
+"" 1
+&null
+c c c 
+its own source
+1 1 1 
+1 2 3 
+co-expression
+118 co-expression expected: 1
+160 co-expression neither new nor parked: co-expression
+160 co-expression neither new nor parked: co-expression
+160 co-expression neither new nor parked: co-expression
+161 activation of a parked co-expression: co-expression

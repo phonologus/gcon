@@ -1185,7 +1185,7 @@ static const char *const kwops[] = {
 	"progname", "dump", "eventcode", "eventsource", "eventvalue",
 	/* Gcon's (a .gcn file): &kset, every string, made by gcon-vm, as
 	 * ksets have no constant form, and &pid, the process id */
-	"kset", "pid",
+	"kset", "pid", "elapsed",
 	/* The graphics keywords: gcon-vm has graphics; gcon's VM does not,
 	 * and its keywords fail, as in an Icon without them. */
 	"col", "row", "x", "y", "interval", "control", "shift", "meta", "window",

@@ -1,0 +1,73 @@
+got a1
+got a2
+got a3
+no more
+1 2 3 
+&null 1
+taken &null
+1 4 9 16 25 36 
+a x1
+a x2
+b y1
+b y2
+b y3
+b y4
+both ended
+nothing to choose
+1 stops
+2 stops
+3 stops
+4 stops
+1 2 3 4 5 6 7 8 9 10 
+value
+sent
+sent
+value
+second took first
+first gave
+only time passed
+withdrawn
+sent, full, 5, empty, null
+nobody there
+somebody there
+taken 2
+somebody choosing
+chosen, and given 3
+ended
+20 20 40 60 
+about fifty
+first
+line hello
+line one
+line 
+line three
+line no newline
+status 0
+"hello, ;worl" "d;" "more" the end
+not in time
+its end
+nothing to send
+not yet
+all sent
+outside
+1p2q 6 "345"
+arbs 6 "cde"
+from within
+cleared
+205 invalid value: record 
+205 invalid value: record 
+205 invalid value: -1
+101 integer expected or out of range: "x"
+205 invalid value: 1
+205 invalid value: "a"
+118 co-expression expected: 1
+101 integer expected or out of range: "x"
+159 process expected: &input
+160 co-expression neither new nor parked: co-expression
+160 co-expression neither new nor parked: co-expression
+205 invalid value: record 
+a sender waiting: 205 invalid value: record 
+an offer waiting: 205 invalid value: record 
+closed while waited for: 212 attempt to read file not open for reading: file(sleep 1)
+5
+and now nobody can go on

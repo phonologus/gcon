@@ -15,6 +15,9 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
   scripts (Gcon's library module)
 - [Regular expressions](regex.md): `regex`, `refind`, `rematch`, `resub`,
   `respan`, `rescan`, `reback` (Gcon's library module)
+- [Tasks and channels](chan.md): `go`, `join`, `yield`, `chan`, `send`,
+  `recv`, `finish`, `poll`, `offer`, `select`, `after`, `waitfor`, `sent`,
+  `reader`, `line`, `bytes` (Gcon's library module)
 - [Values and types](values.md): `args`, `copy`, `cset`, `function`,
   `image`, `integer`, `name`, `numeric`, `proc`, `real`, `serial`,
   `string`, `type`, `variable`
@@ -28,7 +31,8 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
   (Gcon's)
 - [The program and its system](system.md): `exit`, `stop`, `runerr`,
   `errorclear`, `display`, `system`, `getenv`, `delay`, `collect`,
-  `loadfunc`, the keyboard (`getch`, `getche`, `kbhit`)
+  `loadfunc`, the keyboard (`getch`, `getche`, `kbhit`);
+  `switch` (Gcon's)
 - [Operations](operators.md): the prefix, infix and other operations
 - [Keywords](keywords.md): every keyword but the graphics keywords
 - [Errors](errors.md): the messages of the preprocessor, the translator,

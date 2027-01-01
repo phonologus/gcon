@@ -1,0 +1,34 @@
+# ring: a token passed m times round a ring of n tasks, each receiving from
+# its left and sending one more to its right: n * m hand-offs, each a
+# waiting send and recv on a channel that holds nothing.
+#
+#    chanring [n [m]]   default 100 tasks, 100 laps
+link chan
+
+procedure relay(left, right)
+   repeat send(right, recv(left) + 1)
+end
+
+procedure main(args)
+   local n, m, first, left, right, x, t
+   n := integer(args[1]) | 100
+   m := integer(args[2]) | 100
+   t := &elapsed
+   first := left := chan()
+   every 1 to n do {
+      right := chan()
+      go(create relay(left, right))
+      left := right
+   }
+   x := 0
+   every 1 to m do {
+      send(first, x)
+      x := recv(left)
+   }
+   t := &elapsed - t
+   write("token: ", x)
+   if *args > 0 then
+      write(&errout, "ring ", n, " x ", m, ": ", t, " ms, ",
+         (1000000 * t) / (n * m), " ns a hand-off")
+end
+status 0

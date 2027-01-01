@@ -94,6 +94,12 @@ may share it by accident; `gcon vet` warns of that.
   [kill](ref/files.md#kill) ends it ([open](ref/files.md#open)).
 - **Waiting for several things at once**, files, processes and windows,
   whichever is ready first: [wait](ref/files.md#wait).
+- **Tasks and channels**, Go's, by `link chan`
+  ([Tasks and channels](chan.md)). Under them are the function
+  `switch(C)`, which goes from one co-expression to another without
+  activating it ([switch](ref/system.md#switch)), and the keyword
+  `&elapsed`, the real time of the run in milliseconds
+  ([&elapsed](ref/keywords.md#elapsed)).
 
 ## Digests
 

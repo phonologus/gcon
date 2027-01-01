@@ -171,6 +171,9 @@ cut a string into strings, not into letters a cset or uset could hold
 a cset or uset, or `kset(x)` of a string ([kset](unicode.md#kset)).
 Processes add 159, process expected: `kill(f)` or `close(f, "w")` of a file
 not opened with `"pb"` ([kill](files.md#kill)).
+Co-expressions add 160, co-expression neither new nor parked, 161,
+activation of a parked co-expression, and 162, co-expression begun by
+switch has ended ([switch](system.md#switch)).
 
 ### Category 2: Invalid Value or Computation
 

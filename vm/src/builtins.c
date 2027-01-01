@@ -167,7 +167,7 @@ Builtin applyop = {.name = "!", .key = "", .table = BuiltinApply, .arity = -1};
 static const char *const gconfns[] = {
 	"gnext", "gprev", "kset", "prefix", "sha256", "uchar", "ufull", "uimage",
 	"umember", "unext", "uord", "uprev", "uset", "uvalid", "uwidth",
-	"Clipboard", "ScaleArea", "ToneArea", "arrived", "kill", "wait",
+	"Clipboard", "ScaleArea", "ToneArea", "arrived", "kill", "wait", "switch",
 };
 
 /* ---- Arity and argument adjustment (names.go) ---- */
@@ -196,7 +196,7 @@ static const struct {
 	{"kset", 1}, {"prefix", 1},
 	{"uchar", 1}, {"ufull", 1}, {"uimage", 1}, {"umember", 2}, {"unext", 2}, {"uord", 1},
 	{"uprev", 2}, {"uset", 1}, {"uvalid", 1}, {"uwidth", 2},
-	{"sha256", 1}, {"arrived", 2}, {"kill", 1}, {"wait", 3},
+	{"sha256", 1}, {"arrived", 2}, {"kill", 1}, {"wait", 3}, {"switch", 1},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
 	{"ColorValue", -1}, {"CopyArea", -1}, {"Couple", 2}, {"DrawArc", -1}, {"DrawCircle", -1},
@@ -807,6 +807,19 @@ FN(k_host) {
 
 FN(k_version) { (void)b; (void)a; (void)n; *out = strval(textc(versiontext)); return true; }
 
+/* &elapsed, Gcon's: the real time of the run in milliseconds, never going
+ * back, as &time is its processor time */
+static int64_t milliseconds(void) {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+static int64_t began;
+FN(k_elapsed) { (void)b; (void)a; (void)n; *out = intval(milliseconds() - began); return true; }
+
+/* switch is the interpreter's (coswitch); this only names it */
+FN(f_switch) { (void)b; (void)a; (void)n; (void)out; return false; }
+
 /* &pid, Gcon's: the process id (Icon 9.5 has none) */
 FN(k_pid) { (void)b; (void)a; (void)n; *out = intval((int64_t)getpid()); return true; }
 
@@ -838,7 +851,7 @@ static Builtin ops[] = {
 	{.name = "&time", .key = "&time", .fn = k_time},
 	{.name = "&host", .key = "&host", .fn = k_host},
 	{.name = "&version", .key = "&version", .fn = k_version},
-	{.name = "&pid", .key = "&pid", .fn = k_pid},
+	{.name = "&pid", .key = "&pid", .fn = k_pid}, {.name = "&elapsed", .key = "&elapsed", .fn = k_elapsed},
 	{.name = "&progname", .key = "&progname", .fn = k_progname},
 	{.name = "&dump", .key = "&dump", .fn = k_dump},
 	{.name = "&eventcode", .key = "&eventcode", .fn = k_eventcode},
@@ -858,6 +871,7 @@ static Builtin fns[] = {
 	{.name = "name", .fn = f_name, .reffirst = true},
 	{.name = "variable", .fn = f_variable}, {.name = "collect", .fn = f_collect},
 	{.name = "chdir", .fn = f_chdir}, {.name = "delay", .fn = f_delay},
+	{.name = "switch", .fn = f_switch, .intop = FnSwitch},
 	{.name = "display", .fn = f_display}, {.name = "errorclear", .fn = f_errorclear},
 	{.name = "runerr", .fn = f_runerr},
 };
@@ -866,11 +880,12 @@ void ops_init(void);
 void cfunc_init(void);
 
 static void setplain(Builtin *b) {
-	b->plain = b->fn && !b->gen && !b->restore && !b->reffirst && !b->noderef;
+	b->plain = b->fn && b->intop != FnSwitch && !b->gen && !b->restore && !b->reffirst && !b->noderef;
 	b->plaingen = b->gen && !b->restore && !b->reffirst && !b->noderef;
 }
 
 void builtins_init(void) {
+	began = milliseconds();
 	gc_init();
 	cset_init();
 	uset_init();

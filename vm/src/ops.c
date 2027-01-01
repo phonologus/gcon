@@ -645,7 +645,7 @@ FN(o_refresh) {
 }
 
 FN(k_current) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.co); return true; }
-FN(k_source) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.co->activator); return true; }
+FN(k_source) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.co->activator ? vm.co->activator : vm.co); return true; }
 FN(k_main) { (void)b; (void)a; (void)n; *out = ptrval(KCoexp, vm.main); return true; }
 
 static Builtin ops[] = {

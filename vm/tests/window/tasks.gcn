@@ -1,0 +1,25 @@
+# Window test: tasks, one reading the window, one a process, one the time.
+link chan
+
+procedure main()
+   local w, keys, lines, p, r, t, c, told
+
+   w := open("chan", "g", "size=200,100") | stop("cannot open window")
+   keys := chan()
+   lines := chan()
+   go(create while send(keys, Event(waitfor(w))))
+   p := open("sleep 0.3; echo spoken; sleep 0.1; echo again", "pb")
+   r := reader(p)
+   go(create { every send(lines, |line(r)); finish(lines) })
+   told := 0
+   t := after(5000)
+   while told < 4 | \lines do
+      case c := select(keys, lines, t) of {
+         keys:  (write("key ", recv(keys)), told +:= 1)
+         lines: write("line ", recv(lines)) | (lines := &null)
+         t:     stop("too long")
+      }
+   write(waitfor(w, 30) | "no more keys")
+   close(p)
+   close(w)
+end

@@ -1,0 +1,97 @@
+# switch: parking one co-expression and going to another, Gcon's own.
+global turn, log, a, b
+
+procedure main()
+   local c, e
+
+   # two that take turns with main, which is one like any other
+   log := []
+   a := create repeat { put(log, "a"); switch(b) }
+   b := create repeat { put(log, "b"); switch(&main) }
+   every 1 to 3 do {
+      put(log, "main")
+      write(image(switch(a)))
+   }
+   every writes(!log, " ")
+   write()
+
+   # a co-expression used by one that is parked returns to it, though the
+   # switch back came from elsewhere: what @ alone gets wrong
+   e := create { switch(&main); "done" }
+   a := create { write("e gives ", @e | "nothing"); switch(&main) }
+   switch(a)                     # parked within e, which a activated
+   write("parked in e")
+   switch(e)
+   write("a is finished with e")
+
+   # the scans are each one's own
+   a := create "abcdef" ? { tab(3); switch(&main); write(&pos, " ", image(tab(0))); switch(&main) }
+   "xyz" ? {
+      move(1)
+      switch(a)
+      write(&pos, " ", image(&subject))
+      switch(a)
+      write(&pos, " ", image(move(1)))
+   }
+   a := create { write(image(&subject), " ", &pos); switch(&main) }
+   "xyz" ? switch(a)
+
+   # to oneself; and by the other ways to call
+   write(image(switch(&current)))
+   c := create repeat { writes("c "); switch(&main) }
+   switch ! [c]
+   "switch"(c)
+   (proc("switch"))(c)
+   write()
+   a := create { write(if &source === &current then "its own source"); switch(&main) }
+   switch(a)
+
+   # what is suspended stays so
+   a := create repeat { writes(counter(), " "); switch(&main) }
+   every 1 to 3 do
+      switch(a)
+   write()
+   a := create { every writes(counter(), " ") do switch(&main); repeat switch(&main) }
+   every 1 to 4 do
+      switch(a)
+   write()
+
+   # a great many
+   every 1 to 20000 do {
+      a := create { turn := &current; switch(&main); switch(&main) }
+      switch(a)
+      if ?100 = 1 then
+         switch(turn)
+   }
+   write(image(turn) ? tab(find("_")))
+
+   # errors: no co-expression; one that has produced, has ended, or is
+   # waiting for what it activated; activating a parked one
+   &error := 5
+   switch(1) | say()
+   @(a := create 1 to 3)
+   switch(a) | say()
+   @(a := create &fail)
+   switch(a) | say()
+   @(a := create switch(&main)) # so main is waiting: an error there
+   say()
+   a := create { switch(&main); switch(&main) }
+   switch(a)
+   @a | say()
+   &error := 0
+
+   # traced, and one that ends with nowhere to go
+   a := create { switch(&main); 7 }
+   &trace := 2
+   switch(a)
+   switch(a)
+end
+
+procedure counter()
+   suspend 1 to 3
+end
+
+procedure say()
+   write(&errornumber, " ", &errortext, ": ", image(&errorvalue) ? (tab(upto('_')) | tab(0)))
+   return
+end

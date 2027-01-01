@@ -1,0 +1,293 @@
+# tasks: each thing tasks and channels do (lib/gcon/chan.gcn).
+link chan
+global L
+
+procedure main()
+   local a, b, c, d, h, j, o, p, q, r, t, x, in, out
+
+   # a channel that holds nothing; its end
+   c := chan()
+   go(create producer(c, "a", 3))
+   while write("got ", recv(c))
+   write(image(recv(c)) | "no more")
+
+   # one that holds two
+   c := chan(2)
+   every send(c, 1 | 2)
+   go(create send(c, 3))
+   yield()
+   every 1 to 3 do
+      writes(recv(c), " ")
+   write()
+
+   # null is a value like another, by either road
+   c := chan()
+   go(create every send(c, &null | 1))
+   write(image(recv(c)), " ", recv(c))
+   go(create { write("taken ", image(recv(c))) })
+   yield()
+   send(c)
+   yield()
+
+   # workers; join
+   in := chan()
+   out := chan(10)
+   L := []
+   every x := 1 to 3 do
+      put(L, go(create worker(x, in, out)))
+   every send(in, 1 to 6)
+   finish(in)
+   join ! L
+   finish(out)
+   r := []
+   while put(r, recv(out))
+   every writes(!sort(r), " ")
+   write()
+   join(L[1])                    # ended already
+
+   # select: in order; each to its end
+   a := chan()
+   b := chan()
+   go(create producer(a, "x", 2))
+   go(create producer(b, "y", 4))
+   while c := select(a, b) do
+      case c of {
+         a: write("a ", recv(a)) | (a := &null)
+         b: write("b ", recv(b)) | (b := &null)
+      }
+   write("both ended")
+   write(select() | select(&null) | "nothing to choose")
+
+   # many told to stop by one finish
+   d := chan()
+   r := []
+   every x := 1 to 4 do
+      put(r, go(create stopped(x, d)))
+   yield()
+   finish(d)
+   join ! r
+
+   # handing on, neither side holding the other: offers
+   in := chan()
+   out := chan()
+   go(create pass(in, out))
+   every send(in, 1 to 10)       # all taken, though nobody has received
+   finish(in)
+   while writes(recv(out), " ")
+   write()
+
+   # an offer and a receiver that both choose, whichever is first
+   every x := 1 to 2 do {
+      c := chan()
+      d := chan()
+      p := create { o := offer(c, "value"); write(if select(d, o) === o then "sent") }
+      q := create { if select(d, c) === c then write(recv(c)) }
+      if x = 1 then
+         j := [go(p), go(q)]
+      else
+         j := [go(q), go(p)]
+      join ! j
+   }
+   # two that would each give and take
+   c := chan()
+   d := chan()
+   j := [go(create both("first", c, d)), go(create both("second", d, c))]
+   join ! j
+
+   # a select does not meet itself; an offer not taken is withdrawn
+   c := chan()
+   t := after(20)
+   o := offer(c, 1)
+   write(if select(c, o, t) === t then "only time passed")
+   write(poll(c) | "withdrawn")
+
+   # poll
+   c := chan(1)
+   o := offer(c, 5)
+   write(if poll(o) === o then "sent", ", ", poll(o) | "full", ", ", poll(c), ", ",
+      poll(c) | "empty", ", ", poll(&null) | "null")
+   c := chan()
+   write(poll(offer(c, 1)) | "nobody there")
+   go(create write("taken ", recv(c)))
+   yield()
+   write(if poll(o := offer(c, 2)) === o then "somebody there")
+   yield()
+   go(create write(if select(after(1000), c) === c then "chosen, and given ", recv(c)))
+   yield()
+   write(if poll(o := offer(c, 3)) === o then "somebody choosing")
+   yield()
+   finish(c)
+   write(poll(c) | "ended")
+
+   # times, in their order
+   c := chan()
+   every x := 60 | 20 | 40 | 20 do
+      go(create { recv(after(x)); send(c, x) })
+   every 1 to 4 do
+      writes(recv(c), " ")
+   write()
+   x := &elapsed
+   recv(after(50))
+   x := &elapsed - x
+   write(if 50 <= x < 1000 then "about fifty" else x)
+
+   # processes: others go on meanwhile
+   p := open("sleep 0.1; echo hello; cat", "pb")
+   r := reader(p)
+   j := go(create { while write("line ", line(r)); write("status ", close(p)) })
+   recv(after(20))
+   write("first")
+   write(p, "one\n\nthree")
+   writes(p, "no newline")
+   close(p, "w")
+   join(j)
+   p := open("printf 'Length: 12\\n\\nhello, ;world;more'", "pb")
+   r := reader(p)
+   line(r) ? (tab(many(&letters ++ ': ')), x := integer(tab(0)))
+   line(r)
+   write(image(bytes(r, x)), " ", image(bytes(r, 2)), " ", image(line(r)), " ", image(bytes(r, 100)) | "the end")
+   close(p)
+   p := open("sleep 5", "pb")
+   write(waitfor(p, 30) | "not in time")
+   j := go(create write(waitfor(p) & arrived(p) | "its end"))
+   yield()
+   kill(p)
+   join(j)
+   close(p)
+   p := open("sleep 0.2; cat >/dev/null", "pb")
+   write(if sent(p) === p then "nothing to send")
+   writes(p, repl("x", 1000000))
+   write(sent(p, 20) | "not yet")
+   write(if sent(p) === p then "all sent")
+   close(p)
+
+   # a task that is always busy does not shut out the time or the files
+   t := chan()
+   go(create while not poll(t) do yield())
+   p := open("echo outside", "pb")
+   write(line(reader(p)))
+   recv(after(30))
+   send(t, 1)
+   close(p)
+
+   # a scan and a co-expression of one's own, kept across a wait
+   c := chan()
+   go(create every send(c, "p" | "q" | "r" | "s"))
+   j := [go(create scanner("12345", c)), go(create scanner("abcde", c))]
+   join ! j
+   h := create { recv(after(10)); "from within" }
+   write(@h)
+
+   # abandoned places in queues do not pile up
+   c := chan()
+   d := chan(1)
+   every 1 to 10000 do {
+      send(d, 1)
+      if select(c, d) === d then
+         recv(d)
+      yield()
+   }
+   d := chan(1)
+   every x := 1 to 10000 do {
+      o := offer(c, x)
+      go(create send(d, x))
+      (select(o, d) === d & recv(d) = x) | write("?")
+   }
+   write(if size(c) < 200 then "cleared")
+
+   # errors: each in the task it belongs to
+   &error := 20
+   c := finish(chan())
+   send(c, 1) | say()
+   select(offer(c, 1)) | say()
+   chan(-1) | say()
+   chan("x") | say()
+   select(1) | say()
+   poll("a") | say()
+   go(1) | say()
+   waitfor(&input, "x") | say()
+   sent(&input) | say()
+   go(&current) | say()
+   @(h := create 1 to 3)
+   go(h) | say()
+   join(c) | say()
+   c := chan()
+   j := go(create (send(c, 1) | writes("a sender waiting: ", "") & say()))
+   yield()
+   finish(c)
+   join(j)
+   c := chan()
+   j := go(create (select(offer(c, 1)) | writes("an offer waiting: ", "") & say()))
+   yield()
+   finish(c)
+   join(j)
+   p := open("sleep 1", "pb")
+   j := go(create (waitfor(p) | writes("closed while waited for: ", "") & say()))
+   yield()
+   kill(p)
+   close(p)
+   join(j)
+   write(&error)
+   &error := 0
+
+   write("and now nobody can go on")
+   go(create recv(c := chan()))
+   recv(chan())
+   write("not reached")
+end
+
+procedure producer(c, name, n)
+   every send(c, name || (1 to n))
+   finish(c)
+end
+
+procedure worker(id, in, out)
+   local x
+   while x := recv(in) do
+      send(out, x * x)
+end
+
+procedure stopped(n, d)
+   if select(chan(), d) === d & not recv(d) then
+      write(n, " stops")
+end
+
+procedure both(name, give, take)
+   local o
+   o := offer(give, name)
+   write(name, if select(take, o) === o then " gave" else " took " || recv(take))
+end
+
+procedure pass(in, out)
+   local held, o
+   held := []
+   while \in | *held > 0 do {
+      o := if *held > 0 then offer(out, held[1]) else &null
+      case select(in, o) of {
+         in: put(held, recv(in)) | (in := &null)
+         o:  get(held)
+      }
+   }
+   finish(out)
+end
+
+procedure scanner(s, c)
+   local r
+   r := ""
+   s ? {
+      while r ||:= move(1) || recv(c) do
+         if *r >= 4 then
+            break
+      write(r, " ", &pos, " ", image(tab(0)))
+   }
+end
+
+# how many places are kept in c's queues
+procedure size(c)
+   return *c.givers.all + *c.lookers.all + *c.takers
+end
+
+procedure say()
+   write(&errornumber, " ", &errortext, ": ", image(&errorvalue) ? (tab(upto('_', , 2)) | tab(0)))
+   return
+end

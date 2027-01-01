@@ -339,7 +339,9 @@ void traceco(Frame *f, int pc, const char *kind, Value v, Coexp *next) {
 		bufputs(&b, "returned ");
 		outimage(&b, v, 0);
 		bufputs(&b, " to ");
-	} else
+	} else if (!strcmp(kind, "switch"))
+		bufputs(&b, "switched to ");
+	else
 		bufputs(&b, "failed to ");
 	bufprintf(&b, "co-expression_%lld", (long long)next->serial);
 	traceat(f, pc, b.b, b.n);

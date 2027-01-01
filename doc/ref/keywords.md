@@ -332,6 +332,30 @@ Output:
 2.718281828 1.0
 ```
 
+## &elapsed
+
+```
+&elapsed : i                            real time of run
+```
+
+&elapsed is the number of milliseconds since the program began, by the clock, never going back: for measuring how long something takes that waits. &time counts only what the processor has spent. A Gcon addition, not in Icon 9.5.
+
+```gcon
+procedure main()
+   t := &elapsed
+   delay(50)
+   write(if &elapsed - t >= 50 then "fifty milliseconds and more")
+end
+```
+
+Output:
+
+```
+fifty milliseconds and more
+```
+
+**See also:** [&time](#time), [delay](system.md#delay) and [after](chan.md#after).
+
 ## &error
 
 ```

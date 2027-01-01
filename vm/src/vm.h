@@ -202,7 +202,8 @@ enum { AdjNone, AdjMin, AdjExact };
 enum {
 	IntNone, IntAdd, IntSub, IntMul, IntLT, IntLE, IntGT, IntGE, IntEQ, IntNE, IntDiv, IntMod,
 	OpSize, OpPlus, OpNeg, OpIdent, OpNotIdent, OpIndex, OpField,
-	FnAnd, FnOr, FnXor, FnShift /* functions: OpCall's, on two small integers */
+	FnAnd, FnOr, FnXor, FnShift, /* functions: OpCall's, on two small integers */
+	FnSwitch /* switch: the interpreter does it */
 };
 
 struct Builtin {
@@ -252,7 +253,7 @@ struct Frame {
 	Value slots[];
 };
 
-enum CoState { CoNew, CoRunning, CoResult, CoWaiting, CoDone };
+enum CoState { CoNew, CoRunning, CoResult, CoWaiting, CoDone, CoParked /* in switch */ };
 
 typedef struct Coexp {
 	int64_t serial;
@@ -260,10 +261,13 @@ typedef struct Coexp {
 	int entry;
 	Value *init; /* the creator's locals */
 	Frame *frame;
-	struct Coexp *activator;
+	struct Coexp *activator; /* NULL: begun by switch */
 	int state;
 	int64_t results;
 	char *from;
+	String subject; /* when parked, the scan it was in */
+	int64_t pos;
+	Value scanstep;
 } Coexp;
 
 typedef struct VM {

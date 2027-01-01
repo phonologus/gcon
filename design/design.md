@@ -5418,7 +5418,7 @@ The editor must attend to its window, to language servers and, later, to shells 
 and go on when any one of them has something. Gcon now waits for one thing at a time,
 and a command is opened to be read or to be written, not both.
 
-The first experiment (`experiments/chan`, 2026-11-26) showed that tasks as co-expressions
+The first experiment (`experiments/chan`, 2026-11-26; gone, in the history before this was built) showed that tasks as co-expressions
 are cheap. Run again today, beside Go on the same machine:
 
 | | Gcon | Go |
@@ -5542,7 +5542,15 @@ transfer, not two.
 
 - C must be parked or not begun, and a parked one must not be activated by `@` (two tasks
   sharing a generator, say): errors both, said at once rather than found later.
-- Traced as an activation is.
+- Each has its own `&subject` and `&pos`, which Icon's co-expressions share. By `@` they
+  nest, and a scan is put back as it ends; but tasks interleave, and one waiting
+  inside a scan would come back to another's.
+- One begun by `switch` has no activator (`&source` is itself), and must not end: error.
+- Traced, as an activation is.
+
+With it came a keyword, **`&elapsed`**: the real time of the run in milliseconds. `after`
+must know how much of its time has passed when something else has ended a `wait`, and Icon
+has only `&clock`, in seconds, and `&time`, the processor's.
 
 ### 5. The library: `link chan`
 
@@ -5616,6 +5624,11 @@ neither side holding the other:
   offer counts as something to receive, and stays open until the other's `recv` takes it
   or its own `select` is satisfied otherwise, when it is withdrawn. So whoever is woken by
   an offer looks again before `select` produces it, and if it has gone waits on.
+- **A `select` that is waiting is somebody to send to**, as in Go. First it was only told that
+  there was something to look at, so that `poll(offer(c, x))` found nobody while a `select`
+  on c waited, each for the other: random programs found it. Now a sender leaves x in c for
+  it, room or not, and it produces c. It may find, if it is slow, that a third has
+  received x; then it waits on.
 - To send to a process no faster than it reads: a task that receives, writes, and
   waits for `sent(p)`. Its channel is then one that can be offered to like any other.
 
@@ -5681,7 +5694,11 @@ main one; the others send it messages.
 1. `"pb"`, `arrived` and `kill`: built (`vm/src/process.c`, `vm/tests/programs/process.gcn`).
 2. `wait`, with the protocol: built (`vm/src/file.c`, `graphics/src/wake.h`; `wait.gcn` in
    `vm/tests/programs` and `vm/tests/window`).
-3. `switch`, and `chan`.
+3. `switch`, and `chan`: built (`lib/gcon/chan.gcn`; `switch.gcn`, `tasks.gcn`,
+   `chanrandom.gcn`, `chanring.gcn` and `chansieve.gcn` in `vm/tests/programs`, `tasks.gcn` in
+   `vm/tests/window`; `doc/chan.md`, `doc/ref/chan.md`). A ring of 1000 tasks hands on in
+   270 ns (the experiment's 160: it had no offers, and a `select` cost it more), and the
+   sieve's 1000th prime takes 125 ms (165).
 4. `lsp.gcn`, in the editor.
 
 Each is of use without the next.

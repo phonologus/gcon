@@ -36,6 +36,8 @@ be edited and run where it stands.
 
 - [Differences from Icon 9.5](icon95.md): what Gcon adds, and what it
   changes
+- [Tasks and channels](chan.md): several things in progress at once, by
+  Go's channels
 - [Strings and Unicode](unicode.md): bytes, csets and usets
 - [UTF-8 in Icon](utf8.md): UTF-8 with Icon's own means, the scanning
   functions defined from the step, and the idioms

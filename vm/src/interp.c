@@ -46,6 +46,8 @@ static const struct {
 	{157, "kset expected under this step"}, /* gcon: a cset or uset test under &graphemes or a user's step */
 	{158, "kset expected"}, /* gcon: a kset with another kind of value */
 	{159, "process expected"}, /* gcon: kill, and close's "w" */
+	{160, "co-expression neither new nor parked"}, {161, "activation of a parked co-expression"},
+	{162, "co-expression begun by switch has ended"}, /* gcon: switch */
 	{201, "division by zero"}, {202, "remaindering by zero"}, {203, "integer overflow"},
 	{204, "real overflow, underflow, or division by zero"}, {205, "invalid value"},
 	{206, "negative first argument to real exponentiation"}, {207, "invalid field name"},
@@ -68,7 +70,7 @@ static const struct {
  * which Icon 9.5 has not: an Icon 9.5 program sees no text for it, as
  * under iconx (iconprogram). */
 static bool gconerror(int num) {
-	return num == 127 || num == 128 || (num >= 156 && num <= 159) || num == 220 || num == 221;
+	return num == 127 || num == 128 || (num >= 156 && num <= 162) || num == 220 || num == 221;
 }
 
 const char *errtext(int num) {
@@ -405,7 +407,7 @@ static Frame *transfer(Coexp *c, Value v, bool ok) {
 	case CoResult:
 		f = c->frame;
 		break;
-	case CoWaiting: {
+	case CoWaiting: case CoParked: {
 		f = c->frame;
 		Instr *in = &f->proc->code[f->pc];
 		if (ok) {
@@ -442,6 +444,8 @@ static Frame *activate(Frame *f, Instr *in, Value target, Value v) {
 		f->pc = in->l2;
 		return f;
 	}
+	if (c->state == CoParked)
+		runerrv(161, target);
 	if (tracing())
 		traceco(f, f->pc, "activate", v, c);
 	Coexp *cur = vm.co;
@@ -451,8 +455,51 @@ static Frame *activate(Frame *f, Instr *in, Value target, Value v) {
 	return transfer(c, v, true);
 }
 
+/* coswitch is switch(C), Gcon's: C goes on where it last called switch,
+ * or begins; who called it is parked until somebody switches to it, and
+ * then finds &null. Neither's activator changes, so what either activates
+ * returns to it. Each keeps the scan it was in, as procedures do by
+ * nesting: tasks are not nested. */
+static Frame *coswitch(Frame *f, Instr *in, Value target) {
+	if (VKIND(target) != KCoexp)
+		runerrv(118, target);
+	Coexp *c = target.w.p, *cur = vm.co;
+	f->temps[in->h] = NONE;
+	if (c == cur) {
+		f->temps[in->dst.index] = NULLV;
+		f->pc = in->l1;
+		return f;
+	}
+	if (c->state != CoNew && c->state != CoParked)
+		runerrv(160, target);
+	if (tracing())
+		traceco(f, f->pc, "switch", NONE, c);
+	cur->frame = f;
+	cur->state = CoParked;
+	cur->subject = vm.subject;
+	cur->pos = vm.pos;
+	cur->scanstep = vm.scanstep;
+	if (c->state == CoNew) {
+		vm.subject = (String){"", 0};
+		vm.pos = 1;
+		vm.scanstep = NULLV;
+	} else {
+		vm.subject = c->subject;
+		vm.pos = c->pos;
+		vm.scanstep = c->scanstep;
+	}
+	return transfer(c, NULLV, true);
+}
+
+/* One begun by switch has nobody to give a result or its failure to. */
+static void noactivator(Coexp *c) {
+	if (!c->activator)
+		runerr_fatal(162);
+}
+
 static Frame *coret(Frame *f, Value v, int resume) {
 	Coexp *c = vm.co;
+	noactivator(c);
 	if (tracing())
 		traceco(f, f->pc, "return", v, c->activator);
 	c->results++;
@@ -464,6 +511,7 @@ static Frame *coret(Frame *f, Value v, int resume) {
 
 static Frame *cofail(void) {
 	Coexp *c = vm.co;
+	noactivator(c);
 	if (tracing())
 		traceco(vm.cur, vm.cur->pc, "fail", NONE, c->activator);
 	c->state = CoDone;
@@ -1206,6 +1254,10 @@ static void loop(Frame *f) {
 					args[0] = ref(f, in->args[0]);
 				if (in->x.kind != ConstOp)
 					n = adjust(b, args, n);
+				if (b->intop == FnSwitch) {
+					f = coswitch(f, in, args[0]);
+					NEXT;
+				}
 				if (b->restore) {
 					Value v;
 					int64_t old;

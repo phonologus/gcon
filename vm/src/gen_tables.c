@@ -15,6 +15,7 @@ const char *const gen_ops[] = {
 	"&date",
 	"&dateline",
 	"&dump",
+	"&elapsed",
 	"&error",
 	"&errornumber",
 	"&errortext",
@@ -101,7 +102,7 @@ const char *const gen_ops[] = {
 	"~==",
 	"~===",
 };
-const int gen_nops = 95;
+const int gen_nops = sizeof gen_ops / sizeof *gen_ops;
 
 const char *const gen_functions[] = {
 	"abs",
@@ -190,6 +191,7 @@ const char *const gen_functions[] = {
 	"sqrt",
 	"stop",
 	"string",
+	"switch",
 	"system",
 	"tab",
 	"table",
@@ -213,4 +215,4 @@ const char *const gen_functions[] = {
 	"write",
 	"writes",
 };
-const int gen_nfunctions = 105;
+const int gen_nfunctions = sizeof gen_functions / sizeof *gen_functions;

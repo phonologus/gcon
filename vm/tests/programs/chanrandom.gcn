@@ -1,0 +1,141 @@
+# Random programs of senders and receivers against what must be true of any:
+# what is sent is received, once; from one sender, in order; a channel never
+# holds more than it may, and one for each who waits in select and has been
+# given it; nobody waits for ever.
+#
+#    chanrandom [programs [seed]]
+link chan
+
+record station(c, size, senders, got)
+
+global left, most, trouble, name
+
+procedure main(args)
+   local n, seed
+   n := integer(args[1]) | 150
+   seed := integer(args[2]) | 1
+   most := 0
+   every name := seed to seed + n - 1 do {
+      &random := name
+      program()
+   }
+   write(n, " programs, ", if \trouble then "trouble" else "nothing lost, doubled or out of order")
+end
+
+procedure program()
+   local stations, tasks, quit, i, s, n, sent, selects
+   stations := []
+   every 1 to ?4 do {
+      n := ?4 - 1
+      put(stations, station(chan(n), n, 0, table(0)))
+   }
+   tasks := []
+   sent := 0
+   every i := 1 to ?6 do {
+      sent +:= n := ?30
+      s := some(stations)
+      every (!s).senders +:= 1
+      put(tasks, go(create sender(i, s, n)))
+   }
+   left := sent
+   quit := chan()
+   every s := !stations do        # each channel has somebody to hear it
+      put(tasks, go(create receiver([s], quit)))
+   every 1 to (selects := ?5 - 1) do
+      put(tasks, go(create receiver(some(stations), quit)))
+   while left > 0 do {
+      yield()
+      every s := !stations do
+         if *s.c.held > s.size + 1 + selects then
+            bad("a channel holds ", *s.c.held, " of ", s.size)
+   }
+   finish(quit)
+   join ! tasks
+end
+
+# some of L, at least one
+procedure some(L)
+   local r
+   r := []
+   every put(r, 1(!L, ?2 = 1))
+   if *r = 0 then
+      put(r, ?L)
+   return r
+end
+
+procedure idle()
+   case ?12 of {
+      1: yield()
+      2: every 1 to ?5 do yield()
+      3: if ?10 = 1 then recv(after(?3 - 1))
+   }
+   return
+end
+
+# sends n values, each on any one of its channels, in every way there is
+procedure sender(id, L, n)
+   local i, offers, x, s, o
+   every i := 1 to n do {
+      idle()
+      x := [id, i]
+      case ?4 of {
+         1: send((?L).c, x)
+         2: {
+            o := offer((?L).c, x)
+            until poll(o) do
+               yield()
+         }
+         3: {                     # one of them all is taken, and no other
+            offers := []
+            every s := !L do
+               put(offers, offer(s.c, x))
+            select ! offers
+         }
+         4: {                     # the same offers, made again and again
+            offers := []
+            every s := !L do
+               put(offers, offer(s.c, x))
+            while \(o := select ! (offers ||| [after(0)])) do
+               if o === !offers then
+                  break
+               else
+                  recv(o)
+         }
+      }
+   }
+end
+
+procedure receiver(L, quit)
+   local c, cs, s, x
+   cs := [quit]
+   every put(cs, (!L).c)
+   repeat {
+      idle()
+      if *L = 1 & ?3 = 1 then {
+         x := poll(c := L[1].c) | next
+      }
+      else {
+         c := select ! cs
+         if c === quit then
+            return
+         x := recv(c) | bad("select gave what recv could not have")
+      }
+      every s := !L do
+         if s.c === c then {
+            if s.got[x[1]] >= x[2] then
+               bad("out of order: ", x[2], " after ", s.got[x[1]])
+            s.got[x[1]] := x[2]
+         }
+      left -:= 1
+      if left < 0 then
+         bad("more received than sent")
+   }
+end
+
+procedure bad(s[])
+   trouble := 1
+   writes("program ", name, ": ")
+   every writes(!s)
+   write()
+   return
+end

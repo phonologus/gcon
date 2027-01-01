@@ -352,6 +352,48 @@ giving up: 42
 
 **See also:** [exit()](#exit) and [write()](files.md#write)
 
+## switch
+
+```
+switch(C) : n                           go to co-expression
+```
+
+switch(C) goes to the co-expression C: where it last called switch(), or to its beginning. The co-expression that calls it is parked, until somebody switches to it in turn; its switch() then produces the null value. Unlike @C, it changes nothing about who activated whom: a co-expression that C has activated still returns to C, and C to its own activator. Each has its own &subject and &pos, which for a new one are the empty string and 1.
+
+C must be new or parked. One that is parked cannot be activated by @C. One begun by switch() has no activator, so it must not end or produce a result: it must switch() to another.
+
+It is what tasks are made of, and [Tasks and channels](chan.md) is usually what a program wants. A Gcon addition, not in Icon 9.5.
+
+| Errors | |
+|---|---|
+| 118 | C not co-expression |
+| 160 | C neither new nor parked |
+| 162 | a co-expression begun by switch() ended |
+
+```gcon
+procedure main()
+   other := create repeat {
+      write("other")
+      switch(&main)
+   }
+   every 1 to 2 do {
+      write("main")
+      switch(other)
+   }
+end
+```
+
+Output:
+
+```
+main
+other
+main
+other
+```
+
+**See also:** [@C](operators.md) and [Tasks and channels](chan.md)
+
 ## system
 
 ```
