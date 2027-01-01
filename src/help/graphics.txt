@@ -53,6 +53,10 @@ down offers its accents; WAttrib("keyrepeat=on") has it repeat instead. (With th
 server &meta is Option, or Command by ICONSDL_META=command.)
 ICONSDL_SCALE overrides the display's scale.
 
+Scrolling (two fingers on a trackpad, or a wheel) gives the events
+&scrollup, &scrolldown, &scrollleft and &scrollright to a window that
+asks: WAttrib("scroll=18") has one for each 18 pixels.
+
 A fifth server, the headless one, is always built: it has no display,
 and gcon-vm runs it where no server has one (no X display and no
 Wayland compositor, say) or there is no default server, so hidden

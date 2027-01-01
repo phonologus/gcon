@@ -109,6 +109,11 @@ to differ from Arizona Icon's X11 pictures, and nothing else.
   nothing; `ICONSDL_META=command` makes it Command alone. Command-Q is the
   same as closing the window. `ICONSDL_SCALE` overrides the display's scale.
 
+Scrolling, by two fingers on a trackpad or by a wheel, gives events to a
+program that asks for them, under every server:
+`WAttrib("scroll=18")` has one for each 18 pixels
+([scroll](ref/graphics.md#scroll)).
+
 ## The X11 display server
 
 `gcon-graphics-x11` draws with X's own requests, as Arizona Icon's X11

@@ -1,0 +1,33 @@
+10
+"a"
+down 5,6
+"b"
+down 7,8
+down 7,8
+"c"
+"d"
+up 7,8
+"e"
+down 1,2
+left 1,2
+left 1,2
+"f"
+right 1,2
+right 1,2
+up 3,4
+up 3,4
+up 3,4
+"g"
+right 3,4
+right 3,4
+right 3,4
+right 3,4
+right 3,4
+right 3,4
+"q"
+off accepted: off
+0 refused: off
+-1 refused: off
+on refused: off
+18 accepted: 18
+-11 -12 -13 -14 

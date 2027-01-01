@@ -168,7 +168,7 @@ graphics context attribute, is "on"
 (the default; `GCONANTIALIAS=off` makes it "off") to smooth the edges of
 shapes and text drawn in copy mode without a pattern, where the display
 server can, and "off" for X's covered-or-not pixels; and
-[keyrepeat](#keyrepeat), a canvas attribute.
+[keyrepeat](#keyrepeat) and [scroll](#scroll), canvas attributes.
 
 ### ascent
 
@@ -729,6 +729,20 @@ The canvas attribute rows specifies the number of text lines available using the
 **Initial value:** 12
 
 **See also:** columns and height
+
+### scroll
+
+```
+scroll                                  scrolling events, and their step
+```
+
+**Gcon:** the canvas attribute scroll says how many pixels of scrolling, by two fingers on a trackpad or by a wheel, make one event: &scrollup, &scrolldown, &scrollleft or &scrollright. A program that shows lines sets it to a line's height, and an event is a line; one that moves a picture sets it small. A click of a wheel is three steps, whatever their length. The direction is as the user has set it in the system, and on macOS the glide after the fingers are lifted is more of the same events. Several can be waiting: a program that draws much for each does well to take them all first ([Pending](#pending)). "off", there are none.
+
+**Values:** integers from 1 to 10000, "off"
+
+**Initial value:** "off"
+
+**See also:** [&scrolldown](#scrolldown)
 
 ### size
 
@@ -1401,7 +1415,7 @@ Event() returns the next event from a window, waiting if necessary. The keywords
 |---|---|
 | 143 | the event queue is malformed (as by [Pending()](#pending)) |
 
-**Gcon:** an event is a key's character, as a string of that character (UTF-8, so `é` is two bytes; in an Icon 9.5 program one Latin-1 byte), or an integer: a key that has no character (an X keysym; in an Icon 9.5 program also a character beyond Latin-1, as 16r1000000 and its code point) or a mouse event (&lpress, &ldrag, &resize, ...).
+**Gcon:** an event is a key's character, as a string of that character (UTF-8, so `é` is two bytes; in an Icon 9.5 program one Latin-1 byte), or an integer: a key that has no character (an X keysym; in an Icon 9.5 program also a character beyond Latin-1, as 16r1000000 and its code point) or a mouse event (&lpress, &ldrag, &resize, ...), scrolling among them if the window asks for it ([scroll](#scroll)).
 
 ```gcon
 procedure main()
@@ -2681,6 +2695,94 @@ Output:
 ```
 -6
 ```
+
+## &scrolldown
+
+```
+&scrolldown : i                        scrolling event
+```
+
+**Gcon:** the value of &scrolldown is the integer that represents the event of scrolling down by one step: two fingers on a trackpad, or a wheel. Such events come only to a window whose [scroll](#scroll) attribute says how long a step is. &x and &y are where the pointer is.
+
+```gcon
+procedure main()
+   write(&scrolldown)
+end
+```
+
+Output:
+
+```
+-12
+```
+
+**See also:** [&scrollleft](#scrollleft), [&scrollright](#scrollright), [&scrollup](#scrollup), [Event](#event).
+
+## &scrollleft
+
+```
+&scrollleft : i                        scrolling event
+```
+
+**Gcon:** the value of &scrollleft is the integer that represents the event of scrolling to the left by one step: two fingers on a trackpad, or a wheel. Such events come only to a window whose [scroll](#scroll) attribute says how long a step is. &x and &y are where the pointer is.
+
+```gcon
+procedure main()
+   write(&scrollleft)
+end
+```
+
+Output:
+
+```
+-13
+```
+
+**See also:** [&scrolldown](#scrolldown), [&scrollright](#scrollright), [&scrollup](#scrollup), [Event](#event).
+
+## &scrollright
+
+```
+&scrollright : i                       scrolling event
+```
+
+**Gcon:** the value of &scrollright is the integer that represents the event of scrolling to the right by one step: two fingers on a trackpad, or a wheel. Such events come only to a window whose [scroll](#scroll) attribute says how long a step is. &x and &y are where the pointer is.
+
+```gcon
+procedure main()
+   write(&scrollright)
+end
+```
+
+Output:
+
+```
+-14
+```
+
+**See also:** [&scrolldown](#scrolldown), [&scrollleft](#scrollleft), [&scrollup](#scrollup), [Event](#event).
+
+## &scrollup
+
+```
+&scrollup : i                          scrolling event
+```
+
+**Gcon:** the value of &scrollup is the integer that represents the event of scrolling up by one step: two fingers on a trackpad, or a wheel. Such events come only to a window whose [scroll](#scroll) attribute says how long a step is. &x and &y are where the pointer is.
+
+```gcon
+procedure main()
+   write(&scrollup)
+end
+```
+
+Output:
+
+```
+-11
+```
+
+**See also:** [&scrolldown](#scrolldown), [&scrollleft](#scrollleft), [&scrollright](#scrollright), [Event](#event).
 
 ## &shift
 

@@ -454,6 +454,26 @@ static NSString *plain(id s) { return [s isKindOfClass:[NSAttributedString class
 - (void)otherMouseDown:(NSEvent *)e { if (e.buttonNumber == 2) [self button:e code:2 kind:PL_PRESS]; }
 - (void)otherMouseUp:(NSEvent *)e { if (e.buttonNumber == 2) [self button:e code:2 kind:PL_RELEASE]; }
 
+/* two fingers on a trackpad, in points, the glide after them too; a wheel, in
+ * lines: as the system gives them, the way the user has chosen */
+- (void)scrollWheel:(NSEvent *)e
+{
+   pl_event s;
+   if (!gw)
+      return;
+   memset(&s, 0, sizeof s);
+   s.win = (__bridge void *)gw;
+   s.kind = PL_SCROLL;
+   s.dx = (int)lround(fmax(-1e4, fmin(1e4, -e.scrollingDeltaX)) * PL_UNIT);
+   s.dy = (int)lround(fmax(-1e4, fmin(1e4, -e.scrollingDeltaY)) * PL_UNIT);
+   s.steps = !e.hasPreciseScrollingDeltas;
+   [self where:e x:&s.x y:&s.y];
+   s.mods = xmods(e.modifierFlags);
+   s.ms = ms(e);
+   if (s.dx || s.dy)
+      enqueue(&s);
+}
+
 - (void)motion:(NSEvent *)e
 {
    NSUInteger b = [NSEvent pressedMouseButtons];
@@ -967,6 +987,8 @@ int pl_global_mouse(int *x, int *y)
  *   down:B:X:Y        mouse button B pressed at X, Y
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
+ *   scroll:DX:DY:X:Y  scrolled right and down by so many pixels, at X, Y
+ *   wheel:DX:DY:X:Y   the same by a wheel's clicks
  *   close             the window's close box
  *   text:STRING       text (UTF-8) from macOS's text input
  *   mark:STRING       text being composed there
@@ -1030,8 +1052,13 @@ static void inject(GWin *w, const char *script)
       return;
    for (char *t = strtok_r(s, " ", &save); t; t = strtok_r(NULL, " ", &save)) {
       int b = 0, x = 0, y = 0;
+      pl_event e;
+      memset(&e, 0, sizeof e);
+      e.win = (__bridge void *)w;
       if (!strncmp(t, "key:", 4))
          injectkey(w, t + 4);
+      else if (pl_scripted(t, &e))
+         enqueue(&e);
       else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {
          if (t[0] == 'd')
             onmain(^{ [w->view commit]; });

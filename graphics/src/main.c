@@ -18,7 +18,7 @@
 #include <unistd.h>
 #include "sdlgfx.h"
 
-enum { VERSION = 10 };
+enum { VERSION = 11 };
 
 enum {
    HELLO, CANVAS, FREE, RESIZE, GC, POINTS, LINES, FILLPOLY, SEGMENTS,
@@ -26,7 +26,7 @@ enum {
    FONT, TEXT, WIDTH, TITLE, GEOMETRY, STATE, MAP, RESIZABLE, POSITION,
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
-   ICON, FREEGC, SCALE, KEYREPEAT, NOPS
+   ICON, FREEGC, SCALE, KEYREPEAT, SCROLL, NOPS
 };
 
 static int fd = -1;
@@ -202,6 +202,8 @@ typedef struct Canvas {
    uint32_t id;
    void *cv, *win;
    int w, h;
+   int step;			/* pixels to a scrolling event; 0: none wanted */
+   int rx, ry;			/* travel short of a step, in PL_UNITs */
    struct Canvas *next;
 } Canvas;
 
@@ -771,6 +773,12 @@ static void do_window(int op)
          pl_keyrepeat(c->win, on);
       break;
    }
+   case SCROLL: {
+      int step = i32();
+      c->step = step > 0 && step <= 10000 ? step : 0;
+      c->rx = c->ry = 0;
+      break;
+   }
    case POSITION: {
       int x = 0, y = 0, ok = c->win && pl_position(c->win, &x, &y);
       begin(POSITION);
@@ -857,12 +865,41 @@ static void do_map(void)
    end();
 }
 
-static uint32_t winid(void *win)
+static Canvas *wincanvas(void *win)
 {
    for (Canvas *c = canvases; c; c = c->next)
       if (c->win && c->win == win)
-         return c->id;
-   return 0;
+         return c;
+   return NULL;
+}
+
+static void putevent(uint32_t id, const pl_event *e, int64_t code)
+{
+   putu32(id);
+   putu32(e->kind);
+   puti64(code);
+   putu32(e->x);
+   putu32(e->y);
+   puti64(e->mods);
+   puti64((int64_t)e->ms);
+}
+
+/* travelled sends an event for each whole step of d, and of what was left
+ * over (*rest) if the direction is the same; returns how many */
+static uint32_t travelled(Canvas *c, const pl_event *e, int d, int *rest, int back, int on)
+{
+   int64_t t = e->steps ? (int64_t)d * c->step : d, unit = (int64_t)c->step * PL_UNIT;
+   uint32_t n;
+   if (d == 0)
+      return 0;
+   if ((*rest < 0) == (d < 0))
+      t += *rest;
+   *rest = (int)(t % unit);
+   t /= unit;
+   n = (uint32_t)(t < 0 ? -t : t);
+   for (uint32_t i = 0; i < n; i++)
+      putevent(c->id, e, t < 0 ? back : on);
+   return n;
 }
 
 /* client_gone: the client has closed the connection. While the server
@@ -889,16 +926,15 @@ static void do_wait(void)
    putu32(0);				/* the count, set below */
    for (int waited = 0;; waited = 1) {
       while (pl_poll(&e)) {
-         uint32_t id = winid(e.win);
-         if (!id)
+         Canvas *c = wincanvas(e.win);
+         if (!c)
             continue;			/* its window is gone */
-         putu32(id);
-         putu32(e.kind);
-         puti64(e.code);
-         putu32(e.x);
-         putu32(e.y);
-         puti64(e.mods);
-         puti64((int64_t)e.ms);
+         if (e.kind == PL_SCROLL) {
+            if (c->step)
+               n += travelled(c, &e, e.dy, &c->ry, 1, 2) + travelled(c, &e, e.dx, &c->rx, 3, 4);
+            continue;
+         }
+         putevent(c->id, &e, e.code);
          n++;
       }
       if (n > 0 || waited || timeout == 0)
@@ -964,7 +1000,7 @@ static int serve(int argc, char **argv)
       case WIDTH: do_width(); break;
       case TITLE: case GEOMETRY: case STATE: case RESIZABLE: case POSITION:
       case RAISE: case LOWER: case CURSOR: case WARP: case DISPLAYSIZE:
-      case OVERLAY: case KEYREPEAT:
+      case OVERLAY: case KEYREPEAT: case SCROLL:
          do_window(op);
          break;
       case MAP: do_map(); break;

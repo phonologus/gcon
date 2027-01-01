@@ -736,9 +736,10 @@ Left out: the double-width Japanese and Korean ones (12x13ja, 18x18ja,
 18x18ko), 3 MB more in each server and 13 MB of BDF; so `?` for those, for
 Arabic, and beyond U+FFFF.
 
-## Proposed (2027-01-01): scrolling and the clipboard; protocol 11
+## Scrolling and the clipboard (agreed by Sean, 2027-01-01); protocol 11
 
-For Sean to decide. The editor wants both (`editor/design/design.md`), and
+Scrolling built the same day, in all four servers with windows; then the clipboard, in the order
+below. The editor wants both (`editor/design/design.md`), and
 `zone`. Sean scrolls with two fingers on a trackpad. Both are Gcon's alone: an
 Icon 9.5 program, and gicon, have neither.
 
@@ -771,10 +772,15 @@ Each is one step. How long a step is, the program says, by a canvas attribute:
   in two more keywords, has nowhere in that list to put it.
 
 **In the protocol.** `SCROLL` (42): `u32 id, i32 step`; an event of kind 11, its
-code 1 to 4. The server adds up the travel and sends whole steps, the remainder kept
-until the direction changes or a new gesture begins: one helper shared by all.
+code 1 to 4. A server's platform layer gives the distance (`PL_SCROLL`, in pixels or
+in steps), and the reader they share (`main.c`, `travelled`) makes whole steps of it,
+the remainder kept until the direction changes. The step is the canvas's, with a
+window or without.
 
 **Cost.** Some 20 lines in each server, as much again in gcon-vm, the keywords.
+Tested by `vm/tests/window/scroll.gcn` under each, and on X11 with a wheel's own
+buttons (XTest). Wayland's own axis events have been compiled and not yet felt: the
+headless Weston has no pointer.
 In the editor an event moves the view a line, and the cursor only if it would leave
 it, as Ctrl-E and Ctrl-Y. Those waiting are taken together before anything is drawn,
 so a fast flick costs one page for each showing, 11 ms (50 rows by 160),

@@ -17,6 +17,7 @@
  */
 
 #include <stddef.h>
+#include <stdio.h>
 
 /* The SDL server: SDL's version (major*10000 + minor*100 + patch), or 0
  * if SDL is not working. */
@@ -171,6 +172,9 @@ int pl_global_mouse(int *x, int *y);
 #define PL_EXPOSE	8
 #define PL_STATE	9	/* code: PL_NORMAL, PL_ICONIC, PL_MAXIMAL */
 #define PL_CLOSE	10
+#define PL_SCROLL	11	/* dx, dy, right and down: in pixels, or in steps (a wheel's) */
+#define PL_UNIT		256	/* of dx and dy: a pixel, or a step */
+#define PL_CLICK	3	/* the steps in a wheel's click */
 
 typedef struct {
    void *win;
@@ -179,6 +183,7 @@ typedef struct {
    int x, y;
    long mods;
    unsigned long ms;
+   int dx, dy, steps;		/* PL_SCROLL's */
    } pl_event;
 
 int pl_poll(pl_event *e);		/* next event, or 0 if none */
@@ -186,6 +191,23 @@ int pl_poll(pl_event *e);		/* next event, or 0 if none */
  * uses the headless server where its default has none) */
 int pl_display(void);
 int pl_wait(int timeout_ms);		/* wait for one (-1: forever) */
+
+/* pl_scripted reads a test's item (ICONSDL_TEST_EVENTS), if it is one of
+ * these: scroll:DX:DY:X:Y, in pixels; wheel:DX:DY:X:Y, in a wheel's clicks */
+static inline int pl_scripted(const char *t, pl_event *e)
+{
+   int u = PL_UNIT;
+   if (sscanf(t, "wheel:%d:%d:%d:%d", &e->dx, &e->dy, &e->x, &e->y) == 4) {
+      e->steps = 1;
+      u *= PL_CLICK;
+   }
+   else if (sscanf(t, "scroll:%d:%d:%d:%d", &e->dx, &e->dy, &e->x, &e->y) != 4)
+      return 0;
+   e->kind = PL_SCROLL;
+   e->dx *= u;
+   e->dy *= u;
+   return 1;
+}
 
 /* pl_rune takes the character at *s, UTF-8 a library gave (a key's text), and
  * moves past it; 0 at the end, or where it is not UTF-8 */

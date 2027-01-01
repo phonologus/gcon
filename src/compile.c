@@ -1197,6 +1197,8 @@ static const struct {
 } mouseevents[] = {
 	{"lpress", -1}, {"mpress", -2}, {"rpress", -3}, {"lrelease", -4}, {"mrelease", -5},
 	{"rrelease", -6}, {"ldrag", -7}, {"mdrag", -8}, {"rdrag", -9}, {"resize", -10},
+	/* Gcon's (a .gcn file) */
+	{"scrollup", -11}, {"scrolldown", -12}, {"scrollleft", -13}, {"scrollright", -14},
 };
 
 static Res keyword(PComp *p, Node *e, Label fail, Label succ) {

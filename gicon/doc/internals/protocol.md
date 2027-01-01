@@ -11,7 +11,7 @@ Another display server can take gcon-graphics's place: it speaks this
 protocol on the socket it is given, and `GCONGRAPHICS` names it (`gicon
 help environment`).
 
-Version 10. Everything here is implemented unless marked *(later)*.
+Version 11. Everything here is implemented unless marked *(later)*.
 
 ## Transport and framing
 
@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 10 (version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 11 (version 10 lacked `SCROLL`; version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -199,7 +199,8 @@ platform layer gives them (X conventions): 1 a key giving a character
 (code, its code point), 2 a key giving an X keysym (code), 3 button press (code 1, 2,
 3), 4 button release, 5 motion (code: button mask), 6 resize (x, y the
 new size), 7 move (x, y the new position), 8 expose, 9 state (code 0
-normal, 1 iconic, 2 maximal), 10 close (the user closed the window).
+normal, 1 iconic, 2 maximal), 10 close (the user closed the window),
+11 scrolled a step (code 1 up, 2 down, 3 left, 4 right), if `SCROLL` asked.
 mods: X modifier masks. ms: the time in milliseconds. If the client
 closes the connection while the server waits (killed while waiting for
 an event, say), the server exits.
@@ -240,6 +241,11 @@ encodes and decodes them (GIF, PNG, JPEG, BMP and QOI), with `READ` and
 `WRITE` for the pixels. A server only draws. Numbers 36 and 37 are
 reserved: version 2's `ENCODE` and `DECODE`, by which the server
 encoded and decoded the formats other than GIF.
+
+`SCROLL` (42): `u32 id, i32 step`. Scrolling over the canvas's window gives an
+event (kind 11) for each step pixels; 0, as it opens: none. It holds for the
+canvas, with a window or without. The server keeps what is short of a step until
+the direction changes; a wheel's click is three steps.
 
 `KEYREPEAT` (41): `u32 id, u8 on`. on 1: a letter held down in the window
 repeats; 0, as it opens: where the system offers a held letter's accents

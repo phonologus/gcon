@@ -74,6 +74,10 @@ static pthread_mutex_t pmu = PTHREAD_MUTEX_INITIALIZER;
 
 static Win *wins;			/* main thread only */
 
+/* the mice of a test's scrolling: in pixels, and by clicks */
+#define SCRIPTED	0xFFFFFF01u
+#define SCRIPTEDWHEEL	0xFFFFFF02u
+
 /* ---------- requests to the main thread ---------- */
 
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -368,6 +372,30 @@ static void handle(SDL_Event *se)
       e.x = (int)se->button.x; e.y = (int)se->button.y;
       e.ms = (unsigned long)(se->button.timestamp / 1000000);
       break;
+   case SDL_EVENT_MOUSE_WHEEL: {
+      /* in clicks, or parts of one; on macOS a trackpad's are tenths of its points */
+      float f = PL_CLICK * PL_UNIT;
+      if (!(w = find(se->wheel.windowID))) return;
+      e.kind = PL_SCROLL;
+      e.steps = 1;
+#ifdef __APPLE__
+      e.steps = 0;
+      f = 10 * PL_UNIT;
+#endif
+      if (se->wheel.which == SCRIPTED) {
+         e.steps = 0;
+         f = PL_UNIT;
+      }
+      else if (se->wheel.which == SCRIPTEDWHEEL) {
+         e.steps = 1;
+         f = PL_CLICK * PL_UNIT;
+      }
+      e.dx = (int)(se->wheel.x * f);
+      e.dy = (int)(-se->wheel.y * f);
+      e.x = (int)se->wheel.mouse_x; e.y = (int)se->wheel.mouse_y;
+      e.ms = (unsigned long)(se->wheel.timestamp / 1000000);
+      break;
+   }
    case SDL_EVENT_MOUSE_MOTION:
       if (!(w = find(se->motion.windowID))) return;
       e.kind = PL_MOTION;
@@ -540,6 +568,8 @@ int pl_main(int (*f)(int, char **), int argc, char **argv)
  *   down:B:X:Y        mouse button B (1 left, 2 middle, 3 right) pressed
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
+ *   scroll:DX:DY:X:Y  scrolled right and down by so many pixels, at X, Y
+ *   wheel:DX:DY:X:Y   the same by a wheel's clicks
  *   close             the window's close box
  *   text:STRING       text (UTF-8), as an input method gives it
  */
@@ -559,8 +589,10 @@ static void inject(SDL_WindowID id, const char *script)
    char *s = SDL_strdup(script), *save = NULL;
    for (char *t = SDL_strtok_r(s, " ", &save); t; t = SDL_strtok_r(NULL, " ", &save)) {
       SDL_Event e;
+      pl_event s;
       int b = 0, x = 0, y = 0;
       memset(&e, 0, sizeof e);
+      memset(&s, 0, sizeof s);
       e.common.timestamp = SDL_GetTicksNS();
       if (!strncmp(t, "key:", 4)) {
          char *name = t + 4;
@@ -609,6 +641,14 @@ static void inject(SDL_WindowID id, const char *script)
          e.motion.state = b ? SDL_BUTTON_MASK(b == 1 ? SDL_BUTTON_LEFT :
             b == 2 ? SDL_BUTTON_MIDDLE : SDL_BUTTON_RIGHT) : 0;
          e.motion.x = (float)x; e.motion.y = (float)y;
+      }
+      else if (pl_scripted(t, &s)) {
+         float f = s.steps ? PL_CLICK * PL_UNIT : PL_UNIT;
+         e.type = SDL_EVENT_MOUSE_WHEEL;
+         e.wheel.windowID = id;
+         e.wheel.which = s.steps ? SCRIPTEDWHEEL : SCRIPTED;
+         e.wheel.x = (float)s.dx / f; e.wheel.y = -(float)s.dy / f;
+         e.wheel.mouse_x = (float)s.x; e.wheel.mouse_y = (float)s.y;
       }
       else if (!strcmp(t, "close")) {
          e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;

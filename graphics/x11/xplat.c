@@ -656,8 +656,21 @@ static void translate(XEvent *xe)
       return;
    case ButtonPress:
    case ButtonRelease:
+      if (xe->xbutton.button >= 4 && xe->xbutton.button <= 7) {	/* the wheel: up, down, left, right */
+         int b = (int)xe->xbutton.button, d = (b & 1 ? 1 : -1) * PL_CLICK * PL_UNIT;
+         if (xe->type == ButtonRelease)
+            return;
+         e.kind = PL_SCROLL;
+         e.steps = 1;
+         *(b < 6 ? &e.dy : &e.dx) = d;
+         e.x = xe->xbutton.x;
+         e.y = xe->xbutton.y;
+         e.mods = xmods(xe->xbutton.state);
+         e.ms = xe->xbutton.time;
+         break;
+      }
       if (xe->xbutton.button < 1 || xe->xbutton.button > 3)
-         return;			/* the wheel, as SDL's server ignores it */
+         return;
       e.kind = xe->type == ButtonPress ? PL_PRESS : PL_RELEASE;
       e.code = (long)xe->xbutton.button;
       e.x = xe->xbutton.x;
@@ -781,6 +794,8 @@ int pl_wait(int timeout_ms)
  *   down:B:X:Y        mouse button B pressed at X, Y
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
+ *   scroll:DX:DY:X:Y  scrolled right and down by so many pixels, at X, Y
+ *   wheel:DX:DY:X:Y   the same by a wheel's clicks
  *   close             the window's close box
  *   text:STRING       text (UTF-8), as an input method gives it
  */
@@ -853,6 +868,10 @@ static void inject(Win *w, const char *script)
       else if (sscanf(t, "move:%d:%d:%d", &b, &x, &y) == 3) {
          e.kind = PL_MOTION;
          e.code = b == 0 ? 0 : b == 1 ? 1 : b == 2 ? 2 : 4;
+      }
+      else if (pl_scripted(t, &e)) {
+         enqueue(&e);
+         continue;
       }
       else if (!strcmp(t, "close"))
          e.kind = PL_CLOSE;

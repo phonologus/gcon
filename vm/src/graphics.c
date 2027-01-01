@@ -1220,6 +1220,7 @@ static unsigned *getpixels(WBinding *w, int x, int y, int wd, int ht);
 static bool loadimage(WBinding *w, const char *name, int p, unsigned **px, unsigned char **op, int *iw, int *ih);
 static void sendicon(WState *ws);
 static void sendkeyrepeat(WState *ws);
+static void sendscroll(WState *ws);
 static void opened(File *f);
 
 static void do_resize(WState *ws, int w, int h, unsigned bg) {
@@ -1316,6 +1317,11 @@ static int process_events(int timeout) {
 				qevent(ws, intval(RESIZED), ws->width, ws->height, ~(uint64_t)0, 0);
 			break;
 		}
+		case PL_SCROLL: /* code 1 to 4: up, down, left, right */
+			ws->pointerx = x, ws->pointery = y;
+			if (ws->scroll)
+				qevent(ws, intval(SCROLLUP - (code - 1)), x, y, ms, mods);
+			break;
 		case PL_MOVE:
 			ws->posx = x;
 			ws->posy = y;
@@ -1572,6 +1578,8 @@ static int wmap(WBinding *w) {
 	sendicon(ws);
 	if (ws->keyrepeat)
 		sendkeyrepeat(ws);
+	if (ws->scroll)
+		sendscroll(ws);
 	return Succeeded;
 }
 
@@ -1759,6 +1767,17 @@ static void sendkeyrepeat(WState *ws) {
 	gp_begin(P_KEYREPEAT);
 	gp_u32(ws->id);
 	gp_u8(ws->keyrepeat);
+	gp_end();
+}
+
+/* sendscroll tells the server how far is a scrolling event: Gcon's own. It
+ * keeps it with the canvas, whether or not that has a window. */
+static void sendscroll(WState *ws) {
+	if (!ws->id)
+		return;
+	gp_begin(P_SCROLL);
+	gp_u32(ws->id);
+	gp_i32(ws->scroll);
 	gp_end();
 }
 
@@ -2107,7 +2126,7 @@ enum {
 	A_FONT, A_FWIDTH, A_GAMMA, A_GEOMETRY, A_HEIGHT, A_ICONIC, A_ICONIMAGE,
 	A_ICONLABEL, A_ICONPOS, A_IMAGE, A_KEYREPEAT, A_LABEL, A_LEADING, A_LINES, A_LINESTYLE,
 	A_LINEWIDTH, A_PATTERN, A_POINTER, A_POINTERCOL, A_POINTERROW, A_POINTERX,
-	A_POINTERY, A_POS, A_POSX, A_POSY, A_RESIZE, A_REVERSE, A_ROW, A_ROWS, A_SIZE,
+	A_POINTERY, A_POS, A_POSX, A_POSY, A_RESIZE, A_REVERSE, A_ROW, A_ROWS, A_SCROLL, A_SIZE,
 	A_VISUAL, A_WIDTH, A_WINDOWLABEL, A_X, A_Y,
 };
 
@@ -2127,7 +2146,7 @@ static const StrInt attribs[] = {
 	{"pointer", A_POINTER}, {"pointercol", A_POINTERCOL}, {"pointerrow", A_POINTERROW},
 	{"pointerx", A_POINTERX}, {"pointery", A_POINTERY}, {"pos", A_POS}, {"posx", A_POSX},
 	{"posy", A_POSY}, {"resize", A_RESIZE}, {"reverse", A_REVERSE}, {"row", A_ROW},
-	{"rows", A_ROWS}, {"size", A_SIZE}, {"visual", A_VISUAL}, {"width", A_WIDTH},
+	{"rows", A_ROWS}, {"scroll", A_SCROLL}, {"size", A_SIZE}, {"visual", A_VISUAL}, {"width", A_WIDTH},
 	{"windowlabel", A_WINDOWLABEL}, {"x", A_X}, {"y", A_Y},
 };
 
@@ -2138,6 +2157,11 @@ static bool cint(const char *s, int64_t *v) {
 
 #define AttemptAttr(op) if ((op) != Succeeded) return Failed
 #define ATOBOOL(s) ((s)[1] == 'n')
+
+static int attribute(const char *s) {
+	int a = si_s2i(attribs, COUNT(attribs), s);
+	return a == A_SCROLL && iconprogram ? -1 : a; /* its events are not Icon's */
+}
 
 /* wattrib gets or sets one attribute ("name" or "name=value"), the
  * answer (for a get) in *answer. Error: errnum says which. */
@@ -2160,7 +2184,7 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 		abuf[la] = 0;
 		memcpy(val, mid + 1, lv);
 		val[lv] = 0;
-		int a = si_s2i(attribs, COUNT(attribs), abuf);
+		int a = attribute(abuf);
 		switch (a) {
 		case A_LINES:
 		case A_ROWS:
@@ -2200,6 +2224,16 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 			if (ws->keyrepeat != ATOBOOL(val)) {
 				ws->keyrepeat = ATOBOOL(val);
 				sendkeyrepeat(ws);
+			}
+			break;
+		case A_SCROLL:
+			if (!strcmp(val, "off"))
+				tmp = 0;
+			else if (!cint(val, &tmp) || tmp < 1 || tmp > 10000)
+				return Failed;
+			if (ws->scroll != tmp) {
+				ws->scroll = (int)tmp;
+				sendscroll(ws);
 			}
 			break;
 		case A_ROW:
@@ -2454,7 +2488,7 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 	}
 	memcpy(abuf, s, len);
 	abuf[len] = 0;
-	int a = si_s2i(attribs, COUNT(attribs), abuf);
+	int a = attribute(abuf);
 #define STR(x) (*answer = cstrval((x)))
 #define INT(x) (*answer = intval(x))
 	switch (a) {
@@ -2505,6 +2539,12 @@ static int wattrib(WBinding *w, const char *s, size_t len, Value *answer) {
 		break;
 	case A_RESIZE: STR(ISRESIZABLE(w) ? "on" : "off"); break;
 	case A_KEYREPEAT: STR(ws->keyrepeat ? "on" : "off"); break;
+	case A_SCROLL:
+		if (ws->scroll)
+			INT(ws->scroll);
+		else
+			STR("off");
+		break;
 	case A_DISPLAYHEIGHT:
 	case A_DISPLAYWIDTH: {
 		int dw, dh;

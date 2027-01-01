@@ -25,7 +25,7 @@
 #include <mach-o/dyld.h>
 #endif
 
-enum { Version = 10 };
+enum { Version = 11 };
 
 static int sock = -1;
 static pid_t server;

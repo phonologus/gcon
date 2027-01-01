@@ -1,0 +1,27 @@
+# Window test: scrolling, Gcon's own: an event for each step of so many
+# pixels; what is left over is kept until the direction changes; a wheel's
+# click is three steps; none is sent until the attribute asks for them.
+procedure main()
+   local w, e, s
+   w := open("scroll", "g", "size=200,100", "scroll=10") | stop("cannot open window")
+   write(WAttrib(w, "scroll"))
+   while e := Event(w) do {
+      s := case e of {
+         &scrollup:    "up"
+         &scrolldown:  "down"
+         &scrollleft:  "left"
+         &scrollright: "right"
+         default:      image(e)
+      }
+      if integer(e) < 0 then
+         s ||:= " " || &x || "," || &y
+      write(s)
+      if e === "q" then
+         break
+   }
+   every s := "off" | "0" | "-1" | "on" | "18" do
+      write(s, if WAttrib(w, "scroll=" || s) then " accepted" else " refused", ": ", WAttrib(w, "scroll"))
+   every writes(&scrollup | &scrolldown | &scrollleft | &scrollright, " ")
+   write()
+end
+status 0

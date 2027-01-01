@@ -19,7 +19,7 @@ enum {
 	P_STATE, P_MAP, P_RESIZABLE, P_POSITION, P_RAISE, P_LOWER, P_CURSOR,
 	P_WARP, P_BEEP, P_DISPLAYSIZE, P_GLOBALMOUSE, P_OVERLAY,
 	P_RESERVED36, P_RESERVED37, /* version 2's ENCODE and DECODE: image files are gcon-vm's */
-	P_ICON, P_FREEGC, P_SCALE, P_KEYREPEAT,
+	P_ICON, P_FREEGC, P_SCALE, P_KEYREPEAT, P_SCROLL,
 };
 
 #define NOPOS INT32_MIN
@@ -28,7 +28,7 @@ enum {
 enum { PL_NORMAL, PL_ICONIC, PL_MAXIMAL, PL_HIDDEN };
 enum {
 	PL_KEYCHAR = 1, PL_KEYSYM, PL_PRESS, PL_RELEASE, PL_MOTION, PL_RESIZE,
-	PL_MOVE, PL_EXPOSE, PL_STATE, PL_CLOSE,
+	PL_MOVE, PL_EXPOSE, PL_STATE, PL_CLOSE, PL_SCROLL,
 };
 
 bool gp_connect(void);
@@ -68,11 +68,12 @@ enum { NormalState = 1, IconicState = 3, RootState = 4, MaximizedState = 5, Hidd
 #define EQ_MOD_SHIFT (1L << 18)
 enum { EQUEUELEN = 256, MAXCOLORNAME = 40, MAXFONTWORD = 40, DEFAULTFONTSIZE = 14 };
 
-/* Mouse event codes (&lpress ...) and &resize. */
+/* Mouse event codes (&lpress ...), &resize, and Gcon's &scrollup, down,
+ * left and right. */
 enum {
 	MOUSELEFT = -1, MOUSEMID = -2, MOUSERIGHT = -3, MOUSELEFTUP = -4, MOUSEMIDUP = -5,
 	MOUSERIGHTUP = -6, MOUSELEFTDRAG = -7, MOUSEMIDDRAG = -8, MOUSERIGHTDRAG = -9,
-	RESIZED = -10,
+	RESIZED = -10, SCROLLUP = -11,
 };
 
 typedef struct WFont {
@@ -131,6 +132,7 @@ typedef struct WState {
 	unsigned *iconpx;       /* iconimage=: 0xAARRGGBB, sent to the window */
 	int iconw, iconh;
 	bool keyrepeat;
+	int scroll; /* pixels to a scrolling event; 0: none */
 	/* the sizes the program last gave the window, and when: a resize
 	 * the window reports late, after the program has set another, is
 	 * one of them (stalesize) */

@@ -945,14 +945,46 @@ static void p_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t ti
       pointer_event(PL_RELEASE, b, time);
    }
 }
+/* Scrolling: a distance on each axis, in pixels, and, of a wheel, its clicks
+ * too; all of one moment are ended by a frame (from version 5 of the seat). */
+static int travel[2], clicks[2];
+static uint32_t traveltime;
+static void p_frame(void *d, struct wl_pointer *p)
+{
+   pl_event e;
+   (void)d; (void)p;
+   if (pwin && (travel[0] || travel[1] || clicks[0] || clicks[1])) {
+      memset(&e, 0, sizeof e);
+      e.win = pwin;
+      e.kind = PL_SCROLL;
+      e.steps = clicks[0] || clicks[1];
+      e.dy = e.steps ? clicks[0] * PL_CLICK * PL_UNIT : travel[0];
+      e.dx = e.steps ? clicks[1] * PL_CLICK * PL_UNIT : travel[1];
+      e.x = px_;
+      e.y = py_;
+      e.mods = xmods();
+      e.ms = traveltime;
+      enqueue(&e);
+   }
+   travel[0] = travel[1] = clicks[0] = clicks[1] = 0;
+}
 static void p_axis(void *d, struct wl_pointer *p, uint32_t t, uint32_t a, wl_fixed_t v)
-{ (void)d; (void)p; (void)t; (void)a; (void)v; }	/* the wheel, as the others ignore it */
-static void p_frame(void *d, struct wl_pointer *p) { (void)d; (void)p; }
+{
+   traveltime = t;
+   if (a <= 1)				/* 0 vertical, 1 horizontal */
+      travel[a] += (int)(wl_fixed_to_double(v) * PL_UNIT);
+   if (wl_pointer_get_version(p) < 5)
+      p_frame(d, p);
+}
 static void p_axis_source(void *d, struct wl_pointer *p, uint32_t s) { (void)d; (void)p; (void)s; }
 static void p_axis_stop(void *d, struct wl_pointer *p, uint32_t t, uint32_t a)
 { (void)d; (void)p; (void)t; (void)a; }
 static void p_axis_discrete(void *d, struct wl_pointer *p, uint32_t a, int32_t v)
-{ (void)d; (void)p; (void)a; (void)v; }
+{
+   (void)d; (void)p;
+   if (a <= 1)
+      clicks[a] += v;
+}
 static const struct wl_pointer_listener p_listener = {
    .enter = p_enter, .leave = p_leave, .motion = p_motion, .button = p_button,
    .axis = p_axis, .frame = p_frame, .axis_source = p_axis_source,
@@ -1421,6 +1453,8 @@ int pl_wait(int timeout_ms)
  *   down:B:X:Y        mouse button B pressed at X, Y
  *   up:B:X:Y          and released
  *   move:B:X:Y        pointer moved with button B held (0: none)
+ *   scroll:DX:DY:X:Y  scrolled right and down by so many pixels, at X, Y
+ *   wheel:DX:DY:X:Y   the same by a wheel's clicks
  *   close             the window's close box
  *   text:STRING       text (UTF-8), as composed
  */
@@ -1506,6 +1540,10 @@ static void inject(Win *w, const char *script)
       else if (sscanf(t, "move:%d:%d:%d", &b, &x, &y) == 3) {
          e.kind = PL_MOTION;
          e.code = b == 0 ? 0 : b == 1 ? 1 : b == 2 ? 2 : 4;
+      }
+      else if (pl_scripted(t, &e)) {
+         enqueue(&e);
+         continue;
       }
       else if (!strcmp(t, "close"))
          e.kind = PL_CLOSE;
