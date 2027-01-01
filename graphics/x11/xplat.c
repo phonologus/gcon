@@ -762,22 +762,21 @@ int pl_poll(pl_event *e)
    return 1;
 }
 
-int pl_wait(int timeout_ms)
+int pl_wait(int timeout_ms, int fd)
 {
-   struct pollfd p;
    if (qhead)
       return 1;
    if (!xdpy) {
-      poll(NULL, 0, timeout_ms);
+      struct pollfd p = { fd, POLLIN, 0 };
+      poll(&p, 1, timeout_ms);
       return 0;
    }
    XFlush(xdpy);
    drain();
    if (qhead)
       return 1;
-   p.fd = ConnectionNumber(xdpy);
-   p.events = POLLIN;
-   if (poll(&p, 1, timeout_ms) > 0)
+   struct pollfd p[2] = { { ConnectionNumber(xdpy), POLLIN, 0 }, { fd, POLLIN, 0 } };
+   if (poll(p, 2, timeout_ms) > 0)
       drain();
    return qhead != NULL;
 }

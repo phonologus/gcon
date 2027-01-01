@@ -198,7 +198,9 @@ int pl_poll(pl_event *e);		/* next event, or 0 if none */
 /* whether windows can be shown: a display (HELLO tells the client, which
  * uses the headless server where its default has none) */
 int pl_display(void);
-int pl_wait(int timeout_ms);		/* wait for one (-1: forever) */
+/* wait for one, 1 if there is; or until fd can be read, or timeout_ms (-1:
+ * for ever); it may return sooner */
+int pl_wait(int timeout_ms, int fd);
 
 /* pl_scripted reads a test's item (ICONSDL_TEST_EVENTS), if it is one of
  * these: scroll:DX:DY:X:Y, in pixels; wheel:DX:DY:X:Y, in a wheel's clicks */

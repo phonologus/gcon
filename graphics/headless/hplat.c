@@ -44,9 +44,10 @@ void pl_display_size(void *win, int *w, int *h) { (void)win; *w = *h = 0; }
 int pl_global_mouse(int *x, int *y) { *x = *y = 0; return 0; }
 int pl_poll(pl_event *e) { (void)e; return 0; }
 
-int pl_wait(int timeout_ms)
+int pl_wait(int timeout_ms, int fd)
 {
-   poll(NULL, 0, timeout_ms < 0 ? 100 : timeout_ms);
+   struct pollfd p = { fd, POLLIN, 0 };
+   poll(&p, 1, timeout_ms);		/* a negative fd is passed over */
    return 0;
 }
 

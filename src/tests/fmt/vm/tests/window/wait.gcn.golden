@@ -1,0 +1,56 @@
+# Window test: wait, Gcon's own, on windows and processes together.
+procedure main()
+   local w, h, p, q, n, x, big
+
+   w := open("wait", "g", "size=200,100") | stop("cannot open window")
+   h := open("hidden", "g", "canvas=hidden", "size=20,20") | stop("cannot open window")
+
+   # the keys scripted, a press and a release
+   every 1 to 3 do {
+      if wait([h, w]) === w then
+         writes(image(Event(w)), " ")
+   }
+   write()
+   write(if wait([w], 50) then "more" else "no more events")
+
+   # a process speaks while the window is waited for too
+   p := open("sleep 0.3; echo spoken; cat", "pb")
+   write(if wait([w], 50) then "an event" else "nothing yet")
+   if wait([w, p]) === p then
+      write(read(p))
+
+   # the window's events stay in step with what is drawn and asked
+   DrawLine(w, 0, 0, 50, 50)
+   write(WAttrib(w, "size"))
+   every n := 1 to 500 do {
+      write(p, n)
+      (wait([w, p]) === p & read(p) == n) | stop("out of step at ", n)
+   }
+   write("in step")
+
+   # an event put there by the program
+   Enqueue(h, "z")
+   every x := wait([w, h, p], 1000) do
+      write(if x === h then Event(h) else "what?")
+   write(if wait([h, p], 20) then "what?" else "a hidden canvas has no more")
+
+   # the window's own wait sends what is kept for a process
+   big := repl("0123456789", 50000)
+   q := open("cat >/dev/null; echo all", "pb")
+   writes(q, big)
+   close(q, "w")
+   write(if wait([w, q], 5000) === q then read(q))
+   close(q)
+   close(p)
+
+   &error := 2
+   wait([h]) | write(&errornumber)
+   close(w)
+   wait([w]) | write(&errornumber)
+end
+
+procedure Enqueue(w, c)
+   put(Pending(w), c, 0, 0)
+   return
+end
+status 0

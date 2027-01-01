@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 11 (version 10 lacked `SCROLL`, `SETCLIP` and `GETCLIP`; version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 11 (version 10 lacked `SCROLL`, `SETCLIP`, `GETCLIP` and `NOP`; version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -203,7 +203,14 @@ normal, 1 iconic, 2 maximal), 10 close (the user closed the window),
 11 scrolled a step (code 1 up, 2 down, 3 left, 4 right), if `SCROLL` asked.
 mods: X modifier masks. ms: the time in milliseconds. If the client
 closes the connection while the server waits (killed while waiting for
-an event, say), the server exits.
+an event, say), the server exits. Any request ends the wait, as the
+time-out does: the reply comes at once, perhaps with no events, and the
+request is then done.
+
+`NOP` (45): nothing. A client waiting for a file or a process as well as
+for events watches the socket and them together; if one of them is first
+it sends `NOP`, then reads `WAIT`'s reply. If the two cross, the reply was
+on its way and `NOP` does nothing. No event is lost.
 
 The client sends `WAIT 0` periodically while a program draws without
 pausing, so windows are shown and events collected.

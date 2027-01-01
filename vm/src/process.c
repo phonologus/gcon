@@ -164,42 +164,57 @@ bool proc_owed(void) {
 	return false;
 }
 
-bool proc_await(int fd, int ms, Process *of) {
+static bool allsent(Process **of, size_t m) {
+	for (size_t i = 0; i < m; i++)
+		if (of[i]->at == of[i]->n)
+			return true;
+	return false;
+}
+
+bool proc_poll(struct pollfd *want, size_t n, int ms, Process **of, size_t m) {
 	int64_t until = ms < 0 ? 0 : now() + ms;
+	size_t count = n;
+	for (Process *p = procs; p; p = p->next)
+		count++;
+	struct pollfd local[16], *f = local;
+	if (count > sizeof local / sizeof *local)
+		f = xmalloc(count * sizeof *f);
+	bool ready = false;
 	for (;;) {
-		struct pollfd local[16], *f = local;
-		nfds_t n = 0;
-		size_t count = 1;
-		for (Process *p = procs; p; p = p->next)
-			count++;
-		if (count > sizeof local / sizeof *local)
-			f = xmalloc(count * sizeof *f);
-		if (fd >= 0)
-			f[n++] = (struct pollfd){fd, POLLIN, 0};
-		nfds_t first = n;
+		size_t k = n;
+		if (n > 0)
+			memcpy(f, want, n * sizeof *f);
 		for (Process *p = procs; p; p = p->next)
 			if (p->at < p->n)
-				f[n++] = (struct pollfd){p->in, POLLOUT, 0};
+				f[k++] = (struct pollfd){p->in, POLLOUT, 0};
 		int64_t left = ms < 0 ? -1 : until - now();
-		int k = poll(f, n, ms < 0 ? -1 : left > 0 ? (int)left : 0);
-		bool ready = k > 0 && fd >= 0 && f[0].revents;
-		if (k > 0) {
-			nfds_t i = first;
-			for (Process *p = procs; p && i < n; p = p->next)
+		int r = poll(f, (nfds_t)k, ms < 0 ? -1 : left > 0 ? (int)left : 0);
+		if (r > 0) {
+			for (size_t i = 0; i < n; i++) {
+				want[i].revents = f[i].revents;
+				ready |= f[i].revents != 0;
+			}
+			size_t i = n;
+			for (Process *p = procs; p && i < k; p = p->next)
 				if (p->at < p->n && f[i++].revents)
 					push(p);
+		} else if (r < 0 && errno != EINTR) { /* let the read say what is wrong */
+			for (size_t i = 0; i < n; i++)
+				want[i].revents = POLLNVAL;
+			ready = true;
 		}
-		if (f != local)
-			free(f);
-		if (ready)
-			return true;
-		if (k < 0 && errno != EINTR)
-			return fd >= 0; /* let the read say what is wrong */
-		if (of && of->at == of->n)
-			return false;
-		if (ms >= 0 && until - now() <= 0)
-			return false;
+		if (ready || (ready = allsent(of, m)) || (ms >= 0 && until - now() <= 0))
+			break;
 	}
+	if (f != local)
+		free(f);
+	return ready;
+}
+
+bool proc_await(int fd, int ms, Process *of) {
+	struct pollfd f = {fd, POLLIN, 0};
+	proc_poll(&f, fd >= 0, ms, &of, of != NULL);
+	return f.revents != 0;
 }
 
 static void forget(Process *p) {

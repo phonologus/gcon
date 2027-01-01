@@ -1647,13 +1647,14 @@ int pl_poll(pl_event *e)
    return 1;
 }
 
-int pl_wait(int timeout_ms)
+int pl_wait(int timeout_ms, int fd)
 {
    int r;
    if (qhead)
       return 1;
    if (!dpy) {
-      poll(NULL, 0, timeout_ms);
+      struct pollfd p = { fd, POLLIN, 0 };
+      poll(&p, 1, timeout_ms);
       return 0;
    }
    pump();
@@ -1664,23 +1665,10 @@ int pl_wait(int timeout_ms)
       timeout_ms = r;
    if (sends && (timeout_ms < 0 || SENDMS < timeout_ms))
       timeout_ms = SENDMS;
-#ifdef WITH_LIBDECOR
-   if (decor) {
-      libdecor_dispatch(decor, timeout_ms);
-      repeat();
-      return qhead != NULL;
-   }
-#endif
-   while (wl_display_prepare_read(dpy) != 0)
-      wl_display_dispatch_pending(dpy);
    wl_display_flush(dpy);
-   struct pollfd p = { wl_display_get_fd(dpy), POLLIN, 0 };
-   if (poll(&p, 1, timeout_ms) > 0)
-      wl_display_read_events(dpy);
-   else
-      wl_display_cancel_read(dpy);
-   wl_display_dispatch_pending(dpy);
-   repeat();
+   struct pollfd p[2] = { { wl_display_get_fd(dpy), POLLIN, 0 }, { fd, POLLIN, 0 } };
+   poll(p, 2, timeout_ms);
+   pump();
    return qhead != NULL;
 }
 

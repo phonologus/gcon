@@ -405,6 +405,56 @@ ef
 
 **See also:** [where()](#where)
 
+## wait
+
+```
+wait(L1, i, L2) : f1, f2, ...           wait for files, processes and windows
+```
+
+wait(L1, i, L2) waits until at least one of the files in L1 has something to be read, and generates those that have, in the list's order. A file is a file, a terminal, a pipe, a process or a window. A file at its end counts, since reading it need not wait, and so does an ordinary file, always. A window counts when it has an event. If i milliseconds pass and there is still nothing, wait() fails; if i is 0 it does not wait at all.
+
+L2 is a list of processes that are written to, opened with "b". One counts once it has taken all that was written to it, or has ended; those are generated after L1's. Writing to a process never waits, so a program with a great deal to send uses L2 to send it no faster than it is read.
+
+Something to be read may be less than a line, and read() would wait for the rest; arrived() never waits. A hidden canvas gets no events, and counts only if the program has put some in its list (see Pending()). If the user closes a window while wait() waits, it is error 141, as elsewhere. A Gcon addition, not in Icon 9.5.
+
+| Defaults | |
+|---|---|
+| `L1` | an empty list |
+| `i` | no limit |
+| `L2` | an empty list |
+
+| Errors | |
+|---|---|
+| 105 | an element of L1 or L2 not file |
+| 108 | L1 or L2 not list |
+| 142 | a window in L1 closed |
+| 159 | an element of L2 not process |
+| 205 | i < 0, or no i and nothing that could ever be ready |
+| 212 | an element of L1 not open for reading |
+| 213 | a process in L2 closed |
+
+```gcon
+procedure main()
+   slow := open("sleep 0.4; echo slow", "pb")
+   quick := open("echo quick", "pb")
+   write(read(wait([slow, quick])))
+   close(quick)
+   write(read(wait([slow], 50)) | "not yet")
+   write(read(wait([slow])))
+   close(slow)
+end
+```
+
+Output:
+
+```
+quick
+not yet
+slow
+```
+
+**See also:** [arrived()](#arrived), [open()](#open), [delay()](system.md#delay), [Event()](graphics.md#event) and [Pending()](graphics.md#pending)
+
 ## where
 
 ```

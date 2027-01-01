@@ -184,6 +184,8 @@ void gp_flush(void) {
 	olen = 0;
 }
 
+int gp_fd(void) { return sock; }
+
 /* ---- Replies ---- */
 
 void gp_reply(int op) {

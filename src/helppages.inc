@@ -428,6 +428,8 @@ static const HelpPage helppages[] = {
 	 "open(s, \"pb\"), an error in Icon 9.5, runs a command both read and\n"
 	 "written. Writing never waits; close(f, \"w\") ends its input alone,\n"
 	 "arrived(f) is what it has sent so far, and kill(f) ends it.\n"
+	 "wait(L, ms) generates those of the files, processes and windows in L\n"
+	 "that have something to be read, once one has.\n"
 	 "\n"
 	 "The function sha256(s) is the SHA-256 digest of the bytes of s, as\n"
 	 "64 lower-case hex digits, as shasum -a 256 writes it.\n"

@@ -1,0 +1,28 @@
+quick
+nothing from q
+slow
+p ends
+an end is ready
+one
+buffered
+two
+"part"
+&input file(echo quick; cat) file(sleep 0.3; echo slow) 
+time passed
+too slow
+about right
+nothing is kept for it
+not yet taken
+taken
+all
+gone: nothing is kept for it
+20000000
+a file, empty
+820
+6: 159 process expected
+5: 205 invalid value
+4: 205 invalid value
+3: 212 attempt to read file not open for reading
+2: 212 attempt to read file not open for reading
+1: 105 file expected
+0: 108 list expected

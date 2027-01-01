@@ -208,6 +208,7 @@ const char *const gen_functions[] = {
 	"uvalid",
 	"uwidth",
 	"variable",
+	"wait",
 	"where",
 	"write",
 	"writes",

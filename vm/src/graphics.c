@@ -6,6 +6,7 @@
  * called its canvas and platform layers directly.
  */
 #include "gfx.h"
+#include "process.h"
 #include "gimg.h"
 #include "imgcodec.h"
 
@@ -1236,10 +1237,28 @@ static void do_resize(WState *ws, int w, int h, unsigned bg) {
  * milliseconds) and puts them on the windows' lists, as rsdlwin.ri's
  * process_events. -1 if the user closed a window (error 141). */
 static int process_events(int timeout) {
-	int rv = 1;
+	gfx_listen(timeout);
+	if (timeout != 0 && proc_owed()) /* sending what is kept for processes */
+		proc_await(gp_fd(), -1, NULL);
+	return gfx_heard(true);
+}
+
+void gfx_listen(int ms) {
 	gp_begin(P_WAIT);
-	gp_i32(timeout);
+	gp_i32(ms);
 	gp_end();
+	gp_flush();
+}
+
+bool gfx_ready(File *f) { return ((WBinding *)f->gfx)->window->listp->n > 0; }
+bool gfx_shown(File *f) { return ((WBinding *)f->gfx)->window->win; }
+
+int gfx_heard(bool come) {
+	int rv = 1;
+	if (!come) { /* any request ends the server's wait */
+		gp_begin(P_NOP);
+		gp_end();
+	}
 	gp_reply(P_WAIT);
 	lastshow = millisec();
 	uint32_t count = gr_u32();

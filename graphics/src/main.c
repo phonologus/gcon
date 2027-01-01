@@ -7,6 +7,7 @@
  * The reader runs where icon-sdl ran its interpreter: on the thread
  * pl_main starts, while SDL keeps the main thread (plat.c).
  */
+#define _DEFAULT_SOURCE			/* clock_gettime, where -std=c11 hides it */
 #include <errno.h>
 #include <math.h>
 #include <stdint.h>
@@ -14,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <poll.h>
+#include <time.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include "sdlgfx.h"
@@ -27,7 +29,7 @@ enum {
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
    ICON, FREEGC, SCALE, KEYREPEAT, SCROLL,
-   SETCLIP, GETCLIP, NOPS
+   SETCLIP, GETCLIP, NOP, NOPS
 };
 
 static int fd = -1;
@@ -927,18 +929,25 @@ static uint32_t travelled(Canvas *c, const pl_event *e, int d, int *rest, int ba
    return n;
 }
 
-/* client_gone: the client has closed the connection. While the server
- * waits for events in WAIT the client sends nothing (it reads the
- * reply first), so the socket becoming readable means it has gone. */
-static int client_gone(void)
+/* client_spoke: whether there is a request to read, which ends a WAIT
+ * (NOP, if the client has nothing else to say but waits for something
+ * besides us). If instead the client has gone, so does the server. */
+static int client_spoke(void)
 {
    struct pollfd p = { fd, POLLIN, 0 };
    char c;
    if (poll(&p, 1, 0) <= 0)
       return 0;
-   if (p.revents & (POLLHUP | POLLERR))
-      return 1;
-   return (p.revents & POLLIN) && recv(fd, &c, 1, MSG_PEEK) == 0;
+   if (recv(fd, &c, 1, MSG_PEEK) <= 0)
+      exit(0);
+   return 1;
+}
+
+static long now_ms(void)
+{
+   struct timespec t;
+   clock_gettime(CLOCK_MONOTONIC, &t);
+   return t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
 static void do_wait(void)
@@ -949,7 +958,8 @@ static void do_wait(void)
    present(0);
    begin(WAIT);
    putu32(0);				/* the count, set below */
-   for (int waited = 0;; waited = 1) {
+   long until = timeout > 0 ? now_ms() + timeout : 0;
+   for (;;) {
       while (pl_poll(&e)) {
          Canvas *c = wincanvas(e.win);
          if (!c)
@@ -962,27 +972,18 @@ static void do_wait(void)
          putevent(c->id, &e, e.code);
          n++;
       }
-      if (n > 0 || waited || timeout == 0)
+      long left = timeout > 0 ? until - now_ms() : timeout;
+      if (n > 0 || (timeout >= 0 && left <= 0))
          break;
-      /* wait in slices, so that a client gone while it waited (killed,
-       * say, while waiting for an event) ends the server: else it
-       * would wait for ever */
-      for (int left = timeout;;) {
-         int slice = left < 0 || left > 100 ? 100 : left;
-         int due = pl_due();
-         if (due == 0) {
-            present(0);
-            continue;
-         }
-         if (due > 0 && due < slice)
-            slice = due;
-         if (pl_wait(slice))
-            break;
-         if (client_gone())
-            exit(0);
-         if (left >= 0 && (left -= slice) <= 0)
-            break;
+      int due = pl_due();
+      if (due == 0) {
+         present(0);
+         continue;
       }
+      if (due > 0 && (left < 0 || due < left))
+         left = due;
+      if (!pl_wait((int)left, fd) && client_spoke())
+         break;
    }
    setu32(5, n);
    end();
@@ -1031,6 +1032,7 @@ static int serve(int argc, char **argv)
          break;
       case MAP: do_map(); break;
       case ICON: do_icon(); break;
+      case NOP: break;
       case FREEGC: do_freegc(); break;
       case SCALE: do_scale(); break;
       case BEEP: pl_beep(i32()); break;

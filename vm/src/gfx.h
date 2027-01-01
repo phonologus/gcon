@@ -20,7 +20,7 @@ enum {
 	P_WARP, P_BEEP, P_DISPLAYSIZE, P_GLOBALMOUSE, P_OVERLAY,
 	P_RESERVED36, P_RESERVED37, /* version 2's ENCODE and DECODE: image files are gcon-vm's */
 	P_ICON, P_FREEGC, P_SCALE, P_KEYREPEAT, P_SCROLL,
-	P_SETCLIP, P_GETCLIP,
+	P_SETCLIP, P_GETCLIP, P_NOP,
 };
 
 #define NOPOS INT32_MIN
@@ -45,6 +45,7 @@ void gp_bytes(const void *p, size_t n);
 void gp_str(const char *s, size_t n);
 void gp_end(void);
 void gp_flush(void);
+int gp_fd(void); /* the server's socket, which a reply comes by */
 void gp_reply(int op);
 uint32_t gr_u32(void);
 int32_t gr_i32(void);
@@ -180,6 +181,13 @@ void gfx_forget(void); /* after marking: free the bindings whose values are garb
 void gfx_exit(void);
 void gfx_write(File *f, const char *s, size_t n); /* write() to a window */
 bool gfx_read(File *f, int64_t k, String *out); /* read() (k < 0), reads(): with echo */
+/* for wait (file.c): whether f has an event; whether one can come (not to a
+ * hidden canvas). gfx_listen asks for events within ms, the reply to come by
+ * gp_fd; gfx_heard takes it, called off first if nothing has come. */
+bool gfx_ready(File *f);
+bool gfx_shown(File *f);
+void gfx_listen(int ms);
+int gfx_heard(bool come); /* -1: a window closed by the user */
 Value gfx_kwget(int k);
 bool gfx_kwset(int k, Value x);
 void graphics_init(void);

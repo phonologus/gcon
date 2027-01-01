@@ -170,6 +170,7 @@ static const BuiltinFunc functions[] = {
 	{"uvalid", 1, "uvalid(s)", "produce s if it is valid UTF-8, else fail", false, true},
 	{"uwidth", 2, "uwidth(s,i)", "produce the width of s in terminal columns, East Asian Ambiguous characters i columns (1 or 2), failing if s holds a control character", false, true},
 	{"variable", 1, "variable(s)", "find the variable with name s and return a variable descriptor which points to its value.", false, false},
+	{"wait", 3, "wait(L1,i,L2)", "generate the files, processes and windows of L1 that have something to be read, and the processes of L2 that have taken all written to them, once one has; fail if i milliseconds pass first", false, true},
 	{"where", 1, "where(f)", "return current offset position in file f.", false, false},
 	{"write", -1, "write(x1,x2,...)", "write the arguments followed by a newline; a file argument directs the following output to that file.", false, false},
 	{"writes", -1, "writes(x1,x2,...)", "write the arguments with no newline; a file argument directs the following output to that file.", false, false},

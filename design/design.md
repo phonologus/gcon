@@ -5492,7 +5492,8 @@ milliseconds pass first; null is for ever, 0 a look without waiting.
   gone; generated after those of L. Writing never waits, so this is how one who writes
   much learns to go no faster than it is read.
 - What is already in Gcon's own buffers counts, as it must: the system knows nothing of it.
-- `wait([], ms)` is `delay(ms)`. `wait([])` would be for ever: an error.
+- A hidden canvas gets no events: it counts only by what the program has put in its list.
+- `wait([], ms)` is `delay(ms)`, but fails. `wait([])` would be for ever: an error.
 - A closed file or window is the error that reading it is.
 - A generator, as Icon would have it, where Unicon's `select` makes a list: for one,
   `x := wait(L)`; for all, `every`.
@@ -5547,11 +5548,12 @@ transfer, not two.
 
 | | |
 |---|---|
-| `go(create e)` | begins a task. The program ends when main does. Its results are dropped |
+| `go(create e)` | begins a task, and produces it. The program ends when main does. Its results are dropped |
+| `join(t1, t2, ...)` | waits until those tasks have ended; of a list, `join ! L` |
 | `chan(n)` | a channel that holds n values; `chan()`, none: who sends waits for who receives |
 | `send(c, x)` | waits until x is taken, or there is room |
 | `recv(c)` | the next value, waited for; fails once c is ended and empty |
-| `poll(c)` | the same, but fails if it would have to wait |
+| `poll(x)` | without waiting: of a channel, `recv`, failing if it would have to wait; of an offer, sends it if somebody takes it now, or there is room, else fails |
 | `finish(c)` | no more will be sent |
 | `select(x1, x2, ...)` | waits until one of them can be done, and produces it: a channel, which can then be received from; or an offer, which has then been sent |
 | `offer(c, x)` | for `select`: x, to be sent on c |
@@ -5574,14 +5576,24 @@ thread could take the value between. Here nobody can, so it need only say which:
        server:  answered(recv(c))
     }
 
-- Go's `default` is alternation: `x := poll(a) | poll(b) | nothing()`.
+- Go's `default` is alternation: `x := poll(a) | poll(b) | nothing()`, and to send only if
+  it can be at once, `poll(offer(c, x)) | dropped(x)`.
 - A time limit is a channel: `t := after(500)`, and `t` among the rest.
 - The first ready in the order given, so the order is a priority; Go's is random.
   Who is not to be starved goes first.
-- Channels ended and empty are passed over, and it fails when all are:
-  `while c := select(a, b) do ...` ends by itself.
-- A null is passed over, as Go's nil channel is, so that a case can be there or not:
-  `select(in, \out | &null)`.
+- **A channel ended and empty counts as ready**, as in Go, and `recv` of it fails. So one
+  `finish(done)` tells every task that has `done` in its `select` to stop. (First designed to
+  be passed over; then nobody waiting in a `select` could be told.)
+- **A null is passed over**, as Go's nil channel is, so that a case can be there or not;
+  and it fails when it is given nothing else. So one drops a channel that has ended by
+  making it null, and the loop ends when all have:
+
+      while c := select(a, b) do case c of {
+         a:  act(recv(a)) | (a := &null)
+         b:  act(recv(b)) | (b := &null)
+      }
+
+  (if `act` always succeeds).
 
 **Sending is a case too** (Sean: to leave it out was gratuitous, since speaking both ways is
 where this began). A task that hands things on, taking more as it waits, with
@@ -5616,6 +5628,12 @@ Go's does ("all tasks are asleep"). If some task can always run, it looks outsid
 `wait(L, 0)` every so often all the same, or a busy pair would shut out the keyboard.
 
 A task nobody can wake again is garbage, and is collected; in Go it is there for good.
+
+**General enough?** (Sean asked.) Set beside how Go is used: tasks, channels, `select` both
+ways, time limits, stopping many at once, waiting for many to end, trying without waiting.
+Locks are not needed, since nothing changes between two waits; where a thing must be held
+across one, a channel that holds one value is the lock. What a general program would
+still miss is not channels: sockets, and more than one core, for which there are processes.
 
 ### In the editor
 
@@ -5660,8 +5678,13 @@ main one; the others send it messages.
 
 ### Order
 
-1. `"pb"`, `arrived` and `kill`: built (`vm/src/process.c`, `vm/tests/programs/process.gcn`). 2. `wait`, with the protocol. 3. `switch`, and `chan`. 4. `lsp.gcn`, in
-the editor. Each is of use without the next.
+1. `"pb"`, `arrived` and `kill`: built (`vm/src/process.c`, `vm/tests/programs/process.gcn`).
+2. `wait`, with the protocol: built (`vm/src/file.c`, `graphics/src/wake.h`; `wait.gcn` in
+   `vm/tests/programs` and `vm/tests/window`).
+3. `switch`, and `chan`.
+4. `lsp.gcn`, in the editor.
+
+Each is of use without the next.
 
 ### Decided (Sean, 2027-01-01)
 

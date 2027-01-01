@@ -27,4 +27,10 @@ void proc_exit(void);                    /* as gcon-vm ends: what is kept sent, 
 bool proc_owed(void);
 bool proc_await(int fd, int ms, Process *p);
 
+/* proc_poll is the wait beneath: until any of f's files has what it is
+ * polled for (its revents set), or nothing more is kept for one of the
+ * m processes of, or ms milliseconds pass: false then. */
+struct pollfd;
+bool proc_poll(struct pollfd *f, size_t n, int ms, Process **of, size_t m);
+
 #endif

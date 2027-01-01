@@ -167,7 +167,7 @@ Builtin applyop = {.name = "!", .key = "", .table = BuiltinApply, .arity = -1};
 static const char *const gconfns[] = {
 	"gnext", "gprev", "kset", "prefix", "sha256", "uchar", "ufull", "uimage",
 	"umember", "unext", "uord", "uprev", "uset", "uvalid", "uwidth",
-	"Clipboard", "ScaleArea", "ToneArea", "arrived", "kill",
+	"Clipboard", "ScaleArea", "ToneArea", "arrived", "kill", "wait",
 };
 
 /* ---- Arity and argument adjustment (names.go) ---- */
@@ -196,7 +196,7 @@ static const struct {
 	{"kset", 1}, {"prefix", 1},
 	{"uchar", 1}, {"ufull", 1}, {"uimage", 1}, {"umember", 2}, {"unext", 2}, {"uord", 1},
 	{"uprev", 2}, {"uset", 1}, {"uvalid", 1}, {"uwidth", 2},
-	{"sha256", 1}, {"arrived", 2}, {"kill", 1},
+	{"sha256", 1}, {"arrived", 2}, {"kill", 1}, {"wait", 3},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
 	{"ColorValue", -1}, {"CopyArea", -1}, {"Couple", 2}, {"DrawArc", -1}, {"DrawCircle", -1},

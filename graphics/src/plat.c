@@ -33,6 +33,7 @@
 #include <unistd.h>
 #include <SDL3/SDL.h>
 #include "sdlgfx.h"
+#include "wake.h"
 
 #ifdef __APPLE__
 #include <objc/runtime.h>
@@ -134,7 +135,6 @@ static void finish_call(void)
 #define QSIZE 1024
 static pl_event q[QSIZE];
 static int qhead, qn;
-static pthread_cond_t qcv = PTHREAD_COND_INITIALIZER;
 
 static void enqueue(pl_event *e)
 {
@@ -143,8 +143,8 @@ static void enqueue(pl_event *e)
       q[(qhead + qn) % QSIZE] = *e;
       qn++;
    }
-   pthread_cond_broadcast(&qcv);
    pthread_mutex_unlock(&mu);
+   wake();
 }
 
 int pl_poll(pl_event *e)
@@ -161,24 +161,20 @@ int pl_poll(pl_event *e)
    return ok;
 }
 
-int pl_wait(int timeout_ms)
+static int queued(void)
 {
-   int ok;
    pthread_mutex_lock(&mu);
-   if (timeout_ms < 0)
-      while (qn == 0)
-         pthread_cond_wait(&qcv, &mu);
-   else if (qn == 0) {
-      struct timespec ts;
-      clock_gettime(CLOCK_REALTIME, &ts);
-      ts.tv_sec += timeout_ms / 1000;
-      ts.tv_nsec += (long)(timeout_ms % 1000) * 1000000;
-      if (ts.tv_nsec >= 1000000000) { ts.tv_sec++; ts.tv_nsec -= 1000000000; }
-      pthread_cond_timedwait(&qcv, &mu, &ts);
-   }
-   ok = qn > 0;
+   int ok = qn > 0;
    pthread_mutex_unlock(&mu);
    return ok;
+}
+
+int pl_wait(int timeout_ms, int fd)
+{
+   wake_forget();
+   if (!queued() && timeout_ms != 0)
+      wake_wait(timeout_ms, fd);
+   return queued();
 }
 
 /* ---------- translating SDL events ---------- */

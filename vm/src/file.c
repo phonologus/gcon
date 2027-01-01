@@ -8,11 +8,14 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <termios.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "gfx.h"
@@ -717,6 +720,128 @@ FN(f_arrived) {
 	return true;
 }
 
+/* wait(L, ms, W): Gcon's. Generates those of L's files, processes and
+ * windows that have something to be read, and then those processes of W's
+ * that have taken all that was written to them, once at least one has;
+ * fails if ms milliseconds pass first. */
+static int64_t millisec(void) {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+typedef struct {
+	Gen g;
+	List *l;
+	int64_t i;
+} WaitGen;
+
+static bool waitnext(Gen *gg, Value *out) {
+	WaitGen *g = (WaitGen *)gg;
+	if (g->i >= g->l->n)
+		return false;
+	*out = *list_at(g->l, g->i++);
+	return true;
+}
+
+static void waitmark(Gen *g) { markptr(((WaitGen *)g)->l); }
+
+static bool buffered(File *f) { return f->isdir || RB(f)->len > RB(f)->pos; }
+
+static Gen *f_wait(Builtin *b, Value *a, int n) {
+	(void)b;
+	List none = {0}, *l = &none, *w = &none;
+	if (!ISNULL(ARG(0))) {
+		if (VKIND(a[0]) != KList)
+			runerrv(108, a[0]);
+		l = a[0].w.p;
+	}
+	if (!ISNULL(ARG(2))) {
+		if (VKIND(a[2]) != KList)
+			runerrv(108, a[2]);
+		w = a[2].w.p;
+	}
+	int64_t ms = -1;
+	if (!ISNULL(ARG(1))) {
+		ms = mustint(a[1]);
+		if (ms < 0 || ms > INT_MAX)
+			runerrv(205, a[1]);
+	}
+	/* what can come: nothing to a hidden canvas but what is in its queue */
+	bool windows = false, any = w->n > 0;
+	for (int64_t i = 0; i < l->n; i++) {
+		File *f = mustfile(*list_at(l, i));
+		if (f->gfx) {
+			if (f->closed)
+				runerrv(142, *list_at(l, i));
+			if (gfx_shown(f))
+				windows = true;
+			any |= gfx_shown(f) || gfx_ready(f);
+		} else {
+			reader(f);
+			any = true;
+		}
+	}
+	for (int64_t i = 0; i < w->n; i++) {
+		File *f = mustfile(*list_at(w, i));
+		if (!f->proc)
+			runerrv(f->closed && f->pipe ? 213 : 159, *list_at(w, i));
+	}
+	if (!any && ms < 0)
+		runerrv(205, ARG(0));
+	flush_output();
+	gp_flush();
+	int64_t until = millisec() + ms;
+	List *out = newlist(0);
+	struct pollfd *f = xmalloc((size_t)(l->n + 1) * sizeof *f);
+	Process **of = xmalloc((size_t)(w->n + 1) * sizeof *of);
+	size_t m = 0;
+	for (int64_t i = 0; i < w->n; i++)
+		of[m++] = ((File *)list_at(w, i)->w.p)->proc;
+	for (;;) {
+		bool now = false;
+		for (int64_t i = 0; i < l->n; i++) {
+			File *x = list_at(l, i)->w.p;
+			bool has = x->gfx ? gfx_ready(x) : buffered(x);
+			f[i] = (struct pollfd){x->gfx || has ? -1 : RB(x)->fd, POLLIN, 0};
+			now |= has;
+		}
+		for (size_t i = 0; i < m; i++)
+			now |= proc_pending(of[i]) == 0;
+		int64_t left = now ? 0 : ms < 0 ? -1 : until - millisec();
+		if (ms >= 0 && left < 0)
+			left = 0;
+		size_t k = (size_t)l->n;
+		if (windows) { /* the server keeps the time */
+			gfx_listen((int)left);
+			f[k++] = (struct pollfd){gp_fd(), POLLIN, 0};
+		}
+		proc_poll(f, k, (int)left, of, m);
+		if (windows && gfx_heard(f[k - 1].revents != 0) < 0) {
+			free(f);
+			free(of);
+			runerr(141);
+		}
+		for (int64_t i = 0; i < l->n; i++) {
+			File *x = list_at(l, i)->w.p;
+			if (x->gfx ? gfx_ready(x) : buffered(x) || f[i].revents)
+				list_append(out, *list_at(l, i));
+		}
+		for (int64_t i = 0; i < w->n; i++)
+			if (proc_pending(of[i]) == 0)
+				list_append(out, *list_at(w, i));
+		if (out->n > 0 || (ms >= 0 && until - millisec() <= 0))
+			break;
+	}
+	free(f);
+	free(of);
+	WaitGen *g = gcnew(sizeof *g, T_GEN);
+	g->g.next = waitnext;
+	g->g.mark = waitmark;
+	g->l = out;
+	return &g->g;
+}
+
 FN(f_read) {
 	(void)b;
 	String s;
@@ -882,7 +1007,7 @@ static Builtin fns[] = {
 	{.name = "getenv", .fn = f_getenv}, {.name = "system", .fn = f_system},
 	{.name = "getch", .fn = f_getch}, {.name = "getche", .fn = f_getche},
 	{.name = "kbhit", .fn = f_kbhit}, {.name = "kill", .fn = f_kill},
-	{.name = "arrived", .fn = f_arrived},
+	{.name = "arrived", .fn = f_arrived}, {.name = "wait", .gen = f_wait},
 };
 
 void file_fns_init(void) {

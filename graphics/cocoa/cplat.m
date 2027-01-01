@@ -19,6 +19,7 @@
 #include <strings.h>
 #include <time.h>
 #include "cocoa.h"
+#include "wake.h"
 
 #define X_SHIFT   (1L << 0)
 #define X_CONTROL (1L << 2)
@@ -29,7 +30,6 @@
 typedef struct Ev { pl_event e; struct Ev *next; } Ev;
 static Ev *qhead, *qtail;
 static pthread_mutex_t qlock = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t qcond = PTHREAD_COND_INITIALIZER;
 
 static void enqueue(const pl_event *e)
 {
@@ -44,8 +44,8 @@ static void enqueue(const pl_event *e)
    else
       qhead = n;
    qtail = n;
-   pthread_cond_signal(&qcond);
    pthread_mutex_unlock(&qlock);
+   wake();
 }
 
 int pl_poll(pl_event *e)
@@ -65,28 +65,20 @@ int pl_poll(pl_event *e)
    return 1;
 }
 
-int pl_wait(int timeout_ms)
+static int queued(void)
 {
-   int r;
    pthread_mutex_lock(&qlock);
-   if (!qhead && timeout_ms != 0) {
-      if (timeout_ms < 0)
-         pthread_cond_wait(&qcond, &qlock);
-      else {
-         struct timespec t;
-         clock_gettime(CLOCK_REALTIME, &t);
-         t.tv_sec += timeout_ms / 1000;
-         t.tv_nsec += (long)(timeout_ms % 1000) * 1000000;
-         if (t.tv_nsec >= 1000000000) {
-            t.tv_sec++;
-            t.tv_nsec -= 1000000000;
-         }
-         pthread_cond_timedwait(&qcond, &qlock, &t);
-      }
-   }
-   r = qhead != NULL;
+   int r = qhead != NULL;
    pthread_mutex_unlock(&qlock);
    return r;
+}
+
+int pl_wait(int timeout_ms, int fd)
+{
+   wake_forget();
+   if (!queued() && timeout_ms != 0)
+      wake_wait(timeout_ms, fd);
+   return queued();
 }
 
 static void onmain(void (^b)(void))

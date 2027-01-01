@@ -1,0 +1,112 @@
+# wait: on files and processes. Gcon's own. (With windows, tests/window/wait.)
+procedure main()
+   local p, q, t, f, name, big, L, n, a, b
+
+   # the first to speak, and then the other
+   p := open("sleep 0.3; echo slow", "pb")
+   q := open("echo quick; cat", "pb")
+   write(read(wait([p, q])))
+   write(wait([q], 0) | "nothing from q")
+   write(read(wait([q, p])))
+   write(read(p) | "p ends")
+   write(if wait([p], 0) === p then "an end is ready")
+
+   # what is in Gcon's own buffer counts, and a part of a line does
+   write(q, "one\ntwo")
+   write(read(q))
+   delay(100)
+   write(if wait([q], 0) === q then "buffered")
+   write(read(q))
+   writes(q, "part")
+   write(if wait([q]) === q then image(arrived(q)))
+
+   # all that are ready, in the list's order
+   write(q, "x")
+   wait([q])
+   every writes(image(wait([&input, q, p], 50)), " ")
+   write()
+   write(wait([]  , 20) | "time passed")
+
+   # a time limit: longer than 0.1 seconds, shorter than 3
+   q := open("sleep 0.1", "pb")
+   t := open("sleep 3", "pb")
+   wait([p := open("sleep 5", "pb")], 500) | write("too slow")
+   write(if wait([q, t], 0) === q then "about right")
+   every kill(p | t)
+   every close(p | q | t)
+
+   # those that have taken what was written to them: q does not read
+   big := repl("0123456789", 100000)
+   p := open("sleep 0.4; cat >/dev/null; echo all", "pb")
+   write(if wait(, 0, [p]) === p then "nothing is kept for it")
+   writes(p, big)
+   write(wait(, 100, [p]) | "not yet taken")
+   write(if wait([p], , [p]) === p then "taken")
+   close(p, "w")
+   write(read(p))
+   close(p)
+   p := open("exit 0", "pb")
+   delay(100)
+   writes(p, big)
+   write(if wait(, , [p]) === p then "gone: nothing is kept for it")
+   close(p)
+
+   # sent no faster than it is read, both ways at once
+   p := open("cat", "pb")
+   a := b := 0
+   L := [p]
+   while b < 20 * *big do
+      if a = 20 then
+         b +:= *arrived(wait([p]))
+      else every wait([p], , L) do {
+         b +:= *arrived(p)
+         if wait(, 0, [p]) then {
+            writes(p, big)
+            if (a +:= 1) = 20 then
+               break
+         }
+      }
+   write(b)
+   close(p)
+
+   # a file is always ready
+   name := "/tmp/gcon-wait-test-" || &pid
+   close(open(name, "w"))
+   f := open(name)
+   write(if wait([f]) === f then "a file", ", ", read(f) | "empty")
+   remove(name)
+
+   # many at once
+   L := []
+   every n := 1 to 40 do
+      put(L, open("sleep 0." || 1 + n % 3 || "; echo " || n, "pb"))
+   n := 0
+   while *L > 0 do {
+      p := wait(L)
+      n +:= read(p)
+      every 1 to *L do
+         if (q := get(L)) ~=== p then
+            put(L, q)
+      close(p)
+   }
+   write(n)
+
+   # errors
+   close(f)
+   q := open("cat", "pb")
+   every &error := 1 to 8 do
+      case n := 9 - &error - 1 of {
+         0: wait(7)            | say(n)
+         1: wait([7])          | say(n)
+         2: wait([f])          | say(n)
+         3: wait([&output])    | say(n)
+         4: wait([])           | say(n)
+         5: wait([q], -1)      | say(n)
+         6: wait(, 1, [&input]) | say(n)
+         7: wait(, 1, [q])     | say(n)
+      }
+end
+
+procedure say(n)
+   write(n, ": ", &errornumber, " ", &errortext)
+end
