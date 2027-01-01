@@ -1,0 +1,127 @@
+# json: reading and writing JSON (lib/gcon/json.gcn).
+link json
+
+record place(line, character)
+record file(name, at)
+
+procedure main()
+   local x, s, r, L, T, i
+
+   # each accepted, and written again
+   every s := "null" | " true " | "[false]" | "\t[\r\n]" | "{ }" | "\"\"" | "0" | "-0" |
+      "-12" | "123456789012345678901234567890" | "1.5" | "1.0" | "-0.0" | "1e3" | "1E+3" |
+      "25e-1" | "1e-999" | "[1,[2,[3,[]]],4]" | "{\"b\":1,\"a\":{\"c\":[null]}}" |
+      "{\"a\":1,\"a\":2}" | "{\"\":0}" | "[\"\\\"\\\\\\/\\b\\f\\n\\r\\t\"]" |
+      "\"\\u0041\\u00e9\\u20AC\\ud83d\\uDE00\"" | "\"\\u0000\\u001f\x7f\"" |
+      "\"\\ud800\"" | "\"\\udc00\"" | "\"\\ud800x\"" | "\"\\ud800\\u0041\"" |
+      "\"\\ud800\\ud83d\\ude00\"" | "\"caf\xe9\"" | "\"\xed\xa0\x80\"" |
+      "\xef\xbb\xbf[1]" do
+      write(image(s), " -> ", image(jsonencode(jsondecode(s))) | "REFUSED: " || jsonerror)
+   write()
+
+   # each refused, and why
+   every s := "" | " " | "tru" | "nul" | "True" | "NaN" | "-" | "+1" | "01" | "-01" | "1." | ".5" |
+      "1.e1" | "1e" | "1e+" | "0x1" | "1e999" | "1 2" | "[" | "[1" | "[1,]" | "[,1]" | "[1 2]" | "]" |
+      "[1}" | "{" | "{\"a\"}" | "{\"a\":}" | "{\"a\" 1}" | "{\"a\":1,}" | "{a:1}" | "{1:1}" |
+      "{\"a\":1]" | "\"" | "\"abc" | "'a'" | "\"a\tb\"" | "\"a\nb\"" | "\"\x00\"" | "\"\\x\"" |
+      "\"\\" | "\"\\u12\"" | "\"\\u12g4\"" | "\"\\ud800\\u12\"" | "[1] // no" | "\"\\\xc3\xa9\"" |
+      "[1,\n  2,\n  \"\xc3\xa9\xc3\xa9\" 3]" do
+      write(image(s), ": ", if x := jsondecode(s) then "ACCEPTED " || image(x) else jsonerror)
+   write()
+
+   # what the values are
+   x := jsondecode("{\"t\":true,\"f\":false,\"n\":null,\"i\":7,\"r\":7.0,\"s\":\"7\",\"a\":[10,20]}")
+   write(type(x), " ", type(x["i"]), " ", type(x["r"]), " ", type(x["s"]), " ", type(x["a"]))
+   write(if jsontrue(x["t"]) then "true", ", ", if jsonfalse(x["f"]) then "false", ", ",
+      jsontrue(x["f"] | x["n"] | 1 | "true") | "nothing else is true")
+   write(if member(x, "n") & /x["n"] then "null, and there", ", ", member(x, "m") | "not there")
+   write(jsonget(x, "a", 2), " ", jsonget(x, "a", -1), " ", jsonget(x, "a", 3) | "no third", " ",
+      jsonget(x, "s", "q") | "nothing within a string", " ", jsonget(x, "a", "b") | "no b in a list")
+   write(image(jsonget(x, "n")), " ", if jsonget(x) === x then "itself")
+
+   # records as objects, tables by their keys in order; laid out
+   T := table()
+   every T["zeta" | "alpha" | "mid"] := [1, jsontrue]
+   write(jsonencode(file("a.gcn", [place(3, 0), place(4, 7)])))
+   write(jsonencode(T))
+   write(jsonencode([T, [], table(), file(, place())], 2))
+   write(jsonencode([1, [2]], 0))
+
+   # reals: the shortest text that is read back the same
+   every writes(jsonencode(0.1 | 0.1 + 0.2 | 1.0 / 3 | 100.0 | 1e21 | 123456789012345680.0 |
+      1.7976931348623157e308 | real("5e-324") | 2.0 ^ 70 | 2.0 ^ -20 | 99999999999999.99 |
+      -3.141592653589793), " ")
+   write()
+   &random := 1
+   every 1 to 5000 do {
+      r := (?0 - 0.5) * 10.0 ^ (?600 - 300)
+      if not (jsondecode(s := jsonencode(r)) = r) then
+         write("not the same: ", s)
+   }
+   every i := 0 to 1074 do
+      if not (jsondecode(jsonencode(2.0 ^ -i)) = 2.0 ^ -i) then
+         write("not the same: 2 ^ -", i)
+
+   # values made at random, there and back
+   every 1 to 2000 do {
+      s := jsonencode(x := value(5), ?[&null, ?4])
+      if jsonencode(jsondecode(s)) ~== jsonencode(x) then
+         write("not the same: ", s)
+   }
+
+   # depth, and length, cost only room
+   s := repl("[", 200000) || repl("]", 200000)
+   write(if jsonencode(jsondecode(s)) == s then "deep")
+   write(jsondecode(repl("[", 200000)) | jsonerror)
+   s := repl("a line of text, \"quoted\"\n\t", 100000)
+   write(if jsondecode(jsonencode(s)) == s then "long")
+   L := []
+   every put(L, 1 to 100000)
+   write(if *jsondecode(jsonencode(L)) = 100000 then "wide")
+   L := [1]
+   write(jsonencode([L, L])) # twice in it, but not in itself
+
+   # errors
+   &error := 10
+   jsondecode([]) | say()
+   jsonencode('a') | say()
+   jsonencode([write]) | say()
+   jsonencode(set()) | say()
+   T := table()
+   T[1] := 1
+   jsonencode(T) | say()
+   put(L, [L])
+   jsonencode(L) | say()
+   jsonencode(1, "x") | say()
+   jsonencode(1, -1) | say()
+end
+
+procedure value(depth)
+   local L, T
+   case ?(if depth > 0 then 8 else 6) of {
+      1: return ?1000000 - 500000
+      2: return ?0 * 1000
+      3: return ?[jsontrue, jsonfalse]
+      4: return &null
+      5: return string(?&lcase) || ?["\"", "\\", "\n", "\x01", "\xc3\xa9", "/"]
+      6: return ?1000 ^ 10
+      7: {
+         L := []
+         every 1 to ?4 - 1 do
+            put(L, value(depth - 1))
+         return L
+      }
+      8: {
+         T := table()
+         every 1 to ?4 - 1 do
+            T[?&lcase || ?&lcase] := value(depth - 1)
+         return T
+      }
+   }
+end
+
+procedure say()
+   write(&errornumber, " ", &errortext)
+   return
+end
+status 0

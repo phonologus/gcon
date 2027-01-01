@@ -1,0 +1,133 @@
+"null" -> "null"
+" true " -> "true"
+"[false]" -> "[false]"
+"\t[\r\n]" -> "[]"
+"{ }" -> "{}"
+"\"\"" -> "\"\""
+"0" -> "0"
+"-0" -> "0"
+"-12" -> "-12"
+"123456789012345678901234567890" -> "123456789012345678901234567890"
+"1.5" -> "1.5"
+"1.0" -> "1.0"
+"-0.0" -> "0.0"
+"1e3" -> "1000.0"
+"1E+3" -> "1000.0"
+"25e-1" -> "2.5"
+"1e-999" -> "0.0"
+"[1,[2,[3,[]]],4]" -> "[1,[2,[3,[]]],4]"
+"{\"b\":1,\"a\":{\"c\":[null]}}" -> "{\"a\":{\"c\":[null]},\"b\":1}"
+"{\"a\":1,\"a\":2}" -> "{\"a\":2}"
+"{\"\":0}" -> "{\"\":0}"
+"[\"\\\"\\\\\\/\\b\\f\\n\\r\\t\"]" -> "[\"\\\"\\\\/\\b\\f\\n\\r\\t\"]"
+"\"\\u0041\\u00e9\\u20AC\\ud83d\\uDE00\"" -> "\"A\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80\""
+"\"\\u0000\\u001f\d\"" -> "\"\\u0000\\u001f\d\""
+"\"\\ud800\"" -> "\"\xef\xbf\xbd\""
+"\"\\udc00\"" -> "\"\xef\xbf\xbd\""
+"\"\\ud800x\"" -> "\"\xef\xbf\xbdx\""
+"\"\\ud800\\u0041\"" -> "\"\xef\xbf\xbdA\""
+"\"\\ud800\\ud83d\\ude00\"" -> "\"\xef\xbf\xbd\xf0\x9f\x98\x80\""
+"\"caf\xe9\"" -> "\"caf\xef\xbf\xbd\""
+"\"\xed\xa0\x80\"" -> "\"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\""
+"\xef\xbb\xbf[1]" -> "[1]"
+
+"": line 1, column 1: value expected
+" ": line 1, column 2: value expected
+"tru": line 1, column 1: value expected
+"nul": line 1, column 1: value expected
+"True": line 1, column 1: value expected
+"NaN": line 1, column 1: value expected
+"-": line 1, column 2: digit expected
+"+1": line 1, column 1: value expected
+"01": line 1, column 2: end of text expected
+"-01": line 1, column 3: end of text expected
+"1.": line 1, column 3: digit expected
+".5": line 1, column 1: value expected
+"1.e1": line 1, column 3: digit expected
+"1e": line 1, column 3: digit expected
+"1e+": line 1, column 4: digit expected
+"0x1": line 1, column 2: end of text expected
+"1e999": line 1, column 1: number too large
+"1 2": line 1, column 3: end of text expected
+"[": line 1, column 2: value expected
+"[1": line 1, column 3: "," or "]" expected
+"[1,]": line 1, column 4: value expected
+"[,1]": line 1, column 2: value expected
+"[1 2]": line 1, column 4: "," or "]" expected
+"]": line 1, column 1: value expected
+"[1}": line 1, column 3: "," or "]" expected
+"{": line 1, column 2: string expected
+"{\"a\"}": line 1, column 5: ":" expected
+"{\"a\":}": line 1, column 6: value expected
+"{\"a\" 1}": line 1, column 6: ":" expected
+"{\"a\":1,}": line 1, column 8: string expected
+"{a:1}": line 1, column 2: string expected
+"{1:1}": line 1, column 2: string expected
+"{\"a\":1]": line 1, column 7: "," or "}" expected
+"\"": line 1, column 2: string not ended
+"\"abc": line 1, column 5: string not ended
+"'a'": line 1, column 1: value expected
+"\"a\tb\"": line 1, column 3: control character in a string
+"\"a\nb\"": line 1, column 3: control character in a string
+"\"\x00\"": line 1, column 2: control character in a string
+"\"\\x\"": line 1, column 2: unknown escape
+"\"\\": line 1, column 2: unknown escape
+"\"\\u12\"": line 1, column 4: four hexadecimal digits expected
+"\"\\u12g4\"": line 1, column 4: four hexadecimal digits expected
+"\"\\ud800\\u12\"": line 1, column 10: four hexadecimal digits expected
+"[1] // no": line 1, column 5: end of text expected
+"\"\\\xc3\xa9\"": line 1, column 2: unknown escape
+"[1,\n  2,\n  \"\xc3\xa9\xc3\xa9\" 3]": line 3, column 8: "," or "]" expected
+
+table integer real string list
+true, false, nothing else is true
+null, and there, not there
+20 20 no third nothing within a string no b in a list
+&null itself
+{"name":"a.gcn","at":[{"line":3,"character":0},{"line":4,"character":7}]}
+{"alpha":[1,true],"mid":[1,true],"zeta":[1,true]}
+[
+  {
+    "alpha": [
+      1,
+      true
+    ],
+    "mid": [
+      1,
+      true
+    ],
+    "zeta": [
+      1,
+      true
+    ]
+  },
+  [],
+  {},
+  {
+    "name": null,
+    "at": {
+      "line": null,
+      "character": null
+    }
+  }
+]
+[
+1,
+[
+2
+]
+]
+0.1 0.30000000000000004 0.3333333333333333 100.0 1e+21 123456789012345680.0 1.7976931348623157e308 4.940656458e-324 1.1805916207174113e21 9.5367431640625e-7 99999999999999.98 -3.141592653589793 
+deep
+line 1, column 200001: value expected
+long
+wide
+[[1],[1]]
+103 string expected
+123 invalid type
+123 invalid type
+123 invalid type
+103 string expected
+205 invalid value
+101 integer expected or out of range
+205 invalid value

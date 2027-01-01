@@ -137,6 +137,41 @@ b
 
 **See also:** [finish()](#finish), [recv()](#recv) and [send()](#send)
 
+## ended
+
+```
+ended(t1, t2, ..., tn)                  wait for tasks to end
+```
+
+ended(t1, t2, ..., tn) waits until all those tasks, which go() produced, have ended. For a list of tasks, ended ! L.
+
+| Error | |
+|---|---|
+| 205 | ti not a task |
+
+```gcon
+link chan
+
+procedure main()
+   tasks := []
+   every i := 30 | 10 | 20 do
+      put(tasks, go(create { recv(after(i)); write(i) }))
+   ended ! tasks
+   write("all done")
+end
+```
+
+Output:
+
+```
+10
+20
+30
+all done
+```
+
+**See also:** [go()](#go)
+
 ## finish
 
 ```
@@ -159,7 +194,7 @@ procedure main()
       put(tasks, go(create worker(i, done)))
    yield()
    finish(done)
-   join ! tasks
+   ended ! tasks
 end
 
 procedure worker(i, done)
@@ -184,7 +219,7 @@ Output:
 go(C) : t                               begin task
 ```
 
-go(C) begins a task that evaluates the co-expression C, and produces the task, for [join()](#join). The task starts when the one that called go() next waits. C may be made there, as in go(create e), or anywhere, but must not have been activated; go(^C) begins another from the same expression.
+go(C) begins a task that evaluates the co-expression C, and produces the task, for [ended()](#ended). The task starts when the one that called go() next waits. C may be made there, as in go(create e), or anywhere, but must not have been activated; go(^C) begins another from the same expression.
 
 A task ends with its first result, which is dropped, as is its failure. So to send every element of a list, write go(create every send(c, !L)): without `every` it would send only the first.
 
@@ -198,7 +233,7 @@ link chan
 
 procedure main()
    hello := create write("hello from a task")
-   join(go(hello), go(^hello))
+   ended(go(hello), go(^hello))
 end
 ```
 
@@ -209,42 +244,7 @@ hello from a task
 hello from a task
 ```
 
-**See also:** [join()](#join) and [yield()](#yield)
-
-## join
-
-```
-join(t1, t2, ..., tn)                   wait for tasks to end
-```
-
-join(t1, t2, ..., tn) waits until all those tasks, which go() produced, have ended. For a list of tasks, join ! L.
-
-| Error | |
-|---|---|
-| 205 | ti not a task |
-
-```gcon
-link chan
-
-procedure main()
-   tasks := []
-   every i := 30 | 10 | 20 do
-      put(tasks, go(create { recv(after(i)); write(i) }))
-   join ! tasks
-   write("all done")
-end
-```
-
-Output:
-
-```
-10
-20
-30
-all done
-```
-
-**See also:** [go()](#go)
+**See also:** [ended()](#ended) and [yield()](#yield)
 
 ## line
 
@@ -324,7 +324,7 @@ procedure main()
    p := open("sleep 0.1; echo one; echo two", "pb")
    t := go(create show(reader(p)))
    write("meanwhile")
-   join(t)
+   ended(t)
    close(p)
 end
 

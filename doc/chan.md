@@ -26,7 +26,7 @@ procedure main()
    a := go(create counts("a"))
    b := go(create counts("b"))
    write("main waits")
-   join(a, b)
+   ended(a, b)
    write("both have ended")
 end
 
@@ -51,7 +51,7 @@ b 3
 both have ended
 ```
 
-Two things to see. Nothing in a or b happened until main waited, in join().
+Two things to see. Nothing in a or b happened until main waited, in ended().
 And they took turns only because each said yield(), "let the others in".
 **A task runs until it waits.** Nobody interrupts it, so between two waits
 it has the whole program to itself: no other task can change a variable or
@@ -206,7 +206,7 @@ procedure main()
    go(create {
       every send(jobs, 1 to 8)
       finish(jobs)
-      join ! workers
+      ended ! workers
       finish(answers)
    })
    sum := 0
@@ -248,7 +248,7 @@ procedure main()
       put(helpers, go(create helper(i, work, quit)))
    every send(work, "one" | "two" | "three" | "four")
    finish(quit)
-   join ! helpers
+   ended ! helpers
    write("all have stopped")
 end
 
@@ -361,7 +361,7 @@ end
   about. Send the value on a channel, or share a list or a global variable.
 - **One reader to a file.** Keep the reader: a second reader(f) does not
   know what the first has already taken.
-- **The program ends when main does**, whatever the tasks are doing: join()
+- **The program ends when main does**, whatever the tasks are doing: ended()
   those that matter.
 - **`chan: all tasks are asleep`** means that each task waits for another.
   Most often somebody forgot finish().
@@ -380,7 +380,7 @@ end
 | `case c <- x:` | `o := offer(c, x)`, among those to select from |
 | `default:` | `poll(a) ...`, which fails if it would wait |
 | `time.After(d)` | `after(ms)` |
-| `sync.WaitGroup` | `join(t1, t2, ...)` |
+| `sync.WaitGroup` | `ended(t1, t2, ...)` |
 | a `nil` channel | `&null` |
 
 One task runs at a time, as with one processor in Go, and is not

@@ -11,7 +11,7 @@
 #   Go's goroutines, channels and select, for Gcon: gcon doc chan.
 #
 #     go(create e)           begin a task, and produce it
-#     join(t1, t2, ...)      wait until those tasks have ended
+#     ended(t1, t2, ...)     wait until those tasks have ended
 #     yield()                let the others run
 #     chan(n)                a channel holding n values, none if n is null
 #     send(c, x)             wait until x is taken, or there is room
@@ -43,7 +43,7 @@
 #
 ############################################################################
 
-record _task(ended, waiting) # waiting: the _waits of join
+record _task(ended, waiting) # waiting: the _waits of ended()
 record _chan(size, held, takers, givers, lookers, ended)
 record _offer(chan, value)
 record _reader(file, held, at, from) # held[at:0] unread, no newline before from
@@ -85,7 +85,7 @@ procedure _run(C, t)
    switch(_next())
 end
 
-procedure join(L[]) #: wait for tasks to end
+procedure ended(L[]) #: wait for tasks to end
    local t, w
    every t := !L do {
       if type(t) ~== "_task" then

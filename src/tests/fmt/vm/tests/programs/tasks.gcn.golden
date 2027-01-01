@@ -29,7 +29,7 @@ procedure main()
    send(c)
    yield()
 
-   # workers; join
+   # workers; ended
    in := chan()
    out := chan(10)
    L := []
@@ -37,13 +37,13 @@ procedure main()
       put(L, go(create worker(x, in, out)))
    every send(in, 1 to 6)
    finish(in)
-   join ! L
+   ended ! L
    finish(out)
    r := []
    while put(r, recv(out))
    every writes(!sort(r), " ")
    write()
-   join(L[1]) # ended already
+   ended(L[1]) # ended already
 
    # select: in order; each to its end
    a := chan()
@@ -65,7 +65,7 @@ procedure main()
       put(r, go(create stopped(x, d)))
    yield()
    finish(d)
-   join ! r
+   ended ! r
 
    # handing on, neither side holding the other: offers
    in := chan()
@@ -86,13 +86,13 @@ procedure main()
          j := [go(p), go(q)]
       else
          j := [go(q), go(p)]
-      join ! j
+      ended ! j
    }
    # two that would each give and take
    c := chan()
    d := chan()
    j := [go(create both("first", c, d)), go(create both("second", d, c))]
-   join ! j
+   ended ! j
 
    # a select does not meet itself; an offer not taken is withdrawn
    c := chan()
@@ -140,7 +140,7 @@ procedure main()
    write(p, "one\n\nthree")
    writes(p, "no newline")
    close(p, "w")
-   join(j)
+   ended(j)
    p := open("printf 'Length: 12\\n\\nhello, ;world;more'", "pb")
    r := reader(p)
    line(r) ? (tab(many(&letters ++ ': ')), x := integer(tab(0)))
@@ -152,7 +152,7 @@ procedure main()
    j := go(create write(waitfor(p) & arrived(p) | "its end"))
    yield()
    kill(p)
-   join(j)
+   ended(j)
    close(p)
    p := open("sleep 0.2; cat >/dev/null", "pb")
    write(if sent(p) === p then "nothing to send")
@@ -174,7 +174,7 @@ procedure main()
    c := chan()
    go(create every send(c, "p" | "q" | "r" | "s"))
    j := [go(create scanner("12345", c)), go(create scanner("abcde", c))]
-   join ! j
+   ended ! j
    h := create { recv(after(10)); "from within" }
    write(@h)
 
@@ -210,23 +210,23 @@ procedure main()
    go(&current) | say()
    @(h := create 1 to 3)
    go(h) | say()
-   join(c) | say()
+   ended(c) | say()
    c := chan()
    j := go(create (send(c, 1) | writes("a sender waiting: ", "") & say()))
    yield()
    finish(c)
-   join(j)
+   ended(j)
    c := chan()
    j := go(create (select(offer(c, 1)) | writes("an offer waiting: ", "") & say()))
    yield()
    finish(c)
-   join(j)
+   ended(j)
    p := open("sleep 1", "pb")
    j := go(create (waitfor(p) | writes("closed while waited for: ", "") & say()))
    yield()
    kill(p)
    close(p)
-   join(j)
+   ended(j)
    write(&error)
    &error := 0
 

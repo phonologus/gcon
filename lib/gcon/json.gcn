@@ -1,0 +1,441 @@
+############################################################################
+#
+#	File:     json.gcn
+#
+#	Subject:  JSON, read and written
+#
+#	Author:   Sean Jensen
+#
+############################################################################
+#
+#   JSON as RFC 8259 has it: doc/ref/json.md.
+#
+#     jsondecode(s)         the value that the JSON text s stands for;
+#                           fails if s is malformed: jsonerror says how
+#     jsonencode(x, i)      x as JSON text, laid out by i blanks a level
+#     jsonget(x, k1, ...)   x[k1][...], failing if any of it is not there
+#     jsontrue, jsonfalse   the values for true and false; as procedures,
+#                           jsontrue(x) succeeds if x is true
+#
+#   An object is a table, an array a list, null the null value. A number
+#   written with a point or an exponent is a real, any other an integer,
+#   however long.
+#
+#   Nothing here is recursive: depth costs only memory.
+#
+############################################################################
+
+global jsonerror
+
+record _level(x, todo, keys, comma) # what jsonencode has begun and not ended
+
+# ---- true and false ----
+
+# These are their own values: jsondecode("true") is the procedure jsontrue.
+
+procedure jsontrue(x) #: whether true
+   if x === jsontrue then
+      return x
+end
+
+procedure jsonfalse(x) #: whether false
+   if x === jsonfalse then
+      return x
+end
+
+# ---- Reading ----
+
+procedure jsondecode(s) #: value of JSON text
+   local outer, within, key, keys, v, c
+   static blank
+   initial blank := ' \t\n\r'
+   s := string(s) | return runerr(103, s)
+   jsonerror := &null
+   if not uvalid(s) then
+      s := _mend(s)
+   outer := [] # the containers about this one,
+   keys := []  # and the keys they are at
+   s ? {
+      ="\xef\xbb\xbf" # a byte order mark
+      repeat {
+         # a value is next: one that holds others is begun, and we are back here
+         tab(many(blank))
+         case c := move(1) | "" of {
+            "\"": v := _string() | fail
+            "{": {
+               v := table()
+               tab(many(blank))
+               if not ="}" then {
+                  push(outer, \within)
+                  push(keys, key)
+                  within := v
+                  key := _key() | fail
+                  next
+               }
+            }
+            "[": {
+               v := []
+               tab(many(blank))
+               if not ="]" then {
+                  push(outer, \within)
+                  push(keys, key)
+                  within := v
+                  next
+               }
+            }
+            "t": {
+               ="rue" | return _bad("value expected", 1)
+               v := jsontrue
+            }
+            "f": {
+               ="alse" | return _bad("value expected", 1)
+               v := jsonfalse
+            }
+            "n": {
+               ="ull" | return _bad("value expected", 1)
+               v := &null
+            }
+            default: {
+               move(-*c)
+               v := _number() | fail
+            }
+         }
+         # v is whole: put it in its place, and end what ends here
+         repeat {
+            tab(many(blank))
+            if /within then {
+               if pos(0) then
+                  return v
+               return _bad("end of text expected")
+            }
+            if type(within) == "list" then {
+               put(within, v)
+               if ="," then
+                  break
+               ="]" | return _bad("\",\" or \"]\" expected")
+            }
+            else {
+               within[key] := v
+               if ="," then {
+                  key := _key() | fail
+                  break
+               }
+               ="}" | return _bad("\",\" or \"}\" expected")
+            }
+            v := within
+            within := pop(outer) | &null
+            key := pop(keys)
+         }
+      }
+   }
+end
+
+# _key is the key at &pos, and the colon after it.
+procedure _key()
+   local k
+   static blank
+   initial blank := ' \t\n\r'
+   tab(many(blank))
+   ="\"" | return _bad("string expected")
+   k := _string() | fail
+   tab(many(blank))
+   =":" | return _bad("\":\" expected")
+   return k
+end
+
+# _string is the string whose opening quote is before &pos.
+procedure _string()
+   local r, c, n, m
+   static special
+   initial special := '\"\\' ++ &cset[1:33]
+   r := ""
+   repeat {
+      r ||:= tab(upto(special)) | {
+         tab(0)
+         return _bad("string not ended")
+      }
+      case c := move(1) of {
+         "\"": return r
+         "\\": {
+            case c := move(1) | "" of {
+               "\"" | "\\" | "/": r ||:= c
+               "n":               r ||:= "\n"
+               "t":               r ||:= "\t"
+               "r":               r ||:= "\r"
+               "b":               r ||:= "\b"
+               "f":               r ||:= "\f"
+               "u": {
+                  n := _hex() | fail
+                  if 16rD800 <= n <= 16rDFFF then {
+                     # half of a pair; alone, it is no character
+                     if n < 16rDC00 & match("\\u") then {
+                        move(2)
+                        m := _hex() | fail
+                        if 16rDC00 <= m <= 16rDFFF then
+                           n := 16r10000 + (n - 16rD800) * 16r400 + m - 16rDC00
+                        else {
+                           move(-6)
+                           n := 16rFFFD
+                        }
+                     }
+                     else
+                        n := 16rFFFD
+                  }
+                  r ||:= uchar(n)
+               }
+               default: return _bad("unknown escape", *c + 1)
+            }
+         }
+         default: return _bad("control character in a string", 1)
+      }
+   }
+end
+
+procedure _hex()
+   local h
+   static digits
+   initial digits := &digits ++ 'abcdefABCDEF'
+   h := move(4) | return _bad("four hexadecimal digits expected")
+   if *(h -- digits) > 0 then
+      return _bad("four hexadecimal digits expected", 4)
+   return integer("16r" || h)
+end
+
+procedure _number()
+   local from, whole
+   from := &pos
+   ="-"
+   ="0" | tab(many(&digits)) | return _bad(
+      if &pos > from then "digit expected" else "value expected")
+   whole := 1
+   if ="." then {
+      tab(many(&digits)) | return _bad("digit expected")
+      whole := &null
+   }
+   if tab(any('eE')) then {
+      tab(any('+-'))
+      tab(many(&digits)) | return _bad("digit expected")
+      whole := &null
+   }
+   if \whole then
+      return integer(&subject[from:&pos])
+   return real(&subject[from:&pos]) | _bad("number too large", &pos - from)
+end
+
+# _bad says what is wrong, n bytes before &pos, and fails.
+procedure _bad(what, n)
+   local before, lines
+   before := &subject[1:&pos - (\n | 0)]
+   lines := 1
+   before ? {
+      while tab(upto('\n')) do {
+         move(1)
+         lines +:= 1
+      }
+      before := tab(0)
+   }
+   jsonerror := "line " || lines || ", column " || (("" ? with &codepoints do *before) + 1) || ": " || what
+end
+
+# _mend is s with what is not UTF-8 in it replaced by U+FFFD, a byte at a time.
+procedure _mend(s)
+   local r, i, j
+   r := ""
+   i := 1
+   while i <= *s do {
+      j := unext(s, i)
+      r ||:= uvalid(s[i:j]) | "\xef\xbf\xbd"
+      i := j
+   }
+   return r
+end
+
+# ---- Writing ----
+
+procedure jsonencode(x, indent) #: value as JSON text
+   local out, r, levels, open, l, k, pad
+   if \indent then
+      (indent := integer(indent)) | return runerr(101, indent)
+   if \indent < 0 then
+      return runerr(205, indent)
+   out := [] # the text in pieces: joined at the end
+   levels := []
+   open := set() # what has been begun, in case x is in itself
+   repeat {
+      # x is next: one that holds others is begun
+      put(out, case type(x) of {
+         "string":  _quote(x)
+         "integer": x
+         "real":    _real(x)
+         "null":    "null"
+         "procedure": if x === jsontrue then "true" else if x === jsonfalse then "false"
+            else return runerr(123, x)
+         "list": {
+            if *x = 0 then
+               "[]"
+            else {
+               if member(open, x) then
+                  return runerr(205, x)
+               insert(open, x)
+               push(levels, _level(x, copy(x)))
+               "["
+            }
+         }
+         default: {
+            if type(x) == "table" then {
+               k := []
+               every put(k, key(x))
+               every l := !k do
+                  type(l) == "string" | return runerr(103, l)
+               k := sort(k)
+               l := []
+               every put(l, x[!k])
+            }
+            else if _isrecord(x) then {
+               k := []
+               every put(k, name(!x) ? (tab(upto('.') + 1), tab(0)))
+               l := []
+               every put(l, !x)
+            }
+            else
+               return runerr(123, x)
+            if *l = 0 then
+               "{}"
+            else {
+               if member(open, x) then
+                  return runerr(205, x)
+               insert(open, x)
+               push(levels, _level(x, l, k))
+               "{"
+            }
+         }
+      })
+      # and then what comes after it
+      repeat {
+         if *levels = 0 then {
+            r := ""
+            every r ||:= !out
+            return r
+         }
+         l := levels[1]
+         pad := if \indent then "\n" || repl(" ", indent * *levels) else ""
+         if *l.todo > 0 then {
+            if \l.comma then
+               put(out, ",")
+            l.comma := 1
+            put(out, pad)
+            if \l.keys then
+               put(out, _quote(get(l.keys)), if \indent then ": " else ":")
+            x := get(l.todo)
+            break
+         }
+         pop(levels)
+         delete(open, l.x)
+         if \indent then
+            put(out, pad[1:-indent])
+         put(out, if \l.keys then "}" else "]")
+      }
+   }
+end
+
+procedure _isrecord(x)
+   return image(x) ? ="record "
+end
+
+procedure _quote(s)
+   local r, c
+   static special, escapes
+   initial {
+      special := '\"\\' ++ &cset[1:33]
+      escapes := table()
+      every c := !&cset[1:33] do
+         escapes[c] := "\\u00" || _hex2(ord(c))
+      escapes["\""] := "\\\""
+      escapes["\\"] := "\\\\"
+      escapes["\n"] := "\\n"
+      escapes["\t"] := "\\t"
+      escapes["\r"] := "\\r"
+      escapes["\b"] := "\\b"
+      escapes["\f"] := "\\f"
+   }
+   if not uvalid(s) then
+      s := _mend(s)
+   if not upto(special, s) then
+      return "\"" || s || "\""
+   r := "\""
+   s ? {
+      while r ||:= tab(upto(special)) do
+         r ||:= escapes[move(1)]
+      r ||:= tab(0)
+   }
+   return r || "\""
+end
+
+procedure _hex2(n)
+   return "0123456789abcdef"[n / 16 + 1] || "0123456789abcdef"[n % 16 + 1]
+end
+
+# _real is the shortest text that is read back as r. Icon's own, of ten
+# digits, often is; else r is taken as the ratio of integers it is, and
+# rounded to 15 digits, 16, and 17, which always do.
+procedure _real(r)
+   local s, sign, num, den, e, k, n, d, p
+   s := string(r)
+   if real(s) = r then
+      return s
+   sign := if r < 0 then "-" else ""
+   r := abs(r)
+   # the least bit of r is worth 2 ^ -k or more
+   k := 54 - integer(log(r, 2))
+   k := if k <= 0 then 0 else if k > 1074 then 1074 else k
+   num := integer(if k > 1000 then r * 2.0 ^ 1000 * 2.0 ^ (k - 1000) else r * 2.0 ^ k)
+   den := 2 ^ k
+   e := integer(log(r, 10)) + 1    # so that 10 ^ (e - 1) <= r < 10 ^ e,
+   while _less(num, den, e - 1) do # log being near enough to begin from
+      e -:= 1
+   while not _less(num, den, e) do
+      e +:= 1
+   every n := 15 to 17 do {
+      d := if n >= e then _round(num * 10 ^ (n - e), den) else _round(num, den * 10 ^ (e - n))
+      p := e # r is 0.ddd times 10 ^ p
+      if d = 10 ^ n then {
+         d /:= 10
+         p +:= 1
+      }
+      s := trim(d, '0')
+      s := if p > 21 | p < -5 then
+         s[1] || "." || ("" ~== s[2:0] | "0") || "e" || p - 1
+         else if p <= 0 then
+            "0." || repl("0", -p) || s
+         else if *s <= p then
+            s || repl("0", p - *s) || ".0"
+         else
+            s[1:p + 1] || "." || s[p + 1:0]
+      if real(s) = r then
+         return sign || s
+   }
+end
+
+# _less: num / den < 10 ^ e
+procedure _less(num, den, e)
+   if e >= 0 then
+      return num < den * 10 ^ e
+   return num * 10 ^ -e < den
+end
+
+procedure _round(num, den)
+   return (2 * num + den) / (2 * den)
+end
+
+# ---- Finding one's way ----
+
+procedure jsonget(x, keys[]) #: value within value
+   local k
+   every k := !keys do
+      case type(x) of {
+         "table": x := (member(x, k) & x[k]) | fail
+         "list":  x := x[integer(k)] | fail
+         default: fail
+      }
+   return x
+end

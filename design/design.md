@@ -5557,7 +5557,7 @@ has only `&clock`, in seconds, and `&time`, the processor's.
 | | |
 |---|---|
 | `go(create e)` | begins a task, and produces it. The program ends when main does. Its results are dropped |
-| `join(t1, t2, ...)` | waits until those tasks have ended; of a list, `join ! L` |
+| `ended(t1, t2, ...)` | waits until those tasks have ended; of a list, `ended ! L` |
 | `chan(n)` | a channel that holds n values; `chan()`, none: who sends waits for who receives |
 | `send(c, x)` | waits until x is taken, or there is room |
 | `recv(c)` | the next value, waited for; fails once c is ended and empty |

@@ -15,7 +15,9 @@ NAME` shows one entry: `gcon doc find`, `gcon doc '&subject'`.
   scripts (Gcon's library module)
 - [Regular expressions](regex.md): `regex`, `refind`, `rematch`, `resub`,
   `respan`, `rescan`, `reback` (Gcon's library module)
-- [Tasks and channels](chan.md): `go`, `join`, `yield`, `chan`, `send`,
+- [JSON](json.md): `jsondecode`, `jsonencode`, `jsonget`, `jsontrue`,
+  `jsonfalse` (Gcon's library module)
+- [Tasks and channels](chan.md): `go`, `ended`, `yield`, `chan`, `send`,
   `recv`, `finish`, `poll`, `offer`, `select`, `after`, `waitfor`, `sent`,
   `reader`, `line`, `bytes` (Gcon's library module)
 - [Values and types](values.md): `args`, `copy`, `cset`, `function`,

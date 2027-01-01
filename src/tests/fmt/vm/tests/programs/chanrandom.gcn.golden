@@ -50,7 +50,7 @@ procedure program()
             bad("a channel holds ", *s.c.held, " of ", s.size)
    }
    finish(quit)
-   join ! tasks
+   ended ! tasks
 end
 
 # some of L, at least one
