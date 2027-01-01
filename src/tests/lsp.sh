@@ -209,6 +209,26 @@ grep -q 'generates the sequence of integer positions' "$tmp/hover" && grep -q 'g
 	hfail=1
 }
 echo "lsp: hover from the reference, $hfail problems"
+# Hover on a reserved word: its control structure's entry, and whose it is.
+printf 'procedure main()\n   if 1 then with &bytes do 1\nend\n' >"$ws/hover3.gcn"
+text=$(awk '{ printf "%s\\n", $0 }' "$ws/hover3.gcn")
+{
+	frame '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":null,"rootUri":null,"capabilities":{}}}'
+	frame '{"jsonrpc":"2.0","method":"initialized","params":{}}'
+	frame "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover3.gcn\",\"languageId\":\"gcon\",\"version\":1,\"text\":\"$text\"}}}"
+	for at in '0,"character":2' '1,"character":9' '1,"character":14'; do
+		frame "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/hover\",\"params\":{\"textDocument\":{\"uri\":\"file://$ws/hover3.gcn\"},\"position\":{\"line\":$at}}}"
+	done
+	frame '{"jsonrpc":"2.0","id":3,"method":"shutdown"}'
+	frame '{"jsonrpc":"2.0","method":"exit"}'
+} | GCONROOT=$here "$tmp/gcon" lsp 2>/dev/null | "$tmp/lspsession" split | grep '"id":2,' >"$tmp/hover3"
+{ sed -n 1p "$tmp/hover3" | grep -q '"value":"Icon reserved word"' &&
+	sed -n 2p "$tmp/hover3" | grep -q 'select according to outcome.*Icon reserved word' &&
+	sed -n 3p "$tmp/hover3" | grep -q 'evaluate with a step.*Gcon reserved word'; } || {
+	echo "FAIL hover on procedure, then, with: not as reserved words"
+	cut -c1-300 "$tmp/hover3"
+	fail=$((fail + 1))
+}
 # Hover on a procedure of Gcon's own library (lib/gcon) shows its entry.
 printf 'link unicode\n\nprocedure main()\n   uclass("L")\nend\n' >"$ws/hover2.gcn"
 text=$(awk '{ gsub(/"/, "\\\""); printf "%s\\n", $0 }' "$ws/hover2.gcn")

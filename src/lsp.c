@@ -2186,10 +2186,42 @@ static Token *ampkeyword(PosCtx *c) {
 	return n;
 }
 
+/* reservedat is the reserved word touching byte offset off, or NULL. */
+static Token *reservedat(File *f, size_t off) {
+	for (size_t i = 0; i < f->toks.n && f->toks.v[i].offset <= off; i++) {
+		Token *t = &f->toks.v[i];
+		if (!t->implicit && tok_keyword(t->kind) && off <= tend(t))
+			return t;
+	}
+	return NULL;
+}
+
+/* reserveddoc is the entry of the control structure a reserved word is
+ * of, if the reference has one, and whose word it is. */
+static char *reserveddoc(Server *s, const char *word) {
+	static const char *const part[][2] = {{"then", "if"}, {"else", "if"}, {"of", "case"}, {"default", "case"}};
+	CharVec parts = {0};
+	const char *entry = word;
+	for (size_t i = 0; i < sizeof part / sizeof part[0]; i++)
+		if (!strcmp(word, part[i][0]))
+			entry = part[i][1];
+	const char *ref = docref_entry(s->docref, entry);
+	if (ref)
+		addpart(&parts, xstrndup(ref, strlen(ref)));
+	Buf l = {0};
+	bufprintf(&l, "%s reserved word", strcmp(word, "with") ? "Icon" : "Gcon");
+	if (ref)
+		bufputs(&l, " \xc2\xb7 `" CMD " doc ref/control`");
+	addpart(&parts, l.b);
+	return joinparts(&parts);
+}
+
 static void hover(Server *s, PosCtx *c, Buf *b) {
 	fence = iconsrc(c->d) ? "icon" : "gcon";
 	if (!c->tok)
 		c->tok = ampkeyword(c);
+	if (!c->tok)
+		c->tok = reservedat(c->d->file, c->off);
 	if (!c->tok) {
 		bufputs(b, "null");
 		return;
@@ -2212,6 +2244,8 @@ static void hover(Server *s, PosCtx *c, Buf *b) {
 		md = m.b;
 	} else if (t.islink)
 		md = "Linked file (source not found; set `ipath` or `$IPATH`)";
+	else if (tok_keyword(c->tok->kind))
+		md = reserveddoc(s, xstrndup(ttext(c->d, c->tok), c->tok->len));
 	else {
 		bufputs(b, "null");
 		return;

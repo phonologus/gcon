@@ -637,7 +637,9 @@ void *pl_open(const char *ttl, int x, int y, int w, int h, int state, int resiza
    if (!injected) {
       const char *s = getenv("ICONSDL_TEST_EVENTS");
       injected = 1;
-      if (s && *s)
+      if (s && *s && strstr(s, "wait:"))
+         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ inject(gw, s); });
+      else if (s && *s)
          inject(gw, s);
    }
    return (__bridge void *)gw;
@@ -1026,6 +1028,7 @@ int pl_global_mouse(int *x, int *y)
  *   scroll:DX:DY:X:Y  scrolled right and down by so many pixels, at X, Y
  *   wheel:DX:DY:X:Y   the same by a wheel's clicks
  *   close             the window's close box
+ *   wait:MS           what follows is queued so many milliseconds later
  *   text:STRING       text (UTF-8) from macOS's text input
  *   mark:STRING       text being composed there
  *   pick:STRING       an accent picked for the last letter typed
@@ -1093,6 +1096,8 @@ static void inject(GWin *w, const char *script)
       e.win = (__bridge void *)w;
       if (!strncmp(t, "key:", 4))
          injectkey(w, t + 4);
+      else if (sscanf(t, "wait:%d", &x) == 1)
+         usleep((useconds_t)x * 1000);
       else if (pl_scripted(t, &e))
          enqueue(&e);
       else if (sscanf(t, "down:%d:%d:%d", &b, &x, &y) == 3 || sscanf(t, "up:%d:%d:%d", &b, &x, &y) == 3) {

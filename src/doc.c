@@ -192,6 +192,21 @@ static char *entryname(const Page *p, const MdBlock *b) {
 	return t.b;
 }
 
+/* controlword is, for a control structure's entry ("if expr1 then ..."),
+ * the reserved word its heading begins with; else NULL. */
+static char *controlword(const Page *p, const MdBlock *b) {
+	if (strcmp(p->topic, "ref/control") || b->kind != MB_HEADING || b->level != 2)
+		return NULL;
+	Buf t = {0};
+	md_plain(&t, &b->spans);
+	if (!t.b)
+		return NULL;
+	size_t n = strcspn(t.b, " ");
+	if (tok_lookup(t.b, n) == T_IDENT && strncmp(t.b, "with ", 5))
+		return NULL;
+	return xstrndup(t.b, n);
+}
+
 /* markgcon labels a reference page's entries for Gcon's additions, so
  * that they stand out: the built-ins the catalogue marks as Gcon's,
  * uclass's page, and `with`. */
@@ -415,6 +430,8 @@ DocRef *docref_load(const char *root) {
 		MdDoc *d = md_parse(src, n);
 		for (size_t bi = 0; bi < d->blocks.n; bi++) {
 			char *en = entryname(p, &d->blocks.v[bi]);
+			if (!en)
+				en = controlword(p, &d->blocks.v[bi]);
 			if (!en)
 				continue;
 			if (!r)
