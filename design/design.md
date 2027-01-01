@@ -5710,3 +5710,26 @@ Each is of use without the next.
 2. **`select` takes the first ready in order**, not one at random.
 3. **`close(p)` waits; `kill(p)` does not**: the program decides what has hung.
 4. **`select` sends as well as receives.**
+
+### JSON (built 2027-01-01)
+
+Sean: the JSON a language server needs belongs in the library, and should be complete, not
+good enough for that. `lib/gcon/json.gcn`, `doc/ref/json.md`. What was chosen:
+
+- **It reads RFC 8259 and nothing else.** All 318 files of the public JSONTestSuite (not kept
+  here) are taken or refused as they should be. Of those left open to a reader: a number too
+  large for a real is refused; a byte order mark is passed over; bytes that are not UTF-8, and
+  halves of surrogate pairs, become U+FFFD; of two members with one name, the last is taken.
+- **No depth is too great**: it is written with lists for stacks, not recursion.
+- **true and false are procedures**, `jsontrue` and `jsonfalse`: constants without anything to
+  initialize, which are not the integers 1 and 0, nor strings, and which test themselves.
+  `null` is the null value, so `member` tells it from what is absent.
+- **Integers and reals are kept apart**, by the point or exponent they are written with: an
+  integer is exact, however long. A real is written so that it is read back the same, in the
+  fewest of 15 to 17 digits that do it (`string(r)` has ten).
+- **Keys are written in order**, since a table has none of its own: one value, one text.
+- **The text is made in pieces**, joined at the end: appended to as it went, with the rest
+  of the work between, 3.4 MB took 4.8 s; now 0.2 s. To read it is 0.12 s.
+
+In `link chan`, `join` was renamed `ended`: a library's names are the program's too, and `join`
+was in the first program to be moved to it.
