@@ -5408,7 +5408,7 @@ character goes from one to the next by `find`.
 ## Proposed (Sean, 2027-01-01): waiting, processes and channels
 
 Sean: give Gcon Go's channels and `select`, now that the editor needs to wait on several
-things? Not built; this note is to be agreed first. In short: **channels are a library,
+things? Agreed by Sean the same day; being built, in the order below. In short: **channels are a library,
 `link chan`, in Gcon; gcon-vm gains four things a library cannot do.** No syntax. Gcon's
 alone: none of it is seen by a `.icn` program or built into gicon.
 
@@ -5455,6 +5455,12 @@ it takes nothing from anyone. `p` is a file: `read`, `reads`, `write`, `writes`,
   limit on what is kept: who writes without ever reading will see the memory grow.
 - **`close(p, "w")`** ends its input and leaves its output to be read: what `sort` needs.
   `close(p)` ends both, waits for the command, and produces its exit status, as now.
+- **`kill(p)`** (Sean's) ends it at once, and all it began: so that the program decides
+  when a process has hung, not `close`. p stays open, what it had sent can be read, and
+  `close(p)` no longer waits. It runs in a process group of its own, for this; and so
+  Ctrl-C at the terminal does not reach it, only the end of its input, as gcon-vm goes.
+- **As the program ends** it is sent what is kept, given up if it takes nothing for a
+  second, and not waited for, unlike the other pipes, which are. A hung one holds nobody.
 - **If it has gone**, what is written is dropped, and reading comes to the end. (SIGPIPE
   is ignored on that pipe alone; a `"pw"` command that goes away is as now.)
 - Its error output is ours, as with the other pipes; `2>&1` in the command joins it.
@@ -5474,7 +5480,7 @@ but ours tells the end from nothing yet; hence another name.)
 
 ### 3. Built in: the wait
 
-    every x := wait(L, ms) do ...
+    every x := wait(L, ms, W) do ...
 
 L is a list of files, processes and windows. `wait` waits until something can be had of at
 least one, then generates those that are ready, in the list's order. It fails if ms
@@ -5482,6 +5488,9 @@ milliseconds pass first; null is for ever, 0 a look without waiting.
 
 - **Ready**: a window, if an event is in its queue; a file, if a read would find something,
   or the end. A file on disk always is. "Something" need not be a whole line: `arrived`.
+- **W**, if given, is a list of processes, each ready when all that was written to it has
+  gone; generated after those of L. Writing never waits, so this is how one who writes
+  much learns to go no faster than it is read.
 - What is already in Gcon's own buffers counts, as it must: the system knows nothing of it.
 - `wait([], ms)` is `delay(ms)`. `wait([])` would be for ever: an error.
 - A closed file or window is the error that reading it is.
@@ -5544,9 +5553,11 @@ transfer, not two.
 | `recv(c)` | the next value, waited for; fails once c is ended and empty |
 | `poll(c)` | the same, but fails if it would have to wait |
 | `finish(c)` | no more will be sent |
-| `select(c1, c2, ...)` | waits until one can be received from, and produces that channel |
+| `select(x1, x2, ...)` | waits until one of them can be done, and produces it: a channel, which can then be received from; or an offer, which has then been sent |
+| `offer(c, x)` | for `select`: x, to be sent on c |
 | `after(ms)` | a channel that gets one value, when ms have passed |
 | `waitfor(x, ms)` | holds this task alone until the file or window x is ready; fails after ms |
+| `sent(p, ms)` | the same, until all written to the process p has gone |
 | `yield()` | lets the others run |
 | `reader(f)` | f, to be read a piece at a time: `line(r)` and `bytes(r, n)`, as `read` and `reads`, holding this task alone |
 
@@ -5564,7 +5575,32 @@ thread could take the value between. Here nobody can, so it need only say which:
   Who is not to be starved goes first.
 - Channels ended and empty are passed over, and it fails when all are:
   `while c := select(a, b) do ...` ends by itself.
-- Only receiving. Go can also select on sending; nothing here wants it yet.
+- A null is passed over, as Go's nil channel is, so that a case can be there or not:
+  `select(in, \out | &null)`.
+
+**Sending is a case too** (Sean: to leave it out was gratuitous, since speaking both ways is
+where this began). A task that hands things on, taking more as it waits, with
+neither side holding the other:
+
+    held := []
+    repeat {
+       o := if *held > 0 then offer(out, held[1]) else &null
+       case select(in, o) of {
+          in:  put(held, recv(in))
+          o:   get(held)
+       }
+    }
+
+- Receiving is chosen first and done after, by `recv`. Sending cannot be: that there is
+  somebody to take x is true only once it is taken, and two tasks each waiting to see
+  the other ready would wait for ever. So an offer is made and, if it is what `select`
+  produces, has been taken.
+- Without a buffer, a `select` that offers and a `select` that would receive must meet: the
+  offer counts as something to receive, and stays open until the other's `recv` takes it
+  or its own `select` is satisfied otherwise, when it is withdrawn. So whoever is woken by
+  an offer looks again before `select` produces it, and if it has gone waits on.
+- To send to a process no faster than it reads: a task that receives, writes, and
+  waits for `sent(p)`. Its channel is then one that can be offered to like any other.
 
 **`finish`, not `close`.** The experiment took over `close`, files and all, for every program that
 links it.
@@ -5603,7 +5639,6 @@ main one; the others send it messages.
 
 - **A pseudo-terminal**, for a shell in a pane, and word that a terminal has changed size,
   for the xterm. `wait` and `arrived` are made to serve them.
-- **Ending a process that will not end.** `close(p)` waits for it, as now.
 - **Sockets.**
 - **Channels between programs**, or in several threads.
 
@@ -5620,12 +5655,13 @@ main one; the others send it messages.
 
 ### Order
 
-1. `"pb"` and `arrived`. 2. `wait`, with the protocol. 3. `switch`, and `chan`. 4. `lsp.gcn`, in
+1. `"pb"`, `arrived` and `kill`: built (`vm/src/process.c`, `vm/tests/programs/process.gcn`). 2. `wait`, with the protocol. 3. `switch`, and `chan`. 4. `lsp.gcn`, in
 the editor. Each is of use without the next.
 
-### For Sean to decide
+### Decided (Sean, 2027-01-01)
 
 1. **The names**: `wait`, `arrived`, `switch`; `finish`; `waitfor`. A program that has a
    procedure of its own by one of these names keeps it, as with any built-in.
-2. **`select` takes the first ready in order**, not one at random. Proposed: in order.
-3. **Should `close(p)` give up** on a process that does not end? Proposed: no, until one is met.
+2. **`select` takes the first ready in order**, not one at random.
+3. **`close(p)` waits; `kill(p)` does not**: the program decides what has hung.
+4. **`select` sends as well as receives.**

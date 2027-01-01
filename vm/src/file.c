@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "gfx.h"
+#include "process.h"
 
 #define FN(f) static bool f(Builtin *b, Value *a, int n, Value *out)
 
@@ -25,6 +26,7 @@ typedef struct IOBuf {
 	char *b;
 	size_t pos, len, cap;
 	FILE *popen; /* a pipe's stream, for pclose */
+	Process *proc;  /* of a process's two: never written or read by itself */
 } IOBuf;
 
 #define RB(f) ((IOBuf *)(f)->r)
@@ -39,6 +41,11 @@ static IOBuf *newbuf(int fd, size_t cap) {
 }
 
 static void wflush(IOBuf *w) {
+	if (w->proc) {
+		proc_write(w->proc, w->b, w->len);
+		w->len = 0;
+		return;
+	}
 	size_t off = 0;
 	while (off < w->len) {
 		ssize_t k = write(w->fd, w->b + off, w->len - off);
@@ -68,6 +75,21 @@ static void wwrite(IOBuf *w, const char *p, size_t n) {
 	w->len += n;
 }
 
+/* rread is read(2) into p from r's file, retried on EINTR: the count, 0
+ * at the end (or on an error, which reading treats as the end). If it
+ * would wait, what is kept for processes is sent meanwhile. */
+static size_t rread(IOBuf *r, char *p, size_t n) {
+	for (;;) {
+		if (r->proc || proc_owed())
+			proc_await(r->fd, -1, NULL);
+		ssize_t m = read(r->fd, p, n);
+		if (m >= 0)
+			return (size_t)m;
+		if (errno != EINTR && !(r->proc && errno == EAGAIN))
+			return 0;
+	}
+}
+
 /* rfill makes at least k bytes available if it can, reporting how many
  * are. */
 static size_t rfill(IOBuf *r, size_t k) {
@@ -79,14 +101,22 @@ static size_t rfill(IOBuf *r, size_t k) {
 		r->pos = 0;
 	}
 	while (r->len < k) {
-		ssize_t m = read(r->fd, r->b + r->len, r->cap - r->len);
-		if (m < 0 && errno == EINTR)
-			continue;
-		if (m <= 0)
+		size_t m = rread(r, r->b + r->len, r->cap - r->len);
+		if (m == 0)
 			break;
-		r->len += (size_t)m;
+		r->len += m;
 	}
 	return r->len - r->pos;
+}
+
+/* takein adds what a process has sent, known to be there, to r, grown if
+ * need be; false at the end. */
+static bool takein(IOBuf *r) {
+	if (r->len == r->cap)
+		r->b = xrealloc(r->b, r->cap *= 2);
+	size_t m = rread(r, r->b + r->len, r->cap - r->len);
+	r->len += m;
+	return m > 0;
 }
 
 static int rgetc(IOBuf *r) {
@@ -128,6 +158,7 @@ static void release(File *f) {
 	}
 	f->r = f->w = NULL;
 	f->fd = -1;
+	f->proc = NULL;
 	if (f->dir) {
 		for (int i = 2; i < f->ndir; i++) /* 0 and 1: "." and "..", constants */
 			free(f->dir[i]);
@@ -155,10 +186,21 @@ void files_init(void) {
 
 void flush_output(void) { wflush(WB(vm.output)); }
 
+/* files_flush writes out what every open file holds. */
+void files_flush(void) {
+	wflush(WB(vm.output));
+	for (int i = 0; i < vm.nfiles; i++)
+		if (vm.files[i]->w && !vm.files[i]->closed)
+			wflush(WB(vm.files[i]));
+	wflush(WB(vm.errfile));
+}
+
 /* files_flush_all flushes every open file at exit, as C's exit does,
  * and closes the pipes written to, so their commands see the end of
  * their input, waiting for them so that their output is complete when
- * gcon-vm ends (iconx does not wait; gcon waits when it relays output). */
+ * gcon-vm ends (iconx does not wait; gcon waits when it relays output).
+ * A process both read and written is not waited for, only sent what was
+ * written to it: it may never end. */
 void files_flush_all(void) {
 	wflush(WB(vm.output));
 	for (int i = 0; i < vm.nfiles; i++) {
@@ -166,11 +208,12 @@ void files_flush_all(void) {
 		if (!f->w || f->closed)
 			continue;
 		wflush(WB(f));
-		if (f->pipe) {
+		if (f->pipe && !f->proc) {
 			f->closed = true;
 			pclose(WB(f)->popen);
 		}
 	}
+	proc_exit();
 	wflush(WB(vm.errfile));
 }
 
@@ -242,18 +285,6 @@ bool readline_(File *f, String *out) {
 	return true;
 }
 
-/* rread is read(2) into p, retried on EINTR: the count, 0 at the end
- * (or on an error, which reading treats as the end, as before). */
-static size_t rread(int fd, char *p, size_t n) {
-	for (;;) {
-		ssize_t m = read(fd, p, n);
-		if (m >= 0)
-			return (size_t)m;
-		if (errno != EINTR)
-			return 0;
-	}
-}
-
 /* readgrow finishes readbytes where the size cannot be known (a pipe,
  * a terminal, a file that grew): it takes the n bytes at p, then the
  * buffer's unread bytes, then reads straight into a scratch block
@@ -280,7 +311,7 @@ static String readgrow(IOBuf *r, const char *p, size_t n, size_t want) {
 			cap = cap > want / 2 ? want : cap * 2;
 			m = xrealloc(m, cap);
 		}
-		size_t k = rread(r->fd, m + n, cap - n);
+		size_t k = rread(r, m + n, cap - n);
 		if (k == 0)
 			break;
 		n += k;
@@ -324,12 +355,12 @@ static bool readbytes(IOBuf *r, int64_t k, String *out) {
 	r->pos = r->len = 0;
 	size_t n = avail;
 	while (n < cap) {
-		size_t m = rread(r->fd, p + n, cap - n);
+		size_t m = rread(r, p + n, cap - n);
 		if (m == 0)
 			break;
 		n += m;
 	}
-	if (n == cap && n < want && (r->len = rread(r->fd, r->b, r->cap)) > 0) {
+	if (n == cap && n < want && (r->len = rread(r, r->b, r->cap)) > 0) {
 		*out = readgrow(r, p, n, want); /* the file has grown */
 		return true;
 	}
@@ -454,11 +485,30 @@ static bool openfile(String name, String mode, File **out) {
 			f->untrans = c == 'u'; /* the last of "u" and "t" counts, as in iconx */
 	}
 	if (has['p']) {
+		bool both = has['b'] || (has['r'] && has['w']);
+		if (has['a'] || has['c'] || (both && iconprogram)) /* as iconx */
+			runerrv(209, strval(mode));
 		wflush(WB(vm.output));
 		wflush(WB(vm.errfile));
+		if (both) { /* Gcon's: a process spoken to both ways */
+			Process *p = proc_start(cname);
+			if (!p)
+				return false;
+			IOBuf *rb = newbuf(proc_fd(p), 65536), *wb = newbuf(-1, 65536);
+			rb->proc = wb->proc = p;
+			f->r = (void *)rb;
+			f->w = (void *)wb;
+			f->proc = p;
+			f->pipe = true;
+			addfile(f);
+			*out = f;
+			return true;
+		}
 		FILE *p = popen(cname, has['w'] ? "w" : "r");
 		if (!p)
 			return false;
+		/* a process (process.c) is not to hold it open */
+		fcntl(fileno(p), F_SETFD, FD_CLOEXEC);
 		IOBuf *b = newbuf(fileno(p), 65536);
 		b->popen = p;
 		f->pipe = true;
@@ -560,6 +610,21 @@ FN(f_close) {
 	*out = ptrval(KFile, f);
 	if (f->closed)
 		return true;
+	if (!ISNULL(ARG(1))) { /* Gcon's: a process's input alone */
+		String s = muststr(a[1]);
+		if (s.n != 1 || *s.s != 'w')
+			runerrv(205, a[1]);
+		if (!f->proc)
+			runerrv(159, a[0]);
+		if (f->w) {
+			wflush(WB(f));
+			proc_end(f->proc);
+			free(WB(f)->b);
+			free(WB(f));
+			f->w = NULL;
+		}
+		return true;
+	}
 	if (f->gfx) {
 		gfx_close(f);
 		f->closed = true;
@@ -572,6 +637,11 @@ FN(f_close) {
 	if (f->pipe)
 		wflush(WB(vm.output));
 	f->closed = true;
+	if (f->proc) {
+		*out = intval(proc_close(f->proc));
+		release(f);
+		return true;
+	}
 	if (f->pipe) {
 		IOBuf *p = f->w ? WB(f) : RB(f);
 		int st = pclose(p->popen);
@@ -591,7 +661,59 @@ FN(f_flush) {
 	File *f = mustfile(ARG(0));
 	if (f->w)
 		wflush(WB(f));
+	if (f->proc) /* until it has all gone, taking in what comes */
+		for (bool more = true; proc_pending(f->proc);)
+			if (proc_await(more ? proc_fd(f->proc) : -1, -1, f->proc))
+				more = takein(RB(f));
 	*out = ptrval(KFile, f);
+	return true;
+}
+
+/* kill(f): Gcon's. The process f ended at once, and all it began; f is
+ * left open, to read what it had sent and to close. */
+FN(f_kill) {
+	(void)b;
+	File *f = mustfile(ARG(0));
+	if (!f->pipe || (!f->closed && !f->proc))
+		runerrv(159, a[0]);
+	if (f->proc)
+		proc_kill(f->proc);
+	*out = ptrval(KFile, f);
+	return true;
+}
+
+/* arrived(f, n): Gcon's. What f has now, at most n bytes of it, without
+ * waiting: the empty string if nothing yet, failing at the end. */
+FN(f_arrived) {
+	(void)b;
+	File *f = filearg(a, n, 0, vm.input);
+	int64_t k = INT64_MAX;
+	if (!ISNULL(ARG(1)))
+		k = mustint(a[1]);
+	if (k <= 0)
+		runerrv(205, intval(k));
+	IOBuf *r = reader(f);
+	String s;
+	if (f->isdir) {
+		if (!nextentry(f, k, &s))
+			return false;
+		*out = strval(s);
+		return true;
+	}
+	if (r->len == r->pos) {
+		if (!proc_await(r->fd, 0, NULL)) {
+			*out = strval(mkstr("", 0));
+			return true;
+		}
+		r->pos = r->len = 0;
+		if ((r->len = rread(r, r->b, r->cap)) == 0)
+			return false;
+	}
+	size_t m = r->len - r->pos;
+	if ((uint64_t)k < m)
+		m = (size_t)k;
+	*out = strval(strcopy(r->b + r->pos, (int64_t)m));
+	r->pos += m;
 	return true;
 }
 
@@ -759,7 +881,8 @@ static Builtin fns[] = {
 	{.name = "remove", .fn = f_remove}, {.name = "rename", .fn = f_rename},
 	{.name = "getenv", .fn = f_getenv}, {.name = "system", .fn = f_system},
 	{.name = "getch", .fn = f_getch}, {.name = "getche", .fn = f_getche},
-	{.name = "kbhit", .fn = f_kbhit},
+	{.name = "kbhit", .fn = f_kbhit}, {.name = "kill", .fn = f_kill},
+	{.name = "arrived", .fn = f_arrived},
 };
 
 void file_fns_init(void) {

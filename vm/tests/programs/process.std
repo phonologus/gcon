@@ -1,0 +1,36 @@
+line 1
+line 2
+line 3
+nothing yet: ""
+no newline
+at the end
+still at the end
+status 0
+16000000 the same
+flushed, the same
+a
+b
+c
+status 3
+one TWO
+end end
+abcde
+abcdefg
+gone
+status 4
+status 5
+all sent
+ready
+file
+no more
+status 137
+file, closed
+2 1 2
+7: 105 file expected
+6: 209 invalid second argument to open
+5: 159 process expected
+4: 205 invalid value
+3: 159 process expected
+2: 205 invalid value
+1: 213 attempt to write file not open for writing
+done

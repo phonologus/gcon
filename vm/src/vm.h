@@ -145,6 +145,7 @@ typedef struct File {
 	int ndir, idir;
 	int peeked; /* a byte read ahead (kbhit, \r\n), or -1 */
 	void *gfx;  /* a window: its binding (graphics.c) */
+	struct Process *proc; /* a process read and written (process.h), until closed */
 } File;
 
 /* ---- Generators ---- */
@@ -562,6 +563,8 @@ extern Gen failgen;
 /* ---- Files (file.c) ---- */
 
 void files_init(void);
+void icon_arity(void);
+void files_flush(void);
 void files_flush_all(void);
 void emit(File *f, const char *b, size_t n, bool end);
 void flush_output(void);

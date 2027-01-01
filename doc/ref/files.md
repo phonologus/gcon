@@ -5,6 +5,47 @@ Opening, reading and writing files and pipes, and the file system.
 a file count bytes from 1, as positions in a string do. (`fattrib`,
 which Icon 9.5 provides only on some systems, is not provided.)
 
+## arrived
+
+```
+arrived(f, i) : s                       what a file has now
+```
+
+arrived(f, i) produces what f has to be read now, at most i bytes of it, without waiting for more. If there is nothing yet it produces the empty string; at the end of the file it fails. There may be more than it produces: ask again. It is meant for a process or a terminal, where reads() would wait until there were i bytes. What it produces is bytes, as they came: a character in UTF-8 can be cut, the rest of it coming next time. A Gcon addition, not in Icon 9.5.
+
+| Defaults | |
+|---|---|
+| `f` | `&input` |
+| `i` | all it has to hand |
+
+| Errors | |
+|---|---|
+| 105 | f not file |
+| 205 | i < 1 |
+| 212 | f not open for reading |
+
+```gcon
+procedure main()
+   p := open("echo ready; cat", "pb")
+   write(read(p))
+   write(image(arrived(p)))
+   close(p, "w")
+   while arrived(p)
+   write("the end")
+   close(p)
+end
+```
+
+Output:
+
+```
+ready
+""
+the end
+```
+
+**See also:** [open()](#open), [read()](#read) and [reads()](#reads)
+
 ## chdir
 
 ```
@@ -38,6 +79,8 @@ close(f) : x                            close file
 ```
 
 close(f) closes f. If f is an ordinary file, the value returned is f. If f is a pipe, the value returned is the exit code.
+
+**Gcon:** `close(f, "w")`, of a process opened with `"pb"`, ends its input alone, once all that was written has gone to it; its output is still to be read. `close(f)` of a process waits for it to end, however long ([kill()](#kill)); ended by a signal, its exit code is 128 more than the signal's number, as the shell's.
 
 | Error | |
 |---|---|
@@ -84,6 +127,37 @@ working... done
 
 **See also:** [close()](#close)
 
+## kill
+
+```
+kill(f) : f                             end a process
+```
+
+kill(f) ends at once the process f, opened with `"pb"`, and all that it began, whatever they are doing. f is left open: what it had sent can still be read, and close(f) then does not wait. If it has ended already, or f is closed, there is nothing to do. A Gcon addition, not in Icon 9.5.
+
+| Errors | |
+|---|---|
+| 105 | f not file |
+| 159 | f not a process |
+
+```gcon
+procedure main()
+   p := open("echo started; sleep 1000", "pb")
+   write(read(p))
+   kill(p)
+   write(close(p))
+end
+```
+
+Output:
+
+```
+started
+137
+```
+
+**See also:** [close()](#close) and [open()](#open)
+
 ## open
 
 ```
@@ -117,6 +191,26 @@ The default mode is to translate line termination sequences to linefeeds on inpu
 **Icon 9.5:** the files in a directory can be listed by opening the directory as a file. Subsequent reads return the names of the files contained in the directory. The names are returned in no particular order, and for Unix, the directories "." and ".." are included.
 
 **Gcon:** `"g"` opens a window ([Graphics](graphics.md#opening-a-window)).
+
+`"pb"` (or `"prw"`) runs the command s1 as a process both read and written: error 209 in Icon 9.5. Writing to it never waits: what it does not take at once is kept, and sent while the program waits, for input or in delay(), or by flush(), which waits until all has gone. So each can write as much as it likes without stopping the other. `close(f, "w")` ends its input ([close()](#close)), which a command like `sort` waits for; [arrived()](#arrived) reads what it has sent so far; [kill()](#kill) ends it. As the program ends, a process still open is sent what was written to it, its input and output are closed, and it is not waited for.
+
+```gcon
+procedure main()
+   p := open("sort", "pb")
+   every write(p, "pear" | "apple" | "fig")
+   close(p, "w")
+   while write(read(p))
+   close(p)
+end
+```
+
+Output:
+
+```
+apple
+fig
+pear
+```
 
 ```gcon
 procedure main()

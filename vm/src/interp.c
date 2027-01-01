@@ -45,6 +45,7 @@ static const struct {
 	{156, "step expected"}, /* gcon: `with` */
 	{157, "kset expected under this step"}, /* gcon: a cset or uset test under &graphemes or a user's step */
 	{158, "kset expected"}, /* gcon: a kset with another kind of value */
+	{159, "process expected"}, /* gcon: kill, and close's "w" */
 	{201, "division by zero"}, {202, "remaindering by zero"}, {203, "integer overflow"},
 	{204, "real overflow, underflow, or division by zero"}, {205, "invalid value"},
 	{206, "negative first argument to real exponentiation"}, {207, "invalid field name"},
@@ -67,7 +68,7 @@ static const struct {
  * which Icon 9.5 has not: an Icon 9.5 program sees no text for it, as
  * under iconx (iconprogram). */
 static bool gconerror(int num) {
-	return num == 127 || num == 128 || (num >= 156 && num <= 158) || num == 220 || num == 221;
+	return num == 127 || num == 128 || (num >= 156 && num <= 159) || num == 220 || num == 221;
 }
 
 const char *errtext(int num) {

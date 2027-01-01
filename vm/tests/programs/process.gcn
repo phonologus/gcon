@@ -1,0 +1,116 @@
+# Processes read and written, open's "pb": Gcon's own.
+procedure main()
+   local p, q, s, name, big
+
+   # a line there and back, several times
+   p := open("cat", "pb") | stop("cannot run cat")
+   every write(p, "line ", 1 to 3) do
+      write(read(p))
+   write("nothing yet: ", image(arrived(p)))
+   writes(p, "no newline")
+   close(p, "w")
+   write(read(p))
+   write(image(read(p)) | "at the end")
+   write(image(arrived(p)) | "still at the end")
+   write("status ", close(p))
+
+   # far more than a pipe holds, all written before any is read
+   big := repl("0123456789abcdef", 500000)
+   p := open("cat", "pb")
+   writes(p, big)
+   writes(p, big)
+   close(p, "w")
+   s := ""
+   while s ||:= reads(p, 70000)
+   write(*s, if s == big || big then " the same" else " not the same")
+   close(p)
+
+   # the same, flushed first: what comes meanwhile is kept
+   p := open("cat", "pb")
+   writes(p, big)
+   flush(p)
+   write(if reads(p, *big) == big then "flushed, the same" else "flushed, not the same")
+   close(p)
+
+   # what sends only at its input's end, and its status
+   p := open("sort; exit 3", "prw")
+   write(p, "b\nc\na")
+   close(p, "w")
+   while write(read(p))
+   write("status ", close(p))
+
+   # two at once: each sees its end, though the other is open
+   p := open("cat", "pb")
+   q := open("tr a-z A-Z", "pb")
+   write(p, "one")
+   write(q, "two")
+   close(p, "w")
+   close(q, "w")
+   write(read(p), " ", read(q))
+   write(read(p) | "end", " ", read(q) | "end")
+   close(p)
+   close(q)
+
+   # what has arrived, a piece at a time
+   p := open("printf abcde; cat >/dev/null; printf fg", "pb")
+   s := ""
+   while *s < 5 do
+      s ||:= arrived(p, 2)
+   write(s)
+   close(p, "w")
+   while s ||:= arrived(p)
+   write(s)
+   close(p)
+
+   # one that goes at once; what is written to it is lost, and no harm
+   p := open("exit 4", "pb")
+   every 1 to 3 do {
+      writes(p, big)
+      delay(50)
+   }
+   write(read(p) | "gone")
+   write("status ", close(p))
+
+   # all that was written is sent, though never read
+   name := "/tmp/gcon-process-test-" || &pid
+   p := open("cat >" || name || "; exit 5", "pb")
+   writes(p, big)
+   write("status ", close(p))
+   q := open(name)
+   write(if reads(q, 2 * *big) == big then "all sent" else "not all sent")
+   close(q)
+   remove(name)
+
+   # one that will not end, nor what it began
+   p := open("trap '' TERM HUP; echo ready; sleep 60 & sleep 60; echo no", "pb")
+   write(read(p))
+   writes(p, big)
+   write(type(kill(p)))
+   write(read(p) | "no more")
+   write("status ", close(p))
+   write(type(kill(p)), ", closed")
+
+   # errors
+   write(args(close), " ", args(kill), " ", args(arrived))
+   p := open("cat", "pb")
+   close(p, "w")
+   every &error := 1 to 7 do {
+      case 8 - &error of {
+         1: write(p, "x")
+         2: close(p, "r")
+         3: kill(&output)
+         4: arrived(p, 0)
+         5: close(&input, "w")
+         6: open("cat", "pa")
+         7: kill(7)
+      }
+      write(8 - &error - 1, ": ", &errornumber, " ", &errortext)
+   }
+   &error := 0
+   close(p)
+
+   # left running, and a hung one with something kept for it
+   p := open("sleep 5", "pb")
+   writes(p, big)
+   write("done")
+end

@@ -206,6 +206,8 @@ int main(int argc, char **argv) {
 	iconprogram = language(p, "Icon 9.5");
 	versiontext = versionof(p);
 	builtins_init();
+	if (iconprogram)
+		icon_arity();
 	link_program(p);
 	return run_program(p, progname ? progname : name, argc - i, argv + i);
 }

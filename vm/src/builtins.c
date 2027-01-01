@@ -5,8 +5,10 @@
  * assignment markers, stubs).
  */
 #include "vm.h"
+#include "process.h"
 #include "gfx.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
@@ -165,7 +167,7 @@ Builtin applyop = {.name = "!", .key = "", .table = BuiltinApply, .arity = -1};
 static const char *const gconfns[] = {
 	"gnext", "gprev", "kset", "prefix", "sha256", "uchar", "ufull", "uimage",
 	"umember", "unext", "uord", "uprev", "uset", "uvalid", "uwidth",
-	"Clipboard", "ScaleArea", "ToneArea",
+	"Clipboard", "ScaleArea", "ToneArea", "arrived", "kill",
 };
 
 /* ---- Arity and argument adjustment (names.go) ---- */
@@ -175,7 +177,7 @@ static const struct {
 	int arity;
 } funcarity[] = {
 	{"abs", 1}, {"acos", 1}, {"any", 4}, {"args", 1}, {"asin", 1}, {"atan", 2},
-	{"bal", 6}, {"center", 3}, {"char", 1}, {"chdir", 1}, {"close", 1}, {"collect", 2},
+	{"bal", 6}, {"center", 3}, {"char", 1}, {"chdir", 1}, {"close", 2}, {"collect", 2},
 	{"copy", 1}, {"cos", 1}, {"cset", 1}, {"delay", 1}, {"delete", 2}, {"detab", -2},
 	{"display", 2}, {"dtor", 1}, {"entab", -2}, {"errorclear", 0}, {"exit", 1}, {"exp", 1},
 	{"find", 4}, {"flush", 1}, {"function", 0}, {"get", 1}, {"getch", 0}, {"getche", 0},
@@ -194,7 +196,7 @@ static const struct {
 	{"kset", 1}, {"prefix", 1},
 	{"uchar", 1}, {"ufull", 1}, {"uimage", 1}, {"umember", 2}, {"unext", 2}, {"uord", 1},
 	{"uprev", 2}, {"uset", 1}, {"uvalid", 1}, {"uwidth", 2},
-	{"sha256", 1},
+	{"sha256", 1}, {"arrived", 2}, {"kill", 1},
 	/* the graphics functions, as a graphics iconx declares them */
 	{"Active", 0}, {"Alert", -1}, {"Bg", -1}, {"Clip", -1}, {"Clone", -1}, {"Color", -1},
 	{"ColorValue", -1}, {"CopyArea", -1}, {"Couple", 2}, {"DrawArc", -1}, {"DrawCircle", -1},
@@ -270,6 +272,13 @@ static void setadjust(Builtin *b) {
 	int k = oparity(b);
 	if (k >= 0)
 		b->adjmode = AdjExact, b->adjn = k;
+}
+
+/* icon_arity: for an Icon 9.5 program, close takes its one argument, not
+ * Gcon's second, as its traces and args(close) show. */
+void icon_arity(void) {
+	Builtin *b = findfn("close", 5);
+	b->arity = b->adjn = 1;
 }
 
 /* findname finds a function by a name made at run time: in an Icon 9.5
@@ -572,7 +581,9 @@ FN(f_delay) {
 	int64_t k = mustint(ARG(0));
 	flush_output();
 	gp_flush(); /* the drawing so far: the server shows it while we sleep */
-	if (k > 0) {
+	if (k > 0 && k <= INT_MAX && proc_owed())
+		proc_await(-1, (int)k, NULL); /* sending what is kept for processes */
+	else if (k > 0) {
 		struct timespec ts = {(time_t)(k / 1000), (long)(k % 1000) * 1000000};
 		nanosleep(&ts, NULL);
 	}

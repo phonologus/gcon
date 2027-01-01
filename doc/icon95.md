@@ -88,6 +88,11 @@ may share it by accident; `gcon vet` warns of that.
   integer, constant through the run ([&pid](ref/keywords.md#pid)).
   Icon 9.5 has no way to know it.
 
+- **Processes both read and written**, `open(s, "pb")`, an error in Icon
+  9.5: writing never waits, `close(f, "w")` ends the process's input
+  alone, [arrived](ref/files.md#arrived) reads what has come so far, and
+  [kill](ref/files.md#kill) ends it ([open](ref/files.md#open)).
+
 ## Digests
 
 - **The function `sha256(s)`**, the SHA-256 digest of the bytes of `s`

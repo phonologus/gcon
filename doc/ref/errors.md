@@ -169,6 +169,8 @@ attribute, is `fattrib`'s, which Gcon does not provide.
 cut a string into strings, not into letters a cset or uset could hold
 (give a kset); and ksets add 158, kset expected: a kset combined with
 a cset or uset, or `kset(x)` of a string ([kset](unicode.md#kset)).
+Processes add 159, process expected: `kill(f)` or `close(f, "w")` of a file
+not opened with `"pb"` ([kill](files.md#kill)).
 
 ### Category 2: Invalid Value or Computation
 

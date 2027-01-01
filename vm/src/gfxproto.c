@@ -235,7 +235,7 @@ static bool start(const char *path, bool *display) {
 	setsockopt(sv[0], SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
 #endif
 	signal(SIGPIPE, SIG_IGN); /* a lost server is reported, not a signal */
-	files_flush_all();
+	files_flush(); /* not files_flush_all, which ends the pipes */
 	server = fork();
 	if (server < 0) {
 		close(sv[0]);
