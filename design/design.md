@@ -5733,3 +5733,134 @@ good enough for that. `lib/gcon/json.gcn`, `doc/ref/json.md`. What was chosen:
 
 In `link chan`, `join` was renamed `ended`: a library's names are the program's too, and `join`
 was in the first program to be moved to it.
+
+## Proposed (2027-01-01): terminals, and `link curses`
+
+Sean: a curses for Gcon's own library ("I am a fan of TUIs"), its first user the editor's `visual`,
+a `vi` that speaks sam in an xterm or Terminal.app (the editor's `design/design.md`, "`visual`").
+Not built. For Sean to read before any of it is.
+
+It is the old path. Bill Joy wrote `vi`, with code that found the cheapest way to move the cursor
+and change a screen, and termcap, to know how each terminal was told. Ken Arnold, at Berkeley too,
+took that code out of `vi` and made the first curses of it. What they were up against has gone:
+a line of 300 baud, and some hundreds of terminals that agreed on nothing. A whole screen of 24
+by 80 is a few thousand bytes, and every terminal now takes what an xterm takes. What is left is
+the part that was always good: a program draws on a grid of cells, and the library finds what has
+changed.
+
+### What Gcon lacks
+
+`getch()` takes the terminal out of its usual state for one key, and puts it back. A program that
+owns the screen must keep it so, and then four things are wanting, which a library cannot do:
+
+- **It must be put back however the program ends**: by a run-time error, by `stop`, or by a signal.
+  `stty`, run by `system()`, will change it, but nothing will undo that, and the shell is left
+  taking keys without showing them.
+- **What was on the screen must come back before an error is written**, or its message goes with
+  the screen it was written on.
+- **The size changes**, and the program hears of it by a signal (`SIGWINCH`), which Gcon has not.
+- **The size must be asked for.** `stty size` does it, in a process each time.
+
+### Built in: the terminal as a file
+
+    t := open("/dev/tty", "k", bye)     k, for keys
+
+A file, read and written, for `wait`, `arrived`, `writes` and `close` as they are. `k` is error 209
+in Icon, so that it takes nothing from anyone. It fails if there is no terminal.
+
+- **While it is open**, keys come as they are typed, unseen, each byte as it is: Ctrl-C, Ctrl-Z,
+  Ctrl-S and Return too are keys, and not the terminal's.
+- **When it is closed**, the string bye is written, and the terminal put as it was. The same is done
+  as the program ends, in any way but `kill -9`; before the message of a run-time error.
+- **It is `/dev/tty`**, and not the standard input, so that a program can be given its text by
+  a pipe and its keys by hand.
+- **`ttysize(t)`** generates two integers, its rows and its columns.
+- **When the size has changed**, `wait` finds t ready, though `arrived(t)` then gives `""`: the sign
+  to ask the size again. So nothing interrupts a program, and there are no signals in the language.
+
+`getch`, `getche` and `kbhit` stay as they are. In C: `termios` and two or three signal handlers, all in
+`file.c`. That is all of it; the rest is Gcon.
+
+### The library
+
+    link curses
+
+    procedure main()
+       local C, k
+       C := curses() | stop("no terminal")
+       cursesstyle(C, "title", "yellow", , "bold")
+       cursesput(C, 1, 1, "Any key, or q", "title")
+       repeat {
+          cursesshow(C)
+          k := curseskey(C)
+          if k === "q" then
+             break
+          cursesclear(C, 3)
+          cursesput(C, 3, 1, image(k))
+       }
+       cursesend(C)
+    end
+
+| | |
+|---|---|
+| `curses()` | takes the terminal and clears it; fails if there is none, or one that is `dumb` |
+| `cursesend(C)` | gives it back, as it was, with what was on it |
+| `C.rows`, `C.cols` | its size |
+| `cursesput(C, r, c, s, style)` | s from cell c of row r, cut at the edge; produces the cell after it |
+| `cursesclear(C, r, c)` | row r, from cell c if it is given; all, if r is not |
+| `cursesstyle(C, name, fg, bg, marks)` | what a style looks like: two colours, and `bold`, `dim`, `under`, `reverse` |
+| `cursescursor(C, r, c, shape)` | where the cursor is to be: `block`, `bar`, or with no r, hidden |
+| `cursesshow(C)` | what has changed is written |
+| `curseskey(C, ms)` | the next key; fails if none comes in that time |
+| `cursesstop(C)` | stops the program, as Ctrl-Z does, and draws it again when it goes on |
+
+One grid, and no more: no windows over windows, no panels, menus or forms. ncurses grew those, and
+each is a library to learn. What lies over what is the program's affair.
+
+**Keys** are strings, as the editor has them: a character, a control character, or a name, `<left>`,
+`<pageup>`, `<f5>`, `<backtab>`. Two things more can come, and are lists: `["size", rows, cols]`, and
+`["paste", s]`, text pasted, whole, so that it is not taken for so many commands (most terminals
+mark it, when asked). `C.file` is the terminal, to be waited for with other things: by `wait`, or in
+`link chan` by `waitfor`.
+
+**Esc, or the start of an arrow?** An arrow is sent as Esc, `[`, `A`. They come together, and a hand
+cannot type so: what follows within 25 ms belongs to it. Only `[` and `O` are waited for, so Esc and
+then `j`, however fast, are two keys.
+
+**Colours** are names, or `#rrggbb`. With neither a style is the terminal's own. What the terminal
+can do is as it says: `COLORTERM` says every colour, `TERM` 256 or 16, for which the nearest is taken;
+`NO_COLOR` is respected, leaving the marks.
+
+**No terminfo.** What is written is what xterm, Terminal.app, iTerm2, tmux, screen, the Linux
+console and the rest all take: to move, to clear, to colour, to go to the other screen and back.
+What is newer and not everywhere (the cursor's shape, pasting marked, a screen shown all at once) is
+ignored where it is not known.
+
+**How wide is a character?** The one thing terminals still do not agree on: flags, emoji joined from
+several, letters with odd marks. `uwidth` says what we hold it to be. So after any text that is not
+plain, the cursor is told where to go, and not trusted to have got there: if a terminal thinks
+otherwise, it is wrong in that place and nowhere after it.
+
+**What is written** is, for each row, from the first cell that changed to the last, all in one
+string. Nothing tries to scroll, or to save a byte in moving. To be measured, and thought of again only if
+it is slow over ssh.
+
+### How it will be tested
+
+- **Against a terminal of our own**: a small one in Gcon, that reads what is written to it and keeps
+  the grid. Random drawing; after each `cursesshow` the two grids are to be the same.
+- **Against tmux**, which is a real one, can be sent keys, and gives back its screen as text, with
+  no window opened. Tried: it takes a flag for two cells, as `uwidth` does.
+- **The putting back**: after `close`, `stop`, a run-time error, and each signal, `stty -a` says what it
+  said before, and the screen is the old one. In tmux too.
+- By hand, in Terminal.app and xterm: Sean's.
+
+### Order
+
+1. `open(..., "k")`, `ttysize`, the resizing, and their tests.
+2. `curses.gcn`, written in the editor's tree, with `visual` on it, until both are right.
+3. It moves to `lib/gcon`, with its pages: a reference, and an introduction as `link chan` has.
+
+Later, if it is wanted: the same procedures on a window, so that a program for a terminal runs in
+either. The editor's window is nearly that already. Nothing above stands in its way, and nothing
+waits for it.
