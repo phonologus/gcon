@@ -735,3 +735,100 @@ servers do the same where a program names one of these fonts.
 Left out: the double-width Japanese and Korean ones (12x13ja, 18x18ja,
 18x18ko), 3 MB more in each server and 13 MB of BDF; so `?` for those, for
 Arabic, and beyond U+FFFF.
+
+## Proposed (2027-01-01): scrolling and the clipboard; protocol 11
+
+For Sean to decide. The editor wants both (`editor/design/design.md`), and
+`zone`. Sean scrolls with two fingers on a trackpad. Both are Gcon's alone: an
+Icon 9.5 program, and gicon, have neither.
+
+### Scrolling
+
+**What arrives.** Two fingers on a trackpad, a ThinkPad's stick with its middle
+button, and a wheel are one kind of event to a program. Cocoa and Wayland give a
+distance in pixels, and say of a wheel that it is one; X gives clicks of buttons 4
+to 7; SDL gives clicks, or parts of one. Every server drops them today. The
+system has already turned the direction to the user's taste, and on a Mac the
+glide after the fingers lift is more of the same events: both are to be kept as
+they come.
+
+**What a program sees.** Four events, as a mouse's are, with `&x`, `&y` the
+pointer and the modifiers as ever:
+
+    &scrollup  &scrolldown  &scrollleft  &scrollright      -11 to -14
+
+Each is one step. How long a step is, the program says, by a canvas attribute:
+
+    WAttrib(w, "scroll=18")     an event for each 18 pixels of travel
+    WAttrib(w, "scroll=off")    none: as it opens
+
+- **Off at first**, so that no program now written gets an event it does not know.
+- **A program of lines** makes the step its line's height, and an event is a line.
+  One that moves a picture makes it small.
+- **A click of a wheel is three steps**, as it is three lines elsewhere.
+- No event carries an amount, so the event list (three values to an event,
+  `Pending`) stays as it is. The alternative, one event `&scroll` with its distance
+  in two more keywords, has nowhere in that list to put it.
+
+**In the protocol.** `SCROLL` (42): `u32 id, i32 step`; an event of kind 11, its
+code 1 to 4. The server adds up the travel and sends whole steps, the remainder kept
+until the direction changes or a new gesture begins: one helper shared by all.
+
+**Cost.** Some 20 lines in each server, as much again in gcon-vm, the keywords.
+In the editor an event moves the view a line, and the cursor only if it would leave
+it, as Ctrl-E and Ctrl-Y. Those waiting are taken together before anything is drawn,
+so a fast flick costs one page for each showing, 11 ms (50 rows by 160),
+not one for each line: it cannot fall behind. That is inside a 60 Hz frame (16.7
+ms) and not a 120 Hz one (8.3). If it looks rough, the rows that only moved can be
+copied in the frame, and the new ones alone drawn; not before it is seen to be wanted.
+It moves by whole lines, not by pixels: a grid of cells has nothing between.
+
+### The clipboard
+
+**What a program sees.** One function, in the manner of `Fg`:
+
+    Clipboard(W)        the clipboard's text, as UTF-8; fails if it has none
+    Clipboard(W, s)     s put there; fails if it cannot be
+
+Text alone. Line ends are left as they come. It needs a window, for X's and
+Wayland's clipboards belong to one; on a hidden canvas it fails.
+
+**In the protocol.** `SETCLIP` (43) **reply**: `u32 id, str s`, and `GETCLIP` (44)
+**reply**: `u32 id`, giving `i32 ok, str s`.
+
+**Cost**, uneven:
+
+| Server | Put | Get | Lines, about |
+|---|---|---|---|
+| Cocoa | `NSPasteboard` | the same | 20 |
+| SDL | `SDL_SetClipboardText` | `SDL_GetClipboardText` | 10 |
+| X11 | own `CLIPBOARD`, and answer whoever asks | ask, and wait for the owner | 150 |
+| Wayland | a data source, and write to whoever asks | a pipe from the owner | 120 |
+
+- On X and Wayland the text stays with the program that put it there: others ask it
+  for the text each time, and it is gone when the program ends, unless the desktop
+  keeps a copy. That is so of every program there.
+- There, getting is a wait for another program, which may be stuck: a second,
+  then it fails. A program that asks for what it put there itself is answered
+  from the server's own copy, with no wait.
+- Large texts go in pieces on X (`INCR`), both ways.
+- Wayland lets a window put or get only while it has the keys, and, to put, after
+  a key or a press: always so when it is a key that asks.
+- X's other selection (what is selected, put by the middle button) is left out.
+
+**In the editor**: the register `+`, as vim's: `"+y`, `"+p`. And Command-C and
+Command-V, which vi has no use for, Command-V in insert mode too, where the text
+goes in whole. `y` and `p` alone stay the editor's own.
+
+### Tests
+
+`ICONSDL_TEST_EVENTS` gains `scroll:DX:DY:X:Y`, in pixels, for `window.sh` and the
+editor's. Under it the Cocoa server uses a pasteboard of its own, so that no test
+touches the user's. X11's clipboard is tested by two programs under Xvfb. Wayland's
+is tried by hand: whether the headless Weston gives a window the keys is not yet
+known.
+
+### Order
+
+Scrolling first: it is small, the same everywhere, and wanted. Then the clipboard on
+Cocoa and SDL, then X11, then Wayland.
