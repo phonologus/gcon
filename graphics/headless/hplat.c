@@ -27,6 +27,8 @@ int pl_position(void *win, int *x, int *y) { (void)win; *x = *y = 0; return 0; }
 void pl_state(void *win, int state) { (void)win; (void)state; }
 void pl_resizable(void *win, int on) { (void)win; (void)on; }
 void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
+int pl_setclip(void *win, const char *s, size_t n) { (void)win; (void)s; (void)n; return 0; }
+char *pl_getclip(void *win, size_t *n) { (void)win; *n = 0; return NULL; }
 void pl_raise(void *win) { (void)win; }
 void pl_lower(void *win) { (void)win; }
 void pl_cursor(void *win, int cursor) { (void)win; (void)cursor; }

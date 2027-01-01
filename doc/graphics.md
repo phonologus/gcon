@@ -114,6 +114,10 @@ program that asks for them, under every server:
 `WAttrib("scroll=18")` has one for each 18 pixels
 ([scroll](ref/graphics.md#scroll)).
 
+[`Clipboard(w)`](ref/graphics.md#clipboard) is the text on the system's
+clipboard, and `Clipboard(w, s)` puts s there, under the Cocoa and SDL
+servers.
+
 ## The X11 display server
 
 `gcon-graphics-x11` draws with X's own requests, as Arizona Icon's X11

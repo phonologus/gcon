@@ -880,6 +880,10 @@ static void setcursor(Win *w)
 /* keys always repeat here */
 void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
 
+/* no clipboard yet (../design/design.md) */
+int pl_setclip(void *win, const char *s, size_t n) { (void)win; (void)s; (void)n; return 0; }
+char *pl_getclip(void *win, size_t *n) { (void)win; *n = 0; return NULL; }
+
 void pl_cursor(void *win, int cursor)
 {
    Win *w = win;

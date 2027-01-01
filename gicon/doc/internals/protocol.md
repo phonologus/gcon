@@ -66,7 +66,7 @@ server's), `u32 ok` (1 if it speaks the client's version), `u32 display`
 server has a screen; 0 for the headless server). First on every
 connection. A client that finds no display where it wanted one may use
 another server instead: gcon-vm runs the headless one, so that hidden
-canvases work. This is version 11 (version 10 lacked `SCROLL`; version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
+canvases work. This is version 11 (version 10 lacked `SCROLL`, `SETCLIP` and `GETCLIP`; version 9 lacked `KEYREPEAT`; version 8's `TEXT` and `WIDTH` took Latin-1; version 7 lacked `SCALE`; version 6 lacked `FREEGC`; version 5 lacked `found` in `FONT`'s
 reply; version 4 lacked `antialias` in `GC`;
 version 3 lacked `display`; version 2
 had `ENCODE` and `DECODE`, the server's image files, which are now the
@@ -246,6 +246,11 @@ encoded and decoded the formats other than GIF.
 event (kind 11) for each step pixels; 0, as it opens: none. It holds for the
 canvas, with a window or without. The server keeps what is short of a step until
 the direction changes; a wheel's click is three steps.
+
+`SETCLIP` (43) **reply**: `u32 id, str s`. Puts s, UTF-8, on the system's
+clipboard. Reply: `u32 ok`. `GETCLIP` (44) **reply**: `u32 id`. Reply: `u32 ok,
+str s`, the text there; ok 0 if there is none. Both are 0 for a canvas without a
+window, and, until they are written, from the X11 and Wayland servers.
 
 `KEYREPEAT` (41): `u32 id, u8 on`. on 1: a letter held down in the window
 repeats; 0, as it opens: where the system offers a held letter's accents

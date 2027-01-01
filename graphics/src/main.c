@@ -26,7 +26,8 @@ enum {
    FONT, TEXT, WIDTH, TITLE, GEOMETRY, STATE, MAP, RESIZABLE, POSITION,
    RAISE, LOWER, CURSOR, WARP, BEEP, DISPLAYSIZE, GLOBALMOUSE, OVERLAY,
    RESERVED36, RESERVED37,	/* version 2's ENCODE, DECODE: image files are the client's */
-   ICON, FREEGC, SCALE, KEYREPEAT, SCROLL, NOPS
+   ICON, FREEGC, SCALE, KEYREPEAT, SCROLL,
+   SETCLIP, GETCLIP, NOPS
 };
 
 static int fd = -1;
@@ -779,6 +780,28 @@ static void do_window(int op)
       c->rx = c->ry = 0;
       break;
    }
+   case SETCLIP: {
+      size_t n;
+      char *s = str(&n);
+      int ok = c->win && pl_setclip(c->win, s, n);
+      free(s);
+      begin(SETCLIP);
+      putu32(ok);
+      end();
+      break;
+   }
+   case GETCLIP: {
+      size_t n = 0;
+      char *s = c->win ? pl_getclip(c->win, &n) : NULL;
+      begin(GETCLIP);
+      putu32(s != NULL);
+      putu32((uint32_t)n);
+      if (s)
+         put(s, n);
+      end();
+      free(s);
+      break;
+   }
    case POSITION: {
       int x = 0, y = 0, ok = c->win && pl_position(c->win, &x, &y);
       begin(POSITION);
@@ -1001,6 +1024,7 @@ static int serve(int argc, char **argv)
       case TITLE: case GEOMETRY: case STATE: case RESIZABLE: case POSITION:
       case RAISE: case LOWER: case CURSOR: case WARP: case DISPLAYSIZE:
       case OVERLAY: case KEYREPEAT: case SCROLL:
+      case SETCLIP: case GETCLIP:
          do_window(op);
          break;
       case MAP: do_map(); break;

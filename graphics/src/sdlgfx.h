@@ -128,6 +128,10 @@ int pl_position(void *win, int *x, int *y);
 void pl_state(void *win, int state);
 void pl_resizable(void *win, int on);
 void pl_keyrepeat(void *win, int on);	/* a held letter repeats, though the system would offer its accents */
+/* the clipboard's text, n bytes of UTF-8: put (1 if it was), and got (from
+ * malloc, or NULL if there is none) */
+int pl_setclip(void *win, const char *s, size_t n);
+char *pl_getclip(void *win, size_t *n);
 void pl_raise(void *win);
 void pl_cursor(void *win, int cursor);	/* PLC_* */
 

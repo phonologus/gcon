@@ -1,0 +1,23 @@
+# Window test: the clipboard, Gcon's own. Under a scripted test the server
+# has one apart, empty at first, so the user's is left alone.
+procedure main()
+   local w, h, s
+   w := open("clipboard", "g", "size=200,100") | stop("cannot open window")
+   h := open("hidden", "g", "canvas=hidden")
+   Event(w)
+   write("at first: ", image(Clipboard(w)) | "none")
+   write("hidden: ", image(Clipboard(h, "x") | Clipboard(h)) | "none")
+   every s := "text" | "" | "two\nlines\n" | "café 日本" | repl("long ", 100000) do {
+      Clipboard(w, s) | write("not put")
+      write(*s, if Clipboard(w) == s then " the same" else " not the same")
+   }
+   # what is not UTF-8 is not text
+   Clipboard(w, "a\xffb")
+   write(image(Clipboard(w)))
+   &window := w
+   write(Clipboard("by &window"), ", ", Clipboard())
+   &error := 1
+   Clipboard(w, [])
+   write(&errornumber)
+end
+status 0

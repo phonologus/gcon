@@ -2890,6 +2890,44 @@ FN(f_Bg) {
 	return true;
 }
 
+/* Clipboard(W, s): Gcon's. The system's clipboard given the text s, which it
+ * produces; or, with no s, the text there. Fails where there is none, or W is
+ * hidden: a clipboard is reached through a window. */
+FN(f_Clipboard) {
+	(void)b;
+	int warg;
+	WBinding *w = optwindow(a, n, &warg);
+	WState *ws = w->window;
+	if (n - warg > 0 && VKIND(a[warg]) != KNull) {
+		String s = muststr(a[warg]);
+		if (!ws->win)
+			return false;
+		gp_begin(P_SETCLIP);
+		gp_u32(ws->id);
+		gp_text(s.s, (size_t)s.n);
+		gp_end();
+		gp_reply(P_SETCLIP);
+		if (!gr_u32())
+			return false;
+		*out = strval(s);
+		return true;
+	}
+	if (!ws->win)
+		return false;
+	gp_begin(P_GETCLIP);
+	gp_u32(ws->id);
+	gp_end();
+	gp_reply(P_GETCLIP);
+	bool ok = gr_u32() != 0;
+	size_t k = gr_u32();
+	char *t = xmalloc(k + 1);
+	gr_bytes(t, k);
+	if (ok)
+		*out = strval(strcopy(t, k));
+	free(t);
+	return ok;
+}
+
 /* points: k-int groups from a[warg...] with dx, dy added */
 static int *points(WBinding *w, Value *a, int warg, int count, int k) {
 	int *xy = xmalloc((size_t)count * (size_t)k * sizeof *xy + 1);
@@ -4647,7 +4685,7 @@ static Builtin fns[] = {
 	{.name = "PaletteChars", .fn = f_PaletteChars}, {.name = "PaletteColor", .fn = f_PaletteColor},
 	{.name = "PaletteKey", .fn = f_PaletteKey}, {.name = "ReadImage", .fn = f_ReadImage},
 	{.name = "WriteImage", .fn = f_WriteImage},
-	{.name = "Clip", .fn = f_Clip}, {.name = "Clone", .fn = f_Clone},
+	{.name = "Clip", .fn = f_Clip}, {.name = "Clipboard", .fn = f_Clipboard}, {.name = "Clone", .fn = f_Clone},
 	{.name = "CopyArea", .fn = f_CopyArea}, {.name = "Couple", .fn = f_Couple},
 	{.name = "DrawArc", .fn = f_DrawArc}, {.name = "DrawCircle", .fn = f_DrawCircle},
 	{.name = "DrawLine", .fn = f_DrawLine}, {.name = "DrawPoint", .fn = f_DrawPoint},

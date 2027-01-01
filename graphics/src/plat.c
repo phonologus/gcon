@@ -1036,6 +1036,49 @@ static void cursor_async(void *p)
 /* keys always repeat here */
 void pl_keyrepeat(void *win, int on) { (void)win; (void)on; }
 
+/* the clipboard; for a scripted test, one of its own */
+typedef struct { const char *put; char *got; int ok; } ClipReq;
+
+static void clip_cb(void *p)
+{
+   static char *own;
+   ClipReq *c = p;
+   const char *s = getenv("ICONSDL_TEST_EVENTS");
+   if (s && *s) {
+      if (c->put) {
+         free(own);
+         own = strdup(c->put);
+         c->ok = own != NULL;
+      }
+      else
+         c->got = own ? strdup(own) : NULL;
+   }
+   else if (c->put)
+      c->ok = SDL_SetClipboardText(c->put);
+   else if (SDL_HasClipboardText()) {
+      char *t = SDL_GetClipboardText();
+      c->got = t ? strdup(t) : NULL;
+      SDL_free(t);
+   }
+}
+
+int pl_setclip(void *win, const char *s, size_t n)
+{
+   ClipReq c = { s, NULL, 0 };
+   (void)win; (void)n;			/* s ends in a null */
+   call_main(clip_cb, &c);
+   return c.ok;
+}
+
+char *pl_getclip(void *win, size_t *n)
+{
+   ClipReq c = { NULL, NULL, 0 };
+   (void)win;
+   call_main(clip_cb, &c);
+   *n = c.got ? strlen(c.got) : 0;
+   return c.got;
+}
+
 void pl_cursor(void *win, int cursor)
 {
    if (win && sdl_up)

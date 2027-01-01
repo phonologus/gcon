@@ -738,8 +738,9 @@ Arabic, and beyond U+FFFF.
 
 ## Scrolling and the clipboard (agreed by Sean, 2027-01-01); protocol 11
 
-Scrolling built the same day, in all four servers with windows; then the clipboard, in the order
-below. The editor wants both (`editor/design/design.md`), and
+Built the same day: scrolling, in the four servers with windows; the clipboard, in
+Cocoa's and SDL's (`vm/tests/window/clipboard.gcn`). X11's and Wayland's fail until
+theirs are written. The editor wants both (`editor/design/design.md`), and
 `zone`. Sean scrolls with two fingers on a trackpad. Both are Gcon's alone: an
 Icon 9.5 program, and gicon, have neither.
 
@@ -822,7 +823,7 @@ Wayland's clipboards belong to one; on a hidden canvas it fails.
   a key or a press: always so when it is a key that asks.
 - X's other selection (what is selected, put by the middle button) is left out.
 
-**In the editor**: the register `+`, as vim's: `"+y`, `"+p`. And Command-C and
+**In the editor** (built): the register `+`, as vim's: `"+y`, `"+p`. And Command-C and
 Command-V, which vi has no use for, Command-V in insert mode too, where the text
 goes in whole. `y` and `p` alone stay the editor's own.
 

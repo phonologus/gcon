@@ -849,6 +849,48 @@ void pl_keyrepeat(void *win, int on)
    onmain(^{ w->keyrepeat = on; });
 }
 
+/* the clipboard; for a scripted test, one of its own */
+static NSPasteboard *pasteboard(void)
+{
+   static NSPasteboard *own;
+   const char *s = getenv("ICONSDL_TEST_EVENTS");
+   if (!s || !*s)
+      return [NSPasteboard generalPasteboard];
+   if (!own)
+      own = [NSPasteboard pasteboardWithUniqueName];
+   return own;
+}
+
+int pl_setclip(void *win, const char *s, size_t n)
+{
+   __block int ok = 0;
+   (void)win;
+   onmain(^{
+      NSString *t = [[NSString alloc] initWithBytes:s length:n encoding:NSUTF8StringEncoding];
+      if (t) {
+         [pasteboard() clearContents];
+         ok = [pasteboard() setString:t forType:NSPasteboardTypeString];
+      }
+   });
+   return ok;
+}
+
+char *pl_getclip(void *win, size_t *n)
+{
+   __block char *r = NULL;
+   __block size_t k = 0;
+   (void)win;
+   onmain(^{
+      NSData *d = [[pasteboard() stringForType:NSPasteboardTypeString] dataUsingEncoding:NSUTF8StringEncoding];
+      if (d && (r = malloc(d.length + 1)) != NULL) {
+         k = d.length;
+         memcpy(r, d.bytes, k);
+      }
+   });
+   *n = k;
+   return r;
+}
+
 void pl_raise(void *win)
 {
    GWin *w = (__bridge GWin *)win;

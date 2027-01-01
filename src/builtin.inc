@@ -7,6 +7,7 @@ static const BuiltinFunc functions[] = {
 	{"Alert", -1, "Alert(w,volume)", "Alert the user", true, false},
 	{"Bg", -1, "Bg(w,s)", "background color", true, false},
 	{"Clip", -1, "Clip(w,x,y,w,h)", "set context clip rectangle", true, false},
+	{"Clipboard", -1, "Clipboard(w,s)", "the system's clipboard: get or set its text", true, true},
 	{"Clone", -1, "Clone(w,attribs...)", "create a new context bound to w's canvas", true, false},
 	{"Color", -1, "Color(argv[])", "return or set color map entries", true, false},
 	{"ColorValue", -1, "ColorValue(w,s)", "produce RGB components from string color name", true, false},
